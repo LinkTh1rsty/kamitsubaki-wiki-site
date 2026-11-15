@@ -13,6 +13,9 @@ import { siteMarkdownOptions } from './src/lib/markdown.mjs';
 import thumbnails from './scripts/thumbnail-integration.mjs';
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
+const nearbyDevProxy = process.env.NEARBY_DEV_SERVER === '1'
+  ? {'/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true}}
+  : {};
 const stableFontDisplay=()=>({
   name:'wiki-stable-font-display',enforce:'pre',
   transform(source,id){
@@ -35,7 +38,13 @@ export default defineConfig({
   vite: {
     // Separate caches when running an isolated preview beside the main dev server.
     cacheDir: process.env.VITE_CACHE_DIR,
-    server: { strictPort: process.env.ONLINE_INTEGRATION === 'true', proxy: visualExplorerProxy() },
+    server: {
+      strictPort: process.env.ONLINE_INTEGRATION === 'true',
+      // Local snapshots, package stores and build output can contain entire
+      // project copies. Watching them delays SSR module loads on Windows.
+      watch: { ignored: ['**/.local/**', '**/.pnpm-store/**', '**/.wrangler/**', '**/dist/**'] },
+      proxy: {...visualExplorerProxy(), ...nearbyDevProxy},
+    },
     plugins: [workspaceBoundary(),localPagefind(),stableFontDisplay(),tailwindcss()],
   },
   markdown: {

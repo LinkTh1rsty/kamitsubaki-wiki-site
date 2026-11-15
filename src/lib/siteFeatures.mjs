@@ -14,5 +14,6 @@ export const siteFeatures=[
  {id:'world',group:'explore',section:'connections',path:'/explore/world/',title:text('世界观导览','World guide','世界観ガイド'),summary:text('故事与世界的阅读入口','Find your way through stories and worlds','物語と世界を読む')},
  {id:'game',group:'labs',path:'/games/memory-corridor',beta:true,title:text('记忆回廊','Memory Corridor','記憶回廊'),summary:text('在像素世界里探索神椿','Explore Kamitsubaki in pixels','ピクセルの神椿を探索')},
  {id:'chat',group:'labs',path:'https://chat.kamitsubaki.wiki/',beta:true,title:text('角色对话','Character chat','キャラクター対話'),summary:text('与角色展开 AI 对话','AI conversations with characters','キャラクターとの AI 対話')},
+ {id:'nearby',group:'labs',path:'/nearby/',beta:true,title:text('附近的用户','Nearby users','近くのユーザー'),summary:text('在地图上看到附近也在线的观测者','See observers around you on a map','近くの観測者を地図で見つける')},
 ];
 export function featuresFor(locale,group){return siteFeatures.filter(item=>!group||item.group===group).map(item=>({...item,title:resolveLocaleCopy(item.title,locale),summary:resolveLocaleCopy(item.summary,locale),href:item.path.startsWith('https:')?item.path:`/${locale}${item.path}`}));}

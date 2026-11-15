@@ -5,7 +5,7 @@ locale: "zh-tw"
 order: 6
 title: "投稿照片、設定組與分類建議"
 summary: "直接上傳未分類照片，或建立成套設定；核對來源、暫存、提交，並跟蹤逐圖稽核。"
-generatedFromHash: "8b837f68a020542af0d4"
+generatedFromHash: "046ddfc1923a345e4bcc"
 generated: true
 generatedFrom: "zh"
 ---

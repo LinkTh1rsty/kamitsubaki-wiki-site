@@ -1,0 +1,10 @@
+---
+// Whole-site presence heartbeat. It never reads or reports a location; it only
+// keeps the signed-in account's session alive so "site-wide online" is measured
+// across every page, not just the nearby page.
+const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || '';
+---
+<div data-nearby-presence data-api-base={apiBase} hidden aria-hidden="true"></div>
+<script>
+  import '../scripts/nearbyPresence.js';
+</script>

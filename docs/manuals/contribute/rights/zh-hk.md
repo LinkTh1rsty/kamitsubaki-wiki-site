@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 9
 title: "來源、版權與多語言"
 summary: "給事實和圖片保留可核對的出處，並正確維護語言版本。"
-generatedFromHash: "955a0aee42ed306a8b62"
+generatedFromHash: "f46ff0cab942bbaa1db1"
 generated: true
 generatedFrom: "zh"
 ---

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "i18n:generate": "node scripts/generate-traditional-chinese.mjs",
-    "predev": "node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && pnpm build:editor && pnpm i18n:generate",
+    "predev": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && pnpm build:editor && pnpm i18n:generate",
     "dev": "astro dev",
     "prebuild": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && node scripts/build-game-ui.mjs && pnpm build:editor && pnpm validate:content && pnpm i18n:generate && pnpm gallery:entities:check && pnpm gallery:imports:check && pnpm gallery:publication:check",
     "build": "astro build",
@@ -44,7 +44,9 @@
     "build:editor": "node scripts/build-editor-workbench.mjs",
     "build:site-components": "node scripts/build-site-components.mjs",
     "check:mature-components": "node scripts/build-site-components.mjs --check && node scripts/sync-companion-ui.mjs --check && node scripts/complete-ui-controls.mjs --check && node scripts/build-game-ui.mjs --check && node scripts/sync-traditional-definition.mjs --check && node scripts/sync-support-catalog.mjs --check && node scripts/generate-support-qr.mjs --check",
-    "node:check": "node scripts/check-node-version.mjs"
+    "node:check": "node scripts/check-node-version.mjs",
+    "nearby:dev": "node scripts/nearby-dev-server.mjs",
+    "nearby:dev:seed": "node scripts/nearby-dev-server.mjs --seed"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
@@ -131,6 +133,13 @@
     ]
   },
   "packageManager": "pnpm@11.1.1",
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "22.23.4",
+      "onFail": "download"
+    }
+  },
   "engines": {
     "node": ">=22.23.4 <23"
   }

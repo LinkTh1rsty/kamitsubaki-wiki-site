@@ -1,0 +1,207 @@
+---
+import WorkspaceLayout from '../../layouts/WorkspaceLayout.astro';
+import WorkspaceButton from '../../components/WorkspaceButton.astro';
+import Icon from '../../components/Icon.astro';
+import { nearbyCopy } from '../../lib/nearbyCopy.mjs';
+import { supportedLocales } from '../../lib/i18n.mjs';
+import '../../styles/nearby.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const c = nearbyCopy(locale);
+const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || '';
+const tiandituKey = import.meta.env.PUBLIC_TIANDITU_KEY || '';
+const googleKey = import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '';
+const amapKey = import.meta.env.PUBLIC_AMAP_KEY || '';
+const amapSecurityCode = import.meta.env.PUBLIC_AMAP_SECURITY_CODE || '';
+const radii = [100, 500, 1000, 10000];
+const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius500, 1000: c.radius1km, 10000: c.radius10km };
+---
+
+<WorkspaceLayout
+  locale={locale}
+  title={c.title}
+  intro={c.intro}
+  path="/nearby/"
+  eyebrow={c.eyebrow}
+  width="wide"
+  noindex
+  backHref={`/${locale}/labs/`}
+  backLabel="LABs"
+>
+  <div
+    class="nearby-page"
+    data-nearby
+    data-locale={locale}
+    data-api-base={apiBase}
+    data-tianditu-key={tiandituKey}
+    data-google-maps-key={googleKey}
+    data-amap-key={amapKey}
+    data-amap-security-code={amapSecurityCode}
+    data-copy={JSON.stringify(c)}
+    data-panel-expanded="false"
+  >
+    <div class="nearby-toolbar" role="group" aria-label={c.radiusLabel}>
+      <div data-radius-group role="group" aria-label={c.radiusLabel}>
+        {radii.map((radius) => (
+          <button type="button" data-radius={radius} aria-pressed={radius === 1000 ? 'true' : 'false'} aria-label={`${c.radiusLabel} ${radiusLabels[radius]}`}>
+            {radiusLabels[radius]}
+          </button>
+        ))}
+      </div>
+      <div class="nearby-tool-group">
+        <button type="button" data-nearest aria-describedby="nearby-radius-note">
+          <Icon name="search" size={16} />
+          <span>{c.nearest}</span>
+        </button>
+        <button type="button" data-recenter aria-label={c.locateAgain} title={c.locateAgain}>
+          <span aria-hidden="true">◎</span>
+        </button>
+        <label data-nearby-online-only>
+          <input type="checkbox" data-online-only />
+          <span>{c.onlineOnly}</span>
+        </label>
+        <span data-global-online>
+          <span>{c.globalOnline}</span>
+          <strong data-global-online-count>—</strong>
+        </span>
+        <span data-scope-online>
+          <span>{c.nearbyOnline}</span>
+          <strong data-scope-online-count>—</strong>
+        </span>
+        <button type="button" data-open-share-manager aria-haspopup="dialog">
+          {c.shareManagerTitle}
+        </button>
+      </div>
+    </div>
+    <p class="nearby-radius-note" id="nearby-radius-note">{c.radiusNote}</p>
+
+    <div class="nearby-layout">
+      <section class="nearby-map-panel" aria-label={c.usersTitle}>
+        <div
+          data-map-container
+          role="application"
+          tabindex="0"
+          aria-label={`${c.usersTitle} — ${c.radiusLabel}`}
+          aria-describedby="nearby-map-note"
+        ></div>
+        <div data-map-status data-state="loading" role="status" aria-live="polite">{c.mapLoading}</div>
+        <button type="button" data-map-retry hidden>{c.mapRetry}</button>
+        <div data-map-attribution aria-label={c.mapAttribution}></div>
+        <div data-map-unavailable hidden>
+          <h2 data-map-unavailable-title>{c.mapUnavailableTitle}</h2>
+          <p data-map-unavailable-note>{c.mapNoKey}</p>
+          <button type="button" data-map-retry-inline>{c.mapRetry}</button>
+        </div>
+        <p class="nearby-visually-hidden" id="nearby-map-note">{c.mapFallback}</p>
+      </section>
+
+      <aside class="nearby-side-panel" aria-label={c.usersTitle} data-expanded="false">
+        <button type="button" data-panel-toggle aria-expanded="false" aria-controls="nearby-panel-body">
+          <span data-panel-toggle-label>{c.openPanel}</span>
+        </button>
+        <div data-panel-body id="nearby-panel-body">
+          <div class="nearby-panel-head">
+            <h2>{c.usersTitle}</h2>
+            <p data-result-count>{c.loading}</p>
+            <p data-online-count></p>
+          </div>
+          <p class="nearby-scope-note">{c.scopeNote}</p>
+
+          <div data-nearest-result hidden></div>
+          <div data-status-loading hidden><strong>{c.loadingUsers}</strong></div>
+          <div data-status-location hidden></div>
+          <div data-status-empty hidden></div>
+          <div data-status-error hidden></div>
+          <ul data-list role="list"></ul>
+
+          <div class="nearby-panel-meta">
+            <span data-presence-sync data-sync-state="syncing">{c.syncSyncing}</span>
+            <time data-sync-time></time>
+            <span data-dev-badge hidden>{c.devMode}</span>
+          </div>
+          <p class="nearby-note" data-dev-note hidden></p>
+          <p class="nearby-note">{c.listSortNote}</p>
+          <p class="nearby-note">{c.cellNote}</p>
+          <p class="nearby-note">{c.onlineNote}</p>
+          <p class="nearby-note" data-presence-note>{c.presenceNote}</p>
+        </div>
+      </aside>
+
+      <button type="button" data-panel-toggle-mobile aria-expanded="false" aria-controls="nearby-panel-body">
+        <span data-panel-toggle-mobile-label>{c.openPanel}</span>
+      </button>
+    </div>
+
+    <p class="nearby-visually-hidden" data-live role="status" aria-live="polite"></p>
+
+    <section data-manual-picker hidden aria-live="polite">
+      <h3>{c.manualSetup}</h3>
+      <p data-manual-hint>{c.manualHint}</p>
+      <div class="nearby-manual-actions">
+        <button type="button" data-manual-confirm hidden>{c.manualConfirm}</button>
+        <button type="button" data-manual-cancel>{c.manualCancel}</button>
+      </div>
+    </section>
+
+    <noscript>
+      <p class="nearby-note">{c.loading}</p>
+    </noscript>
+
+    <dialog class="nearby-dialog" data-consent-dialog aria-labelledby="nearby-consent-title" aria-describedby="nearby-consent-intro">
+      <button type="button" class="nearby-dialog-close" data-dialog-close aria-label={c.dialogClose}><Icon name="x" size={18} /></button>
+      <p class="nearby-dialog-eyebrow">NEARBY / PRIVACY</p>
+      <h2 id="nearby-consent-title">{c.consentTitle}</h2>
+      <p id="nearby-consent-intro">{c.consentIntro}</p>
+      <ul>
+        <li>{c.consentPointPurpose}</li>
+        <li>{c.consentPointBlur}</li>
+        <li>{c.consentPointAccuracy}</li>
+        <li>{c.consentPointLogout}</li>
+        <li>{c.consentPointControl}</li>
+        <li>{c.consentPointProvider}</li>
+      </ul>
+      <p class="nearby-note">{c.consentPermissionNote}</p>
+      <div class="nearby-dialog-actions">
+        <WorkspaceButton tone="quiet" type="button" data-consent-decline>{c.consentDecline}</WorkspaceButton>
+        <WorkspaceButton tone="primary" type="button" data-consent-agree>{c.consentAgree}</WorkspaceButton>
+      </div>
+    </dialog>
+
+    <dialog class="nearby-dialog" data-user-card aria-labelledby="nearby-card-title">
+      <button type="button" class="nearby-dialog-close" data-user-card-close aria-label={c.cardClose}><Icon name="x" size={18} /></button>
+      <div data-user-card-body></div>
+    </dialog>
+
+    <dialog class="nearby-dialog" data-share-manager aria-labelledby="nearby-share-title" aria-describedby="nearby-share-intro">
+      <button type="button" class="nearby-dialog-close" data-share-manager-close aria-label={c.dialogClose}><Icon name="x" size={18} /></button>
+      <h2 id="nearby-share-title">{c.shareManagerTitle}</h2>
+      <p id="nearby-share-intro">{c.shareManagerIntro}</p>
+      <div data-share-status role="status" aria-live="polite"></div>
+      <dl data-share-details>
+        <dt>{c.shareCurrent}</dt>
+        <dd data-share-current-cell>{c.shareNone}</dd>
+        <dt>{c.shareSource}</dt>
+        <dd data-share-current-source>—</dd>
+        <dt>{c.shareAccuracy}</dt>
+        <dd data-share-current-accuracy>—</dd>
+        <dt>{c.shareUpdated}</dt>
+        <dd><time data-share-current-updated></time></dd>
+      </dl>
+      <div class="nearby-dialog-actions">
+        <WorkspaceButton tone="secondary" type="button" data-share-update>{c.shareUpdate}</WorkspaceButton>
+        <WorkspaceButton tone="secondary" type="button" data-share-manual>{c.shareManual}</WorkspaceButton>
+        <WorkspaceButton tone="quiet" type="button" data-share-stop>{c.shareStop}</WorkspaceButton>
+      </div>
+      <p class="nearby-note">{c.shareClearNote}</p>
+      <p class="nearby-note">{c.logoutKeepsNote}</p>
+    </dialog>
+  </div>
+</WorkspaceLayout>
+
+<script>
+  import '../../scripts/nearbyPage.js';
+</script>

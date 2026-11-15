@@ -1,0 +1,31 @@
+# Optional Worker deployment for mounting /api/nearby on the account API origin.
+# Use this only when the server-side account bridge cannot read the wiki-domain
+# request cookies (for example a host-only api.kamitsubaki.wiki session cookie).
+# The app still lives on the main wiki; this is a backend entrypoint, not a
+# second website.
+#
+# Copy to nearby-service/wrangler.worker.toml, create/fill the D1 database, then:
+#   npx wrangler deploy --config nearby-service/wrangler.worker.toml
+name = "kamitsubaki-nearby-api"
+main = "worker.mjs"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "NEARBY_DB"
+database_name = "kamitsubaki-wiki-nearby"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+NEARBY_ACCOUNT_API_BASE = "https://api.kamitsubaki.wiki"
+# Browser origins allowed to call the Worker directly. If the site uses the
+# same-origin Pages Function proxy, this only matters for direct diagnostics.
+NEARBY_ALLOWED_ORIGINS = "https://kamitsubaki.wiki,https://www.kamitsubaki.wiki,https://zh.kamitsubaki.wiki,https://en.kamitsubaki.wiki,https://ja.kamitsubaki.wiki"
+
+# Example route split. Only use it if the account API deployment lets this
+# specific path be served by another Worker route; otherwise deploy on a
+# separate hostname and set PUBLIC_NEARBY_API_BASE accordingly.
+# routes = [{ pattern = "api.kamitsubaki.wiki/api/nearby/*", zone_name = "kamitsubaki.wiki" }]
+
+# Server-side secrets (set via `npx wrangler secret put ...`, never in this file):
+#   NEARBY_HANDLE_SECRET (optional)

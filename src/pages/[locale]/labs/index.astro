@@ -7,7 +7,31 @@ import {featuresFor} from '../../../lib/siteFeatures.mjs';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const {locale='zh'}=Astro.params;
 const section=featuresFor(locale,'main').find(item=>item.id==='labs')!;
+const labs=featuresFor(locale,'labs');
+const nearby=labs.find(item=>item.id==='nearby');
+const otherLabs=labs.filter(item=>item.id!=='nearby').map(item=>({...item,index:String(labs.indexOf(item)+1).padStart(2,'0')}));
 ---
+
 <WorkspaceLayout locale={locale} title={section.title} intro={section.summary} path="/labs/" eyebrow="EXPERIMENTS / BETA" width="wide" backHref={`/${locale}/`} backLabel={pageLabels(locale).home}>
- <div class="feature-directory">{featuresFor(locale,'labs').map((item,index)=><WorkspaceLinkCard href={item.href} title={item.title} description={item.summary} index={String(index+1).padStart(2,'0')}/>)}</div>
+ {nearby&&<section class="labs-nearby" aria-labelledby="labs-nearby-title">
+  <p class="labs-nearby__eyebrow"><span>LABS / BETA</span><span aria-hidden="true">MAP / PRESENCE</span></p>
+  <h2 id="labs-nearby-title">{nearby.title}</h2>
+  <p class="labs-nearby__summary">{nearby.summary}</p>
+  <a class="labs-nearby__link" href={nearby.href}>{nearby.title}<span aria-hidden="true">→</span></a>
+ </section>}
+ <div class="feature-directory">{otherLabs.map((item)=><WorkspaceLinkCard href={item.href} title={item.title} description={item.summary} index={item.index}/>)}</div>
 </WorkspaceLayout>
+
+<style>
+.labs-nearby{position:relative;margin:0 0 2.75rem;padding:clamp(1.25rem,3vw,2rem);border:1px solid rgb(var(--theme-fg-rgb)/.18);background:rgb(var(--theme-fg-rgb)/.035);isolation:isolate}
+.labs-nearby::after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(120deg,transparent 35%,rgb(var(--theme-fg-rgb)/.045));pointer-events:none}
+.labs-nearby__eyebrow{display:flex;justify-content:space-between;gap:1rem;margin:0 0 1.1rem;font:10px/1.4 var(--font-mono);letter-spacing:.18em;color:rgb(var(--theme-fg-rgb)/.5)}
+.labs-nearby h2{margin:0;font:400 clamp(1.6rem,3vw,2.25rem)/1.25 var(--font-serif);letter-spacing:.02em}
+.labs-nearby__summary{max-width:46rem;margin:.7rem 0 1.4rem;font:13px/1.9 var(--font-sans);color:rgb(var(--theme-fg-rgb)/.65)}
+.labs-nearby__link{display:inline-flex;align-items:center;gap:.55rem;font:12px/1 var(--font-sans);letter-spacing:.04em;color:var(--theme-fg);text-decoration:none;border-bottom:1px solid rgb(var(--theme-fg-rgb)/.35);padding-bottom:.4rem;transition:border-color 200ms,color 200ms}
+.labs-nearby__link span{font-size:15px;transition:transform 200ms}
+.labs-nearby__link:hover{border-color:var(--ui-accent-color);color:var(--ui-accent-color)}
+.labs-nearby__link:hover span{transform:translateX(3px)}
+.labs-nearby__link:focus-visible{outline:2px solid var(--ui-accent-color);outline-offset:4px}
+@media(prefers-reduced-motion:reduce){.labs-nearby__link,.labs-nearby__link span{transition:none}.labs-nearby__link:hover span{transform:none}}
+</style>
