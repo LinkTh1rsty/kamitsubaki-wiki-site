@@ -28,7 +28,7 @@ const { content } = Astro.props as { content: AboutContent };
         </div>
 
         {content.note.length > 0 && (
-          <div class="border-l border-[rgb(var(--theme-fg-rgb)/0.16)] pl-4 sm:pl-5">
+          <div class="home-about__note rounded-xl border border-[var(--obs-border)] bg-[var(--obs-surface-1)] px-5 py-4 sm:px-6 sm:py-5">
             <div class="space-y-3 sm:space-y-4">
               {content.note.map((line, index) => (
                 <p

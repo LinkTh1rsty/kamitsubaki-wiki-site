@@ -1,6 +1,5 @@
 ---
 import WorkspaceButton from './WorkspaceButton.astro';
-import Icon from './Icon.astro';
 import type {EntityRegistry,ResolvedEntity} from '../lib/entityRegistry.mjs';
 interface BranchNode {id:string;ids?:string[];overviewIds?:string[];children?:BranchNode[];[key:string]:unknown}
 interface Props {node:BranchNode;registry:EntityRegistry;locale:string;ancestors?:string[]}
@@ -11,9 +10,17 @@ import {classificationEntries,classificationLabel,classificationCopy} from '../l
 const {node,registry,locale,ancestors=[]}=Astro.props;const copy=classificationCopy(locale);const label=classificationLabel(node,locale);const path=[...ancestors,label];const entries=(classificationEntries(registry,node,locale) as ResolvedEntity[]).filter(e=>!node.overviewIds?.includes(e.data.id));const own=(node.overviewIds||node.ids||[]).map(id=>registry.resolveEntity(id,locale)).filter((e):e is ResolvedEntity=>Boolean(e));if(node.children){const nested=new Set(node.children.flatMap(child=>classificationEntries(registry,child,locale).map((e:ResolvedEntity)=>e.data.id)));for(const entry of entries)if(!nested.has(entry.data.id)&&!own.some(e=>e.data.id===entry.data.id))own.push(entry);}
 const pending=entries.filter(e=>e.data.contentStatus==='stub').length;
 const PAGE_SIZE=8;
+const overviewHeading=node.id.startsWith('group-')
+  ? (locale==='en'?'Group entry':locale==='ja'?'グループ項目':'团体词条')
+  : (locale==='en'?'Overview entry':locale==='ja'?'代表項目':'总览词条');
 ---
 <div class="classification-branch" data-branch={node.id}>
- {own.length>0&&(node.children||node.overviewIds)&&<div class="classification-overview">{own.map(e=><a href={e.url}><span>{e.data.name||e.data.title}</span><small>{locale==='en'?'Open entry':locale==='ja'?'記事を開く':'阅读条目'} <Icon name="arrow-up-right" /></small></a>)}</div>}
+ {own.length>0&&(node.children||node.overviewIds)&&(
+  <div class="classification-overview">
+   <div class="classification-results classification-results--overview"><span>{overviewHeading}</span><span>{own.length} {copy.records}</span></div>
+   <div class="directory-records">{own.map((entry,index)=><ClassificationRecord entry={entry} index={index} locale={locale}/>)}</div>
+  </div>
+ )}
  {node.children?<>
  <SelectionGroup class="classification-children" role="tablist" aria-label={label} style={`--classification-columns:${node.children.length>5?3:node.children.length}`}>
  {node.children.map((child,i)=><WorkspaceButton type="button" role="tab" id={`choose-${child.id}`} aria-controls={`branch-${child.id}`} aria-selected={i===0} tabindex={i===0?0:-1} data-choose={child.id}><strong>{classificationLabel(child,locale)}</strong><small>{child.id==='groups'?child.children?.length||0:child.overviewIds?child.ids?.length||0:classificationEntries(registry,child,locale).length}</small></WorkspaceButton>)}

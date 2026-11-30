@@ -15,15 +15,56 @@ const copy=resolveLocaleCopy({zh:{title:'当前观测形态',intro:'同一关联
  <SelectionGroup as="nav" class="morph-rail" aria-label={copy.title} data-morph-rail  style={`--morph-columns:${Math.min(entries.length,4)}`}>{entries.map((entry,i)=><a href={entry.url} aria-current={entry.data.id===current?'page':undefined}><span class="morph-index">{String(i+1).padStart(2,'0')}</span>{entry.data.presentation?.image&&<ResponsiveImage src={entry.data.presentation.image} alt="" widths={[96]} sizes="36px"/>}<span class="morph-copy"><small>{entry.data.presentation?.morphing?.label||(labelsBySlot[entry.data.presentation?.morphing?.slot]?categoryLabel({labels:labelsBySlot[entry.data.presentation.morphing.slot]},locale):entry.data.presentation?.morphing?.slot||'')}</small><strong>{entry.data.name||entry.data.title}</strong></span><span class="morph-state" aria-hidden="true"><Icon name={entry.data.id===current?'circle':'arrow-up-right'} size={14}/></span></a>)}</SelectionGroup>
 </section>
 <style is:global>
-.morph-switcher{margin-top:20px;padding:0 0 8px;min-width:0;max-width:100%}.morph-context{display:flex;gap:16px;align-items:center;margin-bottom:12px;font-size:11px;color:var(--reader-muted)}.morph-context strong{font-weight:500;color:var(--reader-text)}.morph-context span{font-size:11px}.morph-rail{position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(var(--morph-columns,4),minmax(0,1fr));gap:4px;padding:5px;min-width:0;max-width:100%;box-sizing:border-box;border:1px solid var(--reader-line);border-radius:var(--ui-radius-panel);background:rgb(var(--theme-fg-rgb)/.015)}.morph-rail a{position:relative;display:flex;align-items:center;gap:12px;padding:12px;min-width:0;text-decoration:none;color:var(--reader-muted);border:1px solid transparent;border-radius:var(--ui-radius-control);transition:background var(--motion-fast),border-color var(--motion-fast)}.morph-rail a[aria-current]{color:var(--reader-text);border-color:transparent;background:transparent}.morph-rail a:hover{background:rgb(var(--theme-fg-rgb)/.045)}.morph-index{font:10px var(--font-mono);opacity:.5;flex:none}.morph-rail img{width:36px;height:44px;flex:none;object-fit:cover;object-position:top;border-radius:2px}.morph-copy{min-width:0;flex:1}.morph-copy small{display:block;font-size:10px;line-height:1.4;margin-bottom:4px;color:var(--reader-muted);overflow-wrap:anywhere}.morph-copy strong{display:block;font:500 14px/1.5 var(--font-serif);overflow-wrap:anywhere}.morph-state{margin-left:auto;flex:none;font-size:10px;opacity:.5}.morph-rail a[aria-current] .morph-state{color:var(--theme-accent-color);opacity:1}@media(max-width:760px){.morph-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.morph-context span{display:none}.morph-rail a{gap:8px;padding:9px}.morph-copy strong{font-size:13px}}@media(max-width:440px){.morph-index{display:none}.morph-rail img{width:32px;height:40px}.morph-rail a{padding:8px}}@media(prefers-reduced-motion:reduce){.morph-rail a{transition:none}}
-</style>
-
-<style is:global>
-.morph-rail a{transition:color 240ms ease,transform 360ms cubic-bezier(.22,1,.36,1)}
-.morph-rail a img{transition:transform 360ms cubic-bezier(.22,1,.36,1)}
-.morph-rail a:hover{background:transparent;color:var(--reader-text)}
+.morph-switcher{margin-top:20px;padding:0 0 8px;min-width:0;max-width:100%}
+.morph-context{display:flex;gap:16px;align-items:center;margin-bottom:12px;font-size:11px;color:var(--reader-muted)}
+.morph-context strong{font-weight:500;color:var(--reader-text)}
+.morph-context span{font-size:11px}
+.morph-rail{
+ position:relative;
+ isolation:isolate;
+ display:grid;
+ grid-template-columns:repeat(var(--morph-columns,4),minmax(0,1fr));
+ gap:4px;
+ padding:5px;
+ min-width:0;
+ max-width:100%;
+ box-sizing:border-box;
+ border:1px solid rgb(var(--theme-fg-rgb)/.11);
+ border-radius:var(--ui-radius-panel);
+ background:rgb(var(--theme-fg-rgb)/.038);
+ backdrop-filter:blur(20px) saturate(140%);
+ -webkit-backdrop-filter:blur(20px) saturate(140%);
+}
+.morph-rail>[data-workspace-indicator]{
+ border-radius:var(--ui-radius-control);
+ background:rgb(var(--theme-fg-rgb)/.09);
+ border:1px solid rgb(var(--theme-fg-rgb)/.16);
+ box-shadow:inset 0 1px 0 rgb(var(--theme-fg-rgb)/.12),0 4px 16px rgb(0 0 0/.14);
+}
+html[data-theme='light'] .morph-rail{
+ background:rgb(255 255 255/.52);
+ border-color:rgb(15 23 42/.1);
+}
+html[data-theme='light'] .morph-rail>[data-workspace-indicator]{
+ background:rgb(255 255 255/.76);
+ border-color:rgb(15 23 42/.1);
+ box-shadow:inset 0 1px 0 rgb(255 255 255/.92),0 2px 10px rgb(15 23 42/.07);
+}
+.morph-rail a{position:relative;display:flex;align-items:center;gap:12px;padding:12px;min-width:0;text-decoration:none;color:var(--reader-muted);border:1px solid transparent;border-radius:var(--ui-radius-control);transition:color 240ms ease,transform 360ms cubic-bezier(.22,1,.36,1)}
+.morph-rail a[aria-current]{color:var(--reader-text);border-color:transparent;background:transparent}
+.morph-rail a:hover{background:rgb(var(--theme-fg-rgb)/.04);color:var(--reader-text)}
+.morph-rail a[aria-current]:hover{background:transparent}
+.morph-index{font:10px var(--font-mono);opacity:.5;flex:none}
+.morph-rail img{width:36px;height:44px;flex:none;object-fit:cover;object-position:top;border-radius:4px;transition:transform 360ms cubic-bezier(.22,1,.36,1)}
 .morph-rail a:hover img{transform:scale(1.06)}
+.morph-copy{min-width:0;flex:1}
+.morph-copy small{display:block;font-size:10px;line-height:1.4;margin-bottom:4px;color:var(--reader-muted);overflow-wrap:anywhere}
+.morph-copy strong{display:block;font:500 14px/1.5 var(--font-serif);overflow-wrap:anywhere}
+.morph-state{margin-left:auto;flex:none;font-size:10px;opacity:.5}
+.morph-rail a[aria-current] .morph-state{color:var(--theme-accent-color);opacity:1}
 .morph-rail a:focus-visible{outline:2px solid var(--theme-accent-color);outline-offset:-2px}
-.morph-rail:not([data-slider-ready]) a[aria-current=page]{background:color-mix(in srgb,var(--theme-accent-color) 7%,transparent)}
+.morph-rail:not([data-slider-ready]) a[aria-current=page]{background:rgb(var(--theme-fg-rgb)/.085);border-color:rgb(var(--theme-fg-rgb)/.14)}
+@media(max-width:760px){.morph-rail{grid-template-columns:repeat(2,minmax(0,1fr))}.morph-context span{display:none}.morph-rail a{gap:8px;padding:9px}.morph-copy strong{font-size:13px}}
+@media(max-width:440px){.morph-index{display:none}.morph-rail img{width:32px;height:40px}.morph-rail a{padding:8px}}
 @media(prefers-reduced-motion:reduce){.morph-rail a,.morph-rail a img{transition:none}.morph-rail a:hover img{transform:none}}
 </style>

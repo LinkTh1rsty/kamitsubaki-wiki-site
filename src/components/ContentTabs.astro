@@ -19,8 +19,39 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-content-tabs]'))
 }
 </script>
 <style is:global>
-.content-tabs{display:flex;width:fit-content;gap:3px;padding:3px;margin-bottom:24px;border:1px solid rgb(var(--theme-fg-rgb)/.12);border-radius:var(--ui-radius-panel,8px)}
-html body .content-tabs .workspace-button.dui-btn{padding:6px 18px;color:rgb(var(--theme-fg-rgb)/.6);font-size:12px;cursor:pointer;background:none;border-color:transparent;min-height:36px}
-html body .content-tabs .workspace-button.dui-btn[aria-selected=true]{color:var(--theme-fg)}
+.content-tabs{
+  display:inline-flex;
+  width:fit-content;
+  gap:3px;
+  padding:3px;
+  margin-bottom:22px;
+  border:0;
+  border-radius:10px;
+  background:var(--obs-surface-2,rgb(var(--theme-fg-rgb)/.054));
+}
+.content-tabs>[data-workspace-indicator]{
+  border:0;
+  border-radius:7px;
+  background:var(--obs-indicator-bg,var(--theme-panel-solid));
+  box-shadow:var(--obs-indicator-shadow,0 1px 4px rgb(0 0 0/.14));
+}
+.content-tabs .workspace-button.dui-btn{
+  padding:6px 16px;
+  color:rgb(var(--theme-fg-rgb)/.62);
+  font:500 12.5px/1.4 var(--font-sans);
+  cursor:pointer;
+  background:transparent;
+  border-color:transparent;
+  border-radius:7px;
+  min-height:34px;
+  box-shadow:none;
+  transition:color 150ms ease;
+}
+.content-tabs .workspace-button.dui-btn:hover,
+.content-tabs .workspace-button.dui-btn[aria-selected=true]{
+  color:var(--theme-fg);
+  background:transparent;
+  border-color:transparent;
+}
 [data-content-panel][hidden]{display:none!important}
 </style>

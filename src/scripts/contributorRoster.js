@@ -48,10 +48,14 @@ function sameLogin(contributor, login) {
 }
 
 function renderBreakdown(contributor, copy) {
+  const content = Number(contributor.contentContributionCount || 0);
+  const functional = Number(contributor.functionalContributionCount || 0);
   return `
     <span class="contributor-roster__breakdown">
-      <span>${escapeHtml(copy.contentContributions)} <strong>${Number(contributor.contentContributionCount || 0)}</strong></span>
-      <span>${escapeHtml(copy.functionalContributions)} <strong>${Number(contributor.functionalContributionCount || 0)}</strong></span>
+      <span class="contributor-roster__breakdown-labels">
+        <span>${escapeHtml(copy.contentContributions)} <strong>${content}</strong></span>
+        <span>${escapeHtml(copy.functionalContributions)} <strong>${functional}</strong></span>
+      </span>
     </span>
   `;
 }

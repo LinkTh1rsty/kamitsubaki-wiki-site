@@ -1,6 +1,5 @@
 import {createIcon, iconMarkup} from '../lib/icons.mjs';
 import {expandRecordBatch,setExpandablePanel} from '../lib/recordExpansion.mjs';
-import {installCursorLayer} from '../lib/cursorLayer.mjs';
 import {initializeReaderInteractions} from '../lib/readerInteractions.mjs';
 import { detectExternalPlatform } from '../lib/externalPlatforms.mjs';
 import { initRubyJustifyCenter } from './rubyJustifyCenter.js';
@@ -225,8 +224,6 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.remove('site-page-transition-enabled');
     startReveals();
   }
-
-  installCursorLayer(document.getElementById('cursor'));
 
   const bgContainer = document.getElementById('artist-bg-container');
   const bgImg = document.getElementById('artist-bg-img');

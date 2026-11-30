@@ -1,40 +1,53 @@
-/* Shared proportions and motion for the archive's existing page families. */
-html { overflow-x: clip; }
+/* Shared global viewport, pointer and footer polish. */
+html { overflow-x: clip; -webkit-font-smoothing: antialiased; }
 body:not(.site-home) { cursor: auto; }
 body:not(.site-home) > :is(.noise-bg) { display: none !important; }
 body:not(.site-home) :is(a, button, summary, [role='button']) { cursor: pointer; }
-body:not(.site-home) :is(input:not([type='checkbox'],[type='radio'],[type='range'],[type='color'],[type='file']), textarea) { cursor: text; }
-html body :is(button,input,textarea,select):disabled { cursor:not-allowed; }
-html body .album-artist-card { border-radius: var(--ui-radius-panel); border-color: var(--ui-line); }
-html body .labs-head > p { margin-bottom: 0; font-size: 14px; }
-html body .labs-head > a { font-size: 12px; color: var(--b-muted); }
-html body .labs-shell h2 { font-size: 22px; }
-html body .labs-banner { padding: 22px 24px; }
-html body .labs-feature { padding: 22px 24px; }
+body:not(.site-home) :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), textarea) { cursor: text; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .experience-portal__arrow { transition: transform var(--ui-duration-panel) var(--ui-ease), color var(--ui-duration) ease; }
-  .experience-portal:is(:hover, :focus-visible) .experience-portal__arrow { transform: translateX(3px); color: var(--theme-accent-color); }
-}
-@media (max-width: 767px) {
-  html body .labs-banner, html body .labs-feature { padding: 18px; }
+  .experience-portal__arrow {
+    transition: transform var(--ui-duration-panel) var(--ui-ease), color var(--ui-duration) ease;
+  }
+  .experience-portal:is(:hover, :focus-visible) .experience-portal__arrow {
+    transform: translateX(3px);
+    color: var(--theme-accent-color);
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   #preloader { transition: none; }
   html.has-js .reveal-up { opacity: 1; transform: none; transition: none; }
 }
 
-/* The footer is part of the reading experience, including its small print. */
-.site-footer { padding-bottom:calc(48px + var(--floating-action-size) + env(safe-area-inset-bottom)); }
-.site-footer__nav { align-items:center;gap:8px 24px; }
-.site-footer__nav a { display:inline-flex;align-items:center;min-height:44px;font:11px/1.5 var(--font-mono);letter-spacing:.1em;color:var(--wiki-muted-color); }
-.site-footer__disclaimer { font-size:11px;line-height:1.9;color:var(--wiki-muted-color);letter-spacing:.035em; }
-.site-footer__license { font-size:12px;line-height:1.8;color:var(--wiki-muted-color); }
-.site-footer__license>p { color:inherit; }
-.site-footer__license a { display:inline-flex;align-items:center;min-height:36px;font-size:11px;letter-spacing:.04em; }
-.site-footer__copyright { color:var(--wiki-muted-color);font-size:10px;letter-spacing:.06em; }
-@media(max-width:760px){
- .site-footer__nav { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:0 16px;margin-bottom:28px; }
- .site-footer__nav a { justify-content:center;padding:8px 4px;border-bottom:1px solid var(--ui-line); }
- .site-footer__license a { min-height:44px; }
+/* Footer keeps generous breathing room above floating controls and clear hierarchy. */
+.site-footer {
+  padding-bottom: calc(48px + var(--floating-action-size) + env(safe-area-inset-bottom));
+}
+.site-footer__nav { align-items: center; gap: 8px 24px; }
+.site-footer__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  font: 11px/1.5 var(--font-mono);
+  letter-spacing: .1em;
+  color: var(--wiki-muted-color);
+  transition: color var(--ui-duration) ease;
+}
+.site-footer__nav a:hover { color: var(--theme-fg); }
+.site-footer__disclaimer { font-size: 11px; line-height: 1.9; color: var(--wiki-muted-color); letter-spacing: .035em; }
+.site-footer__license { font-size: 12px; line-height: 1.8; color: var(--wiki-muted-color); }
+.site-footer__license > p { color: inherit; }
+.site-footer__license a { display: inline-flex; align-items: center; min-height: 36px; font-size: 11px; letter-spacing: .04em; }
+.site-footer__copyright { color: var(--wiki-muted-color); font-size: 10px; letter-spacing: .06em; }
+
+@media (max-width: 760px) {
+  .site-footer__nav {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 0 16px;
+    margin-bottom: 28px;
+  }
+  .site-footer__nav a { justify-content: center; min-height: 44px; padding: 8px 4px; border-bottom: 1px solid var(--obs-border); }
+  .site-footer__license a { min-height: 44px; }
 }

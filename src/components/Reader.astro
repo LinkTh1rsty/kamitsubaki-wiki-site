@@ -1,6 +1,7 @@
 ---
 import TableOfContents from './TableOfContents.astro';
 import ResponsiveImage from './ResponsiveImage.astro';
+import Icon from './Icon.astro';
 
 interface Props {
   headings?: {depth: number; slug: string; text: string}[];
@@ -14,7 +15,8 @@ interface Props {
   backgroundImage?: string;
 }
 const {headings = [], contentsTitle = 'Contents', variant = 'essay', hasContent = true, class: className, proseClass = '', backgroundImage} = Astro.props;
-const hasToc = hasContent && headings.some(h => h.depth === 2 || h.depth === 3);
+const visibleHeadingCount = headings.filter(h => h.depth === 2 || h.depth === 3).length;
+const hasToc = hasContent && visibleHeadingCount > 0;
 const guide = variant === 'guide';
 ---
 {backgroundImage && <div class="reader-artwork" aria-hidden="true" style="position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none"><ResponsiveImage src={backgroundImage} widths={[480,960]} sizes="100vw" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:blur(40px) saturate(.85);transform:scale(1.14)" /></div>}
@@ -34,15 +36,31 @@ const guide = variant === 'guide';
     </aside>
   ) : (
     <aside class="reader-toc-column">
-      <TableOfContents headings={headings} title={contentsTitle} />
+      <TableOfContents headings={headings} title={contentsTitle} collapsible />
     </aside>
   ))}
   {hasContent && (
     <div class:list={[guide ? 'hub-prose' : 'reader-body', 'min-w-0']}>
       {hasToc && !guide && (
-        <details class="wiki-mobile-toc mb-8">
-          <summary>{contentsTitle}</summary>
-          <TableOfContents headings={headings} title={contentsTitle} />
+        <details class="wiki-mobile-toc wiki-toc-orb" style="--toc-progress: 0">
+          <summary aria-label={contentsTitle} title={contentsTitle}>
+            <svg class="wiki-toc-orb__ring" viewBox="0 0 48 48" aria-hidden="true">
+              <circle class="wiki-toc-orb__track" cx="24" cy="24" r="21" />
+              <circle class="wiki-toc-orb__progress" cx="24" cy="24" r="21" pathLength="100" />
+            </svg>
+            <span class="wiki-toc-orb__icon" aria-hidden="true"><Icon name="list-tree" /></span>
+            <span class="wiki-toc-orb__close" aria-hidden="true"><Icon name="x" /></span>
+          </summary>
+          <div class="wiki-toc-orb__body">
+            <div class="wiki-toc-orb__head">
+              <span class="wiki-toc-orb__title">{contentsTitle}</span>
+              <span class="wiki-toc-orb__count">{visibleHeadingCount}</span>
+              <button type="button" class="wiki-toc-orb__pin" data-toc-expand aria-label={contentsTitle} title={contentsTitle}>
+                <Icon name="panel-left" />
+              </button>
+            </div>
+            <TableOfContents headings={headings} title={contentsTitle} />
+          </div>
         </details>
       )}
       {variant === 'entry' ? <slot /> : (

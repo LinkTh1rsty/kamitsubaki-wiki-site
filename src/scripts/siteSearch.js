@@ -57,6 +57,37 @@ function loadQueryNormalizer() {
   return queryNormalizerPromise;
 }
 
+function warmSearchEngine(locale) {
+  void loadEngine(locale).catch(() => {});
+  void loadQueryNormalizer().catch(() => {});
+}
+
+async function searchDynamicArticles(query, locale, apiBase, signal) {
+  if (!apiBase || !query) return [];
+  const contentLocale = locale.startsWith('zh') ? 'zh' : locale;
+  const timeoutSignal = AbortSignal.timeout(3500);
+  const combinedSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
+  try {
+    const response = await fetch(
+      `${apiBase}/api/articles?locale=${encodeURIComponent(contentLocale)}&q=${encodeURIComponent(query)}&offset=0`,
+      { signal: combinedSignal, headers: { Accept: 'application/json' } },
+    );
+    if (!response.ok) return [];
+    const data = await response.json();
+    const items = Array.isArray(data?.items) ? data.items.slice(0, 4) : [];
+    return items
+      .filter((item) => item && item.id && item.title)
+      .map((item) => ({
+        path: `/${locale}/articles/read/${encodeURIComponent(item.id)}/`,
+        kind: 'article',
+        title: String(item.title),
+        description: String(item.summary || ''),
+      }));
+  } catch {
+    return [];
+  }
+}
+
 function appendHighlightedText(target, text, query) {
   const source = String(text || '');
   const normalizedQuery = normalizeSearchText(query);
@@ -133,7 +164,8 @@ function initializeSearch(root) {
   let searchTimer = 0;
   let closeAnimationTimer = 0;
   let previouslyFocused = null,releaseScroll=null;
-  let matches = [],shown = 0;
+  let matches = [],shown = 0,articleResults = [];
+  let articleAbortController = null;
 
   if (!(input instanceof HTMLInputElement) || !(resultsRoot instanceof HTMLElement) || !(status instanceof HTMLElement)) {
     return;
@@ -143,12 +175,21 @@ function initializeSearch(root) {
   const isOpen = () => !root.hidden && !root.classList.contains('is-closing');
   const moreButton=document.createElement('button');moreButton.type='button';moreButton.className='site-search__more';moreButton.hidden=true;resultsRoot.after(moreButton);
   let batchGeneration=0;
+  const updateStatusSummary = () => {
+    const totalCount = matches.length + articleResults.length;
+    const shownCount = shown + articleResults.length;
+    status.textContent =
+      shown < matches.length
+        ? `${resultCount(copy, totalCount)} · ${shownCount}/${totalCount}`
+        : resultCount(copy, totalCount);
+  };
   const showNext=async()=>{
     const generation=queryGeneration,query=input.value.trim();if(batchGeneration===generation)return;batchGeneration=generation;moreButton.disabled=true;
     try{const batch=await Promise.all(matches.slice(shown,shown+12).map(result=>result.data()));if(generation!==queryGeneration)return;
-      resultsRoot.append(...batch.map((record,index)=>createResult({path:record.url,...record.meta,excerpt:record.plain_excerpt},query,copy,shown+index)));shown+=batch.length;moreButton.hidden=shown>=matches.length;
+      const offset = articleResults.length + shown;
+      resultsRoot.append(...batch.map((record,index)=>createResult({path:record.url,...record.meta,excerpt:record.plain_excerpt},query,copy,offset+index)));shown+=batch.length;moreButton.hidden=shown>=matches.length;
       moreButton.textContent=({zh:`继续查看 · ${shown}/${matches.length}`,'zh-tw':`繼續查看 · ${shown}/${matches.length}`,'zh-hk':`繼續查看 · ${shown}/${matches.length}`,ja:`さらに表示 · ${shown}/${matches.length}`,en:`Show more · ${shown}/${matches.length}`})[root.dataset.locale]||`Show more · ${shown}/${matches.length}`;
-      status.textContent=`${resultCount(copy,matches.length)} · ${shown}/${matches.length}`;
+      updateStatusSummary();
     }catch{if(generation===queryGeneration){status.textContent=copy.error;moreButton.hidden=false;moreButton.textContent=copy.retry||'Retry';}}
     finally{if(batchGeneration===generation)batchGeneration=0;moreButton.disabled=false;}
   };
@@ -194,8 +235,11 @@ function initializeSearch(root) {
   const render = async () => {
     const generation = ++queryGeneration;
     const query = input.value.trim();
+    const locale = root.dataset.locale || 'zh';
+    articleAbortController?.abort();
+    articleAbortController = null;
     resultsRoot.replaceChildren();
-    matches=[];shown=0;moreButton.hidden=true;
+    matches=[];shown=0;articleResults=[];moreButton.hidden=true;
     let articleLink = root.querySelector('[data-article-search-link]');
     if (!articleLink) {
       articleLink = document.createElement('a');
@@ -204,8 +248,8 @@ function initializeSearch(root) {
       resultsRoot.after(articleLink);
     }
     articleLink.hidden = !query;
-    setIconLabel(articleLink, articleCopy(root.dataset.locale).searchLabel + ' ↗');
-    articleLink.href = `/${root.dataset.locale}/articles/?q=${encodeURIComponent(query)}`;
+    setIconLabel(articleLink, articleCopy(locale).searchLabel + ' ↗');
+    articleLink.href = `/${locale}/articles/?q=${encodeURIComponent(query)}`;
     activeIndex = -1;
     input.removeAttribute('aria-activedescendant');
 
@@ -215,34 +259,60 @@ function initializeSearch(root) {
     }
 
     setLoadingStatus(status,copy.loading);
+    const shouldSearchArticles = !activeKind || activeKind === 'log';
+    const currentArticleController = shouldSearchArticles ? new AbortController() : null;
+    articleAbortController = currentArticleController;
+    const articlePromise = shouldSearchArticles
+      ? searchDynamicArticles(query, locale, root.dataset.articleApi || '', currentArticleController?.signal)
+      : Promise.resolve([]);
+
+    let pagefindFailed = false;
     try {
-      engine ||= await loadEngine(root.dataset.locale || 'zh');
+      engine ||= await loadEngine(locale);
       queryNormalizer = await loadQueryNormalizer();
       const kinds = searchKindGroups[activeKind] || (activeKind ? [activeKind] : null);
-      const result=await searchPagefind(engine,queryNormalizer(query),kinds,root.dataset.locale||'zh');
+      const result=await searchPagefind(engine,queryNormalizer(query),kinds,locale);
       if(generation!==queryGeneration)return;
       matches=result;
-
     } catch {
       if (generation !== queryGeneration) return;
+      pagefindFailed = true;
+    }
+
+    const dynamicArticles = await articlePromise;
+    if (generation !== queryGeneration) return;
+    articleResults = dynamicArticles;
+
+    if (articleResults.length) {
+      resultsRoot.append(
+        ...articleResults.map((record, index) => createResult(record, query, copy, index)),
+      );
+    }
+
+    if (pagefindFailed && !articleResults.length) {
       status.replaceChildren();
       const message=document.createElement('span');message.textContent=copy.error;
       const retry=document.createElement('button');retry.type='button';retry.className='site-search__retry-btn';retry.textContent=copy.retry||'Retry';retry.onclick=render;
       status.append(message,retry);return;
     }
 
-    if (!matches.length) {
+    if (!matches.length && !articleResults.length) {
       status.textContent = copy.empty;
       return;
     }
 
-    showNext();
+    if (matches.length) {
+      await showNext();
+    } else {
+      updateStatusSummary();
+    }
   };
 
   const openSearch = async () => {
     window.clearTimeout(closeAnimationTimer);
     const wasHidden = root.hidden;
     root.classList.remove('is-closing');
+    warmSearchEngine(root.dataset.locale || 'zh');
     if (wasHidden) {
       previouslyFocused = document.activeElement;
       root.hidden = false;
@@ -264,6 +334,25 @@ function initializeSearch(root) {
       if (menu instanceof HTMLDetailsElement) menu.open = false;
       openSearch();
     });
+  });
+
+  window.addEventListener('wiki:open-search', (event) => {
+    const detail = event instanceof CustomEvent ? event.detail : null;
+    if (detail && typeof detail.query === 'string') {
+      input.value = detail.query;
+    }
+    if (detail && typeof detail.kind === 'string') {
+      const targetBtn = root.querySelector(`[data-search-kind="${CSS.escape(detail.kind)}"]`);
+      if (targetBtn instanceof HTMLElement) {
+        activeKind = detail.kind === 'all' ? '' : detail.kind;
+        root.querySelectorAll('[data-search-kind]').forEach((candidate) => {
+          const selected = candidate === targetBtn;
+          candidate.classList.toggle('is-active', selected);
+          candidate.setAttribute('aria-pressed', String(selected));
+        });
+      }
+    }
+    void openSearch();
   });
 
   document.addEventListener('keydown', (event) => {

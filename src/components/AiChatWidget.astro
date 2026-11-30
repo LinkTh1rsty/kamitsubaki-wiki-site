@@ -90,7 +90,8 @@ const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kami
 const siteOrigin=centralAccountFrontendOrigin(apiBase,import.meta.env.PUBLIC_SITE_URL||Astro.site?.origin);
 const signIn=new URL('/auth/sign-in',apiBase);signIn.searchParams.set('locale',lang);signIn.searchParams.set('returnTo',`${siteOrigin}${Astro.url.pathname}${Astro.url.search}`);
 const terminalOrigin=centralAccountFrontendOrigin(apiBase,import.meta.env.PUBLIC_COMPANION_SITE_URL,'companion');
-const terminalUrl = `${terminalOrigin}/${lang}/`;
+const companionLocale = lang.startsWith('zh') ? 'zh' : lang;
+const terminalUrl = `${terminalOrigin}/${companionLocale}/`;
 ---
 
 {launcher !== 'none' && <div class:list={['ai-chat__launcher', { 'ai-chat__launcher--docked': launcher === 'dock' }]} data-ai-launcher lang={languageTag}>

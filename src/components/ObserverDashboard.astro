@@ -12,32 +12,149 @@ const {locale='zh',isHome=false,aiCopy,socialCopy}=Astro.props,c=dashboardCopy(l
 const api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
 const contacts=socialCopy?.enabled===false?[]:(socialCopy?.items||[]).filter(i=>i.enabled!==false&&i.href).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0,socialCopy?.maxVisible);
 const sections=['overview','announcements',...(aiCopy?['ai']:[]),'tools'];
+const sectionIcons: Record<string, string> = {
+  overview: 'layout-grid',
+  announcements: 'megaphone',
+  ai: 'sparkles',
+  tools: 'sliders-horizontal',
+};
+const themeIcons: Record<string, string> = {
+  system: 'monitor',
+  light: 'sun',
+  dark: 'moon',
+};
+const isHant = locale === 'zh-tw' || locale === 'zh-hk';
+const launcherShortLabel = locale === 'ja' ? '観測' : locale === 'en' ? 'Hub' : isHant ? '觀測' : '观测';
+const toolSubtitles = locale === 'ja'
+  ? { search: '記事・楽曲・記録', account: 'プロフィール・設定', gallery: '厳選ビジュアル', contribute: '記事・コラムの投稿', events: '企画とライブ予定', apply: 'ファン企画の申請' }
+  : locale === 'en'
+    ? { search: 'Entries & articles', account: 'Profile & prefs', gallery: 'Curated archive', contribute: 'Edit & publish', events: 'Projects & lives', apply: 'Submit a project' }
+    : isHant
+      ? { search: '詞條與專欄檢索', account: '個人資料與偏好', gallery: '精選影像檔案集', contribute: '詞條與專欄投稿', events: '企劃與演出排期', apply: '發起社群共創企劃' }
+      : { search: '词条与专栏检索', account: '个人资料与偏好', gallery: '精选影像档案集', contribute: '词条与专栏投稿', events: '企划与演出排期', apply: '发起社群共创企划' };
+const quickDockCopy = locale === 'ja'
+  ? { label: 'クイックアクセス', ai: 'AI 観測員' }
+  : locale === 'en'
+    ? { label: 'Quick Access', ai: 'AI Observer' }
+    : isHant
+      ? { label: '快速通道', ai: 'AI 觀測助手' }
+      : { label: '快速通道', ai: 'AI 观测助手' };
+const noticeListHeading = locale === 'ja' ? '更新履歴' : locale === 'en' ? 'Notice Log' : isHant ? '公告目錄' : '公告目录';
+const footerKeys = locale === 'ja'
+  ? { switchTab: '切替', search: '検索', close: '閉じる' }
+  : locale === 'en'
+    ? { switchTab: 'Tabs', search: 'Search', close: 'Close' }
+    : isHant
+      ? { switchTab: '切換分區', search: '檢索', close: '關閉' }
+      : { switchTab: '切换分区', search: '检索', close: '关闭' };
 ---
 <div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV)} data-copy={JSON.stringify(c)}>
  <aside class="dashboard-float" id="social-contact">
-  <WorkspaceButton class="dashboard-launcher" data-dashboard-open hidden aria-label={c.enter} title={c.enter} aria-controls="observer-dashboard" aria-haspopup="dialog" aria-expanded="false"><span class="dashboard-launcher__cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="dashboard-launcher__dot" data-dashboard-dot hidden></span></WorkspaceButton>
+  <WorkspaceButton class="dashboard-launcher" data-dashboard-open hidden aria-label={c.enter} title={c.enter} aria-controls="observer-dashboard" aria-haspopup="dialog" aria-expanded="false"><span class="dashboard-launcher__cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="dashboard-launcher__label">{launcherShortLabel}</span><span class="dashboard-launcher__dot" data-dashboard-dot hidden></span></WorkspaceButton>
   <noscript><nav aria-label={c.shortcuts}><a href={`/${locale}/events/`}>{c.viewCalendar}</a><a href={`/${locale}/announcements/`}>{c.announcements}</a><a href={`/${locale}/contribute/`}>{c.tools}</a><a href={`/${locale}/support/`}>{c.support}</a></nav></noscript>
  </aside>
  <dialog id="observer-dashboard" class="observer-dashboard reader-surface dui-modal" data-ui-kit aria-labelledby="observer-dashboard-title" data-dashboard-dialog>
   <div class="observer-dashboard__surface">
-   <header class="observer-dashboard__header"><div class="wiki-article-heading"><h2 class="wiki-page-title" id="observer-dashboard-title" tabindex="-1">{c.title}</h2></div><WorkspaceButton tone="quiet" data-dashboard-close aria-label={c.dismiss}><Icon name="x"/></WorkspaceButton></header>
-   <nav class="observer-dashboard__tabs dui-tabs dui-tabs-border" role="tablist" aria-label={c.title}>{sections.map((section,index)=><button type="button" class="dui-tab" data-ui-kit id={`dashboard-tab-${section}`} role="tab" data-dashboard-tab={section} data-ai-toggle={section==='ai'?true:undefined} aria-selected={index===0} aria-controls={`dashboard-panel-${section}`} tabindex={index===0?0:-1}>{c[section]}</button>)}</nav>
+   <header class="observer-dashboard__header">
+    <div class="observer-dashboard__brand">
+     <span class="observer-dashboard__mark" aria-hidden="true">
+      <img src="/brand/main-logo-dark.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--dark" width="20" height="20" />
+      <img src="/brand/main-logo-light.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--light" width="20" height="20" />
+     </span>
+     <div class="wiki-article-heading observer-dashboard__heading-text">
+      <h2 class="wiki-page-title" id="observer-dashboard-title" tabindex="-1">{c.title}</h2>
+      <span class="observer-dashboard__eyebrow" aria-hidden="true"><i class="observer-dashboard__live-dot"></i>OBSERVATORY // HUB</span>
+     </div>
+    </div>
+    <nav class="observer-dashboard__tabs dui-tabs" role="tablist" aria-label={c.title} data-dashboard-tablist>
+     <span class="observer-dashboard__tab-indicator" data-dashboard-tab-indicator aria-hidden="true"></span>
+     {sections.map((section,index)=><button type="button" class="dui-tab" data-ui-kit id={`dashboard-tab-${section}`} role="tab" data-dashboard-tab={section} data-ai-toggle={section==='ai'?true:undefined} aria-selected={index===0} aria-controls={`dashboard-panel-${section}`} tabindex={index===0?0:-1}><Icon name={sectionIcons[section] || 'layout-grid'} class="observer-dashboard__tab-icon"/><span>{c[section]}</span></button>)}
+    </nav>
+    <div class="observer-dashboard__header-actions">
+     <kbd class="observer-dashboard__esc-hint" aria-hidden="true">ESC</kbd>
+     <WorkspaceButton tone="quiet" class="observer-dashboard__close-btn" data-dashboard-close aria-label={c.dismiss}><Icon name="x"/></WorkspaceButton>
+    </div>
+   </header>
    <div class="observer-dashboard__content" data-dashboard-scroll>
     <section role="tabpanel" id="dashboard-panel-overview" aria-labelledby="dashboard-tab-overview" data-dashboard-panel="overview">
      <div class="dashboard-overview">
-      <section class="dashboard-activities"><div class="dashboard-section-heading"><div role="tablist" aria-label={c.title} class="dui-tabs dui-tabs-box dashboard-source-switch" data-ui-kit>{['community','official'].map((source,i)=><button type="button" role="tab" class:list={['dui-tab',i===0&&'dui-tab-active']} data-ui-kit data-dashboard-source={source} id={`dashboard-source-${source}`} aria-selected={i===0} aria-controls={`dashboard-activities-${source}`} tabindex={i===0?0:-1}>{c[source+'Tab']}</button>)}</div><a class="dashboard-calendar-link" aria-label={c.viewCalendar} title={c.viewCalendar} data-dashboard-view-all href={`/${locale}/community/activities/`}><Icon name="calendar-days"/><span>{c.viewCalendar}</span></a></div>
-      {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" hidden>{c.retry}</WorkspaceButton><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}</section>
-      <div class="dashboard-bulletin"><section id="dashboard-notices"><div class="dashboard-section-heading"><h3>{c.announcements}</h3><WorkspaceButton data-dashboard-go="announcements" tone="quiet">{c.viewAll}</WorkspaceButton></div><div data-dashboard-notice-summary><ContentSkeleton data-dashboard-summary-skeleton/></div></section><section class="dashboard-recent-notices" data-dashboard-recent-notices aria-label={c.announcements}></section></div>
+      <section class="dashboard-activities">
+       <div class="dashboard-section-heading">
+        <div role="tablist" aria-label={c.title} class="dui-tabs dui-tabs-box dashboard-source-switch" data-ui-kit data-dashboard-source-list>
+         <span class="dashboard-source-indicator" data-dashboard-source-indicator aria-hidden="true"></span>
+         {['community','official'].map((source,i)=><button type="button" role="tab" class:list={['dui-tab',i===0&&'dui-tab-active']} data-ui-kit data-dashboard-source={source} id={`dashboard-source-${source}`} aria-selected={i===0} aria-controls={`dashboard-activities-${source}`} tabindex={i===0?0:-1}>{c[source+'Tab']}</button>)}
+        </div>
+        <a class="dashboard-calendar-link" aria-label={c.viewCalendar} title={c.viewCalendar} data-dashboard-view-all href={`/${locale}/community/activities/`}><Icon name="calendar-days"/><span>{c.viewCalendar}</span></a>
+       </div>
+       {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><div class="dashboard-activity-empty"><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="radio"/></span><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}
+       <nav class="dashboard-quick-dock" aria-label={quickDockCopy.label}>
+        <button type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></button>
+        {aiCopy&&<button type="button" class="dashboard-quick-chip" data-dashboard-go="ai"><Icon name="sparkles"/><span>{quickDockCopy.ai}</span></button>}
+        <a class="dashboard-quick-chip" href={`/${locale}/gallery/`}><Icon name="images"/><span>{c.gallery}</span></a>
+        <a class="dashboard-quick-chip" href={`/${locale}/contribute/`}><Icon name="square-pen"/><span>{c.contribute}</span></a>
+       </nav>
+      </section>
+      <div class="dashboard-bulletin">
+       <section id="dashboard-notices">
+        <div class="dashboard-section-heading">
+         <h3>{c.announcements}</h3>
+         <WorkspaceButton data-dashboard-go="announcements" tone="quiet" class="dashboard-link-action">{c.viewAll} <Icon name="arrow-right" class="dashboard-inline-arrow"/></WorkspaceButton>
+        </div>
+        <div data-dashboard-notice-summary><ContentSkeleton data-dashboard-summary-skeleton/></div>
+       </section>
+       <section class="dashboard-recent-notices" data-dashboard-recent-notices aria-label={c.announcements}></section>
+      </div>
      </div>
     </section>
-    <section role="tabpanel" id="dashboard-panel-announcements" aria-labelledby="dashboard-tab-announcements" data-dashboard-panel="announcements" hidden><div class="dashboard-notice-reader"><nav data-dashboard-notice-list aria-label={c.announcements}></nav><div><p data-dashboard-notice-status role="status" hidden></p><WorkspaceButton data-dashboard-notice-retry tone="quiet" hidden>{c.retry}</WorkspaceButton><ContentSkeleton data-dashboard-notice-skeleton hidden/><article data-dashboard-notice-body class="wiki-reader wiki-prose"></article><a class="dashboard-archive" href={`/${locale}/announcements/`}>{c.archive}</a></div></div></section>
-    {aiCopy&&<section role="tabpanel" id="dashboard-panel-ai" aria-labelledby="dashboard-tab-ai" data-dashboard-panel="ai" hidden><div class="dashboard-ai-feedback" data-dashboard-ai-feedback hidden><p data-dashboard-ai-status role="status" hidden></p><ContentSkeleton class="dashboard-ai-loading" data-dashboard-ai-skeleton hidden/><WorkspaceButton data-dashboard-ai-retry tone="quiet" hidden>{c.retry}</WorkspaceButton></div><AiChatWidget lang={locale} copy={aiCopy} launcher="none" presentation="embedded" settingsText={c.settings}/></section>}
+    <section role="tabpanel" id="dashboard-panel-announcements" aria-labelledby="dashboard-tab-announcements" data-dashboard-panel="announcements" hidden>
+     <div class="dashboard-notice-reader">
+      <div class="dashboard-notice-sidebar">
+       <header class="dashboard-notice-sidebar__head"><span>{noticeListHeading}</span><b data-dashboard-notice-count>—</b></header>
+       <nav data-dashboard-notice-list aria-label={c.announcements}></nav>
+      </div>
+      <div class="dashboard-notice-stage">
+       <div class="dashboard-notice-feedback">
+        <p data-dashboard-notice-status role="status" hidden></p>
+        <WorkspaceButton data-dashboard-notice-retry tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton>
+       </div>
+       <ContentSkeleton data-dashboard-notice-skeleton hidden/>
+       <article data-dashboard-notice-body class="wiki-reader wiki-prose"></article>
+       <a class="dashboard-archive" href={`/${locale}/announcements/`}><span>{c.archive}</span><Icon name="arrow-up-right"/></a>
+      </div>
+     </div>
+    </section>
+    {aiCopy&&<section role="tabpanel" id="dashboard-panel-ai" aria-labelledby="dashboard-tab-ai" data-dashboard-panel="ai" hidden><div class="dashboard-ai-feedback" data-dashboard-ai-feedback hidden><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="sparkles"/></span><p data-dashboard-ai-status role="status" hidden></p><ContentSkeleton class="dashboard-ai-loading" data-dashboard-ai-skeleton hidden/><WorkspaceButton data-dashboard-ai-retry tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><AiChatWidget lang={locale} copy={aiCopy} launcher="none" presentation="embedded" settingsText={c.settings}/></section>}
     <section role="tabpanel" id="dashboard-panel-tools" aria-labelledby="dashboard-tab-tools" data-dashboard-panel="tools" hidden>
-     <div class="dashboard-tools"><section><h3>{c.shortcuts}</h3><div class="dashboard-tool-grid"><WorkspaceButton data-dashboard-search tone="quiet"><Icon name="search"/>{c.search}</WorkspaceButton>{[{label:c.account,path:'account/',icon:'user-round'},{label:c.gallery,path:'gallery/',icon:'images'},{label:c.contribute,path:'contribute/',icon:'square-pen'},{label:c.viewCalendar,path:'events/',icon:'calendar-days'},{label:c.apply,path:'community/activities/apply/',icon:'megaphone'}].map(item=><a class="dashboard-tool-link" href={`/${locale}/${item.path}`}><Icon name={item.icon}/>{item.label}</a>)}</div>
-     <h3>{c.appearance}</h3><div role="radiogroup" aria-label={c.theme} class="dashboard-appearance">{['system','light','dark'].map(value=><WorkspaceButton role="radio" data-theme-toggle data-theme-value={value} aria-checked="false" tone="quiet">{c[value]}</WorkspaceButton>)}</div></section>
-     <section data-dashboard-contact><h3>{c.contact}</h3>{socialCopy?.helper&&<p>{socialCopy.helper}</p>}<div class="dashboard-contacts">{contacts.map(item=><a href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><ContactIcon name={item.icon||'link'}/><span><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span></a>)}</div></section></div>
+     <div class="dashboard-tools">
+      <section class="dashboard-tools__primary">
+       <div class="dashboard-tools__group">
+        <h3>{c.shortcuts}</h3>
+        <div class="dashboard-tool-grid">
+         <WorkspaceButton data-dashboard-search tone="quiet" class="dashboard-tool-card"><span class="dashboard-tool-card__icon"><Icon name="search"/></span><span class="dashboard-tool-card__copy"><strong>{c.search}</strong><small>{toolSubtitles.search}</small></span><Icon name="arrow-right" class="dashboard-tool-card__arrow"/></WorkspaceButton>
+         {[{label:c.account,sub:toolSubtitles.account,path:'account/',icon:'user-round'},{label:c.gallery,sub:toolSubtitles.gallery,path:'gallery/',icon:'images'},{label:c.contribute,sub:toolSubtitles.contribute,path:'contribute/',icon:'square-pen'},{label:c.viewCalendar,sub:toolSubtitles.events,path:'events/',icon:'calendar-days'},{label:c.apply,sub:toolSubtitles.apply,path:'community/activities/apply/',icon:'megaphone'}].map(item=><a class="dashboard-tool-link dashboard-tool-card" href={`/${locale}/${item.path}`}><span class="dashboard-tool-card__icon"><Icon name={item.icon}/></span><span class="dashboard-tool-card__copy"><strong>{item.label}</strong><small>{item.sub}</small></span><Icon name="arrow-right" class="dashboard-tool-card__arrow"/></a>)}
+        </div>
+       </div>
+       <div class="dashboard-tools__group">
+        <h3>{c.appearance}</h3>
+        <div role="radiogroup" aria-label={c.theme} class="dashboard-appearance">{['system','light','dark'].map(value=><WorkspaceButton role="radio" data-theme-toggle data-theme-value={value} aria-checked="false" tone="quiet"><Icon name={themeIcons[value]} class="dashboard-appearance__icon"/><span>{c[value]}</span></WorkspaceButton>)}</div>
+       </div>
+      </section>
+      <section class="dashboard-tools__community" data-dashboard-contact>
+       <h3>{c.contact}</h3>
+       {socialCopy?.helper&&<p class="dashboard-tools__helper">{socialCopy.helper}</p>}
+       <div class="dashboard-contacts">{contacts.map(item=><a href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><span class="dashboard-contacts__icon"><ContactIcon name={item.icon||'link'}/></span><span class="dashboard-contacts__text"><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span><Icon name="arrow-up-right" class="dashboard-contacts__ext"/></a>)}</div>
+      </section>
+     </div>
     </section>
    </div>
+   <footer class="observer-dashboard__footer" aria-hidden="true">
+    <span class="observer-dashboard__footer-meta">KAMITSUBAKI OBSERVATORY · {locale.toUpperCase()}</span>
+    <span class="observer-dashboard__footer-keys">
+     <span><kbd>←</kbd><kbd>→</kbd> {footerKeys.switchTab}</span>
+     <span><kbd>⌘K</kbd> {footerKeys.search}</span>
+     <span><kbd>ESC</kbd> {footerKeys.close}</span>
+    </span>
+   </footer>
   </div>
  </dialog>
 </div>

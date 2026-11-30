@@ -21,11 +21,23 @@ let turnstileLoader;
 let markdownRenderer = null;
 let markdownRendererPromise = null;
 
+function ensureKatexStylesheet() {
+  if (typeof document === 'undefined') return;
+  const href = document.body?.dataset?.katexCss;
+  if (!href) return;
+  if (document.querySelector(`link[rel="stylesheet"][href="${CSS.escape(href)}"]`)) return;
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = href;
+  document.head.append(link);
+}
+
 async function loadMarkdownRenderer() {
   if (markdownRenderer) {
     return markdownRenderer;
   }
   if (!markdownRendererPromise) {
+    ensureKatexStylesheet();
     markdownRendererPromise = Promise.all([
       import('katex'),
       import('micromark'),

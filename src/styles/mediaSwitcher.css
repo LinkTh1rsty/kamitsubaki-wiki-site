@@ -1,22 +1,26 @@
+/* Embedded multi-source media switcher aligned to Observatory card + segmented tab tokens. */
 .wiki-prose .wiki-media-switcher {
   width: 100%;
-  margin: 2rem 0;
-  border-block: 1px solid color-mix(in srgb, var(--theme-accent-color) 18%, rgb(var(--theme-fg-rgb) / 0.1));
-  background: color-mix(in srgb, var(--theme-accent-color) 3%, rgb(var(--theme-panel-rgb) / 0.5));
+  margin: 1.75rem 0;
+  padding: 12px 14px 14px;
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-1);
+  box-shadow: var(--obs-card-shadow);
 }
 
 .wiki-prose .wiki-media-switcher__header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  padding: 0.75rem 0;
+  gap: 12px;
+  padding: 2px 2px 12px;
 }
 
 .wiki-prose .wiki-media-switcher__title {
   flex: 0 1 auto;
   margin: 0;
-  color: rgb(var(--theme-fg-rgb) / 0.7);
+  color: var(--ui-color-muted);
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 500;
@@ -24,11 +28,15 @@
 }
 
 .wiki-prose .wiki-media-switcher__tabs {
-  display: flex;
+  display: inline-flex;
   flex: 0 1 auto;
-  gap: 0.2rem;
+  gap: 3px;
   max-width: 100%;
+  padding: 3px;
   overflow-x: auto;
+  border: 1px solid var(--obs-border);
+  border-radius: 10px;
+  background: var(--obs-surface-input);
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
@@ -40,37 +48,41 @@
 .wiki-prose .wiki-media-switcher__tab {
   appearance: none;
   flex: 0 0 auto;
-  padding: 0.48rem 0.7rem;
-  border: 0;
-  border-bottom: 1px solid transparent;
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid transparent;
+  border-radius: var(--obs-radius-item);
   background: transparent;
-  color: rgb(var(--theme-fg-rgb) / 0.46);
+  color: var(--ui-color-muted);
   cursor: pointer;
   font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease;
+  font-size: 0.68rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease, box-shadow 150ms ease;
 }
 
 .wiki-prose .wiki-media-switcher__tab:hover {
-  color: rgb(var(--theme-fg-rgb) / 0.82);
+  color: var(--theme-fg);
+  background: var(--obs-surface-2);
 }
 
 .wiki-prose .wiki-media-switcher__tab[aria-selected='true'] {
-  border-color: color-mix(in srgb, var(--theme-accent-color) 72%, var(--theme-fg));
-  background: color-mix(in srgb, var(--theme-accent-color) 8%, transparent);
-  color: color-mix(in srgb, var(--theme-accent-color) 54%, var(--theme-fg));
+  border-color: var(--obs-border-strong);
+  background: var(--obs-indicator-bg);
+  color: var(--theme-fg);
+  box-shadow: var(--obs-indicator-shadow);
 }
 
 .wiki-prose .wiki-media-switcher__tab:focus-visible {
-  outline: 1px solid color-mix(in srgb, var(--theme-accent-color) 70%, var(--theme-fg));
-  outline-offset: -2px;
+  outline: 2px solid var(--theme-accent-color);
+  outline-offset: 2px;
 }
 
 .wiki-prose .wiki-media-switcher__panel {
   margin: 0;
-  padding: 0 0 0.85rem;
+  padding: 0;
 }
 
 .has-js .wiki-prose .wiki-media-switcher__panel:not(.is-active) {
@@ -79,7 +91,7 @@
 
 .wiki-prose .wiki-media-switcher__panel > .wiki-embed {
   margin: 0;
-  border-radius: 0.35rem;
+  border-radius: var(--obs-radius-control);
   box-shadow: none;
 }
 
@@ -94,10 +106,10 @@
 
 .wiki-prose .wiki-media-switcher__panel > :is(.wiki-embed--apple-music, .wiki-embed--netease) .wiki-embed__frame {
   overflow: hidden;
-  border: 1px solid color-mix(in srgb, var(--theme-accent-color) 22%, rgb(var(--theme-fg-rgb) / 0.14));
-  border-radius: 0.65rem;
+  border: 1px solid var(--obs-border-strong);
+  border-radius: var(--obs-radius-card);
   background: var(--theme-panel-solid);
-  box-shadow: 0 0.75rem 2rem rgba(0, 0, 0, 0.22);
+  box-shadow: var(--obs-card-shadow-hover);
 }
 
 .wiki-prose .wiki-media-switcher__panel > :is(.wiki-embed--apple-music, .wiki-embed--netease) .wiki-embed__caption {
@@ -105,18 +117,23 @@
 }
 
 .wiki-prose .wiki-media-switcher__panel > .wiki-embed--netease .wiki-embed__frame {
-  border-radius: 0.5rem;
+  border-radius: var(--obs-radius-control);
 }
 
 @media (max-width: 640px) {
+  .wiki-prose .wiki-media-switcher {
+    padding: 10px 10px 12px;
+  }
   .wiki-prose .wiki-media-switcher__header {
     align-items: flex-start;
     flex-direction: column;
-    gap: 0.5rem;
+    gap: 8px;
   }
-
   .wiki-prose .wiki-media-switcher__tabs {
     width: 100%;
+  }
+  .wiki-prose .wiki-media-switcher__tab {
+    min-height: 36px;
   }
 }
 
