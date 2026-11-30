@@ -13,18 +13,22 @@ import { siteMarkdownOptions } from './src/lib/markdown.mjs';
 import thumbnails from './scripts/thumbnail-integration.mjs';
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
-const stableFontDisplay=()=>({
-  name:'wiki-stable-font-display',enforce:'pre',
-  transform(source,id){
-    if(!id.includes('/@fontsource-variable/')||!id.endsWith('.css'))return;
-    return {code:source.replaceAll('font-display: swap','font-display: block'),map:null};
+// Use font-display: fallback (100ms short block period) so cached/fast fonts paint with zero FOUT jump,
+// while slow networks still fall back quickly without multi-second invisible text.
+const fallbackFontDisplay = () => ({
+  name: 'wiki-fallback-font-display',
+  enforce: 'pre',
+  transform(source, id) {
+    if (!id.includes('/@fontsource-variable/') || !id.endsWith('.css')) return;
+    return { code: source.replaceAll('font-display: swap', 'font-display: fallback'), map: null };
   },
-  generateBundle(_options,bundle){
-    for(const asset of Object.values(bundle)){
-      if(asset.type==='asset'&&asset.fileName.endsWith('.css')&&typeof asset.source==='string'&&asset.source.includes('Noto Sans SC Variable'))
-        asset.source=asset.source.replaceAll('font-display:swap','font-display:block');
+  generateBundle(_options, bundle) {
+    for (const asset of Object.values(bundle)) {
+      if (asset.type === 'asset' && asset.fileName.endsWith('.css') && typeof asset.source === 'string' && asset.source.includes('Noto Sans SC Variable')) {
+        asset.source = asset.source.replaceAll('font-display:swap', 'font-display:fallback');
+      }
     }
-  }
+  },
 });
 
 export default defineConfig({
@@ -35,8 +39,12 @@ export default defineConfig({
   vite: {
     // Separate caches when running an isolated preview beside the main dev server.
     cacheDir: process.env.VITE_CACHE_DIR,
-    server: { strictPort: process.env.ONLINE_INTEGRATION === 'true', proxy: visualExplorerProxy() },
-    plugins: [workspaceBoundary(),localPagefind(),stableFontDisplay(),tailwindcss()],
+    server: {
+      strictPort: process.env.ONLINE_INTEGRATION === 'true',
+      allowedHosts: ['dev.kamitsubaki.wiki'],
+      proxy: visualExplorerProxy(),
+    },
+    plugins: [workspaceBoundary(), localPagefind(), fallbackFontDisplay(), tailwindcss()],
   },
   markdown: {
     syntaxHighlight: false,

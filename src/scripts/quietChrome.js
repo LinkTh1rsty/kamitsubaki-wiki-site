@@ -34,6 +34,165 @@ const initialize = () => {
     else link.removeAttribute('aria-current');
   });
   markCurrentPage();window.addEventListener('hashchange',markCurrentPage);window.addEventListener('popstate',markCurrentPage);
+
+  const primaryNav = document.querySelector('[data-primary-nav]');
+  const primaryPill = primaryNav?.querySelector('[data-primary-nav-pill]');
+  if (primaryNav instanceof HTMLElement && primaryPill instanceof HTMLElement && !primaryNav.dataset.pillInit) {
+    primaryNav.dataset.pillInit = 'true';
+    const links = Array.from(primaryNav.querySelectorAll('.home-chrome__primary-link'));
+    const activeLink = () => links.find((item) => item.getAttribute('aria-current') === 'page') || null;
+    const movePill = (target, instant = false) => {
+      if (!(target instanceof HTMLElement)) {
+        primaryPill.style.opacity = '0';
+        return;
+      }
+      if (instant) primaryPill.style.transition = 'none';
+      primaryPill.style.width = `${target.offsetWidth}px`;
+      primaryPill.style.transform = `translate3d(${target.offsetLeft}px, 0, 0)`;
+      primaryPill.style.opacity = '1';
+      if (instant) {
+        void primaryPill.offsetWidth;
+        primaryPill.style.transition = '';
+      }
+    };
+    const syncRest = (instant = false) => movePill(activeLink(), instant);
+    primaryNav.dataset.pillReady = 'true';
+    syncRest(true);
+    links.forEach((link) => {
+      link.addEventListener('pointerenter', () => movePill(link));
+      link.addEventListener('focus', () => movePill(link));
+    });
+    primaryNav.addEventListener('pointerleave', () => syncRest());
+    primaryNav.addEventListener('focusout', (event) => {
+      if (!primaryNav.contains(event.relatedTarget)) syncRest();
+    });
+    window.addEventListener('resize', () => syncRest(true), { passive: true });
+  }
+
+  const chrome = document.querySelector('.home-chrome');
+  if (chrome instanceof HTMLElement && !chrome.dataset.scrollChromeReady) {
+    chrome.dataset.scrollChromeReady = 'true';
+    const root = document.documentElement;
+    let lastScrollY = Math.max(0, window.scrollY);
+    let downTravel = 0;
+    let upTravel = 0;
+    let inTopBand = false;
+    let focused = false;
+    let lastToggleAt = 0;
+    let collapseTimer = 0;
+    let rafId = 0;
+
+    const COOLDOWN_MS = 360;
+    const TOP_REVEAL_Y = 48;
+    const COLLAPSE_MIN_Y = 120;
+    const DOWN_THRESHOLD = 64;
+    const UP_THRESHOLD = 72;
+
+    const hasOpenMenu = () => Boolean(chrome.querySelector('details[open]'));
+    const isCollapsed = () => root.dataset.chromeCollapsed === 'true';
+
+    const setCollapsed = (next, force = false) => {
+      if (next === isCollapsed()) return;
+      const now = performance.now();
+      if (!force && now - lastToggleAt < COOLDOWN_MS) return;
+      lastToggleAt = now;
+      if (next) root.dataset.chromeCollapsed = 'true';
+      else delete root.dataset.chromeCollapsed;
+    };
+
+    const scheduleCollapseCheck = (delay = 360) => {
+      window.clearTimeout(collapseTimer);
+      collapseTimer = window.setTimeout(() => {
+        if (!inTopBand && !focused && !hasOpenMenu() && window.scrollY > COLLAPSE_MIN_Y) {
+          setCollapsed(true);
+        }
+      }, delay);
+    };
+
+    const onScroll = () => {
+      rafId = 0;
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.min(maxScroll, Math.max(0, window.scrollY));
+      const delta = y - lastScrollY;
+      lastScrollY = y;
+
+      if (y <= TOP_REVEAL_Y || hasOpenMenu() || inTopBand || focused) {
+        downTravel = 0;
+        upTravel = 0;
+        setCollapsed(false, y <= TOP_REVEAL_Y);
+        return;
+      }
+
+      // Ignore sub-pixel jitter and elastic overscroll bounce near bottom edge.
+      if (Math.abs(delta) < 2) return;
+      if (maxScroll > 0 && y >= maxScroll - 8 && delta < 0) return;
+
+      if (delta > 0) {
+        upTravel = 0;
+        downTravel += delta;
+        if (y > COLLAPSE_MIN_Y && downTravel >= DOWN_THRESHOLD) {
+          downTravel = 0;
+          setCollapsed(true);
+        }
+      } else {
+        downTravel = 0;
+        upTravel += -delta;
+        if (upTravel >= UP_THRESHOLD) {
+          upTravel = 0;
+          setCollapsed(false);
+        }
+      }
+    };
+
+    window.addEventListener('scroll', () => {
+      if (!rafId) rafId = window.requestAnimationFrame(onScroll);
+    }, { passive: true });
+
+    // Continuous top hover band keeps chrome open while moving horizontally between Logo, Nav, and Actions.
+    document.addEventListener('pointermove', (event) => {
+      if (event.pointerType && event.pointerType !== 'mouse') return;
+      const withinBand = event.clientY <= 84;
+      const farBelowBand = event.clientY > 112;
+      if (withinBand) {
+        if (!inTopBand) {
+          inTopBand = true;
+          window.clearTimeout(collapseTimer);
+          setCollapsed(false, true);
+        }
+      } else if (inTopBand && farBelowBand) {
+        inTopBand = false;
+        scheduleCollapseCheck(360);
+      }
+    }, { passive: true });
+
+    document.addEventListener('pointerleave', () => {
+      if (!inTopBand) return;
+      inTopBand = false;
+      scheduleCollapseCheck(360);
+    });
+
+    chrome.addEventListener('focusin', () => {
+      focused = true;
+      window.clearTimeout(collapseTimer);
+      setCollapsed(false, true);
+    });
+    chrome.addEventListener('focusout', (event) => {
+      if (!chrome.contains(event.relatedTarget)) {
+        focused = false;
+        scheduleCollapseCheck(300);
+      }
+    });
+    chrome.addEventListener('toggle', () => {
+      if (hasOpenMenu()) {
+        window.clearTimeout(collapseTimer);
+        setCollapsed(false, true);
+      } else {
+        scheduleCollapseCheck(300);
+      }
+    }, true);
+
+    if (window.scrollY > COLLAPSE_MIN_Y && !hasOpenMenu()) setCollapsed(true, true);
+  }
   const menus = [...document.querySelectorAll('[data-chrome-menu]')];
   for (const menu of menus) {
     if (!(menu instanceof HTMLDetailsElement) || menu.dataset.menuReady) continue;

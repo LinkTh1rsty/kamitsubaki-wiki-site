@@ -10,8 +10,14 @@ document.querySelectorAll('[data-selection-group]').forEach(group=>initializeSel
 </script>
 <style is:global>
 .selection-group{position:relative;isolation:isolate}
-.selection-group>[data-workspace-indicator]{position:absolute;top:0;left:0;z-index:-1;pointer-events:none;opacity:0;border:1px solid rgb(var(--theme-fg-rgb)/.12);border-radius:var(--ui-radius-control);background:rgb(var(--theme-fg-rgb)/.055)}
+.selection-group>[data-workspace-indicator]{position:absolute;top:0;left:0;z-index:-1;pointer-events:none;opacity:0;border:0;border-radius:7px;background:var(--obs-indicator-bg,rgb(var(--theme-fg-rgb)/.09));box-shadow:var(--obs-indicator-shadow,0 1px 4px rgb(0 0 0/.14))}
 .selection-group[data-slider-ready]>[data-workspace-indicator]{opacity:1;transition:transform 200ms var(--motion-ease-glide),width 200ms var(--motion-ease-glide),height 200ms var(--motion-ease-glide)}
+.selection-group>.workspace-button.dui-btn,
+.selection-group>.workspace-button.dui-btn[aria-pressed=true],
+.selection-group>.workspace-button.dui-btn[aria-selected=true]{background:transparent;border-color:transparent;color:var(--theme-fg);box-shadow:none}
+.selection-group>.workspace-button.dui-btn:hover{background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.04));border-color:transparent;color:var(--theme-fg)}
+.selection-group>.workspace-button.dui-btn[aria-pressed=true]:hover,
+.selection-group>.workspace-button.dui-btn[aria-selected=true]:hover{background:transparent;border-color:transparent;color:var(--theme-fg)}
 .selection-group>button:focus-visible{outline:2px solid var(--ui-accent-color);outline-offset:-2px}
 @media(prefers-reduced-motion:reduce){.selection-group>[data-workspace-indicator]{transition:none!important}}
 </style>

@@ -9,6 +9,7 @@ import {buildEntityMusicCatalog} from '../../lib/entityViews.mjs';
 import ContributorRoster from '../../components/ContributorRoster.astro';
 import ExperiencePortals from '../../components/ExperiencePortals.astro';
 import Hero from '../../components/Hero.astro';
+import HomeAiStage from '../../components/HomeAiStage.astro';
 import HomeSiteNav from '../../components/HomeSiteNav.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import SupportBanner from '../../components/SupportBanner.astro';
@@ -45,7 +46,7 @@ const metadata = buildHomeMetadata(homeContent, locale);
 <BaseLayout lang={locale} alternates={alternates} metadata={metadata}>
   <div data-page-context-root>
     <HomeSiteNav navItems={homeContent.navItems} localeLinks={localeLinks} brandLines={homeContent.hero.brandLines} homeHref={`/${locale}/`} />
-    <Hero hero={homeContent.hero} />
+    <Hero hero={homeContent.hero} locale={locale} />
     <HomeDirectory locale={locale} section={homeContent.sections.database}/>
     <HomeMusicSection songs={songs} albums={albums} sections={homeContent.sections} locale={locale}/>
     <HomeArticles locale={locale}/>
@@ -57,6 +58,7 @@ const metadata = buildHomeMetadata(homeContent, locale);
     <SupportBanner locale={locale ?? defaultLocale} />
     <SiteFooter footer={homeContent.footer} />
   </div>
+  <HomeAiStage locale={locale} />
 
   <script>
     import { initializeHomeMusicRandomizer } from '../../scripts/homeMusicRandomizer.js';

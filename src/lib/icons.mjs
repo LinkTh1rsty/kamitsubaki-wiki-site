@@ -9,6 +9,7 @@ import {
  Link, Play, Copy, Check, Circle, ZoomIn, ZoomOut, Info,
  Undo2, Redo2, IndentDecrease, IndentIncrease, ListOrdered, Bold, Italic,
  Strikethrough, Highlighter, EyeOff, GripVertical, MoveHorizontal, Columns2,
+ Sun, Moon, Monitor, RefreshCw, Radio,
 } from 'lucide';
 
 export const siteIcons = {
@@ -27,6 +28,7 @@ export const siteIcons = {
  'list-ordered':ListOrdered,bold:Bold,italic:Italic,strikethrough:Strikethrough,
  highlighter:Highlighter,'eye-off':EyeOff,'grip-vertical':GripVertical,
  'move-horizontal':MoveHorizontal,'columns-2':Columns2,
+ sun:Sun, moon:Moon, monitor:Monitor, 'refresh-cw':RefreshCw, radio:Radio,
 };
 const escape = value => String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function iconBody(name) {

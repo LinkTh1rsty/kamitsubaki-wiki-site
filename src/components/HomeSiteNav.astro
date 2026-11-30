@@ -33,6 +33,9 @@ const { navItems, localeLinks, brandLines, homeHref = '/', compact = false } = A
 
 const currentLocale = localeLinks.find((item) => item.current)?.code ?? 'en';
 const primaryFeatures=featuresFor(currentLocale,'main');
+const desktopPrimaryIds = new Set(['database', 'articles', 'community', 'explore', 'contribute']);
+const desktopPrimaryLinks = primaryFeatures.filter((item) => desktopPrimaryIds.has(item.id));
+const currentPath = Astro.url.pathname;
 const labsLabel=primaryFeatures.find(item=>item.id==='explore')!.title;
 const preferencesCopy = resolveLocaleCopy({
   zh: {language: '语言', theme: '主题'},
@@ -79,14 +82,35 @@ const themeCopy = resolveLocaleCopy({
 
 <nav class:list={["site-nav home-chrome", compact ? "home-chrome--compact" : "site-nav--home"]} aria-label={currentLocale === 'ja' ? 'メインナビゲーション' : currentLocale === 'en' ? 'Main navigation' : '主导航'}>
   <div class="site-nav__home-cluster">
-    <a href={homeHref} class="home-chrome__brand" data-home-nav-brand>
-      <p>{brandLines.map((line, index) => <>{line}{index < brandLines.length - 1 && <br />}</>)}</p>
+    <a href={homeHref} class="home-chrome__brand" data-home-nav-brand aria-label={brandLines.join(' ')}>
+      <span class="home-chrome__logo" aria-hidden="true">
+        <img src="/brand/main-logo-dark.svg" alt="" width="28" height="28" class="home-chrome__logo-img home-chrome__logo-img--dark" />
+        <img src="/brand/main-logo-light.svg" alt="" width="28" height="28" class="home-chrome__logo-img home-chrome__logo-img--light" />
+      </span>
+      <span class="home-chrome__brand-copy">
+        <p>{brandLines.map((line, index) => <>{line}{index < brandLines.length - 1 && <br />}</>)}</p>
+      </span>
     </a>
   </div>
+  <div class="home-chrome__primary-nav" data-primary-nav role="list">
+    <span class="home-chrome__primary-pill" data-primary-nav-pill aria-hidden="true"></span>
+    {desktopPrimaryLinks.map((item) => {
+      const isCurrent = currentPath === item.href || currentPath.startsWith(item.href);
+      return (
+        <a
+          href={item.href}
+          class="home-chrome__primary-link"
+          aria-current={isCurrent ? 'page' : undefined}
+        >
+          {item.title}
+        </a>
+      );
+    })}
+  </div>
   <div class="home-chrome__actions">
-    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}>{accountCopy(currentLocale).title}</a>
+    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}>{accountCopy(currentLocale).login}</a>
     <a href={`/${currentLocale}/explore/`} class="home-chrome__labs">{labsLabel}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a>
-    <WorkspaceButton class="home-chrome__search" type="button" data-search-open aria-label={searchLabel} title={searchLabel}>
+    <WorkspaceButton class="home-chrome__search" tone="quiet" type="button" data-search-open aria-label={searchLabel} title={searchLabel}>
       <Icon name="search" />
     </WorkspaceButton>
     <details class="home-chrome__menu" data-chrome-menu>
@@ -108,7 +132,7 @@ const themeCopy = resolveLocaleCopy({
                 <span class="home-chrome__preference-label">{preferencesCopy.theme}</span>
               <div class="site-nav__theme-switcher" data-theme-switcher role="radiogroup" aria-label={themeCopy.groupLabel}>
                 {themeCopy.options.map((option: { value: string; shortLabel: string; label: string }) => (
-                  <WorkspaceButton type="button" class="site-nav__theme-option" data-theme-toggle data-theme-value={option.value} role="radio" aria-checked="false" aria-label={option.label} title={option.label}>{option.shortLabel}</WorkspaceButton>
+                  <WorkspaceButton type="button" tone="quiet" class="site-nav__theme-option" data-theme-toggle data-theme-value={option.value} role="radio" aria-checked="false" aria-label={option.label} title={option.label}>{option.shortLabel}</WorkspaceButton>
                 ))}
               </div>
               </div>

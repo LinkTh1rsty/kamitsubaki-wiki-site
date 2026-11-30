@@ -1,61 +1,70 @@
 /* One motion vocabulary for all interface families. */
 :root {
-  --motion-ease-glide:cubic-bezier(.22,1,.36,1);
-  --motion-ease-spring:cubic-bezier(.2,.85,.25,1.06);
-  --motion-ease-exit:cubic-bezier(.4,0,1,1);
-  --motion-fast:160ms;
-  --motion-standard:260ms;
-  --motion-surface:360ms;
-  --motion-glass:460ms;
+  --motion-ease-glide: cubic-bezier(.22, 1, .36, 1);
+  --motion-ease-spring: cubic-bezier(.2, .85, .25, 1.06);
+  --motion-ease-exit: cubic-bezier(.4, 0, 1, 1);
+  --motion-fast: 160ms;
+  --motion-standard: 260ms;
+  --motion-surface: 360ms;
+  --motion-glass: 460ms;
   /* Older components already use these aliases. */
-  --ui-duration:var(--motion-fast);
-  --ui-duration-panel:var(--motion-standard);
-  --ui-duration-enter:var(--motion-surface);
-  --ui-ease:var(--motion-ease-glide);
+  --ui-duration: var(--motion-fast);
+  --ui-duration-panel: var(--motion-standard);
+  --ui-duration-enter: var(--motion-surface);
+  --ui-ease: var(--motion-ease-glide);
 }
 /* State changes only: typing and article layout never animate. */
-html body .ve-workbench [data-motion-rail] {position:relative;isolation:isolate}
-html body .ve-workbench [data-motion-rail] [role='tab'][aria-selected='true'] {box-shadow:none;border-bottom-color:transparent}
-.ui-tab-marker {position:absolute;left:0;bottom:0;height:2px;width:0;background:var(--theme-accent-color);border-radius:2px;pointer-events:none}
-[data-motion-ready] > .ui-tab-marker {transition:transform var(--motion-standard) var(--motion-ease-glide),width var(--motion-standard) var(--motion-ease-glide)}
-html body .wiki-toc {scrollbar-width:thin;scrollbar-color:rgb(var(--theme-fg-rgb)/.18) transparent;scrollbar-gutter:stable}
-html body .wiki-toc::-webkit-scrollbar {width:5px}
-html body .wiki-toc::-webkit-scrollbar-thumb {background:rgb(var(--theme-fg-rgb)/.18);border-radius:8px}
-html body .wiki-toc::-webkit-scrollbar-track {background:transparent}
-html body .home-chrome__actions :is(a,button,summary):focus-visible,
-html body .ve-workbench :is(button,summary):focus-visible {outline:2px solid var(--theme-accent-color);outline-offset:3px}
-@media(prefers-reduced-motion:no-preference){
-  .ve-workbench dialog[open]::backdrop, .personal-dialog[open]::backdrop {animation:ui-backdrop-enter var(--motion-standard) var(--motion-ease-glide)}
-  .ve-workbench :is(.ve-export-menu,.ve-theme-menu,.ve-format-more)[open] > :not(summary) {animation:ui-dialog-enter var(--motion-fast) var(--motion-ease-glide)}
-  html body :is(.home-chrome__actions,.tools-dock,.ve-top-actions,.ve-toolbar) :is(button,a,summary):active {box-shadow:inset 0 0 0 1px rgb(var(--theme-accent-rgb)/.25);background-color:rgb(var(--theme-accent-rgb)/.09)}
-  @supports (interpolate-size:allow-keywords){
-    :is(.wiki-mobile-toc,.ve-meta-section)::details-content {interpolate-size:allow-keywords;block-size:0;overflow:clip;transition:block-size var(--motion-standard) var(--motion-ease-glide),content-visibility var(--motion-standard) allow-discrete}
-    :is(.wiki-mobile-toc,.ve-meta-section)[open]::details-content {block-size:auto}
+.ve-workbench [data-motion-rail] { position: relative; isolation: isolate; }
+.ve-workbench [data-motion-rail] [role='tab'][aria-selected='true'] { box-shadow: none; border-bottom-color: transparent; }
+.ui-tab-marker { position: absolute; left: 0; bottom: 0; height: 2px; width: 0; background: var(--theme-accent-color); border-radius: 2px; pointer-events: none; }
+[data-motion-ready] > .ui-tab-marker { transition: transform var(--motion-standard) var(--motion-ease-glide), width var(--motion-standard) var(--motion-ease-glide); }
+.wiki-toc { scrollbar-width: thin; scrollbar-color: rgb(var(--theme-fg-rgb) / .18) transparent; scrollbar-gutter: stable; }
+.wiki-toc::-webkit-scrollbar { width: 5px; }
+.wiki-toc::-webkit-scrollbar-thumb { background: rgb(var(--theme-fg-rgb) / .18); border-radius: 8px; }
+.wiki-toc::-webkit-scrollbar-track { background: transparent; }
+.home-chrome__actions :is(a, button, summary):focus-visible,
+.ve-workbench :is(button, summary):focus-visible { outline: 2px solid var(--theme-accent-color); outline-offset: 3px; }
+@media (prefers-reduced-motion: no-preference) {
+  .ve-workbench dialog[open]::backdrop,
+  .personal-dialog[open]::backdrop { animation: ui-backdrop-enter var(--motion-standard) var(--motion-ease-glide); }
+  .ve-workbench :is(.ve-export-menu, .ve-theme-menu, .ve-format-more)[open] > :not(summary) { animation: ui-dialog-enter var(--motion-fast) var(--motion-ease-glide); }
+  :is(.home-chrome__actions, .tools-dock, .ve-top-actions, .ve-toolbar) :is(button, a, summary):active {
+    box-shadow: inset 0 0 0 1px rgb(var(--theme-accent-rgb) / .25);
+    background-color: rgb(var(--theme-accent-rgb) / .09);
   }
-  html body :is(.site-search.is-closing,.announcement-modal.is-closing) :is(.site-search__panel,.announcement-modal__panel) {
-    animation-duration:var(--motion-fast);
-    animation-timing-function:var(--motion-ease-exit);
+  @supports (interpolate-size: allow-keywords) {
+    :is(.wiki-mobile-toc, .ve-meta-section)::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      transition: block-size var(--motion-standard) var(--motion-ease-glide), content-visibility var(--motion-standard) allow-discrete;
+    }
+    :is(.wiki-mobile-toc, .ve-meta-section)[open]::details-content { block-size: auto; }
   }
-  html body :is(.labs-nav__indicator,.toc-slider,.ui-tab-marker) {
-    transition-duration:var(--motion-standard);
-    transition-timing-function:var(--motion-ease-glide);
+  :is(.site-search.is-closing, .announcement-modal.is-closing) :is(.site-search__panel, .announcement-modal__panel) {
+    animation-duration: var(--motion-fast);
+    animation-timing-function: var(--motion-ease-exit);
   }
-  html body :is(.wiki-chip,.music-subnav a,.category-jump a,.site-search__result,.wiki-media-switcher__tab) {
-    transition:color var(--motion-fast) var(--motion-ease-glide),background-color var(--motion-fast) var(--motion-ease-glide),border-color var(--motion-fast) var(--motion-ease-glide);
+  :is(.labs-nav__indicator, .toc-slider, .ui-tab-marker) {
+    transition-duration: var(--motion-standard);
+    transition-timing-function: var(--motion-ease-glide);
+  }
+  :is(.wiki-chip, .music-subnav a, .category-jump a, .site-search__result, .wiki-media-switcher__tab) {
+    transition: color var(--motion-fast) var(--motion-ease-glide), background-color var(--motion-fast) var(--motion-ease-glide), border-color var(--motion-fast) var(--motion-ease-glide);
   }
 }
-@keyframes ui-dialog-enter {from{opacity:0;translate:0 5px}to{opacity:1;translate:0 0}}
-@keyframes ui-backdrop-enter {from{opacity:0}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){
+@keyframes ui-dialog-enter { from { opacity: 0; translate: 0 5px; } to { opacity: 1; translate: 0 0; } }
+@keyframes ui-backdrop-enter { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
   :root {
-    --motion-fast:0ms;
-    --motion-standard:0ms;
-    --motion-surface:0ms;
-    --motion-glass:0ms;
-    --ui-duration:0ms;
-    --ui-duration-panel:0ms;
-    --ui-duration-enter:0ms;
+    --motion-fast: 0ms;
+    --motion-standard: 0ms;
+    --motion-surface: 0ms;
+    --motion-glass: 0ms;
+    --ui-duration: 0ms;
+    --ui-duration-panel: 0ms;
+    --ui-duration-enter: 0ms;
   }
-  [data-motion-ready] > .ui-tab-marker {transition:none}
-  html {scroll-behavior:auto!important}
+  [data-motion-ready] > .ui-tab-marker { transition: none; }
+  html { scroll-behavior: auto !important; }
 }

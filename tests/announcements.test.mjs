@@ -142,13 +142,14 @@ test('V2.4.0 renders its navigation and account links in every locale',async()=>
   }
 });
 
-test('V3.1.1 through V3.3.0 announcements render localized routes and pin only V3.3.0', async () => {
+test('V3.1.1 through V3.4.0 announcements render localized routes and pin only V3.4.0', async () => {
   for (const archivedId of [
     '2026-09-30-v3-0-0',
     '2026-10-15-v3-1-0',
     '2026-10-20-v3-1-1',
     '2026-10-26-v3-1-2',
     '2026-10-27-v3-2-0',
+    '2026-11-05-v3-3-0',
   ]) {
     const items = await Promise.all(locales.map((locale) => readAnnouncement(archivedId, locale)));
     assert.equal(items.every((item) => item.pinned === false && item.draft === false), true, archivedId);
@@ -159,7 +160,7 @@ test('V3.1.1 through V3.3.0 announcements render localized routes and pin only V
     assert.equal(items.every((item) => item.autoOpen === false), true, backfillId);
   }
 
-  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-11-05-v3-3-0', locale)));
+  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-11-30-v3-4-0', locale)));
   assert.equal(
     latestItems.every((item) => item.pinned === true && item.autoOpen === true && item.draft === false),
     true,
@@ -173,9 +174,10 @@ test('V3.1.1 through V3.3.0 announcements render localized routes and pin only V
       '2026-10-26-v3-1-2',
       '2026-10-27-v3-2-0',
       '2026-11-05-v3-3-0',
+      '2026-11-30-v3-4-0',
     ].map((id) => entryFor(id, 'zh')),
   );
-  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-11-05-v3-3-0/zh');
+  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-11-30-v3-4-0/zh');
 
   const routeExpectations = [
     ['2026-10-20-v3-1-1', ['account/', 'support/', 'contribute/review/', 'database/isotopes/kafu/']],
@@ -188,6 +190,18 @@ test('V3.1.1 through V3.3.0 announcements render localized routes and pin only V
         'articles/submit/',
         'articles/',
         'database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/',
+      ],
+    ],
+    [
+      '2026-11-30-v3-4-0',
+      [
+        'articles/',
+        'support/',
+        'database/artists/solo/kaf/',
+        'gallery/',
+        'database/',
+        'community/activities/',
+        'community/activities/apply/',
       ],
     ],
   ];

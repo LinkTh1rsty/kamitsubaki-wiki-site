@@ -17,6 +17,7 @@ const { controls, expandLabel, collapseLabel, count = 0, className = '', gallery
 <div class="artist-expand-actions">
  <WorkspaceButton
   type="button"
+  tone="quiet"
   class:list={['artist-expand-btn', className]}
   aria-label={count ? `${expandLabel} · ${count}` : expandLabel}
   aria-expanded="false"
@@ -36,5 +37,5 @@ const { controls, expandLabel, collapseLabel, count = 0, className = '', gallery
     <span class="artist-expand-line artist-expand-line--right"></span>
   </span>
  </WorkspaceButton>
- {withCollapse && <WorkspaceButton type="button" class="artist-collapse-btn" data-artist-collapse aria-controls={controls} hidden>{collapseLabel}<span aria-hidden="true"> <Icon name="arrow-up" /></span></WorkspaceButton>}
+ {withCollapse && <WorkspaceButton type="button" tone="quiet" class="artist-collapse-btn" data-artist-collapse aria-controls={controls} hidden>{collapseLabel}<span aria-hidden="true"> <Icon name="arrow-up" /></span></WorkspaceButton>}
 </div>

@@ -1,33 +1,35 @@
 ---
-const { hero } = Astro.props;
+import HomeCommandBar from './HomeCommandBar.astro';
+
+const { hero, locale = 'zh' } = Astro.props;
 const hasCjkVerticalText = /[\u3040-\u30ff\u3400-\u9fff]/.test(hero.leftVertical);
 const verticalRailHeight = hasCjkVerticalText ? 'h-[22rem] md:h-[24rem]' : 'h-72 md:h-80';
 ---
 
-<header class="hero-stage relative flex min-h-[100svh] flex-col items-center justify-center overflow-hidden border-b border-[rgb(var(--theme-fg-rgb)/0.1)] ui-crosshair bl br">
+<header class="hero-stage relative flex min-h-[100svh] flex-col items-center justify-center overflow-x-clip border-b border-[rgb(var(--theme-fg-rgb)/0.1)] pt-24 pb-20 ui-crosshair bl br">
   <h1 class="sr-only">{hero.title}</h1>
-  <div class="absolute left-4 top-24 font-mono text-[10px] leading-loose tracking-widest text-[rgb(var(--theme-fg-rgb)/0.42)] reveal-up sm:left-6 sm:top-28 md:left-8 md:top-32" style="transition-delay: 0.32s;">
+  <div class="absolute left-4 top-22 font-mono text-[10px] leading-loose tracking-widest text-[rgb(var(--theme-fg-rgb)/0.42)] reveal-up sm:left-6 sm:top-22 md:left-6 md:top-22" style="transition-delay: 0.32s;">
     {hero.systemVersion}<br />
     {hero.coordinates}<br />
     {hero.status}
   </div>
 
   <div class:list={[
-    'absolute left-4 top-1/2 hidden -translate-y-1/2 items-center reveal-up sm:left-6 md:left-8 lg:flex',
-    verticalRailHeight,
+    'absolute left-4 hidden reveal-up sm:left-6 md:left-6 lg:flex',
+    hasCjkVerticalText ? ['top-1/2 -translate-y-1/2 items-center', verticalRailHeight] : 'top-48 items-start',
   ]} style="transition-delay: 0.14s;">
     <p class:list={[
       't-vertical whitespace-nowrap border-l border-[rgb(var(--theme-fg-rgb)/0.14)] pl-4 font-serif text-[rgb(var(--theme-fg-rgb)/0.5)]',
       hasCjkVerticalText
         ? 'text-xs tracking-[0.22em] md:text-sm'
-        : 'text-xs tracking-[0.32em] md:text-sm',
+        : 'text-[11px] tracking-[0.18em] md:text-xs',
     ]}>
       {hero.leftVertical}
     </p>
   </div>
 
   <div class:list={[
-    'absolute right-4 top-1/2 hidden -translate-y-1/2 items-center justify-end reveal-up sm:right-6 md:right-8 lg:flex',
+    'absolute right-4 top-1/2 hidden -translate-y-1/2 items-center justify-end reveal-up sm:right-6 md:right-6 lg:flex',
     verticalRailHeight,
   ]} style="transition-delay: 0.22s;">
     <p class="t-vertical whitespace-nowrap border-r border-[rgb(var(--theme-fg-rgb)/0.14)] pr-4 font-serif text-sm font-light tracking-[0.34em] text-[rgb(var(--theme-fg-rgb)/0.68)] md:text-base">
@@ -35,16 +37,16 @@ const verticalRailHeight = hasCjkVerticalText ? 'h-[22rem] md:h-[24rem]' : 'h-72
     </p>
   </div>
 
-  <div class="hero-center relative z-10 mt-18 px-4 text-center sm:mt-20" data-hero-parallax>
-    <div class="absolute left-1/2 top-[-2.75rem] h-8 w-px -translate-x-1/2 bg-[rgb(var(--theme-fg-rgb)/0.28)] reveal-up" style="transition-delay: 0.36s;"></div>
-    <p class="mb-6 text-[10px] font-light tracking-kamidest-lg text-[rgb(var(--theme-fg-rgb)/0.52)] reveal-up md:text-xs">
+  <div class="hero-center relative z-10 mx-auto flex w-full max-w-4xl flex-col items-center px-4 text-center" data-hero-parallax>
+    <div class="mb-5 h-7 w-px bg-[rgb(var(--theme-fg-rgb)/0.26)] reveal-up" style="transition-delay: 0.26s;"></div>
+    <p class="hero-stage__eyebrow mb-4 text-[10px] font-light tracking-kamidest-lg text-[rgb(var(--theme-fg-rgb)/0.54)] reveal-up md:text-[11px]">
       {hero.eyebrow}
     </p>
-    <h2 class="hero-stage__title text-5xl font-extralight uppercase tracking-[0.12em] text-[var(--theme-fg)] reveal-up sm:text-7xl md:text-8xl lg:text-[10rem]" style="transition-delay: 0.08s;">
+    <h2 class="hero-stage__title font-extralight uppercase text-[var(--theme-fg)] reveal-up" style="transition-delay: 0.08s;">
       {hero.title}
     </h2>
-    <div class="mx-auto mt-10 h-18 w-px bg-[rgb(var(--theme-fg-rgb)/0.2)] reveal-up sm:mt-12 sm:h-24" style="transition-delay: 0.24s;"></div>
-    <p class="mx-auto mt-8 max-w-xs text-xs leading-7 text-[rgb(var(--theme-fg-rgb)/0.5)] lg:hidden">
+    <HomeCommandBar locale={locale} />
+    <p class="mx-auto mt-6 max-w-xs text-xs leading-7 text-[rgb(var(--theme-fg-rgb)/0.52)] lg:hidden">
       {hero.leftVertical}
     </p>
   </div>
@@ -68,8 +70,17 @@ const verticalRailHeight = hasCjkVerticalText ? 'h-[22rem] md:h-[24rem]' : 'h-72
 </header>
 
 <style>
+  .hero-stage__eyebrow {
+    text-indent: 0.4em;
+  }
+  .hero-stage__title {
+    font-size: clamp(3rem, 8.2vw, 7.25rem);
+    line-height: 1.04;
+    letter-spacing: 0.14em;
+    text-indent: 0.14em;
+  }
   :global(html:not([data-theme='light'])) .hero-stage__title {
-    mix-blend-mode: overlay;
+    opacity: 0.96;
   }
   :global(html[data-theme='light']) .hero-stage__astrolabe {
     opacity: 0.14;

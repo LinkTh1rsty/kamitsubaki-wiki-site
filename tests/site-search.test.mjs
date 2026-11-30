@@ -114,7 +114,7 @@ test('search UI is mounted globally with open and close motion', async () => {
     read('../src/layouts/BaseLayout.astro'),
     read('../src/components/SiteSearch.astro'),
     read('../src/scripts/siteSearch.js'),
-    read('../src/styles/global.css'),
+    read('../src/styles/siteSearch.css'),
     read('../src/components/SiteNav.astro'),
     read('../src/components/HomeSiteNav.astro'),
   ]);
