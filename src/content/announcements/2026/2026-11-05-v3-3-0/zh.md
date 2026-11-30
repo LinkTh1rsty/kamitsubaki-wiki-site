@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.3.0：访谈发言块、文章阅读焕新与投稿体验升级"
 summary: "编辑器与阅读器新增访谈发言块和对话快速导入，文章列表与阅读页焕新并展示作者头像，优化投稿状态同步与日期兼容，新增跳亜（tobia）词条。"
 order: -13
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---
