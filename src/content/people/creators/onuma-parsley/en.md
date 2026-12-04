@@ -1,61 +1,60 @@
 ---
 schemaVersion: 2
-id: onuma-parsley
-entityType: person
-name: Onuma Parsley
-romanizedName: onuma-parsley
+id: "onuma-parsley"
+entityType: "person"
+name: "Onuma Parsley"
+romanizedName: "onuma-parsley"
 roles:
-  - composer
+  - "composer"
+  - "producer"
+  - "vocalist"
+  - "arranger"
 lifecycle:
-  activity: unknown
-contentStatus: published
-locale: en
-summary: Founding composer of KAMITSUBAKI STUDIO, evolving from acclaimed
-  Vocaloid producer to singer-songwriter.
+  activity: "active"
+  startedAt: "2017"
+contentStatus: "published"
+locale: "en"
+summary: "Music producer, composer, and singer-songwriter who began releasing VOCALOID work in 2017 and is listed by ALLT STUDIO."
+affiliations:
+  - organization: "kamitsubaki-studio"
+    current: false
+  - organization: "allt-studio"
+    current: true
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "Contributors to “大沼パセリ” on Moegirlpedia"
+  sourceTitle: "大沼パセリ"
+  sourceUrl: "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri"
+  modifications: "Earlier editions adapted its chronology and statistics. The current biography was rewritten using documented official sources."
+sources:
+  - id: "allt-artist-profile"
+    title: "大沼パセリ - ALLT STUDIO artist profile"
+    url: "https://alltstudio.jp/artist/parsleyonuma/"
+    type: "official"
+  - id: "early-creator-upload"
+    title: "大沼パセリ: ピーターパン・シンドローム"
+    url: "https://www.youtube.com/watch?v=qUDwRYbssnU"
+    type: "official"
+  - id: "piedpiper-label-reorganization"
+    title: "PIEDPIPER: 2026 studio and label reorganization"
+    url: "https://note.com/futashika/n/n4fdca2f7b788"
+    type: "official"
+  - id: "moegirl-previous-article"
+    title: "萌娘百科「大沼パセリ」"
+    url: "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri"
+    type: "external-wiki"
 ---
+
 ## Overview
 
-**Onuma Parsley** is a founding producer of KAMITSUBAKI STUDIO signed to ANARCHIC RECORD. Best known for viral hits like "Egoist" (over 10M views) and "Corruption", he writes across electronic, City Pop, and alternative pop genres.
+Onuma Parsley started producing VOCALOID music in 2017. His channel still carries [Peter Pan Syndrome](https://www.youtube.com/watch?v=qUDwRYbssnU), published on October 7, 2017. The date and title of his first upload remain unverified. He began posting self-covers in 2018, released the VOCALOID compilation *ave* in February 2020, and began releasing his self-vocal work in earnest with *Latency* that September.
 
-## Detailed Chronology and Personal Preferences
+## Management and labels
 
-**Chronology (detailed)**
+[His official artist profile at ALLT STUDIO](https://alltstudio.jp/artist/parsleyonuma/) confirms his current management. According to the producer’s reorganization statement, THINKR launched ALLT STUDIO in 2024 and announced the retirement of SINSEKAI RECORD and ANARCHIC RECORD in September 2026. Onuma’s individual signing and transfer dates remain unverified.
 
-| Date | Event |
-| :--- | :--- |
-| 2017-06-29 | Uploaded the debut track “Yoake Mae” |
-| 2018-02-20 | Uploaded “Corruption”, from which he began to attract wide attention |
-| 2018-03-07 | Uploaded “After School” sung by fellow producer Ame nochi Ame, later releasing a Hatsune Miku Vocaloid version |
-| 2018-04-24 | Began uploading self-covers of his own songs |
-| 2018-09-12 | Uploaded “Egoist”, which drew an immediate and large response |
-| 2019-06-20 | Stopped posting to niconico after “Billy”; all later work was uploaded to YouTube only |
-| 2019-10-18 | Announced his participation on Twitter alongside the founding of KAMITSUBAKI STUDIO |
-| 2020-02 | Paused his activity as a Vocaloid producer with the release of the album *ave* |
-| 2020-09 | Released the single “Latency”, returning to public view as a singer-songwriter |
-| 2021-05-08 | Uploaded “Minamizuka”, sung by the virtual singer [KAFU](/en/database/isotopes/kafu) |
-| 2023-05-10 | Uploaded “Bonnie & Clyde”, sung by the virtual singer [COKO](/en/database/isotopes/coko) |
+## Sources
 
-**Personal preferences and community notes**
-
-- **A long collaboration with an illustrator**: early song art was mostly drawn from public works by various artists on Piapro, while later art has mostly been handled by **Honda Souichi**; the two are close and call each other by nicknames.
-- **Contact with producers of his generation**: he is close to the producer **Kakashi**, the two have remixed each other's songs and interact often on Twitter.
-- **A personal alt account**: he runs a Twitter alt named **Numamitaina** (meaning “like a swamp”) for everyday trivia, and has uploaded two covers on YouTube under that name.
-- **In-house writing at KAMITSUBAKI**: within the studio he frequently writes for [KOKO](/en/database/artists/solo/koko).
-- **Stated preferences**: he has tweeted that he likes BL ({{spoiler::self-described as a fudanshi}}); his favourite utaite are WaMi, Rei and Miyashita Yuu.
-- **Musical background**: he loved singing from childhood and went to karaoke often; he began learning an instrument properly in the second year of middle school, played in a band in high school, and performed the band's originals at a live house.
-
-> **Style summary**: Onuma Parsley's trajectory is unusual even among KAMITSUBAKI creators — from an early phase of “Piapro artwork plus gentle songwriting”, through large-scale deletions and a stylistic rebuild, to a settled identity of “electronically charged poison pop”, and then a turn to self-performed singer-songwriter work after pausing his producer activity. That curve is itself a sample of KAMITSUBAKI's model in which creators are free to keep transforming.
-
-## Upload Statistics and Scale of Output
-
-| Metric | Figure |
-| :--- | :--- |
-| **Vocaloid originals uploaded** | **26 tracks** posted to niconico at the time of record |
-| **Hall of Fame entries** | **6 tracks** reached the Hall of Fame (100,000 plays) |
-| **Legend entries** | **1 track** reached Legend status (1,000,000 plays) |
-| **Voice libraries used** | Hatsune Miku, v flower, [KAFU](/en/database/isotopes/kafu), [COKO](/en/database/isotopes/coko) |
-| **Platform character** | YouTube play counts are often far higher than niconico's; the best-known track, “Egoist”, has reached tens of millions of views on YouTube |
-
-> **Why the scale matters**: achieving six Hall of Fame entries and one Legend entry from a modest total number of uploads shows an unusually high hit rate — a major reason Onuma Parsley was counted among the founding members when KAMITSUBAKI STUDIO was established.
+Earlier editions drew their chronology and statistics from [Moegirlpedia’s 大沼パセリ entry](https://mzh.moegirl.org.cn/zh-hans/大沼Paseri), credited to that entry’s contributors. The current biography uses the [official ALLT STUDIO profile](https://alltstudio.jp/artist/parsleyonuma/) and the [producer’s reorganization statement](https://note.com/futashika/n/n4fdca2f7b788).
 
 <!-- V3 RESEARCH SUPPLEMENT onuma-parsley -->

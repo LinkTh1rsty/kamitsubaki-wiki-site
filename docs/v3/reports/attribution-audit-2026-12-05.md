@@ -7,3 +7,5 @@ Issue #115 指出《御莉姫》的中文内容及其翻译与萌娘百科《御
 佳鏡院、硝子宮、美古途、夕凪機、心世紀、罪十罰的独立条目地址在萌娘百科未取到正文。冰夏至页面可读，当前两站正文未发现足以确认改编关系的雷同段落。其余条目的目录清点与显式链接排查仍可用于后续逐段核对，统一的研究标记本身无法确定文本出处。[萌娘百科《冰夏至》](https://mzh.moegirl.org.cn/冰夏至)
 
 仓库保留了《御莉姫》和《V.W.P》三语正文的六组前后哈希。演出《改変》原来的链接指向同名单曲，现指向主办方的对应活动公告。[修订登记](content-amendments.json) · [演出原始公告](https://kamitsubaki.jp/event/2025/07/11/6651/)
+
+复核大沼パセリ时，旧条目中数值组合、个人轶事和年表条目与萌娘百科原条目相符。三语资料补记历史署名。依据官方履历重写现行传记和厂牌段落，核实到 2017 年 10 月 7 日的作者投稿。旧稿所称首作对应的ニコニコ编号返回 404，起点保留年份精度。[萌娘百科条目](https://mzh.moegirl.org.cn/zh-hans/大沼Paseri) · [ALLT STUDIO 艺人页](https://alltstudio.jp/artist/parsleyonuma/) · [作者投稿](https://www.youtube.com/watch?v=qUDwRYbssnU) · [制片人重组说明](https://note.com/futashika/n/n4fdca2f7b788)

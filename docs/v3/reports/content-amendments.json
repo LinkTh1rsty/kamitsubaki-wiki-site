@@ -73,5 +73,46 @@
         "https://mzh.moegirl.org.cn/萌娘百科:著作权信息"
       ]
     }
+  ],
+  "reviewedBodies": [
+    {
+      "path": "src/content/people/creators/onuma-parsley/zh.md",
+      "originalHash": "2042f09beb88e3086e4277f7799a120b51fdb41f2584355266337d0a6339626f",
+      "revisedHash": "abd54a0aa0baf37f13807d689e4082a90d568f9a54e101d21275ddc824095f5c",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    },
+    {
+      "path": "src/content/people/creators/onuma-parsley/ja.md",
+      "originalHash": "4974ae8a3c5adce2c8789e0ce56146f04ab659b9be8eae291b0731f0805c866a",
+      "revisedHash": "e8909e8e3ecf53cb9f7bc16972ddcc4ae723d969806f652974b376f783bf2b7e",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    },
+    {
+      "path": "src/content/people/creators/onuma-parsley/en.md",
+      "originalHash": "96b0ffa718dc060f8e2d74a83cc07383c4ae1bbb2bcf9837717c13c9dc74378f",
+      "revisedHash": "6abf378d622891fa8dc8566dffa0cdaa4bcac13d43d4ca2fd0f4ebc137c73c5a",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    }
   ]
 }
