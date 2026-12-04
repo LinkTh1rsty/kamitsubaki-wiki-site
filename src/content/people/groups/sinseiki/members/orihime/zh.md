@@ -33,10 +33,16 @@ lifecycle:
   activity: "active"
   startedAt: "2024-08-08"
 summary: "喜欢哥特与黑暗、耽美世界观的虚拟歌手。"
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "萌娘百科《御莉姬》条目贡献者"
+  sourceTitle: "御莉姬"
+  sourceUrl: "https://mzh.moegirl.org.cn/御莉姬"
+  modifications: "改写简体中文正文、重组段落、整理曲目并修正链接。"
 ---
 ## 简介
 
-御莉姫是 [KAMITSUBAKI STUDIO](/zh/projects/labels/kamitsubaki-studio) 旗下「[少女革命计划](/zh/projects/labels/girls-revolution-project)」（GIRLS REVOLUTION PROJECT）的跨次元主播（Xtuber），隶属三人组合「[心世紀](/zh/artists/girls_revolution_project/sinseiki)」。角色设计由 [PALOW.](/zh/artists/creators/palow) 担当。
+御莉姫是 [KAMITSUBAKI STUDIO](/zh/database/studios/kamitsubaki-studio/) 旗下「[少女革命计划](/zh/database/projects/girls-revolution-project/)」（GIRLS REVOLUTION PROJECT）的跨次元主播（Xtuber），隶属三人组合「[心世紀](/zh/database/artists/groups/sinseiki/)」。角色设计由 [PALOW.](/zh/database/staff/palow/) 担当。
 
 她在官方简介中以喜欢哥特与黑暗、耽美世界观自我介绍；音乐与直播活动以心世紀成员身份展开，与佳鏡院、硝子宮共同构成该单元。
 
@@ -48,29 +54,29 @@ summary: "喜欢哥特与黑暗、耽美世界观的虚拟歌手。"
 | **别名** | 织姬（「おりひめ」原本对应的汉字写法，非官方）、公主 |
 | **瞳色 / 发色** | 黄瞳 / 粉发 |
 | **萌点** | 发箍、反差萌 |
-| **所属** | [心世纪](/zh/database/artists/groups/sinseiki)（XTuber 组合） |
+| **所属** | [心世纪](/zh/database/artists/groups/sinseiki/)（XTuber 组合） |
 
 **已知轶闻**
 
 - **身高的反差**：其音乐风格与演唱实力被评价为「下一代虚拟黑暗歌手」，然而本人在直播中透露身高只有 140cm 多一点——是心世纪中最矮的成员（但不是少女革命计划中最矮的）；
 - **与 VALIS 的对照**：御莉姬 与佳镜院曾表示「和 VALIS 的大家比起来，我们好像很迷你的样子……」；
-- **作息**：早上七点睡觉、上午十点醒，据说与 [春猿火](/zh/database/artists/solo/harusaruhi) 的作息相近；
+- **作息**：早上七点睡觉、上午十点醒，据说与 [春猿火](/zh/database/artists/solo/harusaruhi/) 的作息相近；
 - **名字读法**：因「御」有 ご 与 お 两种读法，本人在初次配信中特别提醒正确读法是「**お**りひめ」而不是「ゴリ（大猩猩）ひめ」；
 - **恐怖游戏抗性**：对恐怖游戏抗性很高，即使被突然 Jump Scare 也完全不会喊出声——{{spoiler::但害怕各种虫子，包括虾。}}；
-- **前辈互动**：与 [ヰ世界情绪](/zh/database/artists/solo/isekaijoucho) 翻唱《亡国のネメシス》后，在 X 上写下相当长的一段感谢文字，称情绪为「大好きな情緒先輩」；情绪也作了很长的回复，其中提到「御莉姫ちゃんの歌声がとても可憐で...ふたりで物語を作るみたい」。
+- **前辈互动**：与 [ヰ世界情绪](/zh/database/artists/solo/isekaijoucho/) 翻唱《亡国のネメシス》后，在 X 上写下相当长的一段感谢文字，称情绪为「大好きな情緒先輩」；情绪也作了很长的回复，其中提到「御莉姫ちゃんの歌声がとても可憐で...ふたりで物語を作るみたい」。
 
 > **角色定位**：御莉姬 是少女革命计划中最早展开直播活动与个人曲目的成员之一（2024 年 12 月 17 日首次直播），其「可爱外表 + 黑暗系唱腔」的反差正是整个《心》侧企划的核心魅力。
 
 ## 活动历史
 
 - **2024年8月8日**：在 KAMITSUBAKI FES '24 正式出道，开启少女革命计划活动。
-- **2024年11月6日**：发行个人首支单曲《[シンユウ](/zh/songs/orihime/originals/shin-yuu)》。
-- **2024年12月25日**：发行单曲《[Talking Doll](/zh/songs/orihime/originals/talking-doll)》。
-- **2025年2月19日**：发行单曲《[瞬き](/zh/songs/orihime/originals/mabataki)》（与夕凪機合作）。
-- **2025年3月12日**：发行单曲《[ANGER](/zh/songs/orihime/originals/anger)》。
-- **2025年7月11日**：参加 KAMITSUBAKI WARS 2025 神椿川崎戦線 少女革命計画 1st LIVE/第一幕『[改変](/zh/songs/grp/originals/kaihen)』。
-- **2025年11月26日**：发行单曲《[Masquerade Kill](/zh/songs/orihime/originals/masquerade-kill)》。
-- **2026年4月8日**：发行单曲《[桜心中](/zh/songs/orihime/originals/sakura-shinjuu)》。
+- **2024年11月6日**：发行个人首支单曲《[シンユウ](/zh/database/music/songs/grp-orihime-originals-shin-yuu/)》。
+- **2024年12月25日**：发行单曲《[Talking Doll](/zh/database/music/songs/grp-orihime-originals-talking-doll/)》。
+- **2025年2月19日**：发行单曲《[瞬き](/zh/database/music/songs/grp-orihime-originals-mabataki/)》（与夕凪機合作）。
+- **2025年3月12日**：发行单曲《[ANGER](/zh/database/music/songs/grp-orihime-originals-anger/)》。
+- **2025年7月11日**：参加 KAMITSUBAKI WARS 2025 神椿川崎戦線 少女革命計画 1st LIVE/第一幕『[改変](https://kamitsubaki.jp/event/2025/07/11/6651/)』。
+- **2025年11月26日**：发行单曲《[Masquerade Kill](/zh/database/music/songs/grp-orihime-originals-masquerade-kill/)》。
+- **2026年4月8日**：发行单曲《[桜心中](/zh/database/music/songs/grp-orihime-originals-sakura-shinjuu/)》。
 - **2026年8月8日**：参加少女革命計画 2nd LIVE『Revolutio』。
 
 ## 配音作品与个人曲目档案
@@ -86,10 +92,10 @@ summary: "喜欢哥特与黑暗、耽美世界观的虚拟歌手。"
 | 序号 | 公开时间 | 曲目 | 作词 / 作曲 / 编曲 |
 | :--- | :--- | :--- | :--- |
 | ※1 | 2024-11-06 | 《シンユウ》 | wotaku |
-| ※2 | 2024-12-25 | 《Talking Doll》 | [他人事](/zh/database/creators/hitogoto) |
+| ※2 | 2024-12-25 | 《Talking Doll》 | [他人事](/zh/database/creators/hitogoto/) |
 | ※3 | 2025-03-12 | 《ANGER》 | Mahiro（作词）/ Kazuto Okawa:LLLL（作编曲） |
 | ※4 | 2025-11-26 | 《Masquerade Kill》 | 廉 |
-| ※5 | 2026-04-08 | 《桜心中》 | [平田義久](/zh/database/creators/hiratayoshihisa) |
+| ※5 | 2026-04-08 | 《桜心中》 | [平田義久](/zh/database/creators/hiratayoshihisa/) |
 
 **组合曲与合唱曲（节选）**
 
@@ -158,5 +164,9 @@ summary: "喜欢哥特与黑暗、耽美世界观的虚拟歌手。"
 - [少女革命計画 官方网站](https://girlsrevolutionproject.jp/)
 - [YouTube 个人主页](https://www.youtube.com/@orihime_grp)
 - [X 个人主页](https://x.com/orihime_gr)
+
+## 来源
+
+- 萌娘百科《御莉姬》条目贡献者 · [萌娘百科《御莉姬》](https://mzh.moegirl.org.cn/御莉姬) · [原条目修订历史](https://mzh.moegirl.org.cn/index.php?title=%E5%BE%A1%E8%8E%89%E5%A7%AC&action=history) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。简介、角色设定、轶闻及曲目资料经整理改编。
 
 <!-- V3 RESEARCH SUPPLEMENT orihime -->
