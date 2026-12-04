@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 6
 title: "檢查與發佈"
 summary: "運行倉庫門禁，核對真實行為，並通過既有發佈入口追溯來源。"
-generatedFromHash: "610d658444d3c06b23c7"
+generatedFromHash: "266dfacdef3c541ccecc"
 generated: true
 generatedFrom: "zh"
 ---

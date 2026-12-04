@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 1
 title: "從這裏開始"
 summary: "認識首頁的百科、音樂作品、文章專欄、探索與 LABs 入口。"
-generatedFromHash: "b6eb48334f4be6c607e7"
+generatedFromHash: "174762fa0bc5cf7701c6"
 generated: true
 generatedFrom: "zh"
 ---

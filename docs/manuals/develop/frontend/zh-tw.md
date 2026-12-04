@@ -5,7 +5,7 @@ locale: "zh-tw"
 order: 4
 title: "頁面與共享元件"
 summary: "複用頁面骨架、閱讀器、原生控制元件、圖片與安全渲染規則。"
-generatedFromHash: "2f09f7f66c3a2a6e9ec3"
+generatedFromHash: "a5a05d370e2783a55048"
 generated: true
 generatedFrom: "zh"
 ---

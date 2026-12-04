@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 7
 title: "故障排查"
 summary: "按首個錯誤排查運行時、端口、內容、翻譯、圖片和投稿狀態。"
-generatedFromHash: "b438339bc90126753af1"
+generatedFromHash: "54c1318abcbcf4f6f8b4"
 generated: true
 generatedFrom: "zh"
 ---

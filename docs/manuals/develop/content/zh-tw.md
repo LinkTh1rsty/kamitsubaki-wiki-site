@@ -5,7 +5,7 @@ locale: "zh-tw"
 order: 3
 title: "內容模型與多語言"
 summary: "按實際 schema 維護實體、目錄、關係和五語言內容，保留業務審計資料。"
-generatedFromHash: "47016dd4d55b49b774ae"
+generatedFromHash: "0061631e217d9b57b0ba"
 generated: true
 generatedFrom: "zh"
 ---

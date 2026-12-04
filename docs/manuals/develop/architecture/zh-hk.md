@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 2
 title: "架構與集成邊界"
 summary: "理解靜態頁面、公開接口、編輯器與獨立服務各自負責的內容。"
-generatedFromHash: "4e9d2b6fec61167c762f"
+generatedFromHash: "52f5ddd06276e85a90ec"
 generated: true
 generatedFrom: "zh"
 ---
