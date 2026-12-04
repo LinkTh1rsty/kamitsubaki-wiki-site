@@ -5,7 +5,7 @@ locale: "zh-tw"
 order: 1
 title: "環境與啟動"
 summary: "安裝固定執行時，啟動獨立開發服務，並配置可核對的本機來源。"
-generatedFromHash: "9af4466aa45812a3c099"
+generatedFromHash: "ebdae711f2694d9a7423"
 generated: true
 generatedFrom: "zh"
 ---
