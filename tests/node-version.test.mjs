@@ -1,7 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { assertNodeVersion, requiredNodeVersion } from '../scripts/check-node-version.mjs';
+
+test('pnpm runtime selection matches the repository security patch', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(manifest.devEngines.runtime, {
+    name: 'node',
+    version: requiredNodeVersion,
+    onFail: 'download',
+  });
+});
 
 test('the selected runtime matches the repository security patch', () => {
   assert.doesNotThrow(() => assertNodeVersion());

@@ -61,6 +61,7 @@ for(const candidate of source.items){
 }
 const output=JSON.stringify({schemaVersion:1,sourceManifest:'public/gallery-import-manifest.json',items},null,2)+'\n';
 if(process.argv.includes('--check')){
- if(await readFile(target,'utf8').catch(()=>null)!==output)throw Error('图库公开清单需要更新');
+ const current = await readFile(target, 'utf8').catch(() => null);
+ if (current?.replace(/\r\n/g, '\n') !== output) throw Error('图库公开清单需要更新');
 }else await writeFile(target,output);
 console.log(`站内既有图片公开清单：${items.length} 张（其中未关联词条的站内素材 ${items.filter(item=>item.metadata.archiveProvenance==='existing-file').length} 张）；作者和原始图片出处未被推定。`);
