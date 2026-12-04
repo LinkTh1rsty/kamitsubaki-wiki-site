@@ -1,8 +1,7 @@
 # 「附近的用户」独立验收报告（VERIFICATION）
 
-- 验收角色：独立 QA/验收（不修改任何产品源码）
-- 验收时间：2026-11-15（Asia/Hong_Kong）
-- 仓库：`kamitsubaki-wiki-site`（worktree `main`，附近功能为未提交变更）
+- 工作区为 `kamitsubaki-wiki-site` 的 `main`。
+- 2026-12-05 在 Node 22.23.4 下补测。2026-11-15 的原始验收保留在编号章节，更新后的接口契约、Chrome 实测和生产部署条件见下列补测及第 6、7 节。
 
 ## 2026-12-05 补测：心跳和账号返回契约
 
@@ -91,7 +90,7 @@
 | 全站心跳覆盖与未登录行为 | 通过（有边界） | `BaseLayout` 唯一挂载点，`WorkspaceLayout`/`DocsLayout` 都包 `BaseLayout`；jsdom：已登录每页 1 次 `/me` + 1 次心跳、匿名每页 1 次 `/me` 且 0 心跳；未登录仍会发 1 次 `/me` 探测（设计使然，见 §5） |
 | 构建产物 | 通过（只读+静态预览） | Lead 构建完成（12m23s）；5 locale `dist/*/nearby/index.html`、CSS/JS 引用与 `dist/_headers` 检查 77/77；`astro preview` 真实 HTTP 5 locale 均 200 |
 
-本次共发现 2 个产品缺陷：**BUG-1（已修复并复测通过）**、**BUG-2（跨 ±180° 经线低危边缘缺陷，已修复并复测通过）**。另有 2 项契约偏差/待定项与若干环境限制，见 §6、§7。
+2026-11-15 的初验记录了 BUG-1 与 BUG-2，两项已修复并复测。原有两项契约偏差的处理见第 6 节，当前环境限制见第 7 节。
 
 ## 1. 环境与限制
 
@@ -246,7 +245,7 @@ node scripts/nearby-dev-server.mjs --reset --seed
 
 ### 5.3 在线状态
 
-- 心跳周期：客户端常量 `HEARTBEAT_MS=30000`；服务端 `heartbeatSeconds=30`、`presenceTimeoutSeconds=90`；实测 90s 无心跳转离线，恢复心跳转在线。
+- 默认心跳间隔 30 秒、在线超时 90 秒。服务端返回当前 `heartbeatSeconds` 和 `presenceTimeoutSeconds`，客户端按已接收的配置调整定时器。默认与覆盖配置均已验证超时离线。
 - 同一账号多 session 去重：`COUNT(DISTINCT user_id)`，两 session 只计一次；跨账号 session id 冲突返回 403。
 - 退出登录：`presence/end` 只结束当前 session；共享位置保留、他人列表显示离线；`me.share` 保留。
 - 撤回共享：删除 share（可选撤回 consent），list/nearest 立即不再返回；再次共享需重新 consent。
@@ -268,7 +267,7 @@ node scripts/nearby-dev-server.mjs --reset --seed
 ### 5.6 全站心跳
 
 - `BaseLayout.astro` 只在 body 末尾挂载一次 `<NearbyPresence />`；`WorkspaceLayout`、`DocsLayout` 均继承 `BaseLayout`（主站页面覆盖）。全站 56 个 `.astro` 页面中有 4 个自带 `<html>` 且不经 `BaseLayout`：根 `index.astro`、`support.astro`、`zh/contribute/demo.astro` 都是立即跳转页；`support/profile.astro` 是 noindex 的一次性赞助资料表单页，没有心跳。因此“全站心跳”覆盖全部主内容页面，但 `support/profile` 不属于覆盖范围（低优先级说明，非本次功能回归）。
-- 已登录：每页 1 次 `GET /api/nearby/me` 判定身份 → 1 次心跳，随后 30s interval；`pagehide` 调 `presence/end`，`visibilitychange` 回前台补一次；多标签各自 sessionStorage session id。
+- 已登录的页面通过一次 `GET /api/nearby/me` 确认身份并获取配置，立即发一次心跳，随后按服务端间隔发送。`pagehide` 调用 `presence/end`，回到前台时补一次心跳。各标签用独立的 sessionStorage 会话 ID。
 - 未登录：每页仍会发 1 次 `/me` 探测（返回 401），**不发心跳**；这是“先判定身份”的实现方式，不是泄露位置请求（请求不含位置）。实测匿名 0 心跳。
 - 后台服务 503：初次探测 60s 重试；心跳阶段 503 也 60s 重试（BUG-1 修复后复测通过）；404 视为未部署永久禁用。
 
@@ -298,10 +297,8 @@ node scripts/nearby-dev-server.mjs --reset --seed
 
 ## 7. 未验证项（必须保留）
 
-以下内容**没有**在真实环境验证，不能视为通过：
-
-- **真实浏览器/设备**：Geolocation 授权/拒绝/超时弹窗、HTTPS 安全上下文、iOS/Android 真机、320px 真机布局、触摸、屏幕阅读器、原生 `<dialog>` 焦点管理。
-- **地图 Key 与服务商**：无真实天地图 `tk` 或 Google key；未验证 SDK 实际加载、域名白名单、配额/超限、CSP、真实底图、暗色地图、自动回退的真实网络路径。
+- **真实设备**仍需验证生产 HTTPS 下的 Geolocation 授权、拒绝与超时，iOS／Android 真机布局、触摸、屏幕阅读器与对话框焦点。本机 Chrome 已通过受控定位以及原生 `<dialog>` 焦点与 Esc 操作。
+- **地图供应商**仍需在正式域名验证高德、Google、天地图的密钥限制、配额、CSP 和真实跨供应商回退。本机 Chrome 已实际加载高德底图并完成拖拽和手动选点。
 - **真实网络**：本机非中国大陆/海外真实网络；天地图/Google 的可达性与加载耗时未验证。
 - **生产账号身份桥**：生产页面在 `kamitsubaki.wiki`、账号 API 在 `api.kamitsubaki.wiki`；账号 Cookie 若为 host-only（仅 `api.kamitsubaki.wiki` 可读），Pages Function 收不到 Cookie，身份会失败。必须在上线前确认 `Set-Cookie` 的 Domain/SameSite，或改为同域代理；本地 DEV 身份通过不代表生产可用。
 - **D1 生产部署**：迁移未在真实 Cloudflare 账号执行；`NEARBY_DB` 绑定、预览环境隔离、账号删除清理接线未验证。
