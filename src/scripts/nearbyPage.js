@@ -117,7 +117,9 @@ function initNearbyPage(root) {
     mapUnavailableReason: null,
     manualPicking: false,
     manualPick: null,
+    locationRevision: 0,
     locating: false,
+    stoppingShare: false,
     lastLocateAttempt: 0,
     lastSync: 0,
     syncTimer: null,
@@ -362,12 +364,16 @@ function initNearbyPage(root) {
   }
 
   function renderLogin() {
+    invalidateLocationActions();
     state.refreshSeq += 1;
     state.viewer = null;
+    state.me = null;
     state.share = null;
     state.consent = null;
     state.items = [];
     state.focusedOutside = null;
+    state.nearest = null;
+    closeAllDialogs();
     clear(elements.list);
     updateMarkers();
     setHidden(elements.nearestResult, true);
@@ -780,18 +786,19 @@ function initNearbyPage(root) {
   }
 
   async function queryNearest() {
-    if (state.nearestBusy) return;
+    if (state.nearestBusy || state.stoppingShare) return;
     if (!state.share) {
       renderNoLocation();
       announce(t('nearestNoLocation'));
       return;
     }
     state.nearestBusy = true;
+    const revision = state.locationRevision;
     if (elements.nearest) elements.nearest.disabled = true;
-    const previous = elements.nearestResult?.textContent;
     renderStatus('loading', { title: t('nearestQuerying') });
     try {
       const data = await request(`/nearest?radius=${state.radius}&onlineOnly=${state.onlineOnly ? 1 : 0}`);
+      if (revision !== state.locationRevision) return;
       state.nearest = data;
       if (data.globalOnline != null) state.globalOnline = data.globalOnline;
       if (data.onlineCount != null) state.onlineCount = data.onlineCount;
@@ -801,6 +808,7 @@ function initNearbyPage(root) {
       if (data.item) announce(formatNearbyCopy(t('nearestAnnounce'), { name: data.item.displayName, distance: distanceLabel(data.item) }));
       else announce(t('noNearestAnnounce'));
     } catch (error) {
+      if (revision !== state.locationRevision) return;
       if (error.status === 401) {
         renderLogin();
         return;
@@ -812,10 +820,9 @@ function initNearbyPage(root) {
       });
       announce(t('nearestError'));
     } finally {
-      state.nearestBusy = false;
-      if (elements.nearest) elements.nearest.disabled = false;
-      if (previous == null) {
-        /* keep layout stable */
+      if (revision === state.locationRevision) {
+        state.nearestBusy = false;
+        if (elements.nearest) elements.nearest.disabled = false;
       }
     }
   }
@@ -888,11 +895,13 @@ function initNearbyPage(root) {
   }
 
   async function loadPage() {
+    const revision = state.locationRevision;
     state.loading = true;
     setSync('syncing');
     renderLoading();
     try {
       const me = await request('/me');
+      if (revision !== state.locationRevision) return;
       applyMe(me);
       if (state.share) {
         setPanelExpanded(window.matchMedia('(max-width: 959px)').matches ? false : state.panelExpanded);
@@ -907,6 +916,7 @@ function initNearbyPage(root) {
         maybeOpenConsent();
       }
     } catch (error) {
+      if (revision !== state.locationRevision) return;
       if (error.status === 401) {
         renderLogin();
       } else if (error.code === 'not_configured' || error.status === 503) {
@@ -1133,6 +1143,7 @@ function initNearbyPage(root) {
   }
 
   function onManualPick({ lat, lng }) {
+    if (!state.manualPicking) return;
     const quantized = quantizeToCell({ latitude: lat, longitude: lng });
     state.manualPick = quantized;
     if (elements.manualHint) {
@@ -1186,6 +1197,17 @@ function initNearbyPage(root) {
     }
   }
 
+  function invalidateLocationActions() {
+    state.locationRevision += 1;
+    state.locating = false;
+    state.stoppingShare = false;
+    state.lastLocateAttempt = 0;
+    state.nearestBusy = false;
+    if (elements.nearest) elements.nearest.disabled = false;
+    setConsentBusy(false);
+    if (state.manualPicking) cancelManualPick();
+  }
+
   function showConsentError(message) {
     if (!elements.consentDialog) return;
     let region = $('[data-consent-error]', elements.consentDialog);
@@ -1202,40 +1224,44 @@ function initNearbyPage(root) {
   }
 
   async function agreeConsent() {
-    if (state.consentBusy) return;
+    if (!state.viewer || state.consentBusy || state.stoppingShare) return;
+    const revision = state.locationRevision;
     setConsentBusy(true);
     const version = state.config?.consentVersion || 'v1';
     try {
       const result = await request('/consent', { method: 'POST', body: { granted: true, consentVersion: version } });
+      if (revision !== state.locationRevision) return;
       state.consent = result.consent || { granted: true, version, updatedAt: new Date().toISOString() };
       saveConsentDecision('granted');
       closeDialog(elements.consentDialog);
       requestLocation();
     } catch (error) {
-      showConsentError(errorMessage(error) || t('consentFailed'));
+      if (revision === state.locationRevision) showConsentError(errorMessage(error) || t('consentFailed'));
     } finally {
-      setConsentBusy(false);
+      if (revision === state.locationRevision) setConsentBusy(false);
     }
   }
 
   async function declineConsent() {
-    if (state.consentBusy) return;
+    if (!state.viewer || state.consentBusy || state.stoppingShare) return;
+    const revision = state.locationRevision;
     setConsentBusy(true);
     try {
       const version = state.config?.consentVersion || 'v1';
       const result = await request('/consent', { method: 'POST', body: { granted: false, consentVersion: version } }).catch(() => null);
+      if (revision !== state.locationRevision) return;
       if (result?.consent) state.consent = result.consent;
       saveConsentDecision('declined');
       closeDialog(elements.consentDialog);
       renderNoLocation();
       announce(t('consentDecline'));
     } finally {
-      setConsentBusy(false);
+      if (revision === state.locationRevision) setConsentBusy(false);
     }
   }
 
   function requestLocation() {
-    if (state.locating) return;
+    if (!state.viewer || state.locating || state.stoppingShare) return;
     if (!state.consent?.granted) {
       openConsent();
       return;
@@ -1252,11 +1278,13 @@ function initNearbyPage(root) {
     if (now - state.lastLocateAttempt < 8000) return;
     state.lastLocateAttempt = now;
     state.locating = true;
+    const revision = state.locationRevision;
     renderStatus('loading', { title: t('locating'), note: t('consentPermissionNote') });
     const timeout = 12000;
     try {
       navigator.geolocation.getCurrentPosition(
         (position) => {
+          if (revision !== state.locationRevision) return;
           const latitude = position?.coords?.latitude;
           const longitude = position?.coords?.longitude;
           const accuracy = position?.coords?.accuracy;
@@ -1272,6 +1300,7 @@ function initNearbyPage(root) {
           void saveShare({ cell: quantized.cell, accuracyM: accuracy, source: 'device' });
         },
         (error) => {
+          if (revision !== state.locationRevision) return;
           state.locating = false;
           const kind = error?.code === 1 ? 'denied' : error?.code === 3 ? 'timeout' : 'unavailable';
           renderLocationError(kind);
@@ -1286,6 +1315,8 @@ function initNearbyPage(root) {
   }
 
   async function saveShare({ cell, accuracyM = 0, source = 'device' }) {
+    if (!state.viewer || !state.consent?.granted || state.stoppingShare) return;
+    const revision = state.locationRevision;
     try {
       const profile = {};
       const displayName = state.me?.viewer?.displayName || state.share?.profile?.displayName || '';
@@ -1302,6 +1333,7 @@ function initNearbyPage(root) {
           profile,
         },
       });
+      if (revision !== state.locationRevision) return;
       const firstShare = !state.share;
       state.share = result.share;
       state.consent = { ...(state.consent || {}), granted: true, version: result.share?.consentVersion || state.config?.consentVersion || 'v1' };
@@ -1324,6 +1356,7 @@ function initNearbyPage(root) {
       if (!state.mapReady) void initMap();
       announce(t(source === 'manual' ? 'manualMarked' : 'locationUpdated'));
     } catch (error) {
+      if (revision !== state.locationRevision) return;
       state.locating = false;
       renderStatus('error', {
         title: t('errorGeneric'),
@@ -1386,19 +1419,25 @@ function initNearbyPage(root) {
   }
 
   async function stopSharing() {
-    if (!state.share) return;
+    if (!state.share || state.stoppingShare) return;
+    const beforeConfirmation = state.locationRevision;
     closeDialog(elements.shareManager);
     const accepted = await confirmDialog(t('stopShareConfirm'), {
       title: t('shareManagerTitle'),
       accept: t('stopShareConfirmYes'),
       cancel: t('stopShareConfirmNo'),
     }).catch(() => false);
+    if (beforeConfirmation !== state.locationRevision) return;
     if (!accepted) {
       openDialog(elements.shareManager);
       return;
     }
+    invalidateLocationActions();
+    const revision = state.locationRevision;
+    state.stoppingShare = true;
     try {
       await request('/share?revokeConsent=1', { method: 'DELETE' });
+      if (revision !== state.locationRevision) return;
       state.refreshSeq += 1;
       state.share = null;
       state.nearest = null;
@@ -1418,8 +1457,11 @@ function initNearbyPage(root) {
       renderNoLocation();
       announce(t('shareStopped'));
     } catch (error) {
+      if (revision !== state.locationRevision) return;
       openDialog(elements.shareManager);
       setShareStatus(errorMessage(error) || t('shareStopFailed'));
+    } finally {
+      if (revision === state.locationRevision) state.stoppingShare = false;
     }
   }
 
@@ -1618,19 +1660,9 @@ function initNearbyPage(root) {
     window.addEventListener('kamitsubaki-account-state', (event) => {
       const viewer = event.detail?.viewer;
       if (!viewer) {
-        state.refreshSeq += 1;
-        state.viewer = null;
-        state.share = null;
-        state.consent = null;
-        state.items = [];
-        state.focusedOutside = null;
-        state.nearest = null;
-        clear(elements.list);
-        setHidden(elements.nearestResult, true);
-        updateMarkers();
-        closeAllDialogs();
         renderLogin();
       } else if (state.viewer?.id && viewer.userId !== state.viewer.id) {
+        renderLogin();
         window.location.reload();
       }
     });

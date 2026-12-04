@@ -303,6 +303,50 @@ test('withdrawing consent clears a previously shared location', async () => {
   assert.equal(me.consent.granted, false);
 });
 
+test('concurrent position updates and consent withdrawal leave no shared location', async () => {
+  const { service, db, clock } = await harness();
+  for (const withdraw of [
+    (viewer) => service.saveConsent(viewer, { granted: false, consentVersion: 'v1' }),
+    (viewer) => service.deleteShare(viewer, { revokeConsent: true }),
+  ]) {
+    const viewer = ctx('a');
+    await share(service, 'a', BASE);
+    clock.now += 21_000;
+    const [update, withdrawal] = await Promise.allSettled([
+      service.updateShare(viewer, bodyAt(offset(BASE, 250, 0))),
+      withdraw(viewer),
+    ]);
+    assert.equal(withdrawal.status, 'fulfilled');
+    if (update.status === 'rejected') assert.equal(update.reason.code, 'consent_required');
+    assert.equal((await service.me(viewer)).consent.granted, false);
+    assert.equal(await db.first('SELECT * FROM nearby_shares WHERE user_id = ?', ['a']), null);
+  }
+});
+
+test('share and grant rate limits leave the viewer able to stop sharing and withdraw consent', async () => {
+  const { service } = await harness({
+    rateLimits: {
+      share: {windowMs: 60_000, max: 1},
+      consent: {windowMs: 60_000, max: 1},
+    },
+  });
+  const a = ctx('a');
+  await share(service, 'a', BASE);
+  await assert.rejects(service.updateShare(a, bodyAt(BASE)), {code: 'rate_limited'});
+  assert.equal((await service.deleteShare(a)).ok, true);
+  assert.equal((await service.me(a)).share, null);
+  assert.equal((await service.me(a)).consent.granted, true);
+  await assert.rejects(service.saveConsent(a, {granted: true, consentVersion: 'v1'}), {code: 'rate_limited'});
+  assert.equal((await service.saveConsent(a, {granted: false, consentVersion: 'v1'})).consent.granted, false);
+
+  const b = ctx('b');
+  await share(service, 'b', BASE);
+  assert.equal((await service.deleteShare(b, {revokeConsent: true})).ok, true);
+  const me = await service.me(b);
+  assert.equal(me.share, null);
+  assert.equal(me.consent.granted, false);
+});
+
 test('a nearby user across the antimeridian is included', async () => {
   const { service } = await harness();
   await share(service, 'self', { lat: 0, lng: 179.9999 });

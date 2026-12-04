@@ -81,6 +81,9 @@ export function fallbackDisplayName(userId) {
 
 const HANDLE_PREFIX = 'n_';
 const HANDLE_SALT = 'kamitsubaki-nearby-public-handle-v1';
+const SAVE_CONSENT = `INSERT INTO nearby_consents (user_id, version, granted, updated_at) VALUES (?, ?, ?, ?)
+  ON CONFLICT(user_id) DO UPDATE SET version = excluded.version, granted = excluded.granted, updated_at = excluded.updated_at`;
+const DELETE_SHARE = 'DELETE FROM nearby_shares WHERE user_id = ?';
 
 function handleFromDigest(bytes) {
   return `${HANDLE_PREFIX}${[...new Uint8Array(bytes)].slice(0, 12).map((value) => value.toString(16).padStart(2, '0')).join('')}`;
@@ -321,17 +324,17 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
     async saveConsent(ctx, body) {
       const userId = assertUser(ctx);
       requireDb(db);
-      await consumeRateLimit(ctx, 'consent');
       const consent = validateConsentRequest(body);
       const at = now();
-      await db.run(
-        `INSERT INTO nearby_consents (user_id, version, granted, updated_at) VALUES (?, ?, ?, ?)
-         ON CONFLICT(user_id) DO UPDATE SET version = excluded.version, granted = excluded.granted, updated_at = excluded.updated_at`,
-        [userId, consent.consentVersion, consent.granted ? 1 : 0, at],
-      );
-      // Revoking consent also removes any previously shared location; keeping
-      // it would contradict the consent state returned to the page.
-      if (!consent.granted) await db.run('DELETE FROM nearby_shares WHERE user_id = ?', [userId]);
+      if (consent.granted) {
+        await consumeRateLimit(ctx, 'consent');
+        await db.run(SAVE_CONSENT, [userId, consent.consentVersion, 1, at]);
+      } else {
+        await db.batch([
+          [SAVE_CONSENT, [userId, consent.consentVersion, 0, at]],
+          [DELETE_SHARE, [userId]],
+        ]);
+      }
       return { consent: { granted: consent.granted, version: consent.consentVersion, updatedAt: iso(at) }, serverTime: iso(at) };
     },
 
@@ -340,7 +343,9 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
       requireDb(db);
       await consumeRateLimit(ctx, 'share');
       const consentRow = await getConsentRow(userId);
-      if (!consentRow || Number(consentRow.granted) !== 1) throw new NearbyError('consent_required', 409);
+      if (Number(consentRow?.granted) !== 1 || consentRow.version !== CONSENT_VERSION) {
+        throw new NearbyError('consent_required', 409);
+      }
       const parsed = validateShareRequest(body);
       const at = now();
       const center = decodeGeohashCenter(parsed.cell);
@@ -366,11 +371,13 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
         sanitizeDisplayName(ctx.viewer?.displayName) ||
         fallbackDisplayName(userId);
       const avatarUrl = parsed.avatarUrl ?? safeAvatar(ctx.viewer?.avatarUrl);
-      await db.run(
+      // Check the grant in the same statement that writes the share.
+      const saved = await db.first(
         `INSERT INTO nearby_shares
           (user_id, cell, prefix4, prefix5, prefix6, center_lat, center_lng, accuracy_m, source,
            consent_version, display_name, avatar_url, created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+         WHERE EXISTS (SELECT 1 FROM nearby_consents WHERE user_id = ? AND granted = 1 AND version = ?)
          ON CONFLICT(user_id) DO UPDATE SET
            cell = excluded.cell,
            prefix4 = excluded.prefix4,
@@ -383,7 +390,8 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
            consent_version = excluded.consent_version,
            display_name = excluded.display_name,
            avatar_url = excluded.avatar_url,
-           updated_at = excluded.updated_at`,
+           updated_at = excluded.updated_at
+         RETURNING *`,
         [
           userId,
           parsed.cell,
@@ -399,24 +407,25 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
           avatarUrl,
           at,
           at,
+          userId,
+          parsed.consentVersion,
         ],
       );
-      const saved = await getShareRow(userId);
+      if (!saved) throw new NearbyError('consent_required', 409);
       return { share: publicShare(saved), throttled: false, serverTime: iso(at), config: publicConfig() };
     },
 
     async deleteShare(ctx, { revokeConsent = false } = {}) {
       const userId = assertUser(ctx);
       requireDb(db);
-      await consumeRateLimit(ctx, 'share');
       const at = now();
-      await db.run('DELETE FROM nearby_shares WHERE user_id = ?', [userId]);
       if (revokeConsent) {
-        await db.run(
-          `INSERT INTO nearby_consents (user_id, version, granted, updated_at) VALUES (?, ?, 0, ?)
-           ON CONFLICT(user_id) DO UPDATE SET version = excluded.version, granted = 0, updated_at = excluded.updated_at`,
-          [userId, CONSENT_VERSION, at],
-        );
+        await db.batch([
+          [SAVE_CONSENT, [userId, CONSENT_VERSION, 0, at]],
+          [DELETE_SHARE, [userId]],
+        ]);
+      } else {
+        await db.run(DELETE_SHARE, [userId]);
       }
       return { ok: true, share: null, serverTime: iso(at) };
     },
@@ -425,9 +434,11 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
     async deleteAccountData(ctx) {
       const userId = assertUser(ctx);
       requireDb(db);
-      await db.run('DELETE FROM nearby_shares WHERE user_id = ?', [userId]);
-      await db.run('DELETE FROM nearby_consents WHERE user_id = ?', [userId]);
-      await db.run('DELETE FROM nearby_presence WHERE user_id = ?', [userId]);
+      await db.batch([
+        [DELETE_SHARE, [userId]],
+        ['DELETE FROM nearby_consents WHERE user_id = ?', [userId]],
+        ['DELETE FROM nearby_presence WHERE user_id = ?', [userId]],
+      ]);
       return { ok: true, serverTime: iso(now()) };
     },
 

@@ -3,6 +3,14 @@
 - 验收角色：独立 QA/验收（不修改任何产品源码）
 - 验收时间：2026-11-15（Asia/Hong_Kong）
 - 仓库：`kamitsubaki-wiki-site`（worktree `main`，附近功能为未提交变更）
+
+## 2026-12-04 补测：撤回同意和写入一致性
+
+- 两个撤回入口 `POST /consent`（`granted: false`）和 `DELETE /share?revokeConsent=1` 在一个事务中更新同意并删除共享位置。写入共享位置时由同一条 SQL 核对当前授权，账号清理也在一个事务中删除共享、同意与在线会话。授权与位置更新的限流额度用尽后，仍可停止共享或撤回同意。
+- 并发回归使用 `node:sqlite` 验证位置更新和撤回同意同时进行后，账号状态为未同意且不存在共享行。用本机 workerd 与临时 D1 通过实际 Worker 入口验证了共享、两个撤回入口、撤回后拒绝更新和账号清理。认证使用本地演示身份。
+- 浏览器测试模拟开始定位后退出登录。迟到的定位结果被丢弃，页面继续显示登录提示，未发出共享位置的请求。
+- 当前生产站版本标记为 `9d8330bd6`。`/zh/nearby/` 与 `/api/nearby/me` 实测均返回 404。生产账号、Cookie 与生产 D1 的联调仍待验证。
+
 ## 2026-11-15 追加：Worker 预览部署（nearby-api）
 
 - 按用户要求，把当前 `dist` 静态站与 nearby API 一起部署到 Worker `kamitsubaki-nearby-api`：`https://kamitsubaki-nearby-api.apikatsuwiki.workers.dev`，版本 `3abc8fd2-8e1a-4011-bccb-aa813eb04930`。

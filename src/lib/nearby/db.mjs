@@ -1,5 +1,4 @@
-// Thin database adapters. The service only uses all/first/run so the same
-// migration and business rules run on Cloudflare D1 and local node:sqlite.
+// Thin database adapters for Cloudflare D1 and local node:sqlite.
 
 function normalizeParams(params = []) {
   return params.map((value) => (value === undefined ? null : value));
@@ -20,6 +19,9 @@ export function createD1Adapter(d1) {
       const result = await d1.prepare(sql).bind(...normalizeParams(params)).run();
       return { changes: Number(result?.meta?.changes ?? 0) };
     },
+    async batch(statements) {
+      await d1.batch(statements.map(([sql, params]) => d1.prepare(sql).bind(...normalizeParams(params))));
+    },
   };
 }
 
@@ -36,6 +38,16 @@ export function createSqliteAdapter(database) {
     async run(sql, params = []) {
       const result = database.prepare(sql).run(...normalizeParams(params));
       return { changes: Number(result?.changes ?? 0) };
+    },
+    async batch(statements) {
+      database.exec('BEGIN');
+      try {
+        for (const [sql, params] of statements) database.prepare(sql).run(...normalizeParams(params));
+        database.exec('COMMIT');
+      } catch (error) {
+        database.exec('ROLLBACK');
+        throw error;
+      }
     },
   };
 }

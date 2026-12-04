@@ -133,12 +133,11 @@ test('nearby README relative links resolve', async () => {
   }
 });
 
-test('the feature maintenance chapter links to this README', async () => {
-  const chapterPath = resolve(root, 'docs/manuals/develop/features/zh.md');
-  const chapter = await readFile(chapterPath, 'utf8');
-  const links = [...chapter.matchAll(/\[[^\]]*\]\(([^)]+)\)/g)].map((match) => match[1]);
-  const targets = links
-    .filter((target) => !/^[a-z][a-z0-9+.-]*:/i.test(target) && !target.startsWith('#') && !target.startsWith('/'))
-    .map((target) => resolve(dirname(chapterPath), target.split('#')[0].split('?')[0]));
-  assert.ok(targets.includes(readmePath), 'features/zh.md must link to docs/nearby/README.md');
+test('each feature maintenance chapter identifies the repository guide without a dead site link', async () => {
+  await access(readmePath);
+  for (const locale of ['zh', 'zh-tw', 'zh-hk', 'ja', 'en']) {
+    const chapter = await readFile(resolve(root, `docs/manuals/develop/features/${locale}.md`), 'utf8');
+    assert.ok(chapter.includes('`docs/nearby/README.md`'), locale);
+    assert.doesNotMatch(chapter, /\]\([^)]*nearby\/README\.md\)/, locale);
+  }
 });

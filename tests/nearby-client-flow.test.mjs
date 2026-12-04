@@ -85,7 +85,7 @@ function response(payload, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => payload };
 }
 
-function createPage({ list } = {}) {
+function createPage({ list, deferGeolocation = false } = {}) {
   const calls = [];
   const geoCalls = [];
   const dom = new JSDOM(fixture(), { url: 'https://kamitsubaki.wiki/en/nearby/', runScripts: 'outside-only', pretendToBeVisual: true });
@@ -180,7 +180,7 @@ function createPage({ list } = {}) {
     value: {
       getCurrentPosition(success, failure, options) {
         geoCalls.push({ success, failure, options });
-        success({ coords: { latitude: raw.latitude, longitude: raw.longitude, accuracy: 42 } });
+        if (!deferGeolocation) success({ coords: { ...raw, accuracy: 42 } });
       },
     },
   });
@@ -189,6 +189,23 @@ function createPage({ list } = {}) {
 }
 
 const tick = (ms = 50) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test('a location result arriving after sign-out is discarded without a share request', async () => {
+  const { dom, window, geoCalls, calls } = createPage({ deferGeolocation: true });
+  try {
+    await tick(400);
+    window.document.querySelector('[data-consent-agree]').click();
+    await tick();
+    assert.equal(geoCalls.length, 1);
+    window.dispatchEvent(new window.CustomEvent('kamitsubaki-account-state', { detail: { viewer: null } }));
+    geoCalls[0].success({ coords: { ...raw, accuracy: 42 } });
+    await tick();
+    assert.equal(calls.some(({ path, method }) => path === '/api/nearby/share' && method === 'PUT'), false);
+    assert.match(window.document.querySelector('[data-status-location]').textContent, /sign in/i);
+  } finally {
+    dom.window.close();
+  }
+});
 
 test('no location request happens before the separate site consent is granted', async () => {
   const { dom, window, geoCalls, calls } = createPage();
