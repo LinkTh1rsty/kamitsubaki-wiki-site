@@ -44,7 +44,7 @@
 **海外默认 Google Maps，中国大陆默认高德 AMap；失败自动回退，不实现 MapKit。**
 
 - **地区选择依据**：`GET /api/nearby/me` 返回 `region.country`，来自 Cloudflare 边缘请求的 `request.cf.country`（服务端网络判断），**不使用浏览器语言或时区推断**。`CN` 时高德优先，其余地区 Google 优先；地区只是选择提示，最终仍结合 SDK 加载结果、超时与错误状态决定回退。
-- **高德 AMap JS API 2.0（中国大陆默认）**：中国大陆底图与道路数据覆盖最直接；使用浏览器端 key + `securityJsCode`（官方 2.0 要求），必须配置域名白名单。**高德底图为 GCJ-02**，适配层只在展示投影时把服务端下发的 WGS84 单元中心转换为 GCJ-02；隐私、数据库、距离计算与请求仍全部使用 WGS84。
+- **高德 AMap JS API 2.0（中国大陆默认）**：浏览器使用配置了域名白名单的 JS API key，同源 `/_AMapService` 代理在转发时附加服务端安全密钥。**高德底图为 GCJ-02**，适配层只在展示投影时把服务端下发的 WGS84 单元中心转换为 GCJ-02；隐私、数据库、距离计算与请求仍全部使用 WGS84。
 - **Google Maps JS API（海外默认，也是高德失败时的回退）**：直接使用 WGS84；需要 key、HTTP referrer 与 API 限制。Google 未假定在中国大陆网络可用，因此不作为 CN 首选。
 - **天地图（可选第三回退）**：保留已有适配层；仅配置 `PUBLIC_TIANDITU_KEY` 时参与回退，未配置则不加载、不展示。
 - **MapKit JS（不实现）**：需要 Apple Developer 账号与 MapKit JS Token；本期只调研，不实现、不展示（见[地图服务调研](map-provider-research.md)）。
@@ -97,9 +97,8 @@
 
 心跳间隔与超时阈值：
 
-- 客户端：全站 `NearbyPresence` 组件（`src/scripts/nearbyPresence.js`）默认每 **30 秒**发送一次心跳（常量 `HEARTBEAT_MS = 30000`）。
-- 服务端：`NEARBY_DEFAULTS` 默认 `heartbeatSeconds = 30`、`presenceTimeoutSeconds = 90`，即 **90 秒**内无心跳视为离线；两者可通过 `createNearbyService({config})` 覆盖，当前未接独立环境变量。
-- 调整时需保持心跳间隔明显小于超时窗口，并同步客户端常量与服务端配置。
+- 默认每 **30 秒**发送心跳，**90 秒**无心跳后视为离线。`NEARBY_HEARTBEAT_SECONDS` 和 `NEARBY_PRESENCE_TIMEOUT_SECONDS` 可在处理请求的 Pages Function 或独立 Worker 中覆盖，本机服务也读取这两个变量。
+- 两个值使用正整数秒。超时至少为间隔的两倍，最长为 7 天。单项空值取该项默认值，组合无效时两项一并回退为 30/90。客户端与服务端共享默认值。客户端读取 `/me` 的 `config`，之后以每次成功心跳返回的 `intervalSeconds` 和 `timeoutSeconds` 更新调度。
 - 页面回到前台时立即补发一次心跳；后台标签页的定时器受浏览器节流，超时阈值留有余量。
 - 网络失败显示同步失败状态并在恢复后重试，不把失败当成已停止共享。
 
@@ -173,9 +172,12 @@ npx wrangler d1 migrations apply NEARBY_DB --local --config nearby-service/wrang
 | `PUBLIC_NEARBY_API_BASE` | 构建期（浏览器可见） | 同源 API 基地址；留空 = 使用 `/api/nearby`。只填基地址，不带末尾 `/`，不含 `/api/nearby`。 |
 | `PUBLIC_GOOGLE_MAPS_KEY` | 构建期（浏览器可见） | Google Maps JS API 浏览器端 key（海外默认）；必须配置 HTTP referrer 与 API 限制。 |
 | `PUBLIC_AMAP_KEY` | 构建期（浏览器可见） | 高德 JS API 2.0 浏览器端 key（中国大陆默认）；必须绑定域名白名单。 |
-| `PUBLIC_AMAP_SECURITY_CODE` | 构建期（浏览器可见） | 高德 2.0 安全密钥；官方前端配置，必须绑定域名白名单，不能当作服务端私钥。 |
+| `AMAP_JS_KEY` | 服务端运行时 | 对应环境的高德 JS API key，必须和构建使用的 `PUBLIC_AMAP_KEY` 一致。 |
+| `AMAP_SECURITY_CODE` | 服务端秘密 | 由 `/_AMapService` 追加到发往高德的请求。Pages 的预览与生产分别配置。 |
 | `PUBLIC_TIANDITU_KEY` | 构建期（浏览器可见，可选） | 天地图浏览器端 `tk`，仅作第三回退；必须配置域名白名单。 |
 | `NEARBY_ACCOUNT_API_BASE` | 服务端运行时 | 账号校验 API 基地址，默认 `https://api.kamitsubaki.wiki`；Function 用它请求 `/api/account-auth/me`。 |
+| `NEARBY_HEARTBEAT_SECONDS` | 服务端运行时 | 心跳间隔，默认 30 秒。 |
+| `NEARBY_PRESENCE_TIMEOUT_SECONDS` | 服务端运行时 | 在线超时，默认 90 秒。 |
 | `NEARBY_DEV_AUTH` | 本地开发（服务端） | 仅在本机开发服务下启用演示身份；**生产必须为 `false` 或不设置**。 |
 | `NEARBY_DB` | D1 绑定 | Pages/Workers 运行时注入的绑定名，不是连接串，也不是普通 env 字符串。 |
 | `NEARBY_ALLOWED_ORIGIN` | 服务端运行时（可选） | 跨域部署时的 CORS 允许来源；同源部署（默认 `/api/nearby`）无需设置。多个来源的写法以 Functions 实现为准。 |
@@ -186,7 +188,7 @@ npx wrangler d1 migrations apply NEARBY_DB --local --config nearby-service/wrang
 
 | 方法与路径 | 作用 |
 | --- | --- |
-| `GET /api/nearby/me` | 当前账号、自己的共享、同意状态、在线状态、地区提示（`region.country`）、服务端配置 |
+| `GET /api/nearby/me` | 经认证的本人 `viewer: {id, displayName, avatarUrl}`、自己的共享、同意状态、在线状态、地区提示（`region.country`）、服务端配置。显示名和头像可为 `null`。 |
 | `POST /api/nearby/consent` | 记录同意/撤回（`granted`、`consentVersion=v1`） |
 | `PUT`/`POST /api/nearby/share` | 写入或更新模糊位置（只接受单元 id） |
 | `DELETE /api/nearby/share` | 停止共享；`?revokeConsent=1` 同时撤回同意 |
@@ -194,7 +196,7 @@ npx wrangler d1 migrations apply NEARBY_DB --local --config nearby-service/wrang
 | `GET /api/nearby/list?radius=&onlineOnly=` | 当前范围内的共享用户 |
 | `GET /api/nearby/nearest?radius=&onlineOnly=` | 最近用户（不受范围限制） |
 | `GET /api/nearby/presence/summary` | 全站/范围在线人数 |
-| `POST /api/nearby/presence/heartbeat` | 会话心跳 |
+| `POST /api/nearby/presence/heartbeat` | 会话心跳，返回生效的 `intervalSeconds` 和 `timeoutSeconds` |
 | `POST /api/nearby/presence/end` | 结束当前在线会话（登出） |
 
 所有接口都要求有效的站点账号会话；未登录返回 `401 unauthorized`，数据库/账号 API 未配置或不可用返回 `503`，请求体超过 16KB 或非 JSON 会被拒绝。
@@ -218,9 +220,11 @@ npx wrangler d1 migrations apply NEARBY_DB --local --config nearby-service/wrang
 高德 AMap（中国大陆默认）：
 
 1. 在高德开放平台创建 Web 端（JS API）应用，key 填入 `PUBLIC_AMAP_KEY`。
-2. 在高德控制台配置**安全密钥**（`securityJsCode`）并填入 `PUBLIC_AMAP_SECURITY_CODE`；2.0 JS API 需要先设置 `window._AMapSecurityConfig`。
+2. 在提供静态页面的同一站点配置 `AMAP_JS_KEY` 和秘密绑定 `AMAP_SECURITY_CODE`。从部署配置与本地 `.env*` 移除旧变量 `PUBLIC_AMAP_SECURITY_CODE`，已经公开过的安全密钥应在高德控制台轮换。
 3. 绑定**域名白名单**：生产 `kamitsubaki.wiki`；本地开发可加 `127.0.0.1`/`localhost`（如平台支持）。
 4. 高德底图使用 GCJ-02；适配层负责 WGS84→GCJ-02 展示转换，保留高德 logo/版权。
+
+Pages 通过 `public/_routes.json` 将 `/_AMapService/*` 交给同源 Function，独立 Worker 在托管静态页面时也可接收该路径。代理仅处理高德底图所需的指定 GET 路径，检查同源及对应的浏览器 key，请求高德时只附带站点来源及密钥。缺少绑定或者 key 不匹配时，页面按地区顺序降级到其他已配置的地图。接入方式参见[高德安全密钥文档](https://lbs.amap.com/api/javascript-api-v2/guide/abc/jscode)。
 
 Google Maps（海外默认 / 高德失败回退）：
 
@@ -262,7 +266,7 @@ NEARBY_DEV_SERVER=1 pnpm dev --host 127.0.0.1 --port 4321
 
 Windows PowerShell 用 `$env:NEARBY_DEV_SERVER='1'; pnpm dev --host 127.0.0.1 --port 4321`。浏览器打开 `http://127.0.0.1:4321/zh/nearby/`。本地开发服务默认把地区提示设为 `CN`（`NEARBY_DEV_REGION` 可改为 `US` 等），用于在无 Cloudflare 边缘信息时验证高德/Google 顺序；生产地区来自 `request.cf.country`。
 
-- `NEARBY_DEV_SERVER=1` 让 Astro dev 把 `/api/nearby/*` 代理到本地接口（默认 `http://127.0.0.1:8788`，`NEARBY_DEV_API` 可覆盖）；不设置时走同源路径，本地没有后端会得到 404，这是预期行为。
+- `NEARBY_DEV_SERVER=1` 让 Astro dev 把 `/api/nearby/*` 和 `/_AMapService/*` 代理到本地接口（默认 `http://127.0.0.1:8788`，`NEARBY_DEV_API` 可覆盖）。本地测试高德时，在启动 `nearby:dev` 的进程中提供 `AMAP_JS_KEY` 与 `AMAP_SECURITY_CODE`。Astro 构建只需要浏览器端 `PUBLIC_AMAP_KEY`。
 - 本地开发服务使用 Node 内置 `node:sqlite`（需要 Node 22+），默认数据库为 `.local/nearby-dev.sqlite`（`NEARBY_DEV_DATABASE` 可覆盖），服务默认监听 `127.0.0.1:8788`（`NEARBY_DEV_HOST`/`NEARBY_DEV_PORT` 可覆盖）；接口响应带 `development: true`，页面显示 **DEV** 徽标。
 - 演示数据：`--seed` 写入 `dev-self`、`dev-a`…`dev-f` 共 7 个带 `dev-` 前缀的演示用户（默认围绕上海坐标 31.2304,121.4737，可用 `NEARBY_SEED_LAT`/`NEARBY_SEED_LNG` 覆盖），覆盖在线/离线、同单元聚合、范围外等场景；只用于本机验收，**不能作为生产数据来源**，也不要把本地 SQLite 文件或种子数据提交到仓库。
 - 本地演示身份：dev server 启动时设置 `NEARBY_DEV_AUTH=true` 与 `NEARBY_DEV_ORIGINS`（4321/4322 回环地址），默认身份为 `dev-self`，可用 `NEARBY_DEV_USER` 或 `nearby_dev_user` cookie 切换演示账号（仅回环地址生效）；生产环境必须不设置 `NEARBY_DEV_AUTH`，生产代码路径不 seed、不返回演示数据。
@@ -308,9 +312,8 @@ pnpm docs:check
 
 - **中国大陆 / 海外真实网络**：本机测试经代理（127.0.0.1:7897），不是中国大陆或海外真实网络；高德/Google/天地图的实际可达性、加载耗时、SDK 版本行为以真实网络为准。高德底图 GCJ-02 与 WGS84 的展示转换已做单元测试，但未用真实底图/已知地标复核。
 - **生产账号 Cookie 作用域（身份桥）**：页面在 `kamitsubaki.wiki`、账号 API 在 `api.kamitsubaki.wiki`。若账号服务的会话 Cookie 为 host-only（仅 `api.kamitsubaki.wiki` 可读），Pages Function 无法从浏览器请求里读到该 Cookie，身份校验会失败。上线前必须确认账号服务 `Set-Cookie` 的 `Domain`/`SameSite`，或把 `/api/nearby/*` 挂到账号 API 同域、或提供同域代理；不能因本地 DEV 身份通过就认为生产可用。
-- **地图 Key**：高德 key/安全密钥的域名白名单、配额与超限表现；Google key 的 referrer/API 限制与计费告警；天地图 tk 的域名白名单。本文不包含任何真实 key；已用本机代理验证三个 SDK 入口 URL 返回 200，但未在真实浏览器加载底图，也未验证 key 的白名单/配额。
-- **D1 部署**：迁移未在真实 Cloudflare 账号执行；Pages 的 D1 绑定名、预览环境隔离、账号删除清理接线均待生产验证。
-- **构建**：本机 Node 24 与 `.node-version` 的 22.23.4 不符，`pnpm build` 的 prebuild（`check-node-version`）预计失败；这是环境限制，不修改版本检查，也不伪造通过。完整构建需 Node 22.23.4。
+- **地图 Key**：本机 Chrome 已试载真实高德底图，正式域名的高德白名单、配额与超限表现，Google 的 referrer/API 限制与计费告警，以及天地图的域名白名单仍待生产核对。
+- **D1 部署**：预览与生产的 `NEARBY_DB` 绑定、账号删除清理接线及真实账号数据仍待生产联调。
 - **浏览器/设备**：Geolocation 授权流程、iOS/Android 真机、深色模式与地图底图适配、第三方 Script 被 CSP 拦截等需真机验收。
 - **地图服务资料**：`docs/nearby/map-provider-research.md` 中的官网结论有抓取日期；服务商文档可能变化，key 申请流程以官方为准。
 

@@ -86,18 +86,14 @@ test('the presence client boots once per page, probes login once, and never read
   for (const call of ['presence/heartbeat', 'presence/end']) {
     assert.ok(presence.includes(call), `missing ${call}`);
   }
-  assert.match(presence, /body: JSON\.stringify\(\{ sessionId \}\)/);
+  assert.match(presence, /body: JSON\.stringify\(\{ sessionId: sendingSession \}\)/);
   assert.doesNotMatch(presence, /body: JSON\.stringify\(\{[^}]*latitude/, 'heartbeat body must not include coordinates');
 });
 
-test('client heartbeat interval leaves a safe margin under the server presence timeout', () => {
-  const heartbeatMs = Number(presence.match(/const HEARTBEAT_MS = (\d+)/)?.[1]);
-  assert.ok(Number.isFinite(heartbeatMs), 'HEARTBEAT_MS must be a numeric constant');
-  const timeoutSeconds = NEARBY_DEFAULTS.presenceTimeoutSeconds;
-  const serverHeartbeatSeconds = NEARBY_DEFAULTS.heartbeatSeconds;
-  assert.ok(timeoutSeconds > serverHeartbeatSeconds, 'presence timeout must exceed the heartbeat interval');
-  assert.ok(heartbeatMs < timeoutSeconds * 1000, 'client heartbeat must be more frequent than the server timeout');
-  assert.ok(timeoutSeconds * 1000 >= heartbeatMs * 2, 'timeout must leave room for at least one missed heartbeat');
+test('client uses the shared default interval and validates updates from the service', () => {
+  assert.match(presence, /DEFAULT_PRESENCE_TIMING\.heartbeatSeconds \* 1000/);
+  assert.match(presence, /isValidPresenceTiming\(intervalSeconds, timeoutSeconds\)/);
+  assert.ok(NEARBY_DEFAULTS.presenceTimeoutSeconds >= 2 * NEARBY_DEFAULTS.heartbeatSeconds);
 });
 
 test('raw geolocation is only requested after site consent, quantized before upload, and never persisted', () => {

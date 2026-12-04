@@ -4,6 +4,33 @@
 - 验收时间：2026-11-15（Asia/Hong_Kong）
 - 仓库：`kamitsubaki-wiki-site`（worktree `main`，附近功能为未提交变更）
 
+## 2026-12-05 补测：心跳和账号返回契约
+
+- 默认值定为 30 秒间隔、90 秒超时。实际处理请求的服务可分别设置 `NEARBY_HEARTBEAT_SECONDS` 与 `NEARBY_PRESENCE_TIMEOUT_SECONDS`。`/me` 和心跳返回同一配置，全站组件据此调整定时器。
+- Node 22.23.4 下真实共享路由和内存 SQLite 验证了 45/120 覆盖、119 秒仍在线、120 秒离线、无效组合回退。浏览器脚本回归覆盖定时器收到较新配置时重设，以及请求体只传会话 ID。
+- `/me` 经认证后返回本人 `viewer: {id, displayName, avatarUrl}`，后两项可为 `null`。HTTP 测试对三项键和值作了精确断言。
+
+### 本机 Chrome 回归
+
+- `NEARBY_DEV_SERVER=1` 和 `pnpm nearby:dev:seed` 启动同源代理与内存 SQLite，使用 7 个演示用户。五种语言 × 明暗主题 × 320/1440px 共 20 组通过。逐组验证了同意弹窗里的 `#cursor[popover]`、同意前无定位请求、自动定位只提交模糊单元、拖拽后手动选点、四档范围、最近用户在范围外时保留筛选、地图不可用时列表仍可查询、以及全站心跳。矩阵中的地图 SDK 和浏览器定位使用可重复的测试输入。
+- 单独用 Chrome 1440px 深色模式打开真实高德底图。站内就绪探针返回 204，真实初始化请求返回 200。地图接受拖拽和手动选点，分享对话框保留原生焦点及 Esc 关闭，语言下拉选项在自定义光标下可正常命中。真实本机 SQLite 接收到两次按 4/12 测试配置发出的心跳。
+- 当日生产版本标记为 `9d8330bd6`，Nearby 页面与 `/api/nearby/me` 均返回 404。正式账号、生产 D1 和硬件网络场景依下列清单验证。[生产版本标记](https://kamitsubaki.wiki/.well-known/wiki-release.json)
+
+### 运维上线核对清单
+
+- [ ] 在预览和生产各检查一次 `/_routes.json`。请求 `/api/nearby/me` 时，匿名应返回 401，已登录测试账号应返回自身资料。检查 `GET /api/nearby/me` 到账号服务的 Cookie 作用域及实际转发，记录状态码即可。
+- [ ] 选择 Pages 直连 `NEARBY_DB` 或由 `NEARBY_UPSTREAM_URL` 转发到独立 Worker。代理只能转发浏览器已发给站点的 Cookie。若会话 Cookie 仅限 `api.kamitsubaki.wiki`，需先在账号域挂载 `/api/nearby/*`，或由账号维护者调整会话范围。
+- [ ] 在对应环境绑定 `NEARBY_DB`、应用建表迁移并确认预览／生产隔离。使用测试账号确认同意、共享、撤回和离线。账号删除流程应在会话仍有效时调用 `DELETE /api/nearby/account`，验证共享、同意和会话均被清理，并检查失败重试。
+- [ ] 在构建环境绑定公开地图 key。发布环境为高德设置 `AMAP_JS_KEY` 和秘密绑定 `AMAP_SECURITY_CODE`，轮换旧值并移除 `PUBLIC_AMAP_SECURITY_CODE`。在正式域名核对高德、Google 和天地图各自的域名与 API 限制。
+- [ ] 在中国大陆及海外网络用真机验证 HTTPS Geolocation 授权、拒绝、定位超时、地图优先顺序和服务商故障回退。确认 Nearby 页面最终响应的 Permissions-Policy 允许本站定位。
+
+## 2026-12-04 补测：Pages 路由与高德安全密钥
+
+- Pages 的静态路由表已包含 `/api/nearby/*` 和 `/_AMapService/*`。Wrangler 编译成功，产出的 Worker 在本机 workerd 中接收了两条路径。高德就绪探针在绑定匹配时返回 204，不带同源上下文的请求返回 403。未绑定 D1 的 Nearby 接口返回 503 `not_configured`。
+- 高德安全密钥通过 `AMAP_SECURITY_CODE` 服务端绑定传给高德。使用本机 Chrome 和开发代理加载了真实的高德 SDK，底图触发 `complete`，观测到 `/_AMapService/v3/log/init` 返回 200，响应中没有出现用于该次请求的安全密钥。
+- 产物检查还发现账号模块曾把整份公开环境对象嵌入浏览器脚本。改用逐个读取所需的工作区变量后，回归测试保留了隔离工作区的账号来源验证。Vite 在准备客户端环境时也会移除旧高德变量，已用真实开发服务器的模块转换验证。
+- 测试覆盖 key 不匹配、跨源请求、无绑定和非底图路径，以及高德不可用时回退 Google。生产域名、供应商白名单、旧密钥轮换与生产账号联调仍待发布环境确认。
+
 ## 2026-12-04 补测：撤回同意和写入一致性
 
 - 两个撤回入口 `POST /consent`（`granted: false`）和 `DELETE /share?revokeConsent=1` 在一个事务中更新同意并删除共享位置。写入共享位置时由同一条 SQL 核对当前授权，账号清理也在一个事务中删除共享、同意与在线会话。授权与位置更新的限流额度用尽后，仍可停止共享或撤回同意。
@@ -263,11 +290,11 @@ node scripts/nearby-dev-server.mjs --reset --seed
 - 修复：Lead 已把经度包围盒改为跨回绕时的两段条件 `(center_lng BETWEEN ? AND 180 OR center_lng BETWEEN -180 AND ?)`，并在 `tests/nearby-service.test.mjs` 增加跨经线用例。
 - 复测：QA 用相同 `node:sqlite` 内存库复现脚本 `.local/antimeridian-probe.mjs` 重跑，`listNearby` 现在返回 `other`（total=1，cell 中心量化后距离约 153m）；修复通过。影响面仅反经线附近，中国大陆不受影响。
 
-### 契约偏差 / 待定项
+### 历史契约偏差与处理状态
 
-1. 契约 §4 写 `me.viewer` 只含 `id`，实现返回 `{id, displayName, avatarUrl}`。仅本人可见、无隐私泄漏，但属于契约与实现的差异；页面用其 displayName/avatarUrl 生成共享快照。
-2. 心跳/超时实现为 30s/90s，契约目标 45s/120s；README §13 已列为“上线前必须定案”。实测 30s 心跳在 90s 超时下留有 2 个心跳窗口余量。
-3. `heartbeat` 限流 8 次/分钟/账号：单用户 1 个标签页 2 次/分钟正常；≥5 个标签页（10 次/分钟）会开始出现 429，但已有 8 次成功心跳维持在线，不造成掉线（多标签场景未真机验证）。
+1. 原契约与实现的 `me.viewer` 字段差异已在 2026-12-05 修正，并增加实际 HTTP 响应断言。
+2. 原 45/120 提案由 30/90 默认值与运行时覆盖取代。45/120 已作为覆盖配置验证。
+3. 当前心跳限流默认 30 次/分钟/账号。同一账号多标签页在真实设备上触发限流后的体验仍待核对。
 
 ## 7. 未验证项（必须保留）
 
@@ -279,8 +306,6 @@ node scripts/nearby-dev-server.mjs --reset --seed
 - **生产账号身份桥**：生产页面在 `kamitsubaki.wiki`、账号 API 在 `api.kamitsubaki.wiki`；账号 Cookie 若为 host-only（仅 `api.kamitsubaki.wiki` 可读），Pages Function 收不到 Cookie，身份会失败。必须在上线前确认 `Set-Cookie` 的 Domain/SameSite，或改为同域代理；本地 DEV 身份通过不代表生产可用。
 - **D1 生产部署**：迁移未在真实 Cloudflare 账号执行；`NEARBY_DB` 绑定、预览环境隔离、账号删除清理接线未验证。
 - **`_headers` 合并语义**：已删除全局 `geolocation=()`，仅 nearby 规则声明 `geolocation=(self)`；Workers Assets 预览曾证明多个 Permissions-Policy 头会同时返回，浏览器会取交集，因此不能依赖“更具体规则覆盖全局”。生产 Pages 仍需在真实域名复核。
-- **构建**：本机 Node 24 与 `.node-version` 22.23.4 不符，`pnpm build` 的 prebuild（`node:check` + i18n/gallery 等前置）无法在本机执行，属环境限制；Lead 已用 `pnpm exec astro build` 完成构建（12m 23s），本次对产物做只读检查（77/77）与 `astro preview` 真实 HTTP 验证（5 locale 200）通过。完整 `pnpm build` 仍需 Node 22.23.4 环境复验。
-- **心跳参数**：30/90 与验收目标 45/120 未定案，未接独立环境变量。
 - **`pagehide`/MPA 导航**：整页跳转会结束当前会话，下一页面重新建立；真实 SPA 内跳转不存在，站点为 MPA，已按设计接受；未在 bfcache 真机验证。
 
 ## 8. 隐私证据（原始坐标不落盘）

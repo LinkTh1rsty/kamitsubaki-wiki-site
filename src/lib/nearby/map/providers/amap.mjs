@@ -5,7 +5,7 @@
  *   - 加载 JS API / 安全密钥:
  *     https://mapsplatform.opnavi.com/api/maps-javascript-api/guide/abc/load
  *     https://lbs.amap.com/api/javascript-api-v2/guide/abc/prepare
- *       window._AMapSecurityConfig = { securityJsCode: '...' };  // before the script
+ *       window._AMapSecurityConfig = { serviceHost: 'https://wiki.example/_AMapService' };
  *       <script src="https://webapi.amap.com/maps?v=2.0&key=..."></script>
  *       URL supports `callback` (official example: &callback=onLoad).
  *   - 地图状态（setCenter/getCenter/setZoom/getZoom/setZoomAndCenter、moveend/zoomend）:
@@ -27,6 +27,7 @@
 
 import { MapControllerError, MAP_ERROR_CODES } from '../errors.mjs';
 import { wgs84ToGcj02, gcj02ToWgs84 } from '../coords.mjs';
+import { AMAP_SERVICE_PATH, AMAP_READY_PATH } from '../../amapService.mjs';
 
 export const id = 'amap';
 
@@ -75,55 +76,47 @@ function resolveDocument(options) {
   return win && win.document ? win.document : globalThis.document;
 }
 
-/**
- * Set `window._AMapSecurityConfig` BEFORE the SDK script is injected, as the
- * official load guide requires for keys applied after 2021-12-02.
- */
-export function applySecurityConfig(win, securityCode) {
-  if (!win || typeof securityCode !== 'string' || securityCode.trim().length === 0) return;
-  win._AMapSecurityConfig = {
-    ...(win._AMapSecurityConfig && typeof win._AMapSecurityConfig === 'object' ? win._AMapSecurityConfig : null),
-    securityJsCode: securityCode.trim(),
-  };
-}
-
 function isSdkReady(win) {
   return Boolean(win && win.AMap && typeof win.AMap.Map === 'function');
 }
 
 /**
  * Load the AMap 2.0 script on demand. Resolves with the `AMap` namespace.
- * @param {{key:string, securityCode:string, timeoutMs?:number,
+ * @param {{key:string, timeoutMs?:number,
  *          document?:Document, window?:Window}} options
  * @returns {Promise<any>}
  */
 export async function load(options = {}) {
-  const { key, securityCode, timeoutMs = 8000 } = options;
+  const { key, timeoutMs = 8000 } = options;
   const win = resolveWindow(options);
   const doc = resolveDocument(options);
 
   if (!isConfigured({ key })) {
     throw new MapControllerError(MAP_ERROR_CODES.NOT_CONFIGURED, 'AMap requires a JS API key.', { provider: id, reason: 'missing_key' });
   }
-  if (typeof securityCode !== 'string' || securityCode.trim().length === 0) {
-    throw new MapControllerError(
-      MAP_ERROR_CODES.MAP_UNAVAILABLE,
-      'AMap requires a securityJsCode (security key) for keys created after 2021-12-02.',
-      { provider: id, reason: 'missing_security_code' },
-    );
-  }
-
-  if (isSdkReady(win)) {
-    applySecurityConfig(win, securityCode);
-    return win.AMap;
-  }
+  if (isSdkReady(win) && win._AMapSecurityConfig?.serviceHost === `${win.location.origin}${AMAP_SERVICE_PATH}`) return win.AMap;
   if (inflightLoad) return inflightLoad;
 
   if (!doc || typeof doc.createElement !== 'function') {
     throw new MapControllerError(MAP_ERROR_CODES.MAP_UNAVAILABLE, 'AMap cannot load: document is not available.', { provider: id, reason: 'no_document' });
   }
 
-  applySecurityConfig(win, securityCode);
+  const startedAt = Date.now();
+  try {
+    const ready = new URL(AMAP_READY_PATH, win.location.origin);
+    ready.searchParams.set('key', key.trim());
+    const response = await win.fetch(ready, {
+      credentials: 'omit',
+      redirect: 'error',
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (response.status !== 204) throw new Error('AMap service is unavailable');
+  } catch {
+    throw new MapControllerError(MAP_ERROR_CODES.MAP_UNAVAILABLE, 'AMap proxy is unavailable.', { provider: id, reason: 'proxy_unavailable' });
+  }
+  if (inflightLoad) return inflightLoad;
+  // The SDK reads this configuration when its script initializes.
+  win._AMapSecurityConfig = { serviceHost: `${win.location.origin}${AMAP_SERVICE_PATH}` };
 
   inflightLoad = new Promise((resolve, reject) => {
     let settled = false;
@@ -166,7 +159,7 @@ export async function load(options = {}) {
 
     timer = setTimeout(() => {
       fail('timeout', `AMap SDK did not load within ${timeoutMs} ms.`);
-    }, timeoutMs);
+    }, Math.max(0, timeoutMs - (Date.now() - startedAt)));
 
     try {
       win[callbackName] = succeed;

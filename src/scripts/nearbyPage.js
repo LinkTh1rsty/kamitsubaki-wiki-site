@@ -21,7 +21,6 @@ function initNearbyPage(root) {
   const tiandituKey = root.dataset.tiandituKey || '';
   const googleKey = root.dataset.googleMapsKey || '';
   const amapKey = root.dataset.amapKey || '';
-  const amapSecurityCode = root.dataset.amapSecurityCode || '';
   const copy = (() => {
     try {
       return JSON.parse(root.dataset.copy || '{}');
@@ -1050,7 +1049,7 @@ function initNearbyPage(root) {
     const country = String(state.me?.region?.country || '').toUpperCase();
     const order = country === 'CN' ? ['amap', 'google', 'tianditu'] : ['google', 'amap', 'tianditu'];
     const configured = {
-      amap: amapKey && amapSecurityCode ? { id: 'amap', key: amapKey, securityCode: amapSecurityCode } : null,
+      amap: amapKey ? { id: 'amap', key: amapKey } : null,
       google: googleKey ? { id: 'google', key: googleKey } : null,
       tianditu: tiandituKey ? { id: 'tianditu', key: tiandituKey } : null,
     };

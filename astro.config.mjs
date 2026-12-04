@@ -14,8 +14,22 @@ import thumbnails from './scripts/thumbnail-integration.mjs';
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
 const nearbyDevProxy = process.env.NEARBY_DEV_SERVER === '1'
-  ? {'/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true}}
+  ? {
+      '/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
+      '/_AMapService': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788'},
+    }
   : {};
+const excludeLegacyMapSecret = {
+  name: 'wiki-exclude-legacy-map-secret',
+  config(_config, { command }) {
+    // The build transform snapshots public variables before configResolved.
+    if (command === 'build') return { define: { 'import.meta.env.PUBLIC_AMAP_SECURITY_CODE': 'undefined' } };
+  },
+  configResolved({ env }) {
+    // Vite's dev server serializes the public environment for browser modules.
+    delete env.PUBLIC_AMAP_SECURITY_CODE;
+  },
+};
 const stableFontDisplay=()=>({
   name:'wiki-stable-font-display',enforce:'pre',
   transform(source,id){
@@ -45,7 +59,7 @@ export default defineConfig({
       watch: { ignored: ['**/.local/**', '**/.pnpm-store/**', '**/.wrangler/**', '**/dist/**'] },
       proxy: {...visualExplorerProxy(), ...nearbyDevProxy},
     },
-    plugins: [workspaceBoundary(),localPagefind(),stableFontDisplay(),tailwindcss()],
+    plugins: [excludeLegacyMapSecret,workspaceBoundary(),localPagefind(),stableFontDisplay(),tailwindcss()],
   },
   markdown: {
     syntaxHighlight: false,

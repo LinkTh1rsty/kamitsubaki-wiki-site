@@ -102,9 +102,9 @@ test('the feature has a discoverable LABs entry in every locale', () => {
 test('map providers are only instantiated with configured public keys and follow the edge country hint', () => {
   assert.match(page, /PUBLIC_GOOGLE_MAPS_KEY/);
   assert.match(page, /PUBLIC_AMAP_KEY/);
-  assert.match(page, /PUBLIC_AMAP_SECURITY_CODE/);
+  assert.doesNotMatch(page, /PUBLIC_AMAP_SECURITY_CODE|data-amap-security-code/);
   assert.match(script, /country === 'CN' \? \['amap', 'google', 'tianditu'\] : \['google', 'amap', 'tianditu'\]/);
-  assert.match(script, /amapKey && amapSecurityCode/);
+  assert.match(script, /amapKey \? \{ id: 'amap'/);
   assert.match(script, /googleKey \? \{ id: 'google'/);
   assert.match(script, /if \(!providers\.length\)/);
   assert.doesNotMatch(script, /apple|mapkit/i);

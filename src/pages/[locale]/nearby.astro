@@ -16,7 +16,6 @@ const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || '';
 const tiandituKey = import.meta.env.PUBLIC_TIANDITU_KEY || '';
 const googleKey = import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '';
 const amapKey = import.meta.env.PUBLIC_AMAP_KEY || '';
-const amapSecurityCode = import.meta.env.PUBLIC_AMAP_SECURITY_CODE || '';
 const radii = [100, 500, 1000, 10000];
 const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius500, 1000: c.radius1km, 10000: c.radius10km };
 ---
@@ -40,7 +39,6 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
     data-tianditu-key={tiandituKey}
     data-google-maps-key={googleKey}
     data-amap-key={amapKey}
-    data-amap-security-code={amapSecurityCode}
     data-copy={JSON.stringify(c)}
     data-panel-expanded="false"
   >

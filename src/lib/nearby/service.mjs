@@ -20,6 +20,7 @@ import {
   validateSessionId,
   validateShareRequest,
 } from './privacy.mjs';
+import { DEFAULT_PRESENCE_TIMING, PRESENCE_RETENTION_SECONDS } from './presenceConfig.mjs';
 
 export const NEARBY_DEFAULTS = Object.freeze({
   radiusOptions: RADIUS_OPTIONS,
@@ -28,9 +29,8 @@ export const NEARBY_DEFAULTS = Object.freeze({
   candidateLimit: 500,
   nearestPageSize: 500,
   shareMinIntervalMs: 20_000,
-  heartbeatSeconds: 30,
-  presenceTimeoutSeconds: 90,
-  sessionRetentionMs: 7 * 24 * 60 * 60 * 1000,
+  ...DEFAULT_PRESENCE_TIMING,
+  sessionRetentionMs: PRESENCE_RETENTION_SECONDS * 1000,
   maxActiveSessionsPerUser: 20,
   development: false,
   handleSecret: '',

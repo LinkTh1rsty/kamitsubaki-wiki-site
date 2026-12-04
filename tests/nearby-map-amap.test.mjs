@@ -71,12 +71,13 @@ test('AMap load URL, security config and validation follow the official loading 
 
   const sandbox = createDom();
   try {
+    sandbox.window.fetch = async () => ({ status: 503 });
     await assert.rejects(
       amap.load({ key: 'only-key', timeoutMs: 40, document: sandbox.document, window: sandbox.window }),
       (error) => {
         assert.equal(error.code, 'map_unavailable');
         assert.equal(error.provider, 'amap');
-        assert.equal(error.reason, 'missing_security_code');
+        assert.equal(error.reason, 'proxy_unavailable');
         return true;
       },
     );
@@ -88,16 +89,25 @@ test('AMap load URL, security config and validation follow the official loading 
     const appended = [];
     const head = sandbox.document.head;
     const originalAppend = head.appendChild.bind(head);
+    sandbox.window.fetch = async (url, options) => {
+      assert.equal(url.pathname, '/_AMapService/_ready');
+      assert.equal(url.searchParams.get('key'), 'k');
+      assert.equal(options.credentials, 'omit');
+      return { status: 204 };
+    };
+    sandbox.window._AMapSecurityConfig = { securityJsCode: 'legacy' };
     head.appendChild = (node) => {
-      if (node.tagName === 'SCRIPT') appended.push(node.getAttribute('src'));
+      if (node.tagName === 'SCRIPT') {
+        assert.deepEqual(sandbox.window._AMapSecurityConfig, { serviceHost: `${sandbox.window.location.origin}/_AMapService` });
+        appended.push(node.getAttribute('src'));
+      }
       return originalAppend(node);
     };
     await assert.rejects(
-      amap.load({ key: 'k', securityCode: 'secret-code', timeoutMs: 40, document: sandbox.document, window: sandbox.window }),
+      amap.load({ key: 'k', timeoutMs: 40, document: sandbox.document, window: sandbox.window }),
       (error) => error.reason === 'timeout',
     );
     head.appendChild = originalAppend;
-    assert.equal(sandbox.window._AMapSecurityConfig.securityJsCode, 'secret-code');
     assert.equal(appended.length, 1);
     assert.match(appended[0], /v=2\.0/);
     assert.match(appended[0], /key=k/);
@@ -108,15 +118,11 @@ test('AMap load URL, security config and validation follow the official loading 
       [],
     );
 
-    // Existing page config is merged, not replaced wholesale.
-    amap.applySecurityConfig(sandbox.window, 'new-code');
-    assert.equal(sandbox.window._AMapSecurityConfig.securityJsCode, 'new-code');
-
-    // Already-loaded SDK: no second script, config still applied.
+    // An SDK already loaded with the same-origin proxy can be reused.
     sandbox.window.AMap = { Map: function FakeMap() {} };
-    const loaded = await amap.load({ key: 'k', securityCode: 'next-code', document: sandbox.document, window: sandbox.window });
+    const loaded = await amap.load({ key: 'k', document: sandbox.document, window: sandbox.window });
     assert.equal(loaded, sandbox.window.AMap);
-    assert.equal(sandbox.window._AMapSecurityConfig.securityJsCode, 'next-code');
+    assert.equal(sandbox.window._AMapSecurityConfig.securityJsCode, undefined);
   } finally {
     sandbox.close();
   }
@@ -142,7 +148,6 @@ test('AMap controller converts WGS84 to GCJ-02 at the SDK boundary and keeps WGS
         {
           id: 'amap',
           key: 'amap-key',
-          securityCode: 'amap-security-code',
           load: async (params) => {
             captured = params;
             return amapFake.sdk;
@@ -162,7 +167,7 @@ test('AMap controller converts WGS84 to GCJ-02 at the SDK boundary and keeps WGS
     assert.equal(controller.provider, 'amap');
     assert.equal(controller.attribution, '© 高德地图');
     assert.equal(googleLoadCalls, 0, 'only one SDK is loaded');
-    assert.equal(captured.securityCode, 'amap-security-code');
+    assert.equal(captured.key, 'amap-key');
     assert.equal(sandbox.container.dataset.mapProvider, 'amap');
 
     const map = amapFake.instances[0];
@@ -199,7 +204,7 @@ test('AMap setView/fitBounds/theme/manual pick/destroy preserve WGS84 and conver
       now: FIXED_NOW,
       view: WGS_VIEW,
       theme: 'light',
-      providers: [{ id: 'amap', key: 'amap-key', securityCode: 'amap-security-code', load: async () => amapFake.sdk }],
+      providers: [{ id: 'amap', key: 'amap-key', load: async () => amapFake.sdk }],
     });
     const map = amapFake.instances[0];
 
@@ -261,8 +266,9 @@ test('AMap setView/fitBounds/theme/manual pick/destroy preserve WGS84 and conver
   }
 });
 
-test('missing AMap security key is a provider failure that falls back to Google (CN order)', async () => {
+test('unavailable AMap service falls back to Google (CN order)', async () => {
   const sandbox = createDom();
+  sandbox.window.fetch = async () => ({ status: 503 });
   const googleFake = createGoogleSdk(sandbox.window);
   const storage = createStorage();
   const switches = [];
@@ -278,7 +284,6 @@ test('missing AMap security key is a provider failure that falls back to Google 
       view: WGS_VIEW,
       theme: 'dark',
       providers: [
-        // No securityCode: AMap.load must reject instead of loading an invalid key.
         { id: 'amap', key: 'amap-key' },
         { id: 'google', key: 'google-key', load: async () => googleFake.google },
       ],
@@ -291,7 +296,7 @@ test('missing AMap security key is a provider failure that falls back to Google 
     assert.equal(errors.length, 1);
     assert.equal(errors[0].code, 'provider_failed');
     assert.equal(errors[0].provider, 'amap');
-    assert.equal(errors[0].reason, 'missing_security_code');
+    assert.equal(errors[0].reason, 'proxy_unavailable');
     assert.equal(storage.getItem(`nearby-map-provider-failed:amap:${TODAY}`), '1');
     assert.equal(googleFake.calls.maps[0].options.colorScheme, 'DARK', 'theme survives the fallback');
     approxPoint(controller.getView().center, WGS_SHANGHAI, 1e-6);
@@ -308,7 +313,7 @@ test('missing AMap security key is a provider failure that falls back to Google 
       now: FIXED_NOW,
       view: WGS_VIEW,
       providers: [
-        { id: 'amap', key: 'amap-key', securityCode: 's', load: async () => { amapLoadCalls += 1; return createAmapSdk().sdk; } },
+        { id: 'amap', key: 'amap-key', load: async () => { amapLoadCalls += 1; return createAmapSdk().sdk; } },
         { id: 'google', key: 'google-key', load: async () => createGoogleSdk(sandbox.window).google },
       ],
     });
@@ -335,7 +340,7 @@ test('overseas preference order (Google first) never loads AMap', async () => {
       view: WGS_VIEW,
       providers: [
         { id: 'google', key: 'google-key', load: async () => googleFake.google },
-        { id: 'amap', key: 'amap-key', securityCode: 's', load: async () => { amapLoadCalls += 1; return createAmapSdk().sdk; } },
+        { id: 'amap', key: 'amap-key', load: async () => { amapLoadCalls += 1; return createAmapSdk().sdk; } },
       ],
     });
     assert.equal(controller.provider, 'google');

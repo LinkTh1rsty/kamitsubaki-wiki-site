@@ -142,13 +142,11 @@ function normalizeProviders(input) {
     const providerId = raw.id;
     const module = PROVIDER_MODULES[providerId];
     if (!module || seen.has(providerId)) continue;
-    if (!module.isConfigured({ key: raw.key, securityCode: raw.securityCode })) continue;
+    if (!module.isConfigured({ key: raw.key })) continue;
     seen.add(providerId);
     out.push({
       id: providerId,
       key: String(raw.key).trim(),
-      // AMap-only extra credential (securityJsCode). Undefined for other providers.
-      securityCode: typeof raw.securityCode === 'string' ? raw.securityCode.trim() : '',
       load: typeof raw.load === 'function' ? raw.load : null,
     });
   }
@@ -228,7 +226,7 @@ function dispatchDomEvent(win, target, name, detail) {
  *   container: HTMLElement,
  *   theme?: 'light'|'dark',
  *   view?: {center:{lat:number,lng:number}, zoom:number},
- *   providers: Array<{id:'amap'|'google'|'tianditu', key:string, securityCode?:string, load?:Function}>,
+ *   providers: Array<{id:'amap'|'google'|'tianditu', key:string, load?:Function}>,
  *   timeoutMs?: number,
  *   storage?: Storage|null,
  *   labels?: {offline?:string, online?:string, self?:string, cluster?:(count:number, onlineCount:number)=>string},
@@ -651,7 +649,6 @@ export async function createMapController(options = {}) {
     const sdk = await withTimeout(
       Promise.resolve().then(() => loadSdk({
         key: config.key,
-        securityCode: config.securityCode,
         timeoutMs,
         document: documentLike,
         window: windowLike,

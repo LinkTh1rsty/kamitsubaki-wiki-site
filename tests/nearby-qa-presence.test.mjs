@@ -19,12 +19,12 @@ function createFetch(state, calls) {
     calls.push({ url: text, method, body: options.body });
     const respond = (status, payload) => ({ ok: status >= 200 && status < 300, status, headers: { get: () => null }, json: async () => payload });
     if (text.endsWith('/api/nearby/me')) {
-      if (state.meStatus === 200) return respond(200, { viewer: state.viewer });
+      if (state.meStatus === 200) return respond(200, { viewer: state.viewer, config: state.config });
       return respond(state.meStatus, { error: { code: state.meStatus === 503 ? 'account_unavailable' : 'unauthorized' } });
     }
     if (text.endsWith('/api/nearby/presence/heartbeat')) {
       const status = state.heartbeatStatus;
-      return respond(status, status === 200 ? { ok: true, globalOnline: 1 } : { error: { code: status === 503 ? 'service_unavailable' : 'unauthorized' } });
+      return respond(status, status === 200 ? { ok: true, globalOnline: 1, ...state.heartbeatTiming } : { error: { code: status === 503 ? 'service_unavailable' : 'unauthorized' } });
     }
     if (text.endsWith('/api/nearby/presence/end')) return respond(200, { ok: true });
     return respond(404, { error: { code: 'not_found' } });
@@ -42,6 +42,7 @@ async function createPresencePage(initial) {
   const calls = [];
   const state = { meStatus: 200, heartbeatStatus: 200, viewer: null, ...initial };
   const longTimers = [];
+  const intervals = [];
   const originalSetTimeout = window.setTimeout.bind(window);
   const originalClearTimeout = window.clearTimeout.bind(window);
   window.setTimeout = (fn, ms, ...args) => {
@@ -59,6 +60,14 @@ async function createPresencePage(initial) {
   window.clearTimeout = (id) => {
     for (const record of longTimers) if (record.id === id) record.cleared = true;
     return originalClearTimeout(id);
+  };
+  window.setInterval = (fn, ms) => {
+    const entry = { fn, ms, cancelled: false, id: intervals.length + 1 };
+    intervals.push(entry);
+    return entry.id;
+  };
+  window.clearInterval = (id) => {
+    intervals[id - 1].cancelled = true;
   };
   window.fetch = createFetch(state, calls);
 
@@ -82,6 +91,7 @@ async function createPresencePage(initial) {
     state,
     calls,
     longTimers,
+    intervals,
     heartbeats,
     ends,
     meCalls,
@@ -96,6 +106,22 @@ async function createPresencePage(initial) {
     },
   };
 }
+
+test('heartbeat uses the server interval and reschedules when a later response changes it', async () => {
+  const page=await createPresencePage({viewer:{id:'self'},config:{heartbeatSeconds:45,presenceTimeoutSeconds:120}});
+  try {
+    assert.equal(page.intervals.at(-1).ms,45000);
+    page.state.heartbeatTiming={intervalSeconds:40,timeoutSeconds:90};
+    page.intervals[0].fn();
+    await flush();
+    assert.equal(page.intervals[0].cancelled,true);
+    assert.equal(page.intervals.at(-1).ms,40000);
+    page.state.heartbeatTiming={intervalSeconds:90,timeoutSeconds:90};
+    page.intervals.at(-1).fn();
+    await flush();
+    assert.equal(page.intervals.length,2);
+  } finally { await page.cleanup(); }
+});
 
 test('a signed-in page sends one heartbeat with a session id only and ends it on pagehide', async () => {
   const page = await createPresencePage({ meStatus: 200, viewer: { id: 'user-1' } });

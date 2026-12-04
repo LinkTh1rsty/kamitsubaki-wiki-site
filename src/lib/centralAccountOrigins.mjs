@@ -13,8 +13,24 @@ const localApiOrigins=['http://127.0.0.1:8787','http://localhost:8787'];
 const localReturnOrigins=['http://127.0.0.1:4322','http://localhost:4322','http://127.0.0.1:4321','http://localhost:4321'];
 const previewApiOrigin='https://auth-preview.kamitsubaki.wiki';
 const previewReturnOrigins=[previewApiOrigin,'https://wiki-auth-preview.kamitsubaki.wiki','https://chat-auth-preview.kamitsubaki.wiki'];
+
+function configuredWorkspaceEnvironment() {
+  // Name each build-time setting so the browser bundle only receives these values.
+  try {
+    return {
+      PUBLIC_WORKSPACE_ISOLATED: import.meta.env.PUBLIC_WORKSPACE_ISOLATED,
+      PUBLIC_WORKSPACE_API_ORIGIN: import.meta.env.PUBLIC_WORKSPACE_API_ORIGIN,
+      PUBLIC_WORKSPACE_WIKI_ORIGIN: import.meta.env.PUBLIC_WORKSPACE_WIKI_ORIGIN,
+      PUBLIC_WORKSPACE_COMPANION_ORIGIN: import.meta.env.PUBLIC_WORKSPACE_COMPANION_ORIGIN,
+    };
+  } catch {
+    // Direct Node imports have no Vite environment.
+    return undefined;
+  }
+}
+
 /** Only the coordinator's exact loopback origins are admitted in workspace mode. */
-export function workspaceAccountRegistry(environment = import.meta.env) {
+export function workspaceAccountRegistry(environment = configuredWorkspaceEnvironment()) {
   if (environment?.PUBLIC_WORKSPACE_ISOLATED !== 'true') return null;
   const result = {};
   for (const [key, variable] of Object.entries({
@@ -46,14 +62,14 @@ function workspaceForAPI(apiBase, environment) {
 }
 
 /** @param {string} apiBase */
-export function centralAccountReturnOrigins(apiBase, environment = import.meta.env) {
+export function centralAccountReturnOrigins(apiBase, environment) {
   const workspace = workspaceForAPI(apiBase, environment);
   if (workspace) return [workspace.wiki, workspace.companion];
   try { const origin = new URL(apiBase).origin; if (origin === previewApiOrigin) return [...previewReturnOrigins]; if (localApiOrigins.includes(origin)) return [...centralAccountProductionOrigins, ...localReturnOrigins]; } catch {}
   return [...centralAccountProductionOrigins];
 }
 /** Choose an explicitly registered frontend origin, never an arbitrary runtime host. */
-export function centralAccountFrontendOrigin(apiBase, configuredOrigin, site = 'wiki', environment = import.meta.env) {
+export function centralAccountFrontendOrigin(apiBase, configuredOrigin, site = 'wiki', environment = configuredWorkspaceEnvironment()) {
   const workspace = workspaceForAPI(apiBase, environment);
   if (workspace) return workspace[site === 'companion' ? 'companion' : 'wiki'];
   const allowed = centralAccountReturnOrigins(apiBase, environment);
@@ -61,7 +77,7 @@ export function centralAccountFrontendOrigin(apiBase, configuredOrigin, site = '
   if (allowed.includes(previewApiOrigin)) return `https://${site === 'companion' ? 'chat' : 'wiki'}-auth-preview.kamitsubaki.wiki`;
   return site === 'companion' ? 'https://chat.kamitsubaki.wiki' : 'https://kamitsubaki.wiki';
 }
-export function centralAccountReturnTo(raw, apiBase, locale = 'zh', site = 'wiki', environment = import.meta.env) {
+export function centralAccountReturnTo(raw, apiBase, locale = 'zh', site = 'wiki', environment = configuredWorkspaceEnvironment()) {
   // Validate the registry before parsing an untrusted return URL; never swallow a configuration error.
   const allowed = centralAccountReturnOrigins(apiBase, environment);
   try { const url = new URL(raw); if (!url.username && !url.password && allowed.includes(url.origin)) return url.toString(); } catch {}
@@ -69,7 +85,7 @@ export function centralAccountReturnTo(raw, apiBase, locale = 'zh', site = 'wiki
 }
 
 /** User-facing account routes stay on the primary website in production. */
-export function centralAccountUIOrigin(apiBase, environment = import.meta.env) {
+export function centralAccountUIOrigin(apiBase, environment) {
   const workspace = workspaceForAPI(apiBase, environment);
   if (workspace) return workspace.api;
   try { const origin = new URL(apiBase).origin; return origin === 'https://api.kamitsubaki.wiki' ? 'https://kamitsubaki.wiki' : origin; }

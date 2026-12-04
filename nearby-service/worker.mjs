@@ -3,9 +3,11 @@
 // the Pages Function, so both entrypoints stay behaviourally identical.
 import { createD1Adapter } from '../src/lib/nearby/db.mjs';
 import { createNearbyHttpHandler } from '../src/lib/nearby/http.mjs';
+import { AMAP_SERVICE_PATH, handleAmapService } from '../src/lib/nearby/amapService.mjs';
 
 export default {
   async fetch(request, env) {
+    if (new URL(request.url).pathname.startsWith(`${AMAP_SERVICE_PATH}/`)) return handleAmapService(request, env);
     if (!env.NEARBY_DB) {
       return new Response(JSON.stringify({ error: { code: 'not_configured' } }), {
         status: 503,

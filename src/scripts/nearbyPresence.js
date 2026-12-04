@@ -1,18 +1,20 @@
 // Site-wide nearby presence heartbeat. Reuses the nearby service's session
 // heartbeat; it is deliberately separate from location sharing and sends only a
 // random per-tab session id.
+import { DEFAULT_PRESENCE_TIMING, isValidPresenceTiming } from '../lib/nearby/presenceConfig.mjs';
+
 const root = document.querySelector('[data-nearby-presence]');
 if (root) startPresence(root);
 
 function startPresence(root) {
   const apiBase = (root.dataset.apiBase || '').replace(/\/$/, '');
   const SESSION_KEY = 'kamitsubaki-nearby-presence-session-v1';
-  const HEARTBEAT_MS = 30000;
+  let heartbeatMs = DEFAULT_PRESENCE_TIMING.heartbeatSeconds * 1000;
   let timer = null;
   let sessionId = null;
   let activeUserId = null;
   let stopped = false;
-  let pending = false;
+  let pendingSession = null;
   let disabled = false;
   let retryTimer = null;
 
@@ -76,6 +78,7 @@ function startPresence(root) {
   async function determineViewer() {
     try {
       const data = await fetchJson('me', { method: 'GET' });
+      updateTiming(data?.config?.heartbeatSeconds, data?.config?.presenceTimeoutSeconds);
       return data?.viewer?.id || null;
     } catch (error) {
       // A missing endpoint is a permanent deployment condition; a 503 is
@@ -87,18 +90,21 @@ function startPresence(root) {
   }
 
   async function sendHeartbeat() {
-    if (stopped || pending || !activeUserId) return;
-    pending = true;
+    if (stopped || !sessionId || pendingSession === sessionId || !activeUserId) return;
+    const sendingSession = sessionId;
+    pendingSession = sendingSession;
     try {
-      await fetchJson('presence/heartbeat', { method: 'POST', body: JSON.stringify({ sessionId }) });
+      const data = await fetchJson('presence/heartbeat', { method: 'POST', body: JSON.stringify({ sessionId: sendingSession }) });
+      if (sessionId === sendingSession) updateTiming(data?.intervalSeconds, data?.timeoutSeconds);
     } catch (error) {
+      if (sessionId !== sendingSession) return;
       if (error.status === 404) disabled = true;
       if (error.status === 503) scheduleRetry();
       if (error.status === 401 || error.status === 403 || error.status === 404 || error.status === 503) {
         stopHeartbeat();
       }
     } finally {
-      pending = false;
+      if (pendingSession === sendingSession) pendingSession = null;
     }
   }
 
@@ -112,7 +118,15 @@ function startPresence(root) {
 
   function schedule() {
     if (timer) window.clearInterval(timer);
-    timer = window.setInterval(() => void sendHeartbeat(), HEARTBEAT_MS);
+    timer = window.setInterval(() => void sendHeartbeat(), heartbeatMs);
+  }
+
+  function updateTiming(intervalSeconds, timeoutSeconds) {
+    if (!isValidPresenceTiming(intervalSeconds, timeoutSeconds)) return;
+    const next = intervalSeconds * 1000;
+    if (next === heartbeatMs) return;
+    heartbeatMs = next;
+    if (timer) schedule();
   }
 
   async function startHeartbeat(userId) {

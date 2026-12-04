@@ -18,6 +18,8 @@ migrations_dir = "migrations"
 
 [vars]
 NEARBY_ACCOUNT_API_BASE = "https://api.kamitsubaki.wiki"
+# NEARBY_HEARTBEAT_SECONDS = "30"
+# NEARBY_PRESENCE_TIMEOUT_SECONDS = "90"
 # Browser origins allowed to call the Worker directly. If the site uses the
 # same-origin Pages Function proxy, this only matters for direct diagnostics.
 NEARBY_ALLOWED_ORIGINS = "https://kamitsubaki.wiki,https://www.kamitsubaki.wiki,https://zh.kamitsubaki.wiki,https://en.kamitsubaki.wiki,https://ja.kamitsubaki.wiki"
@@ -29,3 +31,5 @@ NEARBY_ALLOWED_ORIGINS = "https://kamitsubaki.wiki,https://www.kamitsubaki.wiki,
 
 # Server-side secrets (set via `npx wrangler secret put ...`, never in this file):
 #   NEARBY_HANDLE_SECRET (optional)
+#   AMAP_SECURITY_CODE (only when this Worker also serves the wiki page origin)
+# In that case bind AMAP_JS_KEY to the same public key as PUBLIC_AMAP_KEY.

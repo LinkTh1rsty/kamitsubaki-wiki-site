@@ -1,6 +1,8 @@
 {
   "version": 1,
   "include": [
+    "/api/nearby/*",
+    "/_AMapService/*",
     "/pagefind/*/fragment/*",
     "/articles-dynamic-sitemap.xml",
     "/*/articles/read",

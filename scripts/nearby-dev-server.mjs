@@ -12,6 +12,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { join, resolve } from 'node:path';
 import { createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
 import { createNearbyHttpHandler } from '../src/lib/nearby/http.mjs';
+import { AMAP_SERVICE_PATH, handleAmapService } from '../src/lib/nearby/amapService.mjs';
 import { decodeGeohashCenter, encodeGeohash } from '../src/lib/nearby/geohash.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -93,6 +94,8 @@ const handler = createNearbyHttpHandler({
     NEARBY_ALLOWED_ORIGINS: 'http://127.0.0.1:4321,http://localhost:4321,http://127.0.0.1:4322,http://localhost:4322,http://127.0.0.1:8080,http://127.0.0.1:8099',
     NEARBY_ACCOUNT_API_BASE: process.env.NEARBY_ACCOUNT_API_BASE || 'https://api.kamitsubaki.wiki',
     NEARBY_DEV_REGION: process.env.NEARBY_DEV_REGION || 'CN',
+    NEARBY_HEARTBEAT_SECONDS: process.env.NEARBY_HEARTBEAT_SECONDS,
+    NEARBY_PRESENCE_TIMEOUT_SECONDS: process.env.NEARBY_PRESENCE_TIMEOUT_SECONDS,
   },
 });
 
@@ -119,7 +122,9 @@ const server = http.createServer(async (request, response) => {
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
     const url = `http://${request.headers.host || `${host}:${port}`}${request.url || '/'}`;
     const nextRequest = new Request(url, { method: request.method || 'GET', headers: requestHeaders(request), body });
-    const nextResponse = await handler(nextRequest);
+    const nextResponse = new URL(url).pathname.startsWith(`${AMAP_SERVICE_PATH}/`)
+      ? await handleAmapService(nextRequest, process.env)
+      : await handler(nextRequest);
     const headers = Object.fromEntries(nextResponse.headers.entries());
     response.writeHead(nextResponse.status, headers);
     response.end(Buffer.from(await nextResponse.arrayBuffer()));

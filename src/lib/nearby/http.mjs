@@ -4,6 +4,7 @@
 import { createAccountAuth, DEFAULT_ACCOUNT_API } from './auth.mjs';
 import { NearbyError } from './privacy.mjs';
 import { createNearbyService } from './service.mjs';
+import { DEFAULT_PRESENCE_TIMING, isValidPresenceTiming } from './presenceConfig.mjs';
 
 const MAX_BODY_BYTES = 16 * 1024;
 const JSON_HEADERS = {
@@ -77,6 +78,14 @@ function splitOrigins(value) {
   return String(value || '').split(',').map((item) => item.trim()).filter(Boolean);
 }
 
+function configuredPresenceTiming(env) {
+  const heartbeatSeconds = Number(env.NEARBY_HEARTBEAT_SECONDS?.trim() || DEFAULT_PRESENCE_TIMING.heartbeatSeconds);
+  const presenceTimeoutSeconds = Number(env.NEARBY_PRESENCE_TIMEOUT_SECONDS?.trim() || DEFAULT_PRESENCE_TIMING.presenceTimeoutSeconds);
+  return isValidPresenceTiming(heartbeatSeconds, presenceTimeoutSeconds)
+    ? { heartbeatSeconds, presenceTimeoutSeconds }
+    : DEFAULT_PRESENCE_TIMING;
+}
+
 /**
  * @param {object} options
  * @param {object} options.db database adapter (createD1Adapter/createSqliteAdapter)
@@ -101,7 +110,7 @@ export function createNearbyHttpHandler({ db, env = {}, now = () => Date.now(), 
     db,
     auth,
     now,
-    config: { development: devAuth, handleSecret: env.NEARBY_HANDLE_SECRET || '' },
+    config: { ...configuredPresenceTiming(env), development: devAuth, handleSecret: env.NEARBY_HANDLE_SECRET || '' },
   });
 
   function corsHeaders(request) {

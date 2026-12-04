@@ -25,7 +25,7 @@ function wideRateLimits(max = 1000) {
   return Object.fromEntries(Object.keys(NEARBY_DEFAULTS.rateLimits).map((key) => [key, { windowMs: 60_000, max }]));
 }
 
-async function harness() {
+async function harness(overrides = {}) {
   const database = new DatabaseSync(':memory:');
   const db = createSqliteAdapter(database);
   await applySchema(db, schema);
@@ -37,10 +37,47 @@ async function harness() {
     NEARBY_DEV_USER: 'dev-self',
     NEARBY_DEV_ORIGINS: 'http://127.0.0.1:4321',
     NEARBY_ALLOWED_ORIGINS: 'http://127.0.0.1:4321',
+    ...overrides,
   };
   const handler = createNearbyHttpHandler({ db, env, now });
   return { database, db, clock, service, handler };
 }
+
+test('HTTP publishes one configured heartbeat and uses the same timeout for expiry', async () => {
+  const {database,clock,handler}=await harness({NEARBY_HEARTBEAT_SECONDS:'45',NEARBY_PRESENCE_TIMEOUT_SECONDS:'120'});
+  try {
+    const me=await (await handler(request('self','/api/nearby/me'))).json();
+    assert.deepEqual(me.viewer,{id:'self',displayName:'DEV self',avatarUrl:null});
+    assert.equal(me.config.heartbeatSeconds,45);
+    assert.equal(me.config.presenceTimeoutSeconds,120);
+    const response=await handler(request('self','/api/nearby/presence/heartbeat',{
+      method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({sessionId:'qa-timing-session-1234'}),
+    }));
+    const heartbeat=await response.json();
+    assert.equal(response.status,200);
+    assert.equal(heartbeat.intervalSeconds,45);
+    assert.equal(heartbeat.timeoutSeconds,120);
+    clock.now+=119000;
+    assert.equal((await (await handler(request('self','/api/nearby/me'))).json()).presence.onlineSession,true);
+    clock.now+=1000;
+    assert.equal((await (await handler(request('self','/api/nearby/me'))).json()).presence.onlineSession,false);
+  } finally { database.close(); }
+});
+
+test('HTTP uses the default timings for a malformed or unsafe configuration', async () => {
+  for (const overrides of [
+    {NEARBY_HEARTBEAT_SECONDS:'50',NEARBY_PRESENCE_TIMEOUT_SECONDS:'90'},
+    {NEARBY_HEARTBEAT_SECONDS:'bad'},
+    {NEARBY_HEARTBEAT_SECONDS:'2.5'},
+  ]) {
+    const {database,handler}=await harness(overrides);
+    try {
+      const {config}=await (await handler(request('self','/api/nearby/me'))).json();
+      assert.equal(config.heartbeatSeconds,NEARBY_DEFAULTS.heartbeatSeconds);
+      assert.equal(config.presenceTimeoutSeconds,NEARBY_DEFAULTS.presenceTimeoutSeconds);
+    } finally { database.close(); }
+  }
+});
 
 function ctx(userId) {
   return { viewer: { userId, displayName: userId }, clientKey: 'ip-test' };
