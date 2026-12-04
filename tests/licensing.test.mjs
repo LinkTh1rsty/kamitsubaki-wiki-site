@@ -79,3 +79,21 @@ test('localized copyright page documents reuse, attribution, exclusions, and mix
   assert.match(page, /Excluded from the default 4\.0 license/);
   assert.match(page, /does not currently obtain a blanket CC license/);
 });
+
+test('Orihime credits the same original page and license in all five languages', async () => {
+  const original = 'https://mzh.moegirl.org.cn/御莉姬';
+  const history = 'https://mzh.moegirl.org.cn/index.php?title=%E5%BE%A1%E8%8E%89%E5%A7%AC&action=history';
+  const directory = 'src/content/people/groups/sinseiki/members/orihime';
+  for (const locale of [...locales, 'zh-tw', 'zh-hk']) {
+    const file = `${directory}/${locale}.md`;
+    const source = await readProjectFile(file);
+    const {license} = await readFrontmatter(file);
+    assert.equal(license.code, 'CC-BY-NC-SA-4.0');
+    assert.equal(license.sourceTitle, '御莉姬');
+    assert.equal(license.sourceUrl, original);
+    assert.ok(license.attribution && license.modifications);
+    const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---/, '');
+    assert.ok(body.includes(`](${original})`) && body.includes(`](${history})`));
+    assert.doesNotMatch(body, /\]\(\/(?:zh|zh-tw|zh-hk|ja|en)\/(?:artists|projects|songs)\//);
+  }
+});
