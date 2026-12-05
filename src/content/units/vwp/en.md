@@ -51,6 +51,12 @@ lifecycle:
   activity: "active"
   startedAt: "2021-03-13"
 summary: "A virtual artist group of five digital witches, central to KAMITSUBAKI STUDIO's vocal-driven music and cross-media storytelling."
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "Contributors to “V.W.P” on Moegirlpedia"
+  sourceTitle: "V.W.P"
+  sourceUrl: "https://mzh.moegirl.org.cn/V.W.P"
+  modifications: "Translated and adapted the account of the two V.G.P. livestreams."
 ---
 ## Overview
 
@@ -315,6 +321,8 @@ V.W.P's official history includes a widely retold "hoax" episode.
 
 - **1 April 2021**: the studio announced that V.W.P. would be renamed **V.G.P.**, and that evening the members streamed *Splatoon* together; after the stream V.G.P. was disbanded and the name reverted to V.W.P.
 - **2 May 2022**: V.G.P. returned "for revenge", the members played *PICO PARK* together, and V.G.P. was disbanded again afterwards.
+
+The account of the two V.G.P. livestreams is adapted from [Contributors to “V.W.P” on Moegirlpedia](https://mzh.moegirl.org.cn/V.W.P) ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)).
 
 > **Cultural meaning**: this sequence sets the solemn narrative of the "witch assembly" beside light-hearted member interaction, becoming one of the most beloved running jokes in the fandom and adding an everyday, human layer to the group's image beyond that of a sacred chorus.
 
