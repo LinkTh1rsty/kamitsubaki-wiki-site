@@ -23,4 +23,4 @@ export const siteFeatures=[
  {id:'passport',group:'labs',path:'/labs/passport/',beta:true,title:passportFeatureTitle,summary:passportFeatureSummary},
  {id:'daily',group:'labs',path:'/labs/daily/',beta:true,title:dailyChallengeTitle,summary:dailyChallengeSummary},
 ];
-export function featuresFor(locale,group){return siteFeatures.filter(item=>!group||item.group===group).map(item=>({...item,title:resolveLocaleCopy(item.title,locale),summary:resolveLocaleCopy(item.summary,locale),href:item.path.startsWith('https:')?item.path:`/${locale}${item.path}`}));}
+export function featuresFor(locale,group){const companionLocale=locale.startsWith('zh')?'zh':locale;return siteFeatures.filter(item=>!group||item.group===group).map(item=>({...item,title:resolveLocaleCopy(item.title,locale),summary:resolveLocaleCopy(item.summary,locale),href:item.id==='chat'?`${item.path.replace(/\/$/,'')}/${companionLocale}/`:item.path.startsWith('https:')?item.path:`/${locale}${item.path}`}));}

@@ -155,8 +155,21 @@ export function renderAccountIdentity(container){
 }
 function renderChrome() {
   document.querySelectorAll('[data-account-guest-menu]').forEach(el=>{el.hidden=!!state.viewer;});
+  document.documentElement.dataset.accountSignedIn = state.viewer ? 'true' : 'false';
   document.querySelectorAll('[data-account-nav]').forEach(a=>{
-    if(state.viewer){renderAccountIdentity(a);a.setAttribute('aria-label',(state.viewer.displayName||copy.title)+' · '+copy.title);a.setAttribute('aria-haspopup','dialog');}else{if(state.auth==='checking'){setLoadingStatus(a,copy.checking);a.setAttribute('aria-label',copy.checking);}else{a.textContent=copy.login;a.removeAttribute('aria-label');}a.removeAttribute('aria-haspopup');}
+    if(state.viewer){
+      try{sessionStorage.setItem('kamitsubaki-account-nav-label',state.account?.profile?.display_name||state.viewer.displayName||'');}catch{}
+      renderAccountIdentity(a);a.setAttribute('aria-label',(state.viewer.displayName||copy.title)+' · '+copy.title);a.setAttribute('aria-haspopup','dialog');
+    }else{
+      if(state.auth==='checking'){
+        let cached='';try{cached=sessionStorage.getItem('kamitsubaki-account-nav-label')||'';}catch{}
+        a.textContent=cached||copy.login;a.setAttribute('aria-label',copy.checking);
+      }else{
+        try{sessionStorage.removeItem('kamitsubaki-account-nav-label');}catch{}
+        a.textContent=copy.login;a.removeAttribute('aria-label');
+      }
+      a.removeAttribute('aria-haspopup');
+    }
   });
   document.querySelectorAll('[data-account-status]').forEach(el=>{
     if(state.auth==='checking'||state.sync==='saving')setLoadingStatus(el,state.auth==='checking'?copy.checking:copy.saving);else el.textContent=state.auth==='unavailable'?(state.unavailableReason||copy.unavailable):copy[state.sync]||copy.guest;
@@ -229,6 +242,29 @@ document.addEventListener('click',async event=>{
     if(trigger.matches('[data-account-cloud]') && await confirmAccount(copy.confirmCloud,copy) && state.viewer?.userId===actionOwner)await syncLibrary({discard:true});
     if(trigger.matches('[data-account-backup]'))backupLibrary();
     if(trigger.matches('[data-account-logout]'))await logout();
-  } catch {document.querySelector('[data-account-action-status]')?.replaceChildren(document.createTextNode(copy.error));}
+  } catch {
+    const statusNode = document.querySelector('[data-account-action-status]');
+    if (statusNode) {
+      statusNode.replaceChildren(document.createTextNode(copy.error));
+    } else {
+      let toast = document.querySelector('[data-account-toast]');
+      if (!(toast instanceof HTMLElement)) {
+        toast = document.createElement('div');
+        toast.dataset.accountToast = '';
+        toast.setAttribute('role', 'alert');
+        Object.assign(toast.style, {
+          position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)',
+          zIndex: '10060', padding: '10px 16px', borderRadius: '8px',
+          background: 'var(--theme-panel-solid, #141518)', color: 'var(--theme-fg, #fff)',
+          border: '1px solid rgb(var(--theme-fg-rgb, 255 255 255) / 0.2)',
+          boxShadow: '0 12px 32px rgb(0 0 0 / 0.28)', font: '13px/1.5 var(--font-sans, sans-serif)',
+        });
+        document.body.append(toast);
+      }
+      toast.textContent = copy.error;
+      window.clearTimeout(Number(toast.dataset.timer || 0));
+      toast.dataset.timer = String(window.setTimeout(() => toast?.remove(), 4000));
+    }
+  }
 });
 renderChrome();void refreshAuth();

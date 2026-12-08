@@ -2,6 +2,8 @@
 export const centralAccountProductionOrigins=Object.freeze([
   'https://kamitsubaki.wiki',
   'https://chat.kamitsubaki.wiki',
+  'https://dev.kamitsubaki.wiki',
+  'https://dev-chat.kamitsubaki.wiki',
   'https://kamitsubaki-companion.pages.dev',
   'https://kamitsubaki-companion-site.pages.dev',
   'https://zh.kamitsubaki.wiki',

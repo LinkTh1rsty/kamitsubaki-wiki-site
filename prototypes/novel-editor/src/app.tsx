@@ -108,8 +108,15 @@ export default function App() {
   const [mobileLibrary, setMobileLibrary] = useState(false);
   const [mobileProperties, setMobileProperties] = useState(false);
   const [compactLayout, setCompactLayout] = useState(() => window.matchMedia('(max-width: 1180px)').matches);
+  const themeTouched = useRef(false);
   const [dark, setDark] = useState(() => { if(editorHost())return document.documentElement.dataset.theme!=='light';try { return localStorage.getItem('kamitsubaki-novel-local-prototype:theme') !== 'light'; } catch { return true; } });
-  useEffect(() => { document.documentElement.classList.toggle('dark', dark); document.documentElement.dataset.theme = dark ? 'dark' : 'light'; try { localStorage.setItem(editorHost()?'kamitsubaki-theme':'kamitsubaki-novel-local-prototype:theme', dark ? 'dark' : 'light'); } catch { /* Theme changes still work without storage. */ } }, [dark]);
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', dark);
+    if (!themeTouched.current) return;
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.dataset.themePreference = dark ? 'dark' : 'light';
+    try { localStorage.setItem(editorHost()?'kamitsubaki-theme':'kamitsubaki-novel-local-prototype:theme', dark ? 'dark' : 'light'); } catch { /* Theme changes still work without storage. */ }
+  }, [dark]);
   const [target, setTarget] = useState<NodeEditTarget | null>(null);
   const pendingNode = useRef(record.pendingNode);
   const scheduleSave = useRef<() => void>(() => {});
@@ -381,7 +388,7 @@ export default function App() {
         <Button variant="ghost" disabled={view === 'review'} aria-label={t("词条属性")} aria-expanded={compactLayout ? mobileProperties : showProperties && view !== 'preview'} aria-haspopup={compactLayout ? 'dialog' : undefined} onClick={() => { if (view === 'preview') { setView('edit'); setShowProperties(true); if (compactLayout) setMobileProperties(true); } else compactLayout ? setMobileProperties(true) : setShowProperties(!showProperties); }}><SlidersHorizontal data-icon="inline-start" /><span>{t("属性")}</span></Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("文档操作")}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="min-w-44"><DropdownMenuGroup>
           <DropdownMenuItem disabled={!editor || pending || view === 'review'} onSelect={openReview}><Send />{t("检查修改与投稿")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { if (persist()) toast.success('草稿已保存到本地'); }}><Save />{t("保存本地草稿")}</DropdownMenuItem><DropdownMenuItem disabled={!editor || pending} onSelect={exportDocument}><Download />{t("导出 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { setMobileLibrary(true); }}>{t("打开其他词条")}</DropdownMenuItem><DropdownMenuItem onSelect={newDocument}>{t("新建词条")}</DropdownMenuItem><DropdownMenuItem onSelect={() => fileInput.current?.click()}>{t("导入 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={openDrafts}>{t("本地草稿")}</DropdownMenuItem>
-        </DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuItem onSelect={() => { document.documentElement.classList.toggle('dark', !dark); setDark(!dark); }}>{dark ? <Sun /> : <Moon />}{dark ? t("浅色主题") : t("深色主题")}</DropdownMenuItem><DropdownMenuItem onSelect={() => changeView(view === 'source' ? 'edit' : 'source')}><Code2 />{view === 'source' ? t("返回正文") : t("查看 Markdown 源码")}</DropdownMenuItem></DropdownMenuGroup>{editorHost()?<><DropdownMenuSeparator/><DropdownMenuGroup><HostNavigation menu/></DropdownMenuGroup></>:null}</DropdownMenuContent></DropdownMenu>
+        </DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuItem onSelect={() => { themeTouched.current = true; document.documentElement.classList.toggle('dark', !dark); setDark(!dark); }}>{dark ? <Sun /> : <Moon />}{dark ? t("浅色主题") : t("深色主题")}</DropdownMenuItem><DropdownMenuItem onSelect={() => changeView(view === 'source' ? 'edit' : 'source')}><Code2 />{view === 'source' ? t("返回正文") : t("查看 Markdown 源码")}</DropdownMenuItem></DropdownMenuGroup>{editorHost()?<><DropdownMenuSeparator/><DropdownMenuGroup><HostNavigation menu/></DropdownMenuGroup></>:null}</DropdownMenuContent></DropdownMenu>
       </div>
     </header><ResizablePanelGroup orientation="horizontal" className="wiki-content-grid" data-editing-dock={editingDock}>
       <ResizablePanel id="writing" minSize={compactLayout ? 0 : 350} className="wiki-writing-panel"><main className="wiki-writing-panel h-full"><div className={cn(view !== 'edit' && 'hidden')}><EditorToolbar editor={editor} open={openTarget} editingContent={Boolean(target)} /></div>

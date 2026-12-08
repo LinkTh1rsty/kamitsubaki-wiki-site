@@ -3,6 +3,7 @@ import WorkspaceButton from './WorkspaceButton.astro';
 import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from './Icon.astro';
 import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/siteSearch.css';
 
 const { lang = 'zh' } = Astro.props as { lang?: string };
 const languageTag = getLanguageTag(lang);
@@ -64,10 +65,11 @@ const resultCountTemplate = resolveLocaleCopy({
   en: '{count} result|{count} results',
 }, lang);
 const resultKinds = resolveLocaleCopy({
-  zh: { 'software-voice': '音乐同位体', 'live-event': '现场演出', 'lore-concept': '世界观', organization: '组织', person: '人物', 'virtual-avatar': '虚拟艺人', project: '企划', 'work-release': '音乐发行', 'work-track': '歌曲', unit: '组合', log: '记录' },
-  ja: { 'software-voice': '音楽的同位体', 'live-event': 'ライブ', 'lore-concept': '世界観', organization: '組織', person: '人物', 'virtual-avatar': 'バーチャルアーティスト', project: '企画', 'work-release': '音楽作品', 'work-track': '楽曲', unit: 'ユニット', log: '記録' },
-  en: { 'software-voice': 'Voicebank', 'live-event': 'Live event', 'lore-concept': 'Lore', organization: 'Organization', person: 'Person', 'virtual-avatar': 'Virtual artist', project: 'Project', 'work-release': 'Release', 'work-track': 'Song', unit: 'Group', log: 'Log' },
+  zh: { 'software-voice': '音乐同位体', 'live-event': '现场演出', 'lore-concept': '世界观', organization: '组织', person: '人物', 'virtual-avatar': '虚拟艺人', project: '企划', 'work-release': '音乐发行', 'work-track': '歌曲', unit: '组合', log: '记录', article: '专栏文章' },
+  ja: { 'software-voice': '音楽的同位体', 'live-event': 'ライブ', 'lore-concept': '世界観', organization: '組織', person: '人物', 'virtual-avatar': 'バーチャルアーティスト', project: '企画', 'work-release': '音楽作品', 'work-track': '楽曲', unit: 'ユニット', log: '記録', article: '記事' },
+  en: { 'software-voice': 'Voicebank', 'live-event': 'Live event', 'lore-concept': 'Lore', organization: 'Organization', person: 'Person', 'virtual-avatar': 'Virtual artist', project: 'Project', 'work-release': 'Release', 'work-track': 'Song', unit: 'Group', log: 'Log', article: 'Article' },
 }, lang);
+const articleApiBase = (import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki').replace(/\/$/, '');
 const serializedCopy = {
   ...copy,
   resultCount: undefined,
@@ -81,6 +83,7 @@ const serializedCopy = {
   data-site-search
   data-modal-layout="fullscreen"
   data-locale={lang}
+  data-article-api={articleApiBase}
   data-copy={JSON.stringify(serializedCopy)}
   lang={languageTag}
   role="dialog"
@@ -91,7 +94,6 @@ const serializedCopy = {
   <section class="site-search__panel">
     <header class="site-search__header">
       <div>
-        <span class="site-search__eyebrow">DATABASE_QUERY // {lang.toUpperCase()}</span>
         <h2 id="site-search-title">{copy.title}</h2>
       </div>
       <WorkspaceButton class="site-search__close" type="button" data-search-close aria-label={copy.closeLabel}>

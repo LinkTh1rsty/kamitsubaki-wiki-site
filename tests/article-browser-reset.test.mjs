@@ -4,7 +4,7 @@ import {createRequire} from 'node:module';
 import {JSDOM} from 'jsdom';
 const require=createRequire(import.meta.url);
 const {build}=createRequire(require.resolve('vite'))('esbuild');
-const bundle=await build({entryPoints:['src/lib/articleClient.ts'],bundle:true,write:false,format:'iife',globalName:'ArticleClient'});
+const bundle=await build({entryPoints:['src/lib/articleClient.ts'],bundle:true,write:false,format:'iife',globalName:'ArticleClient',loader:{'.css':'empty'}});
 const sleep=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function until(check){for(let i=0;i<100&&!check();i++)await sleep(10);assert.ok(check(),'article state did not settle');}
 function browser(){

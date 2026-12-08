@@ -69,7 +69,7 @@ const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?
     <div class="wiki-article-actions">
       <Bookmark locale={homeHref.split('/')[1]} title={data.name} />
       {sharePath && <SharePopover locale={homeHref.split('/')[1]} path={sharePath} />}
-      <a href={editorHref} class="wiki-source-link">{labels.source}</a>
+      <a href={editorHref} class="wiki-source-link"><Icon name="square-pen" size={14} /><span>{labels.source}</span></a>
     </div>
   </div>
   {data.profileTagline && <p class="wiki-article-description">{data.profileTagline}</p>}

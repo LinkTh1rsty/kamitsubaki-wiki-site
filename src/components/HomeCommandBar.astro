@@ -1,0 +1,136 @@
+---
+import Icon from './Icon.astro';
+import { resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/homeCommandBar.css';
+
+const { locale = 'zh' } = Astro.props as { locale?: string };
+
+const copy = resolveLocaleCopy({
+  zh: {
+    regionLabel: '站内搜索与观测对话',
+    searchTab: '站内搜索',
+    aiTab: 'AI 观测助手',
+    aiBadge: 'BETA',
+    searchPlaceholder: '搜索艺人、歌曲、专辑、世界观或文章…',
+    aiPlaceholder: '向神椿观测助手提问，回车进入沉浸对话…',
+    submitSearch: '搜索',
+    submitAi: '提问',
+    resumeChat: '回到刚才的对话',
+    suggestions: ['花谱', 'V.W.P', '神椿市建设中', '理芽', '春猿火'],
+    aiSuggestions: ['神椿核心艺人有哪些？', '花谱与 V.W.P 的关系？', '神椿市建设中世界观？'],
+  },
+  ja: {
+    regionLabel: 'サイト内検索と観測チャット',
+    searchTab: 'サイト内検索',
+    aiTab: 'AI 観測アシスタント',
+    aiBadge: 'BETA',
+    searchPlaceholder: 'アーティスト、楽曲、アルバム、世界観、記事を検索…',
+    aiPlaceholder: '観測アシスタントへ質問して Enter で対話画面へ…',
+    submitSearch: '検索',
+    submitAi: '質問',
+    resumeChat: '前回の対話に戻る',
+    suggestions: ['花譜', 'V.W.P', '神椿市建設中。', '理芽', '春猿火'],
+    aiSuggestions: ['主要アーティストは？', '花譜とV.W.Pの関係は？', '神椿市建設中。とは？'],
+  },
+  en: {
+    regionLabel: 'Site search and observer chat',
+    searchTab: 'Search Wiki',
+    aiTab: 'AI Observer',
+    aiBadge: 'BETA',
+    searchPlaceholder: 'Search artists, songs, albums, lore, or articles…',
+    aiPlaceholder: 'Ask the Kamitsubaki AI Observer — press Enter to enter chat…',
+    submitSearch: 'Search',
+    submitAi: 'Ask AI',
+    resumeChat: 'Resume conversation',
+    suggestions: ['KAF', 'V.W.P', 'KAMITSUBAKI CITY', 'RIM', 'Harusaruhi'],
+    aiSuggestions: ['Core KAMITSUBAKI artists?', 'KAF & V.W.P connection?', 'Kamitsubaki City lore?'],
+  },
+}, locale);
+---
+
+<section
+  class="home-command-bar"
+  data-home-command-bar
+  data-ui-custom
+  data-locale={locale}
+  data-mode="search"
+  data-search-placeholder={copy.searchPlaceholder}
+  data-ai-placeholder={copy.aiPlaceholder}
+  data-search-submit={copy.submitSearch}
+  data-ai-submit={copy.submitAi}
+  aria-label={copy.regionLabel}
+>
+  <div class="home-command-bar__modes" data-command-modes role="tablist" aria-label={copy.regionLabel}>
+    <span class="home-command-bar__indicator" data-command-indicator aria-hidden="true"></span>
+    <button
+      type="button"
+      role="tab"
+      class="home-command-bar__mode is-active"
+      data-command-mode="search"
+      aria-selected="true"
+    >
+      <Icon name="search" />
+      <span>{copy.searchTab}</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="home-command-bar__mode"
+      data-command-mode="ai"
+      aria-selected="false"
+    >
+      <Icon name="sparkles" />
+      <span>{copy.aiTab}</span>
+      <em class="home-command-bar__badge">{copy.aiBadge}</em>
+    </button>
+  </div>
+
+  <form class="home-command-bar__form" data-command-form role="search">
+    <span class="home-command-bar__icon" aria-hidden="true">
+      <span class="home-command-bar__icon-glyph home-command-bar__icon-glyph--search"><Icon name="search" /></span>
+      <span class="home-command-bar__icon-glyph home-command-bar__icon-glyph--ai"><Icon name="sparkles" /></span>
+    </span>
+    <input
+      type="search"
+      class="home-command-bar__input"
+      data-command-input
+      placeholder={copy.searchPlaceholder}
+      aria-label={copy.searchPlaceholder}
+      autocomplete="off"
+      spellcheck="false"
+    />
+    <kbd class="home-command-bar__shortcut" data-search-shortcut>Ctrl+K</kbd>
+    <button type="submit" class="home-command-bar__submit" data-command-submit>
+      <span>{copy.submitSearch}</span>
+      <Icon name="arrow-right" />
+    </button>
+  </form>
+
+  <div class="home-command-bar__footer">
+    <div class="home-command-bar__suggestions-stage">
+      <div class="home-command-bar__suggestions is-visible" data-command-chips="search">
+        {copy.suggestions.map((term: string) => (
+          <button type="button" class="home-command-bar__chip" data-command-chip={term}>
+            {term}
+          </button>
+        ))}
+      </div>
+      <div class="home-command-bar__suggestions" data-command-chips="ai" aria-hidden="true">
+        {copy.aiSuggestions.map((prompt: string) => (
+          <button type="button" class="home-command-bar__chip home-command-bar__chip--ai" data-command-chip={prompt} tabindex="-1">
+            <Icon name="sparkles" />
+            <span>{prompt}</span>
+          </button>
+        ))}
+        <button type="button" class="home-command-bar__chip home-command-bar__chip--resume" data-command-resume hidden tabindex="-1">
+          <span>{copy.resumeChat}</span>
+          <Icon name="arrow-up-right" />
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+  import '../scripts/homeCommandBar.js';
+</script>

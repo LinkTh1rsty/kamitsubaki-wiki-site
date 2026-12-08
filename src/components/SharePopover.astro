@@ -19,7 +19,7 @@ const copy = resolveLocaleCopy({
 ---
 
 <div class="share-popover" data-share-popover data-share-path={path} data-copy={JSON.stringify(copy)} hidden={deferred}>
-  <WorkspaceButton type="button" class="share-popover__trigger" data-share-trigger aria-expanded="false" aria-controls="reader-share-panel" aria-haspopup="true">
+  <WorkspaceButton tone="quiet" type="button" class="share-popover__trigger" data-share-trigger aria-expanded="false" aria-controls="reader-share-panel" aria-haspopup="true">
     <Icon name="share" size={14} />
     <span>{copy.share}</span>
   </WorkspaceButton>

@@ -1,36 +1,152 @@
-/* Support stays independent; the observer dashboard owns the other tools. */
-:root { --floating-action-size:48px; --floating-action-step:calc(var(--floating-action-size) + 10px); }
-html body :is(.support-float,.dashboard-float,.community-float,.tools-dock,.ai-chat__launcher){bottom:max(var(--floating-action-edge),env(safe-area-inset-bottom));}
-html body .support-float{position:fixed;z-index:42;width:var(--floating-action-size);height:var(--floating-action-size);right:calc(var(--floating-action-edge) + var(--floating-action-step));}
-html body .community-float{right:calc(var(--floating-action-edge) + 2 * var(--floating-action-step));}
-html body .tools-dock,html body .tools-dock--reader{right:calc(var(--floating-action-edge) + var(--floating-action-step));}
-html body .ai-chat__launcher{right:var(--floating-action-edge);transition-property:opacity,transform;}
-html body :is(.support-float__toggle.workspace-button.dui-btn,.dashboard-launcher.workspace-button.dui-btn,.community-float__toggle.workspace-button.dui-btn,.tools-dock>summary,.ai-chat__orb.workspace-button.dui-btn){
- --workspace-control-padding:0;--workspace-control-height:var(--floating-action-size);--workspace-control-transform:none;
- display:grid;place-items:center;flex:none;gap:0;width:var(--floating-action-size);min-width:var(--floating-action-size);height:var(--floating-action-size);min-height:var(--floating-action-size);padding:0;
- border-radius:var(--ui-radius-control);border:1px solid rgb(var(--theme-fg-rgb)/.16);background:rgb(var(--theme-panel-rgb)/.88);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:rgb(var(--theme-fg-rgb)/.86);box-shadow:0 6px 20px rgb(0 0 0/.14);transform:none;translate:none;scale:1;
- transition:translate 180ms ease,scale 180ms ease,background-color 180ms ease,border-color 180ms ease,color 180ms ease,box-shadow 180ms ease;
+/* Floating viewport controls aligned to Observatory surface elevation and tactile feedback. */
+:root {
+  --floating-action-size: 48px;
+  --floating-action-step: calc(var(--floating-action-size) + 10px);
 }
-html body .support-float__toggle.workspace-button.dui-btn{display:flex;flex-direction:column;justify-content:center;gap:2px;background:color-mix(in oklab,var(--theme-accent-color) 10%,rgb(var(--theme-panel-rgb)/.9));color:var(--theme-accent-color);border-color:color-mix(in oklab,var(--theme-accent-color) 36%,rgb(var(--theme-fg-rgb)/.16));}
-html body .support-float__label{font:500 10px/1.15 var(--font-sans);letter-spacing:.02em;white-space:nowrap;}
-html body :is(.support-float__toggle,.community-float__toggle,.tools-dock>summary,.ai-chat__orb)>svg{width:20px;height:20px;flex:none;transform:none;transition:none;}
-html body .support-float__toggle>svg{width:17px;height:17px;}
-html body .ai-chat__orb-corner,html body .ai-chat__bubble{display:none;}
-html body :is(.support-float__toggle,.dashboard-launcher,.community-float__toggle,.tools-dock>summary,.ai-chat__orb):focus-visible{outline:2px solid var(--theme-accent-color);outline-offset:4px;}
-@media(hover:hover) and (pointer:fine){
- html body :is(.support-float__toggle.workspace-button.dui-btn,.dashboard-launcher.workspace-button.dui-btn,.community-float__toggle.workspace-button.dui-btn,.tools-dock>summary,.ai-chat__orb.workspace-button.dui-btn):hover{translate:0 -2px;scale:1;transform:none;border-color:rgb(var(--theme-fg-rgb)/.3);color:var(--theme-fg);box-shadow:0 10px 24px rgb(0 0 0/.2);}
- html body .support-float__toggle.workspace-button.dui-btn:hover{background:color-mix(in oklab,var(--theme-accent-color) 18%,rgb(var(--theme-panel-rgb)/.94));border-color:color-mix(in oklab,var(--theme-accent-color) 54%,rgb(var(--theme-fg-rgb)/.2));color:var(--theme-accent-color);}
+
+:is(.support-float, .dashboard-float, .community-float, .tools-dock, .ai-chat__launcher) {
+  bottom: max(var(--floating-action-edge), env(safe-area-inset-bottom));
 }
-html body :is(.support-float__toggle.workspace-button.dui-btn,.dashboard-launcher.workspace-button.dui-btn,.community-float__toggle.workspace-button.dui-btn,.tools-dock>summary,.ai-chat__orb.workspace-button.dui-btn):active{translate:0 0;scale:.97;}
-@media(prefers-reduced-transparency:reduce){
- html body :is(.support-float__toggle.workspace-button.dui-btn,.dashboard-launcher.workspace-button.dui-btn,.community-float__toggle.workspace-button.dui-btn,.tools-dock>summary,.ai-chat__orb.workspace-button.dui-btn){background:var(--theme-panel-solid);backdrop-filter:none;-webkit-backdrop-filter:none;}
- html body .support-float__toggle.workspace-button.dui-btn{background:color-mix(in oklab,var(--theme-accent-color) 12%,var(--theme-panel-solid));}
+.support-float {
+  position: fixed;
+  z-index: 42;
+  width: var(--floating-action-size);
+  height: var(--floating-action-size);
+  right: calc(var(--floating-action-edge) + var(--floating-action-step));
 }
-/* Fade keeps fixed descendant panels in viewport coordinates. */
-@keyframes floating-panel-arrive{from{opacity:0}to{opacity:1}}
-html body .tools-dock[open] .tools-dock__menu,html body .tools-dock[open] .tools-dock__menu>*{animation:floating-panel-arrive var(--motion-fast,160ms) var(--motion-ease-glide,ease) both;transform:none;translate:none;}
-html body .community-float__panel:not([hidden]){animation:floating-panel-arrive var(--motion-fast,160ms) var(--motion-ease-glide,ease) both;}
-html body .ai-chat__panel{transition:transform var(--motion-fast,160ms) var(--motion-ease-glide,ease),opacity var(--motion-fast,160ms) var(--motion-ease-glide,ease);}
-html body:has(.pswp--open) :is(.support-float,.community-float,.tools-dock,.ai-chat__launcher),html body:has(.ve-workbench) :is(.support-float,.community-float,.tools-dock,.ai-chat__launcher){display:none;}
-@media(max-width:540px){:root{--floating-action-size:44px;--floating-action-edge:max(12px,env(safe-area-inset-right));}}
-@media(prefers-reduced-motion:reduce){html body :is(.support-float,.support-float *,.dashboard-float,.dashboard-float *,.dashboard-launcher,.community-float,.community-float *,.tools-dock,.tools-dock *,.ai-chat__orb,.ai-chat__orb>svg,.ai-chat__panel){animation:none!important;transition:none!important;translate:none!important;scale:1!important;}}
+.community-float { right: calc(var(--floating-action-edge) + 2 * var(--floating-action-step)); }
+.tools-dock,
+.tools-dock--reader { right: calc(var(--floating-action-edge) + var(--floating-action-step)); }
+.ai-chat__launcher { right: var(--floating-action-edge); transition-property: opacity, transform; }
+
+:is(.support-float__toggle.workspace-button.dui-btn,
+  .dashboard-launcher.workspace-button.dui-btn,
+  .community-float__toggle.workspace-button.dui-btn,
+  .tools-dock > summary,
+  .ai-chat__orb.workspace-button.dui-btn) {
+  --workspace-control-padding: 0;
+  --workspace-control-height: var(--floating-action-size);
+  --workspace-control-transform: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  gap: 0;
+  width: var(--floating-action-size);
+  min-width: var(--floating-action-size);
+  height: var(--floating-action-size);
+  min-height: var(--floating-action-size);
+  padding: 0;
+  border-radius: var(--obs-radius-card);
+  border: 1px solid var(--obs-border-strong);
+  background: color-mix(in oklab, var(--theme-panel-solid) 86%, transparent);
+  backdrop-filter: blur(16px) saturate(135%);
+  -webkit-backdrop-filter: blur(16px) saturate(135%);
+  color: rgb(var(--theme-fg-rgb) / .88);
+  box-shadow: var(--obs-popover-shadow);
+  transform: none;
+  translate: none;
+  scale: 1;
+  transition: translate 160ms var(--ui-ease), scale 140ms var(--ui-ease), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.support-float__toggle.workspace-button.dui-btn {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  background: color-mix(in oklab, var(--theme-accent-color) 11%, color-mix(in oklab, var(--theme-panel-solid) 90%, transparent));
+  color: var(--theme-accent-color);
+  border-color: color-mix(in oklab, var(--theme-accent-color) 36%, var(--obs-border-strong));
+}
+.support-float__label { font: 500 10px/1.15 var(--font-sans); letter-spacing: .02em; white-space: nowrap; }
+:is(.support-float__toggle, .community-float__toggle, .tools-dock > summary, .ai-chat__orb) > svg { width: 20px; height: 20px; flex: none; transform: none; transition: none; }
+.support-float__toggle > svg { width: 17px; height: 17px; }
+.ai-chat__orb-corner,
+.ai-chat__bubble { display: none; }
+
+:is(.support-float__toggle, .dashboard-launcher, .community-float__toggle, .tools-dock > summary, .ai-chat__orb):focus-visible {
+  outline: 2px solid var(--theme-accent-color);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.support-float__toggle.workspace-button.dui-btn,
+    .dashboard-launcher.workspace-button.dui-btn,
+    .community-float__toggle.workspace-button.dui-btn,
+    .tools-dock > summary,
+    .ai-chat__orb.workspace-button.dui-btn):hover {
+    translate: 0 -2px;
+    scale: 1;
+    transform: none;
+    border-color: color-mix(in oklab, var(--theme-fg) 30%, transparent);
+    color: var(--theme-fg);
+    background: color-mix(in oklab, var(--theme-panel-solid) 94%, transparent);
+  }
+  .support-float__toggle.workspace-button.dui-btn:hover {
+    background: color-mix(in oklab, var(--theme-accent-color) 18%, color-mix(in oklab, var(--theme-panel-solid) 94%, transparent));
+    border-color: color-mix(in oklab, var(--theme-accent-color) 52%, var(--obs-border-strong));
+    color: var(--theme-accent-color);
+  }
+}
+
+:is(.support-float__toggle.workspace-button.dui-btn,
+  .dashboard-launcher.workspace-button.dui-btn,
+  .community-float__toggle.workspace-button.dui-btn,
+  .tools-dock > summary,
+  .ai-chat__orb.workspace-button.dui-btn):active {
+  translate: 0 0;
+  scale: .965;
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :is(.support-float__toggle.workspace-button.dui-btn,
+    .dashboard-launcher.workspace-button.dui-btn,
+    .community-float__toggle.workspace-button.dui-btn,
+    .tools-dock > summary,
+    .ai-chat__orb.workspace-button.dui-btn) {
+    background: var(--theme-panel-solid);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .support-float__toggle.workspace-button.dui-btn {
+    background: color-mix(in oklab, var(--theme-accent-color) 12%, var(--theme-panel-solid));
+  }
+}
+
+@keyframes floating-panel-arrive {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.tools-dock[open] .tools-dock__menu,
+.tools-dock[open] .tools-dock__menu > * {
+  animation: floating-panel-arrive var(--motion-fast, 160ms) var(--ui-ease) both;
+  transform: none;
+  translate: none;
+}
+.community-float__panel:not([hidden]) {
+  animation: floating-panel-arrive var(--motion-fast, 160ms) var(--ui-ease) both;
+}
+.ai-chat__panel {
+  transition: transform var(--motion-fast, 180ms) var(--ui-ease), opacity var(--motion-fast, 180ms) var(--ui-ease);
+}
+
+body:has(.pswp--open) :is(.support-float, .community-float, .tools-dock, .ai-chat__launcher),
+body:has(.ve-workbench) :is(.support-float, .community-float, .tools-dock, .ai-chat__launcher) {
+  display: none;
+}
+
+@media (max-width: 540px) {
+  :root {
+    --floating-action-size: 44px;
+    --floating-action-edge: max(12px, env(safe-area-inset-right));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.support-float, .support-float *, .dashboard-float, .dashboard-float *, .dashboard-launcher,
+    .community-float, .community-float *, .tools-dock, .tools-dock *, .ai-chat__orb, .ai-chat__orb > svg, .ai-chat__panel) {
+    animation: none !important;
+    transition: none !important;
+    translate: none !important;
+    scale: 1 !important;
+  }
+}

@@ -61,7 +61,7 @@ const { albums, section, locale } = Astro.props as {
               <a href={album.href} data-music-background data-img={album.image || undefined} class="group block list-row py-6 reveal-up">
                 <div class="flex flex-col justify-between gap-4 px-3 md:flex-row md:items-center md:px-4">
                   <div class="flex min-w-0 flex-1 items-center gap-5 sm:gap-6">
-                    <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden border border-[rgb(var(--theme-fg-rgb)/0.12)] bg-[rgb(var(--theme-fg-rgb)/0.03)]">
+                    <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--obs-border)] bg-[var(--obs-surface-2)]">
                       {album.image ? (
                         <ResponsiveImage widths={[96, 192]} sizes="48px" src={album.image} alt="" class="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100" loading="lazy" />
                       ) : (
@@ -77,8 +77,8 @@ const { albums, section, locale } = Astro.props as {
                       </span>
                     </div>
                   </div>
-                  <div class="flex items-center gap-4 font-mono text-[10px] text-[rgb(var(--theme-fg-rgb)/0.45)] md:gap-8 md:text-right">
-                    {album.primaryInfo && <span class="w-20 text-left md:text-right">{album.primaryInfo}</span>}
+                  <div class="flex shrink-0 items-center gap-4 font-mono text-[10px] text-[rgb(var(--theme-fg-rgb)/0.45)] md:gap-8 md:text-right">
+                    {album.primaryInfo && <span class="whitespace-nowrap text-left md:min-w-20 md:text-right">{album.primaryInfo}</span>}
                     <Icon name="chevron-right" class="h-4 w-4 shrink-0 -translate-x-3 text-[var(--theme-fg)] opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100" />
                   </div>
                 </div>
@@ -95,7 +95,7 @@ const { albums, section, locale } = Astro.props as {
         <a data-home-music-link data-music-background class="group block list-row py-6 reveal-up active">
           <div class="flex flex-col justify-between gap-4 px-3 md:flex-row md:items-center md:px-4">
             <div class="flex min-w-0 flex-1 items-center gap-5 sm:gap-6">
-              <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden border border-[rgb(var(--theme-fg-rgb)/0.12)] bg-[rgb(var(--theme-fg-rgb)/0.03)]">
+              <span class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg border border-[var(--obs-border)] bg-[var(--obs-surface-2)]">
                 <img data-home-music-image alt="" class="h-full w-full object-cover opacity-85 transition duration-500 group-hover:scale-105 group-hover:opacity-100" loading="lazy" hidden />
                 <span data-home-music-placeholder class="font-serif text-base text-[rgb(var(--theme-fg-rgb)/0.35)]" hidden></span>
               </span>

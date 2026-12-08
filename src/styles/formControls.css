@@ -1,11 +1,7 @@
-/* Use the locale's UI font for form text instead of inheriting a label's
-   serif/monospace font or the browser's default control font. Native select
-   painting, its picker and keyboard/form behavior remain unchanged. */
-html body :where(button, input, textarea) {
+/* Locale-matched UI font for form fields without resetting native platform picker behavior. */
+:where(button, input, textarea) {
   font-family: var(--font-sans);
 }
-/* Native controls need the locale's CJK face as the primary font rather than
-   relying on a Latin-only face to fall back while the platform paints text. */
 html:lang(zh) {
   --font-control: "Noto Sans SC Variable", "Montserrat Variable", "PingFang SC", system-ui, sans-serif;
 }
@@ -17,8 +13,7 @@ html:lang(ja) {
 }
 html:lang(en) { --font-control: var(--font-sans); }
 
-/* Shared rule must beat per-page font shorthands without resetting sizing. */
-html body select,
-html body select :is(option, optgroup) {
-  font-family: var(--font-control, var(--font-sans)) !important;
+select,
+select :is(option, optgroup) {
+  font-family: var(--font-control, var(--font-sans));
 }

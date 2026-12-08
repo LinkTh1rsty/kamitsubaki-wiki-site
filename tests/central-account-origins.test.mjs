@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { fileURLToPath } from 'node:url';
 import { build } from 'vite';
 import {centralAccountProductionOrigins,centralAccountReturnOrigins,centralAccountFrontendOrigin,centralAccountReturnTo} from '../src/lib/centralAccountOrigins.mjs';
-const production=['https://kamitsubaki.wiki','https://chat.kamitsubaki.wiki','https://kamitsubaki-companion.pages.dev','https://kamitsubaki-companion-site.pages.dev','https://zh.kamitsubaki.wiki','https://en.kamitsubaki.wiki','https://ja.kamitsubaki.wiki','https://kamitsubaki.wiki.linkth1rsty.cc'];
+const production=['https://kamitsubaki.wiki','https://chat.kamitsubaki.wiki','https://dev.kamitsubaki.wiki','https://dev-chat.kamitsubaki.wiki','https://kamitsubaki-companion.pages.dev','https://kamitsubaki-companion-site.pages.dev','https://zh.kamitsubaki.wiki','https://en.kamitsubaki.wiki','https://ja.kamitsubaki.wiki','https://kamitsubaki.wiki.linkth1rsty.cc'];
 test('central account client uses the exact production return registry',()=>{
  assert.deepEqual(centralAccountProductionOrigins,production);
  assert.deepEqual(centralAccountReturnOrigins('https://api.kamitsubaki.wiki'),production);
