@@ -1,4 +1,8 @@
 import {resolveLocaleCopy} from './i18n.mjs';
+import {passportFeatureTitle,passportFeatureSummary} from './observerPassportCopy.mjs';
+import {dailyChallengeTitle,dailyChallengeSummary} from './dailyChallengeCopy.mjs';
+import {musicAtlasPath} from './musicAtlas.mjs';
+import {musicAtlasTitle,musicAtlasSummary} from './musicAtlasCopy.mjs';
 const text=(zh,en,ja)=>({zh,en,ja});
 export const siteFeatures=[
  {id:'database',group:'main',path:'/database/',title:text('百科','Encyclopedia','百科'),summary:text('人物、团体、项目与音乐作品','People, groups, projects and music','人物・グループ・企画・音楽')},
@@ -12,8 +16,11 @@ export const siteFeatures=[
  {id:'gallery',group:'explore',section:'archive',path:'/gallery/',title:text('图片档案','Image archive','画像アーカイブ'),summary:text('公开照片、设定图与视觉资料','Public photos, setting art and visual sources','公開写真・設定画・ビジュアル資料')},
  {id:'relations',group:'explore',section:'connections',path:'/explore/relations/',title:text('关联网络','Connections','関係図'),summary:text('人物、作品与项目之间的联系','People, works and projects connected','人物・作品・企画のつながり')},
  {id:'world',group:'explore',section:'connections',path:'/explore/world/',title:text('世界观导览','World guide','世界観ガイド'),summary:text('故事与世界的阅读入口','Find your way through stories and worlds','物語と世界を読む')},
+ {id:'music-atlas',group:'explore',section:'connections',path:musicAtlasPath,title:musicAtlasTitle,summary:musicAtlasSummary},
  {id:'game',group:'labs',path:'/games/memory-corridor',beta:true,title:text('记忆回廊','Memory Corridor','記憶回廊'),summary:text('在像素世界里探索神椿','Explore Kamitsubaki in pixels','ピクセルの神椿を探索')},
  {id:'chat',group:'labs',path:'https://chat.kamitsubaki.wiki/',beta:true,title:text('角色对话','Character chat','キャラクター対話'),summary:text('与角色展开 AI 对话','AI conversations with characters','キャラクターとの AI 対話')},
  {id:'nearby',group:'labs',path:'/nearby/',beta:true,title:text('附近的用户','Nearby users','近くのユーザー'),summary:text('在地图上看到附近也在线的观测者','See observers around you on a map','近くの観測者を地図で見つける')},
+ {id:'passport',group:'labs',path:'/labs/passport/',beta:true,title:passportFeatureTitle,summary:passportFeatureSummary},
+ {id:'daily',group:'labs',path:'/labs/daily/',beta:true,title:dailyChallengeTitle,summary:dailyChallengeSummary},
 ];
 export function featuresFor(locale,group){return siteFeatures.filter(item=>!group||item.group===group).map(item=>({...item,title:resolveLocaleCopy(item.title,locale),summary:resolveLocaleCopy(item.summary,locale),href:item.path.startsWith('https:')?item.path:`/${locale}${item.path}`}));}

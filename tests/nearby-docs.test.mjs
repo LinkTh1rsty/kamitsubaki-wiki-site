@@ -24,7 +24,7 @@ test('LABs exposes the nearby entry with locale-scoped hrefs', () => {
   // 既有 labs 条目与顺序不能被新增入口破坏。
   assert.deepEqual(
     siteFeatures.filter((item) => item.group === 'labs').map((item) => item.id),
-    ['game', 'chat', 'nearby'],
+    ['game', 'chat', 'nearby', 'passport', 'daily'],
   );
 
   for (const locale of locales) {

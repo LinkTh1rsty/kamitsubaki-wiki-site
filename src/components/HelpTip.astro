@@ -1,9 +1,10 @@
 ---
+import WorkspaceButton from './WorkspaceButton.astro';
 interface Props {label:string;text:string;}
 const {label,text}=Astro.props;
 const id='help-'+crypto.randomUUID();
 ---
-<span class="wiki-help"><button type="button" class="wiki-help-trigger" aria-label={`${label} — ?`} aria-expanded="false" popovertarget={id} title={text}>?</button><span id={id} class="wiki-help-content" popover="auto" role="note"><strong>{label}</strong><span>{text}</span></span></span>
+<span class="wiki-help"><WorkspaceButton type="button" class="wiki-help-trigger" aria-label={`${label} — ?`} aria-expanded="false" popovertarget={id} title={text}>?</WorkspaceButton><span id={id} class="wiki-help-content" popover="auto" role="note"><strong>{label}</strong><span>{text}</span></span></span>
 <script>
  document.querySelectorAll<HTMLElement>('.wiki-help').forEach(host=>{
   const button=host.querySelector<HTMLButtonElement>('button')!,content=host.querySelector<HTMLElement>('[popover]')!;

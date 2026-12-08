@@ -37,6 +37,18 @@ test('hidden articles stay 404 and old query links redirect',async()=>{
  }finally{globalThis.fetch=original;}
 });
 
+test('a malformed upstream article returns an uncached service error', async (t) => {
+ const assets = t.mock.fn(async () => new Response(shell));
+ t.mock.method(globalThis, 'fetch', async () => Response.json({ article: { title: 'Incomplete', body: {} } }));
+ const response = await renderArticlePage({
+  request: new Request('https://kamitsubaki.wiki/en/articles/read/safe-id/'),
+  env: { ASSETS: { fetch: assets } }, params: { locale: 'en', id: 'safe-id' },
+ });
+ assert.equal(response.status, 503);
+ assert.equal(response.headers.get('cache-control'), 'no-store');
+ assert.equal(assets.mock.callCount(), 0);
+});
+
 test('dynamic sitemap includes only public API rows and Chinese locale variants',async()=>{
  const original=globalThis.fetch;globalThis.fetch=async()=>Response.json({items:[{id:'one',locale:'zh',updatedAt:'2026-10-02 00:00:00'},{id:'two',locale:'ja',updatedAt:'2026-10-01 00:00:00'}],nextOffset:null});
  try{const response=await articleSitemap({env});assert.equal(response.status,200);const xml=await response.text();assert.match(xml,/\/zh\/articles\/read\/one\//);assert.match(xml,/\/zh-tw\/articles\/read\/one\//);assert.match(xml,/\/zh-hk\/articles\/read\/one\//);assert.match(xml,/\/ja\/articles\/read\/two\//);assert.doesNotMatch(xml,/\/en\/articles\/read\/two\//);}

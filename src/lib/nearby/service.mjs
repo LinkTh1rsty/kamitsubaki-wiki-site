@@ -81,8 +81,12 @@ export function fallbackDisplayName(userId) {
 
 const HANDLE_PREFIX = 'n_';
 const HANDLE_SALT = 'kamitsubaki-nearby-public-handle-v1';
-const SAVE_CONSENT = `INSERT INTO nearby_consents (user_id, version, granted, updated_at) VALUES (?, ?, ?, ?)
-  ON CONFLICT(user_id) DO UPDATE SET version = excluded.version, granted = excluded.granted, updated_at = excluded.updated_at`;
+const UPDATE_CONSENT = `ON CONFLICT(user_id) DO UPDATE SET version = excluded.version, granted = excluded.granted,
+  updated_at = MAX(excluded.updated_at, nearby_consents.updated_at + 1)`;
+const SAVE_CONSENT = `INSERT INTO nearby_consents (user_id, version, granted, updated_at) VALUES (?, ?, ?, ?) ${UPDATE_CONSENT}`;
+const GRANT_CONSENT = `INSERT INTO nearby_consents (user_id, version, granted, updated_at)
+  SELECT ?, ?, 1, ? WHERE (SELECT updated_at FROM nearby_consents WHERE user_id = ?) IS ?
+  ${UPDATE_CONSENT} RETURNING *`;
 const DELETE_SHARE = 'DELETE FROM nearby_shares WHERE user_id = ?';
 
 function handleFromDigest(bytes) {
@@ -208,20 +212,22 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
     const at = now();
     const subject = ctx?.viewer?.userId || ctx?.clientKey || 'anonymous';
     const bucket = `${action}:${subject}`;
-    const row = await db.first('SELECT window_start, count FROM nearby_rate_limits WHERE bucket = ?', [bucket]);
-    if (!row || at - Number(row.window_start) >= limits.windowMs) {
-      await db.run(
-        'INSERT INTO nearby_rate_limits (bucket, window_start, count) VALUES (?, ?, 1) ON CONFLICT(bucket) DO UPDATE SET window_start = excluded.window_start, count = 1',
-        [bucket, at],
-      );
-      await maybeCleanupRateLimits(at);
-      return;
-    }
-    if (Number(row.count) >= limits.max) {
-      const retryAfterSeconds = Math.max(1, Math.ceil((limits.windowMs - (at - Number(row.window_start))) / 1000));
+    const cutoff = at - limits.windowMs;
+    const bucketState = await db.first(
+      `INSERT INTO nearby_rate_limits (bucket, window_start, count) VALUES (?, ?, 1)
+       ON CONFLICT(bucket) DO UPDATE SET
+         window_start = CASE WHEN nearby_rate_limits.window_start <= ? THEN excluded.window_start ELSE nearby_rate_limits.window_start END,
+         count = CASE WHEN nearby_rate_limits.window_start <= ? THEN 1 ELSE nearby_rate_limits.count + 1 END
+       WHERE nearby_rate_limits.window_start <= ? OR nearby_rate_limits.count < ?
+       RETURNING count`,
+      [bucket, at, cutoff, cutoff, cutoff, limits.max],
+    );
+    if (!bucketState) {
+      const row = await db.first('SELECT window_start FROM nearby_rate_limits WHERE bucket = ?', [bucket]);
+      const retryAfterSeconds = row ? Math.max(1, Math.ceil((Number(row.window_start) - cutoff) / 1000)) : 1;
       throw new NearbyError('rate_limited', 429, { retryAfterSeconds });
     }
-    await db.run('UPDATE nearby_rate_limits SET count = count + 1 WHERE bucket = ?', [bucket]);
+    if (Number(bucketState.count) === 1) await maybeCleanupRateLimits(at);
   }
 
   async function getShareRow(userId) {
@@ -327,8 +333,11 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
       const consent = validateConsentRequest(body);
       const at = now();
       if (consent.granted) {
+        const previous = await getConsentRow(userId);
         await consumeRateLimit(ctx, 'consent');
-        await db.run(SAVE_CONSENT, [userId, consent.consentVersion, 1, at]);
+        const saved = await db.first(GRANT_CONSENT, [userId, consent.consentVersion, at, userId, previous?.updated_at ?? null]);
+        if (!saved) throw new NearbyError('consent_required', 409);
+        return { consent: consentShape(saved), serverTime: iso(at) };
       } else {
         await db.batch([
           [SAVE_CONSENT, [userId, consent.consentVersion, 0, at]],
@@ -349,35 +358,18 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
       const parsed = validateShareRequest(body);
       const at = now();
       const center = decodeGeohashCenter(parsed.cell);
-      const current = await getShareRow(userId);
-      const tooSoon = current && at - Number(current.updated_at) < settings.shareMinIntervalMs;
-      if (tooSoon && current.cell === parsed.cell) {
-        // Repeating the same blurred cell is idempotent: no new point is created
-        // and no random jitter is introduced.
-        return {
-          share: publicShare(current),
-          throttled: true,
-          serverTime: iso(at),
-          config: publicConfig(),
-        };
-      }
-      if (tooSoon) {
-        throw new NearbyError('rate_limited', 429, {
-          retryAfterSeconds: Math.max(1, Math.ceil((settings.shareMinIntervalMs - (at - Number(current.updated_at))) / 1000)),
-        });
-      }
       const displayName =
         parsed.displayName ||
         sanitizeDisplayName(ctx.viewer?.displayName) ||
         fallbackDisplayName(userId);
       const avatarUrl = parsed.avatarUrl ?? safeAvatar(ctx.viewer?.avatarUrl);
-      // Check the grant in the same statement that writes the share.
+      // A grant's timestamp distinguishes a new grant from a withdrawn one at the same policy version.
       const saved = await db.first(
         `INSERT INTO nearby_shares
           (user_id, cell, prefix4, prefix5, prefix6, center_lat, center_lng, accuracy_m, source,
            consent_version, display_name, avatar_url, created_at, updated_at)
          SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
-         WHERE EXISTS (SELECT 1 FROM nearby_consents WHERE user_id = ? AND granted = 1 AND version = ?)
+         WHERE EXISTS (SELECT 1 FROM nearby_consents WHERE user_id = ? AND granted = 1 AND version = ? AND updated_at = ?)
          ON CONFLICT(user_id) DO UPDATE SET
            cell = excluded.cell,
            prefix4 = excluded.prefix4,
@@ -391,6 +383,7 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
            display_name = excluded.display_name,
            avatar_url = excluded.avatar_url,
            updated_at = excluded.updated_at
+         WHERE nearby_shares.updated_at <= ?
          RETURNING *`,
         [
           userId,
@@ -409,10 +402,23 @@ export function createNearbyService({ db, auth = null, now = () => Date.now(), c
           at,
           userId,
           parsed.consentVersion,
+          consentRow.updated_at,
+          at - settings.shareMinIntervalMs,
         ],
       );
-      if (!saved) throw new NearbyError('consent_required', 409);
-      return { share: publicShare(saved), throttled: false, serverTime: iso(at), config: publicConfig() };
+      if (saved) return { share: publicShare(saved), throttled: false, serverTime: iso(at), config: publicConfig() };
+      const current = await db.first(
+        `SELECT s.* FROM nearby_shares AS s JOIN nearby_consents AS c ON c.user_id = s.user_id
+         WHERE s.user_id = ? AND c.granted = 1 AND c.version = ? AND c.updated_at = ?`,
+        [userId, parsed.consentVersion, consentRow.updated_at],
+      );
+      if (!current) throw new NearbyError('consent_required', 409);
+      if (current.cell === parsed.cell) {
+        return { share: publicShare(current), throttled: true, serverTime: iso(at), config: publicConfig() };
+      }
+      throw new NearbyError('rate_limited', 429, {
+        retryAfterSeconds: Math.max(1, Math.ceil((settings.shareMinIntervalMs - (at - Number(current.updated_at))) / 1000)),
+      });
     },
 
     async deleteShare(ctx, { revokeConsent = false } = {}) {

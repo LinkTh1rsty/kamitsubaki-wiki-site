@@ -33,7 +33,7 @@ test('requests for the supported SDK endpoints use the matching server binding',
       assert.equal(url.searchParams.has('JsCode'), false);
       assert.equal(url.searchParams.get('callback'), 'mapReady');
       assert.deepEqual(options.headers, { referer: `${origin}/` });
-      assert.equal(options.redirect, 'error');
+      assert.equal(options.redirect, 'manual');
       return new Response('mapReady({});', {
         headers: { 'content-type': 'application/javascript', 'set-cookie': 'provider=fake' },
       });
@@ -44,6 +44,18 @@ test('requests for the supported SDK endpoints use the matching server binding',
     assert.equal(response.headers.get('cache-control'), 'no-store');
     assert.equal(await response.text(), 'mapReady({});');
   }
+});
+
+test('a map provider redirect is rejected without returning the location', async () => {
+  const request = new Request(`${origin}/_AMapService/v3/log/init?key=public-map-key`, {
+    headers: { 'sec-fetch-site': 'same-origin' },
+  });
+  const response = await handleAmapService(request, env, async (_url, options) => {
+    assert.equal(options.redirect, 'manual');
+    return new Response(null, { status: 302, headers: { location: 'https://provider.example/' } });
+  });
+  assert.equal(response.status, 502);
+  assert.equal(response.headers.get('location'), null);
 });
 
 test('unconfigured service, unrelated paths and unauthorised browser origins fail without a provider request', async () => {

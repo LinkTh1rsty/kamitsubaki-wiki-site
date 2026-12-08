@@ -1,5 +1,5 @@
 import {galleryPreviewMarkup} from '../../src/lib/galleryPreviewImage.mjs';
-import {activityDetailMarkup,scheduleText} from '../../src/lib/activityPresentation.mjs';
+import {activityDetailMarkup,safeActivityUrl,scheduleText} from '../../src/lib/activityPresentation.mjs';
 import {activityCopy} from '../../src/lib/activityCopy.mjs';
 import {formatCommunityLocation} from '../../src/lib/communityLocationFormat.mjs';
 import {micromark} from 'micromark';
@@ -23,15 +23,23 @@ export async function renderCommunityPage(context,kind='activity'){
  if(!languages.includes(locale)||!/^[-a-z0-9]{1,100}$/.test(id))return new Response('Not found',{status:404,headers:noStore});
  let data;
  try{const response=await fetch(apiBase(env)+'/api/community-activities/'+(kind==='series'?'series/':'items/')+encodeURIComponent(id),{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}});if(response.status===404)return unavailablePage(context,locale,kind,404);if(!response.ok)throw Error();data=await response.json();}catch{return unavailablePage(context,locale,kind,503);}
- const doc=data.series||data.activity,c=communityCopy(locale),value=v=>doc.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertChineseValue(String(v||''),locale):String(v||'');
+ const doc=data?.[kind];
+ if(!doc||typeof doc.title!=='string'||!languages.includes(doc.sourceLocale))return unavailablePage(context,locale,kind,503);
+ const c=communityCopy(locale),value=v=>doc.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertChineseValue(String(v||''),locale):String(v||'');
  const templatePath=`/${locale}/community/${kind==='series'?'series':'activities'}/read/`,asset=await env.ASSETS.fetch(new Request(new URL(templatePath,request.url)));if(!asset.ok)return new Response('Project template unavailable',{status:503,headers:noStore});
  const facts=[],fact=(label,v)=>{if(v)facts.push(`<div><dt>${escape(label)}</dt><dd>${escape(v)}</dd></div>`);};
  fact(c.organizer,value(doc.organizer),doc.organizerUrl);if(kind==='activity'&&doc.schedule?.kind==='allDay')fact(c.timeZone,doc.schedule.timeZone);if(kind!=='activity'){fact(c.timeZone,doc.schedule?.timeZone);if(doc.status)fact(c.eventStatus,c[doc.status]||doc.status);fact(c.venue,doc.locationPrecision==='pending'?c.pending:formatCommunityLocation(doc,locale,value));}fact(c.edition,value(doc.edition));fact(c.updated,doc.updatedAt?.slice(0,10));if(kind!=='activity')fact(c.changeNote,value(doc.changeNote));if(doc.originalSchedule){const s=doc.originalSchedule;fact(c.originalSchedule,scheduleText({schedule:s},locale,activityCopy(locale)));}
  const times=[];for(const p of data.points||[]){if(kind==='activity')continue;const label=value(p.label)||(p.type==='support'?c.supportDeadline:c[p.type]);fact(label,scheduleText({schedule:p.schedule},locale,activityCopy(locale)));if(p.schedule.kind==='timed')times.push(`<p data-community-local-time="${escape(p.schedule.startAt)}"></p>`);}
  const poster=doc.poster||doc.media?.find(ref=>ref.role==='poster')?.src,body=micromark(value(doc.body),{allowDangerousHtml:false,allowDangerousProtocol:false,extensions:[gfm()],htmlExtensions:[gfmHtml()]}).replace(/<img\b[^>]*>/g,tag=>{const src=tag.match(/\bsrc="([^"]*)"/)?.[1];const ref=(doc.media||[]).find(ref=>escape(ref.src)===src);return ref?tag.replace(/\bsrc="[^"]*"/,galleryPreviewMarkup(ref.src,{api:apiBase(env),sizes:'(max-width:767px) calc(100vw - 32px), 720px'})).replace(/\s*\/?>$/,' loading="lazy">'):'';}).replace(/<a href="(https?:[^\"]+)"/g,'<a target="_blank" rel="noopener noreferrer" href="$1"');
- const links=[...(doc.links||[]),...(doc.sourceUrl?[{label:c.source,url:doc.sourceUrl}]:[]),...(doc.organizerUrl?[{label:c.organizerUrl,url:doc.organizerUrl}]:[])].map(l=>`<a href="${escape(l.url)}" target="_blank" rel="noopener noreferrer">${escape(value(l.label))}</a>`);
+ const links=[...(doc.links||[]),...(doc.sourceUrl?[{label:c.source,url:doc.sourceUrl}]:[]),...(doc.organizerUrl?[{label:c.organizerUrl,url:doc.organizerUrl}]:[])].flatMap(l=>{
+  const href=escape(safeActivityUrl(l.url));
+  return href?[`<a href="${href}" target="_blank" rel="noopener noreferrer">${escape(value(l.label))}</a>`]:[];
+ });
  if(doc.seriesId)links.push(`<a href="/${locale}/community/series/${escape(doc.seriesId)}/">${escape(c.series)}</a>`);
- const credit=(doc.media||[]).map(ref=>`<p class="community-image-credit">${escape(value(ref.alt))} · ${escape(value(ref.author))} · ${escape(value(ref.sourceTitle))}${ref.sourceUrl?` · <a href="${escape(ref.sourceUrl)}" target="_blank" rel="noopener noreferrer">${escape(c.source)}</a>`:''}</p>`).join('');
+ const credit=(doc.media||[]).map(ref=>{
+  const href=escape(safeActivityUrl(ref.sourceUrl));
+  return `<p class="community-image-credit">${escape(value(ref.alt))} · ${escape(value(ref.author))} · ${escape(value(ref.sourceTitle))}${href?` · <a href="${href}" target="_blank" rel="noopener noreferrer">${escape(c.source)}</a>`:''}</p>`;
+ }).join('');
  const cardMarkup=a=>{const v=value=>a.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertChineseValue(String(value||''),locale):String(value||'');return `<a class="community-card" href="/${locale}/community/activities/${escape(a.id)}/">${a.poster?`<img ${galleryPreviewMarkup(a.poster,{api:apiBase(env),sizes:'(max-width:700px) 90vw, 400px'})} alt="${escape(v(a.title))}" loading="lazy">`:''}<div class="community-card__copy"><span class="community-badge">${escape(a.edition||c[a.status]||'')}</span><h3>${escape(v(a.title))}</h3><p>${escape(v(a.summary))}</p></div></a>`;};
  const current=(data.activities||[]).filter(a=>!['ended','cancelled'].includes(a.status));
  const editions=kind==='series'?`${current.length?`<h2>${escape(c.currentEditions)}</h2><div class="community-card-grid">${current.map(cardMarkup).join('')}</div>`:''}<h2>${escape(c.editions)}</h2><div class="community-card-grid">${(data.activities||[]).map(cardMarkup).join('')}</div>`:'';

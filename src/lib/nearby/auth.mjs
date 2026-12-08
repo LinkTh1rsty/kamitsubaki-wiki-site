@@ -81,6 +81,7 @@ export function createAccountAuth({
       try {
         response = await fetchImpl(`${base}/api/account-auth/me`, {
           method: 'GET',
+          redirect: 'manual',
           headers: {
             accept: 'application/json',
             cookie,
@@ -94,7 +95,10 @@ export function createAccountAuth({
         clearTimeout(timer);
       }
       if (response.status === 401 || response.status === 403) return null;
-      if (!response.ok) throw new NearbyError('account_unavailable', 503);
+      if (!response.ok) {
+        await response.body?.cancel();
+        throw new NearbyError('account_unavailable', 503);
+      }
       let data;
       try {
         data = await response.json();

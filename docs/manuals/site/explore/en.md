@@ -11,6 +11,8 @@ summary: Learn how works, articles, the chronicle, gallery, and network differ.
 
 The home page previews tracks and releases; the [music directory](/en/database/music/) contains the full catalog. Open cover artwork for a larger view. Tracks and releases are separate records connected by structured data; check the relevant record for dates, performers, and credits.
 
+[Music Atlas & Credits Radar](/en/database/music/atlas/) filters tracks by artist, production credit, year, release, and live setlist. When selecting several artists, require all of them or match any of them. The radar counts each track once per group. Select a creator, year, or collaboration count to narrow the view. Live appearances are counted from setlist entries linked to tracks. You can copy the current view’s link or save tracks to your Personal Library.
+
 ## Articles
 
 [Articles](/en/articles/) lists reviewed, public articles in the current content language. Search, filter by category, and load later results as needed. The article reader includes an outline. Links to encyclopedia entries are explicit relationships selected during submission; a link or name in the body alone is insufficient.

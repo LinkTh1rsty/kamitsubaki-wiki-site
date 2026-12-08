@@ -19,7 +19,7 @@ export async function renderArticlePage({request,env,params}){
   if(response.status===404)return new Response('Not found',{status:404,headers:noStore});
   if(!response.ok)throw Error('Article service unavailable');
   ({article,fallback}=await response.json());
-  if(!article||!article.title||!article.body)throw Error('Invalid public article');
+  if(typeof article?.title!=='string'||!article.title||typeof article.body!=='string'||!article.body)throw Error('Invalid public article');
  }catch{return new Response('Article service unavailable',{status:503,headers:noStore});}
  const assetUrl=new URL(`/${locale}/articles/read/`,request.url);
  const asset=await env.ASSETS.fetch(new Request(assetUrl));

@@ -53,7 +53,7 @@ export async function handleAmapService(request, env, fetchMap = fetch) {
   try {
     const result = await fetchMap(target, {
       headers: { referer: `${incoming.origin}/` },
-      redirect: 'error',
+      redirect: 'manual',
       signal: AbortSignal.timeout(8000),
     });
     if (!result.ok) {

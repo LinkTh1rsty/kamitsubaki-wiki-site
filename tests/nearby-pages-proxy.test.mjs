@@ -11,12 +11,12 @@ test('the Pages Function can proxy to the standalone Worker with cookies intact'
   let captured;
   globalThis.fetch = async (url, init) => {
     captured = { url: String(url), init };
-    return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'content-type': 'application/json' } });
+    return Response.json({ ok: true }, { headers: { 'set-cookie': 'worker=example', 'cache-control': 'public' } });
   };
   try {
     const response = await onRequest({
       request: new Request('https://kamitsubaki.wiki/api/nearby/me?x=1', {
-        headers: { cookie: 'kfw_auth_session=test', accept: 'application/json' },
+        headers: { cookie: 'kfw_auth_session=test', accept: 'application/json', authorization: 'Bearer fixture', 'x-nearby-dev-user': 'fixture' },
       }),
       env: { NEARBY_UPSTREAM_URL: 'https://kamitsubaki-nearby-api.apikatsuwiki.workers.dev' },
     });
@@ -25,8 +25,27 @@ test('the Pages Function can proxy to the standalone Worker with cookies intact'
     const forwarded = new Headers(captured.init.headers);
     assert.equal(forwarded.get('cookie'), 'kfw_auth_session=test');
     assert.equal(forwarded.get('host'), null);
+    assert.equal(forwarded.get('authorization'), null);
+    assert.equal(forwarded.get('x-nearby-dev-user'), null);
+    assert.equal(response.headers.get('set-cookie'), null);
+    assert.match(response.headers.get('cache-control'), /no-store/);
   } finally {
     globalThis.fetch = originalFetch;
+  }
+});
+
+test('upstream redirects and HTML are withheld from the Nearby API origin', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  for (const reply of [Response.redirect('https://worker.example/'), new Response('<p>Unavailable</p>', { headers: { 'content-type': 'text/html' } })]) {
+    globalThis.fetch = async () => reply;
+    const response = await onRequest({
+      request: new Request('https://kamitsubaki.wiki/api/nearby/me'),
+      env: { NEARBY_UPSTREAM_URL: 'https://worker.example' },
+    });
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get('location'), null);
+    assert.equal((await response.json()).error.code, 'service_unavailable');
   }
 });
 

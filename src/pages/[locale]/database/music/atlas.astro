@@ -1,0 +1,112 @@
+---
+import WorkspaceLayout from '../../../../layouts/WorkspaceLayout.astro';
+import WorkspaceToolbar from '../../../../components/WorkspaceToolbar.astro';
+import WorkspaceControl from '../../../../components/WorkspaceControl.astro';
+import WorkspaceButton from '../../../../components/WorkspaceButton.astro';
+import LoadingStatus from '../../../../components/LoadingStatus.astro';
+import Icon from '../../../../components/Icon.astro';
+import { atlasQueryLimit, atlasSorts, musicAtlasPath } from '../../../../lib/musicAtlas.mjs';
+import { musicAtlasCopy, musicAtlasSummary, musicAtlasTitle } from '../../../../lib/musicAtlasCopy.mjs';
+import { getMusicAtlas } from '../../../../lib/musicAtlasRegistry.mjs';
+import { entityLabel } from '../../../../lib/entityLabels.mjs';
+import { resolveLocaleCopy, supportedLocales } from '../../../../lib/i18n.mjs';
+import '../../../../styles/musicAtlas.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map(locale => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const c = musicAtlasCopy(locale);
+const atlas = await getMusicAtlas(locale);
+const roles = Object.fromEntries([...atlas.creditRoles, ...atlas.performerRoles].map(role => [role, entityLabel(role, locale)]));
+const directory = `/${locale}/database/music/`;
+---
+
+<WorkspaceLayout locale={locale} title={resolveLocaleCopy(musicAtlasTitle, locale)} intro={resolveLocaleCopy(musicAtlasSummary, locale)} path={musicAtlasPath} width="wide" backHref={directory} backLabel={c.back}>
+  <noscript><p>{c.noscript} <a href={directory}>{c.back}</a></p></noscript>
+  <div class="music-atlas" data-music-atlas data-index={`/${locale}/music-atlas.json`} data-copy={JSON.stringify({ ...c, roles })}>
+    <div data-atlas-loading tabindex="-1"><LoadingStatus label={c.loading}/></div>
+    <div data-atlas-error hidden>
+      <p role="alert">{c.error}</p>
+      <WorkspaceButton data-atlas-retry>{c.retry}</WorkspaceButton>
+    </div>
+    <div data-atlas-content hidden>
+      <div class="atlas-quick" role="group" aria-labelledby="atlas-quick-label">
+        <strong id="atlas-quick-label">{c.quick}</strong>
+        {Object.entries(c.presets).map(([key, name]) => <WorkspaceButton tone="quiet" data-atlas-preset={key}>{name}</WorkspaceButton>)}
+      </div>
+      <form data-atlas-form role="search" aria-label={c.filters}>
+        <WorkspaceToolbar class="atlas-search">
+          <label><span>{c.query}</span><WorkspaceControl type="search" name="q" maxlength={atlasQueryLimit} placeholder={c.placeholder} /></label>
+          <label><span>{c.sort}</span><WorkspaceControl as="select" name="sort">
+            {atlasSorts.map(sort => <option value={sort}>{c.sorts[sort]}</option>)}
+          </WorkspaceControl></label>
+          <WorkspaceButton type="reset" tone="quiet">{c.reset}</WorkspaceButton>
+        </WorkspaceToolbar>
+        <details class="atlas-filters" data-atlas-filters open>
+          <summary>{c.filters}<span data-atlas-active></span></summary>
+          <WorkspaceToolbar class="atlas-filter-fields">
+            <label><span>{c.artists}</span><WorkspaceControl as="select" name="addArtist"><option value="">{c.all}</option></WorkspaceControl></label>
+            <label><span>{c.match}</span><WorkspaceControl as="select" name="mode"><option value="and">{c.and}</option><option value="or">{c.or}</option></WorkspaceControl></label>
+            <label><span>{c.creator}</span><WorkspaceControl as="select" name="creator" /></label>
+            <label><span>{c.role}</span><WorkspaceControl as="select" name="role" /></label>
+            <label><span>{c.from}</span><WorkspaceControl as="select" name="from" /></label>
+            <label><span>{c.to}</span><WorkspaceControl as="select" name="to" /></label>
+            <label><span>{c.release}</span><WorkspaceControl as="select" name="release" /></label>
+            <label data-atlas-event-label hidden><span>{c.event}</span><WorkspaceControl as="select" name="event" /></label>
+          </WorkspaceToolbar>
+          <ul class="atlas-chips" data-atlas-artists aria-label={c.artists}></ul>
+          <div class="atlas-toggles">
+            <label><WorkspaceControl type="checkbox" name="duet"/> {c.duet}</label>
+            <label><WorkspaceControl type="checkbox" name="album"/> {c.album}</label>
+            <label><WorkspaceControl type="checkbox" name="live"/> {c.live}</label>
+          </div>
+          <p class="atlas-coverage" data-atlas-no-setlists hidden>{c.noSetlists}</p>
+        </details>
+      </form>
+
+      <div class="atlas-view-bar">
+        <div class="atlas-view-switch" role="group" aria-label={c.view}>
+          <WorkspaceButton data-atlas-view="tracks" aria-controls="atlas-tracks" aria-pressed="true">{c.tracks}</WorkspaceButton>
+          <WorkspaceButton data-atlas-view="radar" aria-controls="atlas-radar" aria-pressed="false">{c.radar}</WorkspaceButton>
+        </div>
+        <div class="atlas-actions">
+          <a href={`/${locale}/account/#library`}>{c.library}</a>
+          <WorkspaceButton data-atlas-copy><Icon name="link" size={15} /> <span data-atlas-copy-label>{c.copy}</span></WorkspaceButton>
+        </div>
+      </div>
+      <label class="atlas-share" data-atlas-share hidden><span>{c.manualCopy}</span><WorkspaceControl type="url" readonly /></label>
+      <p class="sr-only" role="status" data-atlas-feedback></p>
+      <p class="atlas-coverage" role="alert" data-atlas-library-error hidden>{c.saveFailed}</p>
+      <p class="atlas-count" role="status" data-atlas-count></p>
+      <div class="atlas-empty" data-atlas-empty hidden><p>{c.empty}</p><WorkspaceButton data-atlas-clear>{c.reset}</WorkspaceButton></div>
+
+      <section id="atlas-tracks" aria-label={c.tracks} tabindex="-1" data-atlas-panel="tracks">
+        <ul class="atlas-tracks" data-atlas-tracks></ul>
+        <WorkspaceButton data-atlas-more hidden>{c.more}</WorkspaceButton>
+      </section>
+      <section id="atlas-radar" aria-label={c.radar} tabindex="-1" data-atlas-panel="radar" hidden>
+        <div class="atlas-radar-summary">
+          <section aria-labelledby="atlas-ranking-title">
+            <h2 id="atlas-ranking-title">{c.ranking} <small data-atlas-radar-role></small></h2>
+            <div data-atlas-ranking></div>
+          </section>
+          <section aria-labelledby="atlas-years-title">
+            <h2 id="atlas-years-title">{c.years}</h2>
+            <div data-atlas-years></div>
+          </section>
+        </div>
+        <h2 id="atlas-matrix-title">{c.matrix}</h2>
+        <p id="atlas-matrix-hint">{c.radarHint}</p>
+        <div class="atlas-matrix-scroll" data-atlas-matrix></div>
+      </section>
+    </div>
+  </div>
+</WorkspaceLayout>
+
+<noscript><style is:inline>[data-music-atlas]{display:none}</style></noscript>
+
+<script>
+  import '../../../../scripts/musicAtlas.js';
+</script>

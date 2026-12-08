@@ -3,7 +3,8 @@ import {formatCommunityLocation} from './communityLocationFormat.mjs';
 import {iconMarkup} from './icons.mjs';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeHref=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?escape(u.href):'';}catch{return '';}};
+export const safeActivityUrl=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
+const safeHref=value=>escape(safeActivityUrl(value));
 
 export function scheduleText(item,locale,copy,{local=false,compact=false}={}){
  const s=item.schedule;if(!s||s.kind==='undated')return copy.undated;

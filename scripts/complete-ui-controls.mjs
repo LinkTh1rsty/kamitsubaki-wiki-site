@@ -1,5 +1,5 @@
 import {readdir,readFile,writeFile} from 'node:fs/promises';
-import {relative,dirname,resolve} from 'node:path';
+import {basename,relative,dirname,resolve} from 'node:path';
 import {createRequire} from 'node:module';
 const require=createRequire(import.meta.url);
 const {parse}=require(require.resolve('@astrojs/compiler',{paths:[require.resolve('astro')]}));
@@ -9,7 +9,7 @@ const report=[];
 async function files(dir){const result=[];for(const f of await readdir(dir,{withFileTypes:true})){const p=resolve(dir,f.name);if(f.isDirectory())result.push(...await files(p));else if(f.name.endsWith('.astro'))result.push(p);}return result;}
 function openEnd(source,offset){let quote='',depth=0;for(let i=offset;i<source.length;i++){const c=source[i];if(quote){if(c===quote&&source[i-1]!=='\\')quote='';continue;}if(c==='"'||c==="'"||c==='`'){quote=c;continue;}if(c==='{')depth++;else if(c==='}')depth--;else if(c==='>'&&depth===0)return i;}throw Error('Unclosed tag at '+offset+' '+JSON.stringify(source.slice(offset,offset+120)));}
 for(const path of await files(root)){
- if(exceptions.has(path.split('/').at(-1)))continue;
+ if(exceptions.has(basename(path)))continue;
  const source=await readFile(path,'utf8'),{ast}=await parse(source,{position:true});const changes=[];let buttons=0,controls=0;
  function walk(node){
   const anchor=node.type==='element'&&node.name==='a'&&(node.attributes||[]).some(a=>a.name==='class'&&typeof a.value==='string'&&/(?:^|\s)(?:button|account-button|cg-button|sponsor-button|workspace-button)(?:\s|$)/.test(a.value));

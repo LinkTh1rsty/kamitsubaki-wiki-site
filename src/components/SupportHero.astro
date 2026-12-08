@@ -25,7 +25,7 @@ const long=tier('long-term');
   <ul class="support-hero__uses">{text.uses.map((item: string)=><li>{item}</li>)}</ul>
   <div class="support-hero__actions">
    <WorkspaceButton tone="primary" class="support-hero__cta" href={supportCatalog.planUrl} target="_blank" rel="noopener noreferrer" data-support-primary>{text.cta}<Icon name="arrow-up-right"/></WorkspaceButton>
-   <button type="button" class="support-hero__alt" data-support-open data-support-preferred-channel="wechat">{text.other}</button>
+   <WorkspaceButton type="button" class="support-hero__alt" data-support-open data-support-preferred-channel="wechat">{text.other}</WorkspaceButton>
   </div>
   <p class="support-hero__note">{text.ctaNote} {text.free}</p>
  </div>

@@ -4,6 +4,7 @@ import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import { createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
 import { createNearbyHttpHandler } from '../src/lib/nearby/http.mjs';
+import { createAccountAuth } from '../src/lib/nearby/auth.mjs';
 
 const schema = readFileSync(new URL('../nearby-service/migrations/0001_nearby.sql', import.meta.url), 'utf8');
 
@@ -126,6 +127,38 @@ test('content type, payload size and unknown routes fail closed', async () => {
   const missing = await handle(request('/api/nearby/nope', { headers: dev() }));
   assert.equal(missing.status, 404);
   assert.equal((await missing.json()).error.code, 'not_found');
+});
+
+test('nearby enforces the JSON limit in bytes and cancels oversized streams', async () => {
+  const handle = await handler();
+  const body = JSON.stringify({ granted: true, consentVersion: 'v1', pad: '日'.repeat(6000) });
+  let cancelled = false;
+  let chunk = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      if (chunk === 2) { controller.close(); return; }
+      controller.enqueue(new TextEncoder().encode(body.slice(chunk++ * 4000, chunk * 4000)));
+    },
+    cancel() { cancelled = true; },
+  }, { highWaterMark: 0 });
+  const response = await handle(new Request('http://127.0.0.1/api/nearby/consent', {
+    method: 'POST', headers: { ...dev(), 'content-type': 'application/json' }, body: stream, duplex: 'half',
+  }));
+  assert.equal(response.status, 413);
+  assert.equal(cancelled, true);
+});
+
+test('account identity lookup keeps the cookie on its configured origin', async () => {
+  let call;
+  const auth = createAccountAuth({ fetchImpl: async (url, init) => {
+    call = { url, init };
+    return new Response(null, { status: 302 });
+  } });
+  await assert.rejects(auth.authenticate(request('/api/nearby/me', { headers: { cookie: 'session=fixture' } })),
+    { code: 'account_unavailable' });
+  assert.equal(call.url, 'https://api.kamitsubaki.wiki/api/account-auth/me');
+  assert.equal(call.init.headers.cookie, 'session=fixture');
+  assert.equal(call.init.redirect, 'manual');
 });
 
 test('CORS is only emitted for configured origins', async () => {

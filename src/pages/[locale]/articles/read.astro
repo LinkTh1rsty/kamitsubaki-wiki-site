@@ -1,4 +1,5 @@
 ---
+import WorkspaceButton from '../../../components/WorkspaceButton.astro';
 import LoadingStatus from '../../../components/LoadingStatus.astro';
 import IconLabel from '../../../components/IconLabel.astro';
 import Icon from '../../../components/Icon.astro';
@@ -23,7 +24,7 @@ const copy=articleCopy(locale);
    <h1 data-article-title><LoadingStatus label={copy.loading}/></h1>
    <p data-article-summary></p>
    <p role="status" data-article-status></p>
-   <button class="article-reader-retry" type="button" data-article-retry hidden>{copy.retry}</button>
+   <WorkspaceButton class="article-reader-retry" type="button" data-article-retry hidden>{copy.retry}</WorkspaceButton>
   </header>
   <aside class="article-reader-info">
    <div data-article-meta></div>

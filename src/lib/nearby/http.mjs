@@ -33,8 +33,26 @@ async function readJson(request) {
   if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'DELETE') return {};
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) throw new NearbyError('invalid_content_type', 415);
-  const text = await request.text();
-  if (text.length > MAX_BODY_BYTES) throw new NearbyError('payload_too_large', 413);
+  if (!request.body) return {};
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MAX_BODY_BYTES) {
+        void reader.cancel().catch(() => {});
+        throw new NearbyError('payload_too_large', 413);
+      }
+      text += decoder.decode(value, { stream: true });
+    }
+    text += decoder.decode();
+  } finally {
+    reader.releaseLock();
+  }
   if (!text.trim()) return {};
   let value;
   try {

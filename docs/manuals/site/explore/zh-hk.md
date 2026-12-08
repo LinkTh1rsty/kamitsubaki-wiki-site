@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 3
 title: "音樂、文章與探索"
 summary: "理解作品目錄、文章專欄、時間軸、圖庫和關聯網絡的區別。"
-generatedFromHash: "41f9cc9e7cc50e8777b3"
+generatedFromHash: "98caae0273e27490e09b"
 generated: true
 generatedFrom: "zh"
 ---
@@ -15,6 +15,8 @@ generatedFrom: "zh"
 ## 音樂作品
 
 首頁音樂區預覽歌曲與專輯，完整記錄在[音樂目錄](/zh-hk/database/music/)。封面或圖片可打開大圖；曲目與發行作品通過結構化關係連接。歌曲與專輯是兩類記錄，發行日期、演唱者、製作署名應以各自詞條的資料為準。
+
+[音樂圖譜與創作者雷達](/zh-hk/database/music/atlas/)可按藝人、製作署名、年份、發行作品和 Live 歌單篩選曲目。多選藝人時可要求全部參與，也可匹配任一藝人。雷達按曲目去重計數，點擊創作者、年份或合作次數可繼續篩選。Live 次數來自已關聯詞條的歌單項目。可複製當前視圖鏈接，或把曲目保存到個人收藏夾。
 
 ## 文章專欄
 

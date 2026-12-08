@@ -279,6 +279,78 @@ test('query and share endpoints are rate limited', async () => {
   await assert.rejects(service.updateShare(ctx('a'), bodyAt(BASE)), (error) => error.code === 'rate_limited');
 });
 
+test('concurrent requests cannot consume the same final rate-limit slot', async () => {
+  const { service } = await harness({ rateLimits: { me: { windowMs: 60000, max: 1 } } });
+  const results = await Promise.allSettled(Array.from({ length: 3 }, () => service.me(ctx('a'))));
+  assert.equal(results.filter(({ status }) => status === 'fulfilled').length, 1);
+  assert.deepEqual(results.filter(({ status }) => status === 'rejected').map(({ reason }) => reason.code),
+    ['rate_limited', 'rate_limited']);
+});
+
+test('concurrent location writes respect the share interval and preserve the accepted location', async () => {
+  const { service, db } = await harness();
+  const viewer = ctx('a');
+  await service.saveConsent(viewer, { granted: true, consentVersion: 'v1' });
+  const first = bodyAt(BASE);
+  const other = bodyAt(offset(BASE, 400, 0));
+  const results = await Promise.allSettled([service.updateShare(viewer, first), service.updateShare(viewer, other)]);
+  const [accepted] = results.filter(({ status }) => status === 'fulfilled');
+  assert.equal(results.filter(({ status }) => status === 'fulfilled').length, 1);
+  assert.deepEqual(results.filter(({ status }) => status === 'rejected').map(({ reason }) => reason.code), ['rate_limited']);
+  assert.equal((await db.first('SELECT cell FROM nearby_shares WHERE user_id = ?', ['a'])).cell, accepted.value.share.cell);
+});
+
+test('withdrawal takes precedence over an already-pending grant', async () => {
+  const { db, clock, service } = await harness();
+  const viewer = ctx('a');
+  const grant = { granted: true, consentVersion: 'v1' };
+  let beforeWrite;
+  const waiting = new Promise(resolve => { beforeWrite = resolve; });
+  let proceed;
+  const resume = new Promise(resolve => { proceed = resolve; });
+  const pause = async (method, sql, args) => {
+    if (sql.startsWith('INSERT INTO nearby_consents')) { beforeWrite(); await resume; }
+    return db[method](sql, args);
+  };
+  const pending = createNearbyService({ db: { ...db,
+    first: (sql, args) => pause('first', sql, args), run: (sql, args) => pause('run', sql, args),
+  }, now: () => clock.now });
+  const result = assert.rejects(pending.saveConsent(viewer, grant), { code: 'consent_required' });
+  await waiting;
+  try {
+    await service.saveConsent(viewer, { ...grant, granted: false });
+  } finally {
+    proceed();
+  }
+  await result;
+  assert.equal((await service.me(viewer)).consent.granted, false);
+  assert.equal((await service.saveConsent(viewer, grant)).consent.granted, true);
+});
+
+test('a new grant does not let a pending write from the withdrawn grant resume', async () => {
+  const { db, clock } = await harness();
+  const viewer = ctx('a');
+  const grant = { granted: true, consentVersion: 'v1' };
+  const service = createNearbyService({ db, now: () => clock.now });
+  await service.saveConsent(viewer, grant);
+  let pauseWrite;
+  const waiting = new Promise(resolve => { pauseWrite = resolve; });
+  let proceed;
+  const resume = new Promise(resolve => { proceed = resolve; });
+  const pending = createNearbyService({ db: { ...db, async first(sql, args) {
+    if (sql.startsWith('INSERT INTO nearby_shares')) { pauseWrite(); await resume; }
+    return db.first(sql, args);
+  } }, now: () => clock.now });
+  const result = assert.rejects(pending.updateShare(viewer, bodyAt(BASE)), { code: 'consent_required' });
+  await waiting;
+  await service.saveConsent(viewer, { ...grant, granted: false });
+  await service.saveConsent(viewer, grant);
+  proceed();
+  await result;
+  assert.equal((await service.me(viewer)).share, null);
+  assert.equal((await service.updateShare(viewer, bodyAt(BASE))).share.cell, bodyAt(BASE).cell);
+});
+
 test('a list response never includes another user\'s precise browser coordinate', async () => {
   const { service } = await harness();
   await share(service, 'self', BASE);
