@@ -17,7 +17,8 @@ test('homepage intro uses the supplied video path with a theme-specific treatmen
   assert.doesNotMatch(lightLogo, /<script|javascript:/i);
   assert.match(component, /src="\/brand\/main-logo-dark\.svg"/);
   assert.match(component, /src="\/brand\/main-logo-light\.svg"/);
-  assert.match(component, /src="\/brand\/site-intro-light\.mp4"/);
+  assert.match(component, /data-src="\/brand\/site-intro-light\.mp4"/);
+  assert.doesNotMatch(component, /\ssrc="\/brand\/site-intro-light\.mp4"|preload="auto"/);
   assert.match(component, /data-site-intro-video/);
   assert.doesNotMatch(component, /\sautoplay/);
   assert.match(component, /html:not\(\[data-theme='light'\]\)[\s\S]*site-intro__video[\s\S]*filter:\s*invert\(1\)/);

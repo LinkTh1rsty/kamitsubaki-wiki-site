@@ -1,27 +1,9 @@
 .passport-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 24px;
-  margin-bottom: 24px;
-  border-bottom: 1px solid var(--workspace-line);
+  margin-bottom: var(--ui-space-6);
 }
 
-html body .passport-tabs > button {
-  min-height: 44px;
-  padding: 6px 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--workspace-muted);
-  font: 500 13px/1.4 var(--font-sans);
-  cursor: pointer;
-}
-
-html body .passport-tabs > button[aria-selected='true'] {
-  border-bottom-color: var(--theme-accent-color);
-  color: var(--theme-fg);
+.passport .passport-tabs > .workspace-button {
+  min-height: var(--ui-hit-target);
 }
 
 .passport-grid {
@@ -94,6 +76,7 @@ html body .passport .passport-record > select { width: clamp(110px, 28%, 150px);
   padding: clamp(8px, 1.6vw, 16px);
   background: var(--workspace-surface);
   border: 1px solid var(--workspace-line);
+  border-radius: var(--workspace-radius);
 }
 .passport-canvas canvas { display: block; max-width: 100%; max-height: 62vh; width: auto; height: auto; object-fit: contain; }
 .passport .passport-share, .passport .passport-backup [data-workspace-toolbar] { flex-wrap: wrap; }

@@ -1,21 +1,5 @@
 import { sampleRandom } from '../lib/homeMusicCatalog.mjs';
 
-const catalogRequests = new Map();
-
-function getCatalog(url) {
-  if (!catalogRequests.has(url)) {
-    catalogRequests.set(
-      url,
-      fetch(url, { headers: { Accept: 'application/json' } }).then((response) => {
-        if (!response.ok) throw new Error(`Home music catalog request failed: ${response.status}`);
-        return response.json();
-      }),
-    );
-  }
-
-  return catalogRequests.get(url);
-}
-
 function setOptionalText(element, value) {
   if (!(element instanceof HTMLElement)) return;
   element.textContent = value || '';
@@ -56,36 +40,57 @@ function renderItem(template, item) {
   return fragment;
 }
 
-async function randomizeList(list) {
-  const url = list.dataset.homeMusicUrl;
-  const kind = list.dataset.homeMusicKind;
-  const template = list.parentElement?.querySelector('template[data-home-music-template]');
-  if (!url || !kind || !(template instanceof HTMLTemplateElement)) return;
-
+async function randomizeLists(lists) {
+  const url = lists[0]?.dataset.homeMusicUrl;
+  if (!url) return;
   try {
-    const catalog = await getCatalog(url);
-    const items = sampleRandom(Array.isArray(catalog[kind]) ? catalog[kind] : [], 5);
-    if (items.length === 0) return;
-    list.replaceChildren(...items.map((item) => renderItem(template, item)));
+    const response = await fetch(url, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(10000),
+    });
+    if (!response.ok) return;
+    const catalog = await response.json();
+    for (const list of lists) {
+      const records = catalog[list.dataset.homeMusicKind];
+      const template = list.parentElement?.querySelector('template[data-home-music-template]');
+      if (!list.isConnected || !Array.isArray(records) || !records.length || !(template instanceof HTMLTemplateElement)) continue;
+      if (list.contains(document.activeElement)) continue;
+      list.replaceChildren(...sampleRandom(records, 5).map((item) => renderItem(template, item)));
+    }
   } catch {
     // Keep the server-rendered fallback rows when the catalog request is unavailable.
   }
 }
 
 export function initializeHomeMusicRandomizer() {
-  const randomizeAll = () => {
-    document.querySelectorAll('[data-home-music-list]').forEach((list) => {
-      if (list instanceof HTMLElement) void randomizeList(list);
-    });
+  let observer;
+  let flight;
+  const randomize = (lists) => {
+    flight ||= randomizeLists(lists).finally(() => { flight = null; });
+  };
+  const schedule = () => {
+    const lists = [...document.querySelectorAll('[data-home-music-list]')];
+    if (!lists.length) return;
+    if (typeof IntersectionObserver !== 'function') {
+      randomize(lists);
+      return;
+    }
+    observer?.disconnect();
+    observer = new IntersectionObserver((entries, current) => {
+      if (current !== observer || !entries.some(entry => entry.isIntersecting)) return;
+      current.disconnect();
+      randomize(lists);
+    }, { rootMargin: '600px' });
+    for (const list of lists) observer.observe(list);
   };
 
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', randomizeAll, { once: true });
+    document.addEventListener('DOMContentLoaded', schedule, { once: true });
   } else {
-    randomizeAll();
+    schedule();
   }
 
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) randomizeAll();
+    if (event.persisted) schedule();
   });
 }

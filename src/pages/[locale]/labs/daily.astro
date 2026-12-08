@@ -28,7 +28,7 @@ const modes = ['chain', 'dle'] as const;
       <WorkspaceButton data-retry>{c.retry}</WorkspaceButton>
     </div>
     <div data-ready hidden>
-      <div class="daily-tabs" role="tablist" aria-label={c.title}>
+      <div class="daily-tabs ui-workspace-tabs" role="tablist" aria-label={c.title}>
         {modes.map((mode, index) => (
           <WorkspaceButton type="button" id={`daily-tab-${mode}`} role="tab" aria-controls={`daily-panel-${mode}`}
             aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} data-mode={mode}>{c[mode]}</WorkspaceButton>

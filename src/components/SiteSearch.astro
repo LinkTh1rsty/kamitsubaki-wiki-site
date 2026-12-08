@@ -2,6 +2,7 @@
 import WorkspaceButton from './WorkspaceButton.astro';
 import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from './Icon.astro';
+import { articleCopy } from '../lib/articleCopy.mjs';
 import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
 import '../styles/siteSearch.css';
 
@@ -75,6 +76,7 @@ const serializedCopy = {
   resultCount: undefined,
   resultCountTemplate,
   resultKinds,
+  articleSearchLabel: articleCopy(lang).searchLabel,
 };
 ---
 

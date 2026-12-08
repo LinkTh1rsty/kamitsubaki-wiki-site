@@ -1,8 +1,14 @@
 import {dashboardDay,reminderKey,dashboardShouldOpen,dashboardPreferences} from '../lib/dashboardPolicy.mjs';
-import {activityCard,element,getActivities,cachedActivities,observeActivities} from '../lib/activityClient.js';
 import {readBoundedJson} from '../lib/boundedJson.mjs';
 import {claimFloatingPanel,onFloatingPanelChange} from '../lib/floatingPanels.js';
 import {lockModalScroll} from '../lib/modalScroll.mjs';
+
+function element(tag, text, className) {
+ const node=document.createElement(tag);
+ if(text!=null)node.textContent=text;
+ if(className)node.className=className;
+ return node;
+}
 
 export function initObserverDashboard(root){
  if(!root||root.dataset.ready)return;root.dataset.ready='true';
@@ -10,6 +16,7 @@ export function initObserverDashboard(root){
  const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
  let index,noticeId='',indexFlight,section='overview',interacted=false,releaseScroll,closeMotion,openMotion,buttonMotion,restore=true,trigger=launcher,aiFlight,active=true,hashOpened=false,motionVersion=0;
  let preferences=dashboardPreferences(window,root.dataset.preview==='true'),stops=[],controllers=[],generation=0,activitySource='community';
+ let activityClient;
  const lastActivities={community:0,official:0};
  const renderedActivities={community:'',official:''};
  const bodyCache=new Map(),noticeGeneration={value:0};
@@ -114,7 +121,7 @@ export function initObserverDashboard(root){
  });
  function observeSelected(){
   for(const stop of stops)stop();stops=[];
-  if(dialog.open&&section==='overview')stops.push(observeActivities($('[data-dashboard-activities="'+activitySource+'"]'),base,'dashboard'));
+  if(activityClient&&dialog.open&&section==='overview')stops.push(activityClient.observeActivities($('[data-dashboard-activities="'+activitySource+'"]'),base,'dashboard'));
  }
  function selectSource(source,{focus=false}={}){
   if(!['community','official'].includes(source))return;const changed=activitySource!==source;activitySource=source;
@@ -141,7 +148,7 @@ export function initObserverDashboard(root){
   const items=data.items.slice(0,2),signature=JSON.stringify(items),changed=renderedActivities[source]!==signature;
   // Keep loaded artwork and keyboard focus when a background refresh returns
   // the same records. Cache revalidation should not restart image skeletons.
-  if(changed){cards.replaceChildren(...items.map((item,i)=>activityCard(source==='official'?{...item,poster:''}:item,{locale,copy:c,base,placement:'dashboard',compact:source==='community'&&i>0})));renderedActivities[source]=signature;}cards.dataset.loaded='true';
+  if(changed){cards.replaceChildren(...items.map((item,i)=>activityClient.activityCard(source==='official'?{...item,poster:''}:item,{locale,copy:c,base,placement:'dashboard',compact:source==='community'&&i>0})));renderedActivities[source]=signature;}cards.dataset.loaded='true';
   activityState(source,{message:data.cache?.stale?c.cached+(data.cache.fetchedAt?' · '+c.fetched+' '+new Date(data.cache.fetchedAt).toLocaleString(locale):''):data.items.length?'':c.emptyRange});
   if(changed&&fade&&!reduced())animate(cards,[{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});
   observeSelected();
@@ -151,10 +158,13 @@ export function initObserverDashboard(root){
   await Promise.allSettled(['community','official'].map(async source=>{
    if(!force&&Date.now()-lastActivities[source]<30000){observeSelected();return;}
    const cards=$('[data-dashboard-activities="'+source+'"]'),retry=$('[data-dashboard-activity-retry="'+source+'"]'),params={source,recommend:'1',placement:'dashboard',locale},controller=new AbortController();controllers.push(controller);retry.hidden=true;
-   if(cards.dataset.loaded!=='true'){const cached=cachedActivities(base,params);if(cached)renderActivities(source,cached);}
-   const cold=cards.dataset.loaded!=='true';activityState(source,{busy:true});
+   activityState(source,{busy:true});
    try{
-    const data=await getActivities(base,params,{signal:controller.signal});if(!active||current!==generation||!dialog.open)return;
+    activityClient ||= await import('../lib/activityClient.js');
+    if(!active||current!==generation||!dialog.open)return;
+    if(cards.dataset.loaded!=='true'){const cached=activityClient.cachedActivities(base,params);if(cached)renderActivities(source,cached);}
+    const cold=cards.dataset.loaded!=='true';activityState(source,{busy:true});
+    const data=await activityClient.getActivities(base,params,{signal:controller.signal});if(!active||current!==generation||!dialog.open)return;
     renderActivities(source,data,{fade:cold});lastActivities[source]=Date.now();
    }catch(error){if(error.name==='AbortError'||current!==generation)return;activityState(source,{message:c.unavailable});retry.hidden=false;}
   }));

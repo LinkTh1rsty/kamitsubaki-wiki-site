@@ -29,7 +29,7 @@ const tabs = ['profile', 'releases', 'lives', 'preview'] as const;
       <WorkspaceButton data-passport-retry>{c.retry}</WorkspaceButton>
     </div>
     <div data-passport-ready hidden>
-      <div class="passport-tabs" role="tablist" aria-label={resolveLocaleCopy(passportFeatureTitle, locale)}>
+      <div class="passport-tabs ui-workspace-tabs" role="tablist" aria-label={resolveLocaleCopy(passportFeatureTitle, locale)}>
         {tabs.map((key, index) => <WorkspaceButton type="button" role="tab" id={`passport-tab-${key}`}
           aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`passport-panel-${key}`}
           tabindex={index === 0 ? 0 : -1} data-tab={key}>{c[key]}</WorkspaceButton>)}

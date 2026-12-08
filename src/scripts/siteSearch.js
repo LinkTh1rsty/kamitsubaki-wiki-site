@@ -2,7 +2,6 @@ import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {lockModalScroll} from '../lib/modalScroll.mjs';
 import {searchPagefind} from '../lib/pagefindSearch.mjs';
 import {createIcon, setIconLabel} from '../lib/icons.mjs';
-import {articleCopy} from '../lib/articleCopy.mjs';
 import { normalizeSearchText, searchKindGroups, searchResultPath } from '../lib/siteSearch.mjs';
 import { getSearchShortcut } from '../lib/searchShortcut.mjs';
 
@@ -248,7 +247,7 @@ function initializeSearch(root) {
       resultsRoot.after(articleLink);
     }
     articleLink.hidden = !query;
-    setIconLabel(articleLink, articleCopy(locale).searchLabel + ' ↗');
+    setIconLabel(articleLink, copy.articleSearchLabel + ' ↗');
     articleLink.href = `/${locale}/articles/?q=${encodeURIComponent(query)}`;
     activeIndex = -1;
     input.removeAttribute('aria-activedescendant');

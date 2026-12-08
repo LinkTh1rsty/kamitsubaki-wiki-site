@@ -1,7 +1,7 @@
 .completion-radar {
-  --radar-line: rgb(var(--theme-fg-rgb)/.16);
+  --radar-line: var(--obs-border-strong);
   --radar-muted: rgb(var(--theme-fg-rgb)/.72);
-  --radar-panel: rgb(var(--theme-fg-rgb)/.035);
+  --radar-panel: var(--obs-surface-1);
   --radar-tier-complete: var(--theme-accent-color);
   --radar-tier-good: color-mix(in srgb, var(--theme-accent-color) 62%, var(--theme-bg));
   --radar-tier-brief: color-mix(in srgb, var(--theme-fg) 38%, var(--theme-bg));
@@ -15,6 +15,7 @@
 
 .radar-overview { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 18px; align-items: start; }
 .radar-health, .radar-quick { min-width: 0; padding: clamp(16px, 2.5vw, 30px); border: 1px solid var(--radar-line); }
+.radar-health, .radar-quick, .radar-record, .radar-state { border-radius: var(--obs-radius-card); }
 .radar-quick { background: var(--radar-panel); }
 .radar-section-heading { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .radar-section-heading h2, .radar-tasks h2 { margin: 0; color: var(--theme-fg); font: 400 22px/1.45 var(--font-serif); }

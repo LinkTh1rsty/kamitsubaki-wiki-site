@@ -9,7 +9,16 @@ test('skipping the intro stops playback and reveals the page before optional res
   const end=source.indexOf('} else if (',start);
   const code=source.slice(start,end+1);
   const clicks={},keys={},timers=[];let paused=false,revealed=false;const events=[];
-  class Video{pause(){paused=true;}play(){return Promise.resolve();}addEventListener(){}}
+  let released=false;
+  class Video{
+    dataset={src:'/intro.mp4'};
+    pause(){paused=true;}
+    play(){return Promise.resolve();}
+    addEventListener(){}
+    hasAttribute(){return !!this.src;}
+    removeAttribute(){delete this.src;}
+    load(){released=true;}
+  }
   const classes=new Set(['site-intro-enabled']);
   const root={classList:{contains:k=>classes.has(k),remove:k=>classes.delete(k)}};
   const intro={dataset:{animationDuration:'5845'},hidden:false,classList:{add(){}},querySelector:()=>new Video(),addEventListener:(k,f)=>clicks[k]=f};
@@ -21,6 +30,7 @@ test('skipping the intro stops playback and reveals the page before optional res
   assert.equal(paused,true);
   assert.equal(intro.dataset.state,'leaving');
   timers.find(t=>t.ms===180).fn();
+  assert.equal(released,true);
   assert.equal(intro.hidden,true);
   assert.equal(revealed,true);
   assert.deepEqual(events,[{type:'wiki-site-intro-complete',hidden:true,state:'complete',intro:false}]);
@@ -33,11 +43,21 @@ test('normal completion, failed video, and reduced motion announce completion on
   const start=source.indexOf('  if (siteIntro &&'),end=source.indexOf('} else if (',start),code=source.slice(start,end+1);
   for(const scenario of ['ended','error','reduced']){
     const timers=[],listeners={},classes=new Set(['site-intro-enabled']),events=[];
-    class Video{pause(){}play(){return Promise.resolve();}addEventListener(k,f){listeners[k]=f;}}
-    const intro={dataset:{animationDuration:'5845'},hidden:false,classList:{add(){}},querySelector:()=>new Video(),addEventListener(){}};
+    class Video{
+      dataset={src:'/intro.mp4'};
+      pause(){}
+      play(){return Promise.resolve();}
+      addEventListener(k,f){listeners[k]=f;}
+      hasAttribute(){return !!this.src;}
+      removeAttribute(){delete this.src;}
+      load(){}
+    }
+    const video=new Video();
+    const intro={dataset:{animationDuration:'5845'},hidden:false,classList:{add(){}},querySelector:()=>video,addEventListener(){}};
     const document={documentElement:{classList:{contains:k=>classes.has(k),remove:k=>classes.delete(k)}},addEventListener(){},removeEventListener(){}};
     const window={dispatchEvent:event=>events.push({type:event.type,hidden:intro.hidden,intro:classes.has('site-intro-enabled')}),setTimeout:(fn,ms)=>(timers.push({fn,ms}),timers.length),clearTimeout(){},addEventListener(){},requestAnimationFrame:fn=>fn()};
     vm.runInNewContext(code,{siteIntro:intro,document,window,HTMLVideoElement:Video,prefersReducedMotion:scenario==='reduced',startReveals(){},CustomEvent:class{constructor(type){this.type=type;}}});
+    assert.equal(video.src,scenario==='reduced'?undefined:'/intro.mp4',scenario);
     if(scenario==='ended')listeners.ended();
     else if(scenario==='error'){listeners.error();timers.find(t=>t.ms===900).fn();}
     else timers.find(t=>t.ms===900).fn();

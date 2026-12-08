@@ -1,6 +1,6 @@
 .music-atlas {
-  --atlas-line: rgb(var(--theme-fg-rgb) / .2);
-  --atlas-surface: rgb(var(--theme-fg-rgb) / .045);
+  --atlas-line: var(--obs-border-strong);
+  --atlas-surface: var(--obs-surface-2);
   --atlas-muted: color-mix(in srgb, var(--theme-fg) 80%, var(--theme-bg));
   --atlas-control-line: color-mix(in srgb, var(--theme-fg) 57%, var(--theme-bg));
   min-width: 0;
@@ -58,7 +58,7 @@ html body .music-atlas :is(.workspace-control, .workspace-button):focus-visible 
 .atlas-button:hover, .atlas-cell:hover { border-color: var(--theme-fg); text-decoration: underline }
 .music-atlas [data-atlas-more] { margin-block: .9rem }
 .atlas-radar-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 1rem; margin-block: 0 1.5rem }
-.atlas-radar-summary > section { min-width: 0; padding: .9rem; border: 1px solid var(--atlas-line); background: var(--atlas-surface) }
+.atlas-radar-summary > section { min-width: 0; padding: .9rem; border: 1px solid var(--atlas-line); border-radius: var(--obs-radius-card); background: var(--atlas-surface) }
 .atlas-bars .atlas-button { width: 100%; display: grid; align-items: center; gap: .4rem; text-align: start }
 .atlas-ranking li + li { margin-top: .35rem }
 .atlas-ranking .atlas-button { grid-template-columns: minmax(4rem, 1fr) minmax(2rem, .7fr) auto; overflow-wrap: anywhere }

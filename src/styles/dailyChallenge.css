@@ -1,6 +1,6 @@
 .daily-challenge {
-  --daily-line: rgb(var(--theme-fg-rgb) / .2);
-  --daily-surface: rgb(var(--theme-fg-rgb) / .04);
+  --daily-line: var(--obs-border-strong);
+  --daily-surface: var(--obs-surface-2);
   --daily-muted: rgb(var(--theme-fg-rgb) / .76);
   --daily-match: #236449;
   --daily-partial: #795000;
@@ -20,16 +20,11 @@
 .daily-challenge a { color: inherit; text-decoration: underline; text-underline-offset: .22em; }
 .daily-challenge a:hover { text-decoration-thickness: .12em; }
 .daily-challenge [data-loading] { display: flex; gap: .6rem; align-items: center; }
-.daily-tabs { display: flex; flex-wrap: wrap; gap: .4rem 1.5rem; border-bottom: 1px solid var(--daily-line); margin-bottom: 1.5rem; }
-.daily-tabs button {
-  min-height: 44px; padding: .55rem .2rem; font: inherit; color: var(--daily-muted);
-  background: transparent; border: 0; border-bottom: 2px solid transparent; cursor: pointer;
-}
-.daily-tabs button[aria-selected='true'] { color: var(--theme-fg); border-bottom-color: currentColor; font-weight: 600; }
+.daily-tabs { margin-bottom: var(--ui-space-6); }
 .daily-layout { display: grid; gap: 1.5rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
 .daily-game, .daily-sidebar > section {
   min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid var(--daily-line);
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--obs-radius-card);
 }
 .daily-round-header, .daily-pool { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .daily-round-header { justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--daily-line); }

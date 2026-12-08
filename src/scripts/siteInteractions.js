@@ -1,5 +1,6 @@
 import {createIcon, iconMarkup} from '../lib/icons.mjs';
 import {expandRecordBatch,setExpandablePanel} from '../lib/recordExpansion.mjs';
+import {expandDirectoryBatch} from '../lib/directoryExpansion.mjs';
 import {initializeReaderInteractions} from '../lib/readerInteractions.mjs';
 import { detectExternalPlatform } from '../lib/externalPlatforms.mjs';
 import { initRubyJustifyCenter } from './rubyJustifyCenter.js';
@@ -75,7 +76,6 @@ export const enhanceExternalLinkSections = (root) => {
 
 document.addEventListener('DOMContentLoaded', () => {
   document.documentElement.classList.add('has-js');
-  enhanceExternalLinkSections(document);
 
   const siteIntro = document.querySelector('[data-site-intro]');
   const pageTransition = document.querySelector('[data-page-transition]');
@@ -146,6 +146,10 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       window.setTimeout(() => {
+        if (introVideo instanceof HTMLVideoElement && introVideo.hasAttribute('src')) {
+          introVideo.removeAttribute('src');
+          introVideo.load();
+        }
         siteIntro.hidden = true;
         siteIntro.dataset.state = 'complete';
         document.documentElement.classList.remove('site-intro-enabled');
@@ -188,6 +192,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else {
         introVideo.addEventListener('ended', finishAnimation, { once: true });
         introVideo.addEventListener('error', handleVideoError, { once: true });
+        introVideo.src = introVideo.dataset.src;
         introVideo.play().catch(handleVideoError);
         window.setTimeout(finishAnimation, animationDuration + 1500);
       }
@@ -224,6 +229,9 @@ document.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.remove('site-page-transition-enabled');
     startReveals();
   }
+
+  document.documentElement.setAttribute('data-site-motion-ready', '');
+  enhanceExternalLinkSections(document);
 
   const bgContainer = document.getElementById('artist-bg-container');
   const bgImg = document.getElementById('artist-bg-img');
@@ -342,6 +350,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const collapsible = document.getElementById(collapsibleId);
       if (!(collapsible instanceof HTMLElement)) return;
 
+      if (collapsible.dataset.directorySrc) {
+        void expandDirectoryBatch(collapsible, button);
+        return;
+      }
       if (collapsible.dataset.pageSize) {
         expandRecordBatch(collapsible, button);
         return;
