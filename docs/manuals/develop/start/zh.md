@@ -9,7 +9,7 @@ summary: 安装固定运行时，启动独立开发服务，并配置可核对�
 
 ## 准备环境
 
-先阅读仓库 README，使用 `.node-version` 指定的 Node.js 补丁版本和 pnpm 11.1.1。不要用“同为 Node 22”代替精确版本。为本任务保留独立分支、工作树和空闲端口。
+先阅读仓库 README，使用 `.node-version` 指定的 Node.js 补丁版本和 `package.json` 锁定的 pnpm 版本。为本任务保留独立分支、工作树和空闲端口。
 
 ```sh
 node --version

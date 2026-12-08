@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 1
 title: "環境與啓動"
 summary: "安裝固定運行時，啓動獨立開發服務，並配置可核對的本機來源。"
-generatedFromHash: "ebdae711f2694d9a7423"
+generatedFromHash: "1bc2c21ea0f3be661a84"
 generated: true
 generatedFrom: "zh"
 ---
@@ -14,7 +14,7 @@ generatedFrom: "zh"
 
 ## 準備環境
 
-先閲讀倉庫 README，使用 `.node-version` 指定的 Node.js 補丁版本和 pnpm 11.1.1。不要用“同為 Node 22”代替精確版本。為本任務保留獨立分支、工作樹和空閒端口。
+先閲讀倉庫 README，使用 `.node-version` 指定的 Node.js 補丁版本和 `package.json` 鎖定的 pnpm 版本。為本任務保留獨立分支、工作樹和空閒端口。
 
 ```sh
 node --version

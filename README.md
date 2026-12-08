@@ -1,6 +1,6 @@
 # Wiki 网站与百科内容
 
-Astro 网站、百科内容、投稿入口和编辑器。使用 `.node-version` 指定的 Node.js 和 pnpm 11.1.1。
+Astro 网站、百科内容、投稿入口和编辑器。使用 `.node-version` 指定的 Node.js 和 `package.json` 锁定的 pnpm 版本。
 
 ```sh
 pnpm install --frozen-lockfile

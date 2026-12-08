@@ -10,7 +10,7 @@
     "check:corpus": "node --import ./tests/register-css.mjs --import tsx scripts/check-corpus.ts",
     "build:website": "tsc --noEmit && vite build --config vite.website.config.ts"
   },
-  "packageManager": "pnpm@11.1.1",
+  "packageManager": "pnpm@11.29.0",
   "dependencies": {
     "@atlaskit/pragmatic-drag-and-drop": "^4.0.0",
     "@atlaskit/pragmatic-drag-and-drop-auto-scroll": "^3.2.1",

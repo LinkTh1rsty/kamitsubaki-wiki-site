@@ -9,7 +9,7 @@ summary: Install the pinned runtime, start an independent server, and configure 
 
 ## Prepare the environment
 
-Read the repository README and use the exact Node.js patch in `.node-version`, with pnpm 11.1.1. Another Node 22 patch is not an equivalent runtime. Give the task its own branch, worktree, and available port.
+Read the repository README and use the exact Node.js patch in `.node-version` and the pnpm version pinned in `package.json`. Give the task its own branch, worktree, and available port.
 
 ```sh
 node --version

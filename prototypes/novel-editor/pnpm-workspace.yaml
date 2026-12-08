@@ -1,4 +1,7 @@
 packages:
   - '.'
+# Windows junctions can keep Vite on the public package path during ESM resolution.
+nodeLinker: hoisted
+
 allowBuilds:
   esbuild: true

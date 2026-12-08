@@ -48,7 +48,7 @@ jobs:
         if: steps.sync-config.outputs.enabled == 'true'
         uses: pnpm/action-setup@v6
         with:
-          version: 11.1.1
+          version: 11.29.0
 
       - name: Setup Node.js
         if: steps.sync-config.outputs.enabled == 'true'
