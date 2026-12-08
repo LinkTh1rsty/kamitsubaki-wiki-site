@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import test from 'node:test';
+import { parse } from 'yaml';
 
 async function readProjectFile(path) {
   return readFile(new URL(path, import.meta.url), 'utf8');
@@ -377,15 +378,25 @@ test('contributor honor wall styles cover cards, actions, activity, focus, and m
   assert.match(css, /@media \(max-width: 639px\)[\s\S]*\.contributor-roster__actions/);
 });
 
-test('contributor workflow fails loudly when sync configuration is missing', async () => {
+test('contributor workflow skips automatic runs on unconfigured forks and reports missing required configuration', async () => {
   const workflow = await readProjectFile('../.github/workflows/sync-contributors.yml');
+  const [preflight, ...syncSteps] = parse(workflow).jobs.sync.steps;
 
   assert.match(workflow, /workflow_dispatch:/);
   assert.match(workflow, /schedule:[\s\S]*cron:\s*['"]17 3 \* \* \*['"]/);
   assert.match(workflow, /permissions:[\s\S]*contents:\s*read/);
-  assert.match(workflow, /::error::CONTRIBUTOR_SYNC_TOKEN/);
-  assert.match(workflow, /exit 1/);
-  assert.doesNotMatch(workflow, /skipping contributor sync/);
+  assert.equal(preflight.id, 'sync-config');
+  assert.equal(preflight.env.REPOSITORY_IS_FORK, '${{ github.event.repository.fork }}');
+  assert.equal(preflight.env.CONTRIBUTOR_SYNC_TOKEN, '${{ secrets.CONTRIBUTOR_SYNC_TOKEN }}');
+  assert.match(preflight.run, /if \[ -n "\$CONTRIBUTOR_SYNC_TOKEN" \]; then/);
+  assert.match(preflight.run, /echo "enabled=true" >> "\$GITHUB_OUTPUT"/);
+  assert.match(preflight.run, /elif \[ "\$REPOSITORY_IS_FORK" = "true" \] && \[ "\$GITHUB_EVENT_NAME" != "workflow_dispatch" \]; then/);
+  assert.match(preflight.run, /::notice::Contributor sync was skipped/);
+  assert.match(preflight.run, /else\s+echo "::error::CONTRIBUTOR_SYNC_TOKEN[^\n]+\n\s*exit 1/);
+  assert.equal(syncSteps.at(-1).run, 'pnpm contributors:sync');
+  for (const step of syncSteps) {
+    assert.equal(step.if, "steps.sync-config.outputs.enabled == 'true'");
+  }
   assert.match(workflow, /GITHUB_TOKEN:\s*\$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   assert.match(workflow, /GITHUB_REPOSITORY:\s*\$\{\{ github\.repository \}\}/);
   assert.doesNotMatch(workflow, /kamitsubaki-wiki-site-backend/);

@@ -23,31 +23,46 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      - name: Check contributor sync configuration
+        id: sync-config
+        env:
+          CONTRIBUTOR_SYNC_TOKEN: ${{ secrets.CONTRIBUTOR_SYNC_TOKEN }}
+          REPOSITORY_IS_FORK: ${{ github.event.repository.fork }}
+        run: |
+          if [ -n "$CONTRIBUTOR_SYNC_TOKEN" ]; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          elif [ "$REPOSITORY_IS_FORK" = "true" ] && [ "$GITHUB_EVENT_NAME" != "workflow_dispatch" ]; then
+            echo "::notice::Contributor sync was skipped. Set CONTRIBUTOR_SYNC_TOKEN in this fork's repository Actions secrets to enable it."
+          else
+            echo "::error::CONTRIBUTOR_SYNC_TOKEN is not configured in repository Actions secrets."
+            exit 1
+          fi
+
       - name: Checkout full history
+        if: steps.sync-config.outputs.enabled == 'true'
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
       - name: Setup pnpm
+        if: steps.sync-config.outputs.enabled == 'true'
         uses: pnpm/action-setup@v6
         with:
           version: 11.1.1
 
       - name: Setup Node.js
+        if: steps.sync-config.outputs.enabled == 'true'
         uses: actions/setup-node@v7
         with:
           node-version-file: '.node-version'
 
       - name: Verify patched Node.js runtime
+        if: steps.sync-config.outputs.enabled == 'true'
         run: node scripts/check-node-version.mjs
 
       - name: Sync contributors
-        run: |
-          if [ -z "$CONTRIBUTOR_SYNC_TOKEN" ]; then
-            echo "::error::CONTRIBUTOR_SYNC_TOKEN is not configured in repository Actions secrets."
-            exit 1
-          fi
-          pnpm contributors:sync
+        if: steps.sync-config.outputs.enabled == 'true'
+        run: pnpm contributors:sync
         env:
           CONTRIBUTORS_API_BASE: ${{ vars.CONTRIBUTORS_API_BASE || 'https://kamitsubaki-ai-observer.linkth1rstyg.workers.dev' }}
           CONTRIBUTOR_SYNC_TOKEN: ${{ secrets.CONTRIBUTOR_SYNC_TOKEN }}
