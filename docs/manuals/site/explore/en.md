@@ -11,7 +11,7 @@ summary: Learn how works, articles, the chronicle, gallery, and network differ.
 
 The home page previews tracks and releases; the [music directory](/en/database/music/) contains the full catalog. Open cover artwork for a larger view. Tracks and releases are separate records connected by structured data; check the relevant record for dates, performers, and credits.
 
-[Music Atlas & Credits Radar](/en/database/music/atlas/) filters tracks by artist, production credit, year, release, and live setlist. When selecting several artists, require all of them or match any of them. The radar counts each track once per group. Select a creator, year, or collaboration count to narrow the view. Live appearances are counted from setlist entries linked to tracks. You can copy the current view’s link or save tracks to your Personal Library.
+[Music & Credits Atlas](/en/database/music/atlas/) filters tracks by artist, production credit, year, release, and live setlist. When selecting several artists, require all of them or match any of them. The Credits Lineage view counts each track once per group. Select a creator, year, or collaboration count to narrow the view. Live appearances are counted from setlist entries linked to tracks. You can copy the current view’s link or save tracks to your Personal Library.
 
 ## Articles
 
@@ -34,3 +34,9 @@ For a creator's participation, start with the entry and related records. For wha
 The chronicle's graphic view shows era spans; the list is better for checking individual dates and sources. Both share current filters. Do not invent dates merely to populate a timeline. The gallery displays **set → images** and can be narrowed by character. A submitted set may have only some images approved, so public image count may differ from batch count.
 
 The article list contains public writing in the current content language. Search, category, and pagination help locate it, and the URL retains filter state. For reference facts, return to an entry and its sources: an article's argument does not automatically alter encyclopedia properties.
+
+## LABs and archive contributions
+
+Use the [Observer Card](/en/labs/passport/) to make a front profile and log listened or owned releases and onsite or streamed shows. Add up to three signature songs from the wiki catalog or enter your own titles. Adjust the gallery background overlay and crop focus, preview either side or both together, and download two 1600 × 900 PNGs. This browser saves your card automatically. A JSON backup lets you move it to another device.
+
+[Daily Observation](/en/labs/daily/) refreshes at midnight JST. Follow real links between entries in Six-Degree Resonance, or use six tries to identify the day's record in Archive Deduction. [Archive Completion](/en/contribute/radar/) shows where records are missing details and links to the editor.

@@ -120,8 +120,7 @@ html[data-theme='light'] .home-ai-stage {
   gap: 6px;
 }
 
-.home-ai-stage__back,
-.home-ai-stage__tool {
+.home-ai-stage__topbar :is(.home-ai-stage__back, .home-ai-stage__tool) {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -153,8 +152,7 @@ html[data-theme='light'] .home-ai-stage {
   color: rgb(var(--theme-fg-rgb) / 0.45);
 }
 
-.home-ai-stage__back:hover,
-.home-ai-stage__tool:hover {
+.home-ai-stage__topbar :is(.home-ai-stage__back, .home-ai-stage__tool):hover {
   border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.22));
   background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.07));
   color: var(--theme-fg);
@@ -251,7 +249,7 @@ html[data-theme='light'] .home-ai-stage {
   color: var(--theme-fg);
 }
 
-.home-ai-stage__history-close {
+.home-ai-stage__history-head .home-ai-stage__history-close {
   display: inline-grid;
   place-items: center;
   width: 30px;
@@ -263,7 +261,7 @@ html[data-theme='light'] .home-ai-stage {
   cursor: pointer;
 }
 
-.home-ai-stage__history-close:hover {
+.home-ai-stage__history-head .home-ai-stage__history-close:hover {
   border-color: var(--obs-border);
   background: var(--obs-surface-hover);
   color: var(--theme-fg);
@@ -715,7 +713,7 @@ html[data-theme='light'] .home-ai-stage__composer-wrap {
   height: 16px;
 }
 
-.home-ai-stage__composer-input {
+.home-ai-stage__composer-shell .home-ai-stage__composer-input {
   flex: 1;
   min-width: 0;
   min-height: 38px;
@@ -744,8 +742,7 @@ html[data-theme='light'] .home-ai-stage__composer-wrap {
   color: rgb(var(--theme-fg-rgb) / 0.44);
 }
 
-.home-ai-stage__send-btn,
-.home-ai-stage__stop-btn {
+.home-ai-stage__composer-shell :is(.home-ai-stage__send-btn, .home-ai-stage__stop-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -764,17 +761,17 @@ html[data-theme='light'] .home-ai-stage__composer-wrap {
   display: none;
 }
 
-.home-ai-stage__send-btn {
+.home-ai-stage__composer-shell .home-ai-stage__send-btn {
   border: 1px solid var(--theme-fg);
   background: var(--theme-fg);
   color: var(--theme-bg);
 }
 
-.home-ai-stage__send-btn:hover {
+.home-ai-stage__composer-shell .home-ai-stage__send-btn:hover {
   opacity: 0.9;
 }
 
-.home-ai-stage__stop-btn {
+.home-ai-stage__composer-shell .home-ai-stage__stop-btn {
   border: 1px solid var(--obs-border-strong);
   background: var(--obs-surface-2);
   color: var(--theme-fg);

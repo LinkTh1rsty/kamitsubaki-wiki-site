@@ -9,6 +9,17 @@ import { buildChallengeIndex, CHALLENGE_INDEX_MAX_BYTES, serializeChallengeIndex
 import { dailyChallengeCopy } from '../src/lib/dailyChallengeCopy.mjs';
 import { entityLocales, getEntityRegistry } from '../src/lib/entityRegistry.mjs';
 
+test('the daily observation title and both mode labels use the localized public names', () => {
+  for (const [locale, title, chain, dle] of [
+    ['zh', '定点观测课题', '六度共鸣连线', '档案频段推演'],
+    ['ja', '定点観測課題', '六次の共鳴経路', '記録プロファイル推理'],
+    ['en', 'Daily Observation', 'Six-Degree Resonance', 'Archive Deduction'],
+  ]) {
+    const copy = dailyChallengeCopy(locale);
+    assert.deepEqual([copy.title, copy.chain, copy.dle], [title, chain, dle]);
+  }
+});
+
 test('JST midnight and deterministic seed are independent of the host timezone', () => {
   const before = new Date('2026-12-07T14:59:59.999Z');
   const midnight = new Date('2026-12-07T15:00:00.000Z');

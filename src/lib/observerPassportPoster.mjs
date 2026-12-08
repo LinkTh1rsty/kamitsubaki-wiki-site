@@ -1,31 +1,72 @@
-import { PASSPORT_DEFAULT_ACCENT, PASSPORT_HEADING, PASSPORT_WATERMARK, passportSince } from './observerPassport.mjs';
+import {
+  PASSPORT_DEFAULT_ACCENT, PASSPORT_HEADING, PASSPORT_WATERMARK, passportSince, signatureSongLabel,
+} from './observerPassport.mjs';
 
+const width = 1600;
+const height = 900;
 const palettes = {
-  obsidian: { background: '#14151a', text: '#f3f0eb', muted: '#b7b4bd', line: '#41414a', grid: '#202128' },
-  paper: { background: '#f5f1e8', text: '#232129', muted: '#5e5764', line: '#c2b8c0', grid: '#eae4da' },
+  obsidian: { base: '#111216', overlay: '17, 18, 22', panel: 'rgba(16, 18, 23, .78)', text: '#f8f6f2', muted: '#c1bfca', line: '#797982', grid: '#23242b' },
+  paper: { base: '#f4f0e8', overlay: '244, 240, 232', panel: 'rgba(250, 247, 242, .82)', text: '#26242b', muted: '#504b55', line: '#8a828c', grid: '#e4ddd1' },
 };
-const serif = '"Noto Serif SC Variable", "Noto Serif JP", "Songti SC", "SimSun", "Yu Mincho", Georgia, serif';
-const sans = '"Noto Sans SC Variable", "Noto Sans JP Variable", "PingFang SC", "Microsoft YaHei", "Yu Gothic", sans-serif';
-const mono = '"JetBrains Mono", Consolas, monospace';
 
-export function renderPassportPoster(canvas, passport, stats, copy, ratio = 'portrait', locale = 'zh') {
-  const wide = ratio === 'landscape';
-  const width = wide ? 1600 : 1200;
-  const height = wide ? 900 : 1600;
+export function passportPosterFonts(locale) {
+  const language = locale === 'ja' ? 'JP' : locale.startsWith('zh-') ? 'TC' : 'SC';
+  const cjk = `"${language === 'JP' ? 'Yu Gothic' : 'PingFang SC'}", system-ui`;
+  return {
+    serif: `"Noto Serif ${language} Variable", "Yu Mincho", "Songti SC", Georgia, serif`,
+    sans: `"Noto Sans ${language} Variable", ${cjk}, sans-serif`,
+    mono: `"JetBrains Mono", Consolas, "Noto Sans ${language} Variable", monospace`,
+  };
+}
+
+function drawCover(ctx, image, { focusX, focusY }, bleed = 0) {
+  const w = image.naturalWidth;
+  const h = image.naturalHeight;
+  const scale = Math.max((width + bleed * 2) / w, (height + bleed * 2) / h);
+  const x = (width + bleed * 2 - w * scale) * focusX / 100 - bleed;
+  const y = (height + bleed * 2 - h * scale) * focusY / 100 - bleed;
+  ctx.drawImage(image, x, y, w * scale, h * scale);
+}
+
+function observationId(passport) {
+  let hash = 0x811c9dc5;
+  for (const char of [passport.nickname, passport.sinceDate, ...passport.oshiIds].join('|')) {
+    hash = Math.imul(hash ^ char.codePointAt(0), 0x01000193);
+  }
+  return `OBS-#${(hash & 0xffff).toString(16).toUpperCase().padStart(4, '0')}`;
+}
+
+export function renderPassportPoster(canvas, passport, stats, copy, side = 'front', locale = 'zh', background = {}) {
   if (canvas.width !== width) canvas.width = width;
   if (canvas.height !== height) canvas.height = height;
-
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas 2D unavailable');
-  const paper = passport.themeStyle === 'paper';
+
   const colors = palettes[passport.themeStyle];
-  const first = stats.oshi[0];
-  const accent = !first || first.accentColor === PASSPORT_DEFAULT_ACCENT
-    ? (paper ? '#282828' : PASSPORT_DEFAULT_ACCENT)
-    : first.accentColor;
-  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(locale, { granularity: 'grapheme' }) : null;
-  const graphemes = (value) => segmenter ? Array.from(segmenter.segment(value), ({ segment }) => segment) : [...value];
+  const { serif, sans, mono } = passportPosterFonts(locale);
+  const first = stats.oshi[0]?.accentColor;
+  const neutral = passport.themeStyle === 'paper' ? '#48404b' : PASSPORT_DEFAULT_ACCENT;
+  const accent = first && first !== PASSPORT_DEFAULT_ACCENT ? first : neutral;
+  const segmenter = new Intl.Segmenter(locale, { granularity: 'grapheme' });
+  const graphemes = (value) => Array.from(segmenter.segment(value), ({ segment }) => segment);
+  const front = side === 'front';
+  const image = background.image?.naturalWidth && background.image?.naturalHeight ? background.image : null;
+  const blurred = front && image && 'filter' in ctx ? canvas.ownerDocument?.createElement('canvas') : null;
+  if (blurred) {
+    blurred.width = width;
+    blurred.height = height;
+    const blurContext = blurred.getContext('2d');
+    blurContext.filter = 'blur(14px)';
+    drawCover(blurContext, image, passport.background, 28);
+  }
+  const name = passport.nickname.trim() || copy.anonymous;
   ctx.textBaseline = 'top';
+  ctx.lineWidth = 1;
+
+  function fill(color, x, y, w, h) {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  }
 
   function line(x1, y1, x2, y2, color = colors.line) {
     ctx.strokeStyle = color;
@@ -35,134 +76,243 @@ export function renderPassportPoster(canvas, passport, stats, copy, ratio = 'por
     ctx.stroke();
   }
 
-  function text(value, x, y, maxWidth, { size = 26, family = sans, color = colors.text, rows = 1 } = {}) {
-    value = String(value);
+  function frame(x, y, w, h, color = colors.line) {
+    ctx.strokeStyle = color;
+    ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
+  }
+
+  function text(value, x, y, maxWidth, { size = 24, family = sans, color = colors.text, rows = 1, align = 'left', min = size } = {}) {
+    const content = String(value || '—').trim() || '—';
     ctx.font = `${size}px ${family}`;
-    const measured = ctx.measureText(value).width;
-    if (rows > 1 && measured > rows * (maxWidth - size)) {
-      size = Math.max(16, Math.floor(size * rows * (maxWidth - size) / measured));
+    if (min < size && ctx.measureText(content).width > maxWidth * rows) {
+      size = Math.max(min, Math.floor(size * maxWidth * rows / ctx.measureText(content).width));
       ctx.font = `${size}px ${family}`;
     }
     ctx.fillStyle = color;
+    ctx.textAlign = align;
     let row = '';
-    let yOffset = 0;
-    for (const segment of graphemes(value)) {
+    let rowIndex = 0;
+    for (const segment of graphemes(content)) {
       if (row && ctx.measureText(row + segment).width > maxWidth) {
-        if (rows === 1) {
-          const suffix = graphemes(row);
-          while (suffix.length && ctx.measureText(`${suffix.join('')}…`).width > maxWidth) suffix.pop();
-          ctx.fillText(`${suffix.join('').trimEnd()}…`, x, y + yOffset);
+        if (rowIndex === rows - 1) {
+          const clipped = graphemes(row.trimEnd());
+          while (clipped.length && ctx.measureText(`${clipped.join('').trimEnd()}…`).width > maxWidth) clipped.pop();
+          ctx.fillText(`${clipped.join('').trimEnd()}…`, x, y + rowIndex * Math.ceil(size * 1.3));
           return;
         }
-        ctx.fillText(row.trimEnd(), x, y + yOffset);
-        rows -= 1;
-        yOffset += Math.ceil(size * 1.28);
+        ctx.fillText(row.trimEnd(), x, y + rowIndex * Math.ceil(size * 1.3));
         row = segment.trimStart();
+        rowIndex++;
       } else {
         row += segment;
       }
     }
-    ctx.fillText(row, x, y + yOffset);
+    ctx.fillText(row, x, y + rowIndex * Math.ceil(size * 1.3));
   }
 
-  function section(label, x, y, span) {
+  function label(value, x, y, span, align = 'left') {
+    text(value, x, y, span, { size: 15, family: mono, color: colors.muted, align });
+  }
+
+  function heading(value, x, y, span) {
     line(x, y, x + span, y);
-    line(x, y, x + 38, y, accent);
-    text(label, x, y + 13, span, { size: 23, color: colors.muted });
+    fill(accent, x, y, 28, 2);
+    label(value, x, y + 12, span);
   }
 
-  function meter(x, y, span, label, numbers, total, onsite = total.checked) {
-    section(label, x, y, span);
-    text(numbers, x, y + 49, span, { size: wide ? 32 : 35 });
-    ctx.fillStyle = colors.line;
-    ctx.fillRect(x, y + 102, span, 5);
-    if (!total.total) return;
-    ctx.fillStyle = accent;
-    ctx.fillRect(x, y + 102, span * onsite / total.total, 5);
-    ctx.globalAlpha = 0.55;
-    ctx.fillRect(x + span * onsite / total.total, y + 102, span * (total.checked - onsite) / total.total, 5);
-    ctx.globalAlpha = 1;
+  function panel(x, y, w, h, title) {
+    if (blurred) {
+      ctx.drawImage(blurred, x, y, w, h, x, y, w, h);
+      fill(`rgba(${colors.overlay}, ${passport.background.dim / 100})`, x, y, w, h);
+    }
+    fill(colors.panel, x, y, w, h);
+    frame(x, y, w, h);
+    fill(accent, x + 1, y, 28, 2);
+    text(title, x + 16, y + 14, w - 32, { size: 13, family: mono, color: colors.muted });
   }
 
-  ctx.fillStyle = colors.background;
-  ctx.fillRect(0, 0, width, height);
-  for (let x = 40; x <= width - 40; x += 40) line(x, 40, x, height - 40, colors.grid);
-  for (let y = 40; y <= height - 40; y += 40) line(40, y, width - 40, y, colors.grid);
-  ctx.strokeStyle = colors.line;
-  ctx.strokeRect(40, 40, width - 80, height - 80);
-  for (const x of [40, width - 40]) {
-    for (const y of [40, height - 40]) {
-      line(x - 9, y, x + 9, y, accent);
-      line(x, y - 9, x, y + 9, accent);
+  function paintBase() {
+    fill(colors.base, 0, 0, width, height);
+    if (image) {
+      if (!front && 'filter' in ctx) ctx.filter = 'blur(14px)';
+      drawCover(ctx, image, passport.background, front ? 0 : 28);
+      if ('filter' in ctx) ctx.filter = 'none';
+      const tint = (opacity) => `rgba(${colors.overlay}, ${opacity})`;
+      if (front) {
+        const dim = passport.background.dim / 100;
+        const vertical = ctx.createLinearGradient(0, 0, 0, height);
+        for (const [stop, opacity] of [[0, .94], [.102, .82], [.123, .04], [.895, .04], [.95, .82], [1, .94]]) {
+          vertical.addColorStop(stop, tint(opacity));
+        }
+        fill(vertical, 0, 0, width, height);
+        const horizontal = ctx.createLinearGradient(0, 0, width, 0);
+        for (const [x, opacity] of [[0, dim], [496, dim], [520, .07], [1080, .07], [1104, dim], [1600, dim]]) {
+          horizontal.addColorStop(x / width, tint(opacity));
+        }
+        fill(horizontal, 0, 90, width, 752);
+      } else {
+        fill(tint(Math.max(.82, passport.background.dim / 100)), 0, 0, width, height);
+      }
+    } else {
+      for (let x = 40; x < width - 24; x += 40) line(x + .5, 24, x + .5, height - 24, colors.grid);
+      for (let y = 40; y < height - 24; y += 40) line(24, y + .5, width - 24, y + .5, colors.grid);
+    }
+    frame(24, 24, width - 48, height - 48);
+    for (const x of [24, width - 24]) {
+      for (const y of [24, height - 24]) {
+        line(x - 7, y + .5, x + 7, y + .5, accent);
+        line(x + .5, y - 7, x + .5, y + 7, accent);
+      }
     }
   }
 
-  const left = 80;
-  const span = wide ? 680 : width - 160;
-  const right = wide ? 820 : left;
-  const rightSpan = wide ? width - right - 80 : span;
-  const identityY = wide ? 128 : 156;
-  const stampX = left + span - 55;
-  ctx.strokeStyle = accent;
-  for (const radius of [42, 53]) {
-    ctx.beginPath();
-    ctx.arc(stampX, identityY + 50, radius, 0, 2 * Math.PI);
-    ctx.stroke();
-  }
-  line(stampX - 23, identityY + 50, stampX + 23, identityY + 50, accent);
-  line(stampX, identityY + 27, stampX, identityY + 73, accent);
-  text(PASSPORT_HEADING, left, 75, width - 160, { size: 20, family: mono, color: colors.muted });
-  text(passport.nickname.trim() || copy.anonymous, left, identityY, span - 120, { size: wide ? 50 : 68, family: serif, rows: 2 });
-  text(`${copy.since} · ${passportSince(passport.sinceDate, copy)}`, left, wide ? 267 : 335, span, { size: 24, color: colors.muted });
+  function identity() {
+    text(copy.identity, 52, 57, 1030, { family: serif, size: 28 });
+    label('SYS.VER_3.4 // FRONT', 1548, 38, 450, 'right');
+    label(observationId(passport), 1548, 63, 450, 'right');
 
-  const oshiY = wide ? 315 : 388;
-  section(copy.oshi, left, oshiY, span);
-  if (!stats.oshi.length) text('—', left, oshiY + 53, span);
-  stats.oshi.forEach((artist, index) => {
-    const y = oshiY + 49 + index * 40;
-    const { checked, total, percent } = artist.progress;
-    const numberX = left + span - 154;
-    ctx.fillStyle = index === 0 ? accent : colors.line;
-    ctx.fillRect(left, y + 8, 9, 21);
-    text(artist.name, left + 23, y, numberX - left - 35, { size: 27 });
-    text(`${checked}/${total} · ${percent}%`, numberX, y + 4, 154, { size: 20, family: mono, color: colors.muted });
-  });
+    function field(x, y, w, h, title, value, style) {
+      panel(x, y, w, h, title);
+      text(value, x + 16, y + 39, w - 32, style);
+    }
 
-  const release = stats.releases;
-  const live = stats.lives;
-  const meterY = wide ? 128 : 668;
-  const meterSpan = wide ? rightSpan : (rightSpan - 48) / 2;
-  meter(right, meterY, meterSpan, copy.releases, `${release.checked} / ${release.total}   ·   ${release.percent}%`, release);
-  meter(wide ? right : right + meterSpan + 48, wide ? 262 : meterY, meterSpan,
-    copy.lives, `${copy.onsite} ${live.onsite}  /  ${copy.online} ${live.online}`, live, live.onsite);
+    panel(52, 108, 444, 118, `NAME // ${copy.nickname}`);
+    text(passport.faction, 480, 121, 238, { size: 14, color: colors.muted, align: 'right' });
+    text(name, 68, 148, 412, { family: serif, size: 34, min: 26, rows: 2 });
+    field(52, 243, 216, 96, `TAG // ${copy.pronounsOrTag}`, passport.pronounsOrTag, { rows: 2, size: 19 });
+    field(280, 243, 216, 96, `AGE // ${copy.ageGroup}`, passport.ageGroup, { rows: 2, size: 19 });
+    field(52, 356, 216, 96, `REGION // ${copy.region}`, passport.region, { rows: 2, size: 19 });
+    panel(280, 356, 216, 96, `SINCE // ${copy.since}`);
+    text(passport.sinceDate, 296, 391, 184, { size: 18, family: mono });
+    if (passport.sinceDate) text(passportSince(passport.sinceDate, copy).split(' · ')[1], 296, 417, 184, { size: 15 });
+    field(52, 470, 444, 366, `ABOUT ME // ${copy.aboutMe}`, passport.aboutMe, { rows: 8, size: 25 });
 
-  const badgeY = wide ? 408 : 819;
-  section(copy.badges, right, badgeY, rightSpan);
-  const badgeLimit = 12;
-  if (!live.badges.length) text('—', right, badgeY + 51, rightSpan);
-  live.badges.slice(0, badgeLimit).forEach(({ title, mode, date }, index) => {
-    const y = badgeY + 51 + index * (wide ? 26 : 28);
-    const modeWidth = 120;
-    const dateWidth = 144;
-    text(copy[mode], right, y + 2, modeWidth - 10, { size: 20, color: colors.muted });
-    text(title, right + modeWidth, y, rightSpan - modeWidth - dateWidth, { size: 21 });
-    text(date ?? '—', right + rightSpan - dateWidth + 10, y + 3, dateWidth - 10, { size: 19, family: mono, color: colors.muted });
-  });
-  if (live.badges.length > badgeLimit) {
-    text(copy.more.replace('{n}', live.badges.length - badgeLimit), right, badgeY + (wide ? 367 : 395), rightSpan, { size: 20, color: colors.muted });
+    const right = 1104;
+    panel(right, 108, 444, 132, `OSHI // ${copy.oshi}`);
+    if (!stats.oshi.length) text('—', right + 16, 147, 412);
+    stats.oshi.forEach((artist, index) => {
+      const y = 140 + index * 18;
+      fill(artist.accentColor === PASSPORT_DEFAULT_ACCENT ? neutral : artist.accentColor, right + 16, y + 3, index ? 2 : 4, 12);
+      text(artist.name, right + 28, y, 395, { size: index ? 14 : 16, color: index ? colors.muted : colors.text });
+    });
+    field(right, 255, 444, 128, `TRIGGER // ${copy.originStory}`, passport.originStory, { rows: 3, size: 21 });
+    panel(right, 398, 444, 156, `SIGNATURE SONGS // ${copy.signature}`);
+    if (!passport.signatureSongs.length) text('—', right + 16, 437, 412);
+    passport.signatureSongs.forEach((song, index) => {
+      const y = 438 + index * 35;
+      label(String(index + 1).padStart(2, '0'), right + 16, y + 2, 25);
+      text(signatureSongLabel(song), right + 51, y, 377, { size: 17, rows: 1 });
+    });
+    field(right, 569, 216, 96, `HOBBIES // ${copy.hobbies}`, passport.hobbies, { rows: 2, size: 19 });
+    field(right + 228, 569, 216, 96, `PROJECT // ${copy.favoriteProject}`, passport.favoriteProject, { rows: 2, size: 19 });
+    field(right, 680, 444, 156, `MESSAGE // ${copy.note}`, passport.note, { family: serif, rows: 4, size: 20 });
   }
 
-  const signatureY = wide ? 580 : 1238;
-  const noteY = wide ? 694 : 1351;
-  section(copy.signature, left, signatureY, span);
-  text(passport.signatureSong.trim() || '—', left, signatureY + 47, span, { family: serif, size: 25, rows: 2 });
-  section(copy.note, left, noteY, span);
-  text(passport.note.trim() || '—', left, noteY + 47, span, { family: serif, size: 25, rows: 2 });
+  function bar(x, y, w, ratio, color = accent) {
+    fill(colors.grid, x, y, w, 4);
+    if (ratio > 0) fill(color, x, y, w * ratio, 4);
+  }
 
-  const footerY = height - 83;
-  line(left, footerY - 13, width - 80, footerY - 13);
-  text(PASSPORT_WATERMARK, left, footerY, 360, { size: 20, family: mono, color: colors.muted });
-  if (stats.favorites !== null) {
-    text(`${copy.favorites} · ${stats.favorites}`, width - 468, footerY, 388, { size: 20, color: colors.muted });
+  function record() {
+    text(name, 52, 59, 750, { family: serif, size: 35, min: 26 });
+    label(passportSince(passport.sinceDate, copy), 826, 76, 365);
+    const rankX = 1319;
+    ctx.strokeStyle = accent;
+    for (const radius of [30, 35]) {
+      ctx.beginPath();
+      ctx.arc(rankX, 71, radius, 0, 2 * Math.PI);
+      ctx.stroke();
+    }
+    label(String(stats.rank).padStart(2, '0'), rankX, 65, 40, 'center');
+    label(`LV.${String(stats.rank).padStart(2, '0')}`, 1368, 47, 180);
+    text(copy.ranks[stats.rank - 1], 1368, 68, 180, { family: serif, size: 19 });
+
+    const { releases, lives, resonance } = stats;
+    const earned = Object.values(stats.milestones).filter(Boolean).length;
+    const metrics = [
+      [copy.releases, `${releases.checked} / ${releases.total}`, `${releases.percent}%`, releases.percent / 100],
+      [copy.lives, String(lives.checked), `${copy.onsite} ${lives.onsite} · ${copy.online} ${lives.online}`, 0],
+      [copy.resonance, `${resonance.percent}%`, `${resonance.checked} / ${resonance.total}`, resonance.percent / 100],
+      [copy.favorites, String(stats.favorites), `${copy.earned} ${earned} / 6`, earned / 6],
+    ];
+    line(52, 126, 1548, 126);
+    line(52, 246, 1548, 246);
+    metrics.forEach(([title, value, detail, ratio], index) => {
+      const x = 52 + index * 374;
+      if (index) line(x, 126, x, 246);
+      label(title, x + 16, 138, 342);
+      text(value, x + 16, 159, 342, { family: mono, size: 36 });
+      label(detail, x + 16, 199, 342);
+      bar(x + 16, 226, 342, ratio);
+      if (index === 1 && lives.checked) {
+        const onsiteWidth = 342 * lives.onsite / lives.checked;
+        fill(accent, x + 16, 226, onsiteWidth, 4);
+        ctx.globalAlpha = .5;
+        fill(accent, x + 16 + onsiteWidth, 226, 342 - onsiteWidth, 4);
+        ctx.globalAlpha = 1;
+      }
+    });
+
+    const left = 52;
+    const right = 780;
+    const leftSpan = 680;
+    const rightSpan = 768;
+    heading(`OSHI RESONANCE & DISCOGRAPHY // ${copy.resonance}`, left, 268, leftSpan);
+    heading(`LIVE ATTENDANCE MATRIX & MILESTONES // ${copy.liveMatrix}`, right, 268, rightSpan);
+    if (!stats.oshi.length) text('—', left, 324, leftSpan);
+    stats.oshi.forEach((artist, index) => {
+      const y = 308 + index * 39;
+      const { checked, total, percent } = artist.progress;
+      text(artist.name, left, y, 495, { size: 20 });
+      label(`${checked}/${total} · ${percent}%`, left + leftSpan, y + 3, 160, 'right');
+      bar(left, y + 25, leftSpan, percent / 100, artist.accentColor === PASSPORT_DEFAULT_ACCENT ? neutral : artist.accentColor);
+    });
+
+    heading(copy.archived, left, 520, leftSpan);
+    if (!stats.checkedReleases.length) text('—', left, 558, leftSpan);
+    stats.checkedReleases.slice(0, 8).forEach(({ title, releaseType, releaseDate }, index) => {
+      const y = 552 + index * 30;
+      label(`[${releaseType.toUpperCase()}]`, left, y + 2, 128);
+      text(title, left + 132, y, 483, { size: 19 });
+      label(releaseDate?.slice(0, 4) ?? '—', left + leftSpan, y + 2, 55, 'right');
+    });
+    if (stats.checkedReleases.length > 8) {
+      label(copy.moreReleases.replace('{n}', stats.checkedReleases.length - 8), left, 808, leftSpan);
+    }
+
+    label(copy.milestones, right, 308, rightSpan);
+    Object.entries(stats.milestones).forEach(([key, achieved], index) => {
+      const x = right + index % 3 * 260;
+      const y = 331 + Math.floor(index / 3) * 62;
+      frame(x, y, 248, 50, achieved ? accent : colors.line);
+      if (achieved) fill(accent, x + 13, y + 22, 7, 7);
+      else frame(x + 13, y + 22, 7, 7);
+      text(copy.achievements[key], x + 28, y + 14, 208, { size: 16, color: achieved ? colors.text : colors.muted });
+    });
+
+    heading(copy.liveMatrix, right, 461, rightSpan);
+    if (!lives.badges.length) text('—', right, 510, rightSpan);
+    lives.badges.slice(0, 12).forEach(({ title, mode, date }, index) => {
+      const x = right + index % 2 * 390;
+      const y = 495 + Math.floor(index / 2) * 51;
+      frame(x, y, 378, 47);
+      if (mode === 'onsite') fill(accent, x, y, 3, 47);
+      label(`${mode.toUpperCase()} / ${copy[mode]} · ${date ?? '—'}`, x + 12, y + 4, 354);
+      text(title, x + 12, y + 23, 354, { size: 17 });
+    });
+    if (lives.badges.length > 12) label(copy.moreLives.replace('{n}', lives.badges.length - 12), right, 808, rightSpan);
+  }
+
+  paintBase();
+  label(`${PASSPORT_HEADING} // ${front ? '01 · IDENTITY' : '02 · RESONANCE & FOOTPRINTS'}`, 52, 37, 1120);
+  if (front) identity();
+  else record();
+  line(52, 848.5, 1548, 848.5);
+  if (front) {
+    label(`${PASSPORT_WATERMARK} // UNOFFICIAL OBSERVATION ARCHIVE`, 52, 856, 640);
+    if (image) label(`BG: ${[background.title, passport.background.credit].filter(Boolean).join(' · ') || '—'}`, 1548, 856, 850, 'right');
+  } else {
+    label(`${copy.echo} // ${passport.signatureSongs[0] ? signatureSongLabel(passport.signatureSongs[0]) : '—'}`, 52, 856, 1100);
+    label(PASSPORT_WATERMARK, 1548, 856, 270, 'right');
   }
 }

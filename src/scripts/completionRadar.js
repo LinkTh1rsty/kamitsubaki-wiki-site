@@ -17,7 +17,7 @@ function validateIndex(index, locale) {
       && count(entry.score) && entry.score <= 100 && count(entry.impact) && radarTiers.includes(entry.tier)
       && entityTypes.includes(entry.entityType) && ['published', 'stub'].includes(entry.status)
       && Array.isArray(entry.missing) && entry.missing.length > 0 && entry.missing.every(issue => radarIssues.includes(issue)))) {
-    throw new Error('Invalid completion radar index');
+    throw new Error('Invalid archive completion index');
   }
 }
 
@@ -136,7 +136,7 @@ function initializeRadar(root) {
     find('error').hidden = true;
     try {
       const response = await fetch(`/${locale}/contribute/radar-index.json`, { signal: AbortSignal.timeout(15000) });
-      if (!response.ok) throw new Error(`Completion radar HTTP ${response.status}`);
+      if (!response.ok) throw new Error(`Archive completion HTTP ${response.status}`);
       const data = await response.json();
       validateIndex(data, locale);
       entries = data.entries;

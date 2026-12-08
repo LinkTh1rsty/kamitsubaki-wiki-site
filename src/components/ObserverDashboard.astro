@@ -67,7 +67,7 @@ const footerKeys = locale === 'ja'
     </div>
     <nav class="observer-dashboard__tabs dui-tabs" role="tablist" aria-label={c.title} data-dashboard-tablist>
      <span class="observer-dashboard__tab-indicator" data-dashboard-tab-indicator aria-hidden="true"></span>
-     {sections.map((section,index)=><button type="button" class="dui-tab" data-ui-kit id={`dashboard-tab-${section}`} role="tab" data-dashboard-tab={section} data-ai-toggle={section==='ai'?true:undefined} aria-selected={index===0} aria-controls={`dashboard-panel-${section}`} tabindex={index===0?0:-1}><Icon name={sectionIcons[section] || 'layout-grid'} class="observer-dashboard__tab-icon"/><span>{c[section]}</span></button>)}
+     {sections.map((section,index)=><WorkspaceButton type="button" class="dui-tab" id={`dashboard-tab-${section}`} role="tab" data-dashboard-tab={section} data-ai-toggle={section==='ai'?true:undefined} aria-selected={index===0} aria-controls={`dashboard-panel-${section}`} tabindex={index===0?0:-1}><Icon name={sectionIcons[section] || 'layout-grid'} class="observer-dashboard__tab-icon"/><span>{c[section]}</span></WorkspaceButton>)}
     </nav>
     <div class="observer-dashboard__header-actions">
      <WorkspaceButton tone="quiet" class="observer-dashboard__close-btn" data-dashboard-close aria-label={c.dismiss}><Icon name="x"/></WorkspaceButton>
@@ -80,14 +80,14 @@ const footerKeys = locale === 'ja'
        <div class="dashboard-section-heading">
         <div role="tablist" aria-label={c.title} class="dui-tabs dui-tabs-box dashboard-source-switch" data-ui-kit data-dashboard-source-list>
          <span class="dashboard-source-indicator" data-dashboard-source-indicator aria-hidden="true"></span>
-         {['community','official'].map((source,i)=><button type="button" role="tab" class:list={['dui-tab',i===0&&'dui-tab-active']} data-ui-kit data-dashboard-source={source} id={`dashboard-source-${source}`} aria-selected={i===0} aria-controls={`dashboard-activities-${source}`} tabindex={i===0?0:-1}>{c[source+'Tab']}</button>)}
+         {['community','official'].map((source,i)=><WorkspaceButton type="button" role="tab" class:list={['dui-tab',i===0&&'dui-tab-active']} data-dashboard-source={source} id={`dashboard-source-${source}`} aria-selected={i===0} aria-controls={`dashboard-activities-${source}`} tabindex={i===0?0:-1}>{c[source+'Tab']}</WorkspaceButton>)}
         </div>
         <a class="dashboard-calendar-link" aria-label={c.viewCalendar} title={c.viewCalendar} data-dashboard-view-all href={`/${locale}/community/activities/`}><Icon name="calendar-days"/><span>{c.viewCalendar}</span></a>
        </div>
        {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><div class="dashboard-activity-empty"><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="radio"/></span><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}
        <nav class="dashboard-quick-dock" aria-label={quickDockCopy.label}>
-        <button type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></button>
-        {aiCopy&&<button type="button" class="dashboard-quick-chip" data-dashboard-go="ai"><Icon name="sparkles"/><span>{quickDockCopy.ai}</span></button>}
+        <WorkspaceButton type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></WorkspaceButton>
+        {aiCopy&&<WorkspaceButton type="button" class="dashboard-quick-chip" data-dashboard-go="ai"><Icon name="sparkles"/><span>{quickDockCopy.ai}</span></WorkspaceButton>}
         <a class="dashboard-quick-chip" href={`/${locale}/gallery/`}><Icon name="images"/><span>{c.gallery}</span></a>
         <a class="dashboard-quick-chip" href={`/${locale}/contribute/`}><Icon name="square-pen"/><span>{c.contribute}</span></a>
        </nav>

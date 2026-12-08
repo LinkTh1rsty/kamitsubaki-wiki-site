@@ -116,9 +116,9 @@ test('package scripts expose the local nearby server without touching production
   assert.equal(pkg.scripts['nearby:dev:seed'], 'node scripts/nearby-dev-server.mjs --seed');
 });
 
-test('LABs page renders a dedicated nearby entry and does not duplicate it in the generic list', () => {
+test('LABs renders Nearby users in the same numbered card list as the other features', () => {
   const labs = readFileSync(new URL('../src/pages/[locale]/labs/index.astro', import.meta.url), 'utf8');
-  assert.match(labs, /labs-nearby/);
-  assert.match(labs, /href={nearby\.href}/);
-  assert.match(labs, /filter\(item=>item\.id!=='nearby'\)/);
+  assert.match(labs, /const labs=featuresFor\(locale,'labs'\)/);
+  assert.match(labs, /labs\.map\(\(item,i\)=><WorkspaceLinkCard href={item\.href}[^>]+index={String\(i\+1\)\.padStart\(2,'0'\)}/);
+  assert.doesNotMatch(labs, /labs-nearby|otherLabs/);
 });

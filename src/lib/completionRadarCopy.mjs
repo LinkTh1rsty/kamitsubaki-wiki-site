@@ -2,7 +2,7 @@ import { resolveLocaleCopy } from './i18n.mjs';
 
 const copy = {
   zh: {
-    title: '百科补完任务雷达', intro: '查看全站词条的完善度，挑一个缺项补上。', back: '参与共建',
+    title: '观测补完录', intro: '检视全站档案完整度，认领一处待补缺页。', back: '参与共建',
     health: '全站完整度', total: '共 {total} 个词条', otherIssues: '按缺项筛选',
     quick: '5 分钟速领任务', quickIntro: '从当前筛选结果抽取，优先推荐只缺一两项的词条。',
     draw: '随机抽一个任务', redraw: '换一个', editQuick: '进入编辑器补充', readQuick: '先阅读词条',
@@ -10,9 +10,9 @@ const copy = {
     type: '实体类型', issue: '缺项类型', tier: '完整度档位', sort: '排序', stubs: '仅看占位条目',
     any: '不限', clear: '清除筛选', results: '已显示 {shown} / {total} 项任务', score: '完整度',
     loadMore: '再显示 30 条', read: '阅读词条', edit: '去编辑',
-    loading: '正在载入雷达…', error: '任务索引暂时无法载入。', retry: '重新载入',
+    loading: '正在载入补完录…', error: '任务索引暂时无法载入。', retry: '重新载入',
     empty: '没有符合当前筛选的任务。', emptyAll: '当前语言暂无待补任务。',
-    noscript: '任务雷达需要 JavaScript。你仍可从参与共建页进入编辑器。',
+    noscript: '补完录需要 JavaScript。你仍可从参与共建页进入编辑器。',
     tiers: { complete: '完整', good: '充实', brief: '简略', stub: '待完善' },
     sorts: { recommended: '推荐优先级', 'score-asc': '完整度从低到高', 'score-desc': '完整度从高到低', title: '按标题' },
     issues: {
@@ -33,7 +33,7 @@ const copy = {
     },
   },
   en: {
-    title: 'Completion Radar', intro: 'See how complete the wiki is and find an entry you can improve.', back: 'Contribute',
+    title: 'Archive Completion', intro: 'Inspect archive completeness across the wiki and claim an open entry to improve.', back: 'Contribute',
     health: 'Wiki completeness', total: '{total} entries across the wiki', otherIssues: 'Filter by missing detail',
     quick: 'A five-minute task', quickIntro: 'Draw from your filtered results, with priority given to entries missing one or two details.',
     draw: 'Draw a task', redraw: 'Draw another', editQuick: 'Open the editor', readQuick: 'Read the entry first',
@@ -41,9 +41,9 @@ const copy = {
     type: 'Entity type', issue: 'Missing detail', tier: 'Completeness tier', sort: 'Sort by', stubs: 'Placeholders only',
     any: 'Any', clear: 'Clear filters', results: 'Showing {shown} of {total} tasks', score: 'Completeness',
     loadMore: 'Show 30 more', read: 'Read entry', edit: 'Edit entry',
-    loading: 'Loading the radar…', error: 'The task index could not be loaded.', retry: 'Retry',
+    loading: 'Loading the archive list…', error: 'The task index could not be loaded.', retry: 'Retry',
     empty: 'No tasks match these filters.', emptyAll: 'There are no open tasks for this language.',
-    noscript: 'The radar needs JavaScript. You can open the editor from the Contribute page.',
+    noscript: 'The archive list needs JavaScript. You can open the editor from the Contribute page.',
     tiers: { complete: 'Complete', good: 'Good', brief: 'Brief', stub: 'Stub' },
     sorts: { recommended: 'Recommended', 'score-asc': 'Completeness, low to high', 'score-desc': 'Completeness, high to low', title: 'Title' },
     issues: {
@@ -64,7 +64,7 @@ const copy = {
     },
   },
   ja: {
-    title: '記事補完レーダー', intro: 'Wiki 全体の整備状況を確認し、追記できる項目を探しましょう。', back: '貢献する',
+    title: '観測補完録', intro: 'Wiki 全体の記録整備状況を確認し、追記できる項目を探します。', back: '貢献する',
     health: 'Wiki 全体の整備状況', total: '全 {total} 項目', otherIssues: '不足項目で絞り込み',
     quick: '5 分でできる作業', quickIntro: '絞り込み結果から、不足が 1〜2 件の項目を優先して抽選します。',
     draw: '作業をランダムに選ぶ', redraw: '引き直す', editQuick: 'エディターで追記', readQuick: '先に記事を読む',
@@ -72,9 +72,9 @@ const copy = {
     type: '項目の種類', issue: '不足項目', tier: '整備段階', sort: '並び順', stubs: '準備中の記事のみ',
     any: '指定なし', clear: '絞り込みを解除', results: '{total} 件中 {shown} 件を表示', score: '整備スコア',
     loadMore: 'さらに 30 件表示', read: '記事を読む', edit: '編集する',
-    loading: 'レーダーを読み込み中…', error: '作業一覧を読み込めませんでした。', retry: '再試行',
+    loading: '補完録を読み込み中…', error: '作業一覧を読み込めませんでした。', retry: '再試行',
     empty: '条件に一致する作業はありません。', emptyAll: 'この言語で追記できる項目はありません。',
-    noscript: 'レーダーを使うには JavaScript が必要です。貢献ページからエディターを開けます。',
+    noscript: '補完録を使うには JavaScript が必要です。貢献ページからエディターを開けます。',
     tiers: { complete: '充実', good: '良好', brief: '概要', stub: '追記待ち' },
     sorts: { recommended: 'おすすめ順', 'score-asc': '整備スコアが低い順', 'score-desc': '整備スコアが高い順', title: 'タイトル順' },
     issues: {

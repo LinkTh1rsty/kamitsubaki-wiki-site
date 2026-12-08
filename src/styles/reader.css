@@ -284,6 +284,7 @@ html[data-theme='light'] :is(body.wiki-reading-page, .reader-surface) {
   align-items: center;
   justify-content: center;
   width: 28px;
+  min-height: 28px;
   height: 28px;
   padding: 0;
   border: 0;
@@ -475,6 +476,7 @@ html[data-theme='light'] :is(body.wiki-reading-page, .reader-surface) {
   justify-content: center;
   margin-left: auto;
   width: 28px;
+  min-height: 28px;
   height: 28px;
   padding: 0;
   border: 0;

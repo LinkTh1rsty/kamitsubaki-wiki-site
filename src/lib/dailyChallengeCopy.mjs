@@ -1,17 +1,17 @@
 import { resolveLocaleCopy } from './i18n.mjs';
 
 export const dailyChallengeTitle = {
-  zh: '每日观测挑战', ja: '毎日の観測チャレンジ', en: 'Daily Observation Challenge',
+  zh: '定点观测课题', ja: '定点観測課題', en: 'Daily Observation',
 };
 export const dailyChallengeSummary = {
-  zh: '沿真实关系连起两篇词条，或用六次猜测找出今日答案。',
-  ja: '実際のつながりをたどって項目を結ぶか、6回の推理で今日の答えを当てよう。',
-  en: 'Link two wiki entries through real connections, or find today’s answer in six guesses.',
+  zh: '每日零点刷新：循真实关联接力词条，或以六次推演锁定今日档案。',
+  ja: '毎日0時更新：実際のつながりをたどるか、6回の推理で今日の記録を特定しよう。',
+  en: 'Refreshed at midnight JST: connect entries through real links, or deduce today’s record in six tries.',
 };
 
 const copy = {
   zh: {
-    chain: '六度观测连线', dle: '神椿词条推理', songs: '歌曲', people: '人物与团体', category: '推理题库',
+    chain: '六度共鸣连线', dle: '档案频段推演', songs: '歌曲', people: '人物与团体', category: '推理题库',
     daily: '每日题', practice: '自由练习', newPractice: '随机新局', time: '每日日本时间 0:00 更新',
     chainRules: '从起点出发，每次选择一个真实关联词条，抵达终点。走错可以回退，也可以查看一次提示。',
     dleRules: '搜索并选择词条，最多猜 6 次。每次猜测后，下方会给出逐项线索。',
@@ -26,10 +26,10 @@ const copy = {
     download: '下载 PNG', pngError: '生成 PNG 失败，请重试。',
     stats: '每日战绩', played: '游玩天数', streak: '当前连胜', best: '最高连胜',
     backup: '战绩备份', backupHint: '导入会合并战绩，并优先保留已完成的记录。',
-    export: '导出 JSON', import: '导入 JSON', imported: '战绩已合并。', invalid: '无法读取此备份，请选择有效的挑战 JSON 文件。',
+    export: '导出 JSON', import: '导入 JSON', imported: '战绩已合并。', invalid: '无法读取此备份，请选择有效的课题 JSON 文件。',
     storageUnavailable: '浏览器无法保存进度，本页仍可游玩和导出备份。',
     storageCorrupt: '原有进度无法读取，已载入空白战绩。',
-    loading: '正在读取观测题库…', loadError: '观测题库加载失败。', retry: '重试', noscript: '请启用 JavaScript 以游玩每日观测挑战。',
+    loading: '正在读取观测题库…', loadError: '观测题库加载失败。', retry: '重试', noscript: '请启用 JavaScript 以游玩定点观测课题。',
     legend: { match: '匹配', partial: '部分重叠', miss: '不匹配', unknown: '资料缺失', up: '答案较晚', down: '答案较早', close: '相差一年' },
     fields: { performers: '演唱者', year: '发行年份', creators: '词曲署名', live: 'Live 记录', album: '专辑收录',
       type: '词条类型', roles: '身份', debut: '活动起始年', affiliations: '所属与关联团体' },
@@ -42,7 +42,7 @@ const copy = {
       'scenario-writer': '编剧', 'virtual-group': '虚拟团体', 'software-voice': '歌声合成', mixer: '混音' },
   },
   ja: {
-    chain: '六次のつながり', dle: '神椿項目推理', songs: '楽曲', people: '人物・グループ', category: '出題カテゴリ',
+    chain: '六次の共鳴経路', dle: '記録プロファイル推理', songs: '楽曲', people: '人物・グループ', category: '出題カテゴリ',
     daily: '今日の問題', practice: 'フリー練習', newPractice: '別の問題', time: '毎日、日本時間の午前0時に更新',
     chainRules: 'スタートから、実際に関係のある項目を一つずつ選び、ゴールを目指します。一手戻ることも、ヒントを一度見ることもできます。',
     dleRules: '項目を検索して選び、6回以内に正解を当てます。選ぶたびに、属性ごとのヒントが表示されます。',
@@ -59,7 +59,7 @@ const copy = {
     stats: '毎日の成績', played: 'プレイ日数', streak: '連勝中', best: '最高連勝',
     backup: '成績のバックアップ', backupHint: '読み込んだ成績を統合し、完了済みの記録を優先します。',
     export: 'JSONを書き出す', import: 'JSONを読み込む', imported: '成績を統合しました。',
-    invalid: '読み込めませんでした。観測チャレンジの有効なJSONを選んでください。',
+    invalid: '読み込めませんでした。観測課題の有効なJSONを選んでください。',
     storageUnavailable: 'ブラウザに保存できません。このページでのプレイと書き出しはできます。',
     storageCorrupt: '保存データを読み込めなかったため、成績を空の状態で開きました。',
     loading: '問題データを読み込み中…', loadError: '問題データを読み込めませんでした。',
@@ -77,7 +77,7 @@ const copy = {
       'software-voice': '歌声合成', mixer: 'ミキシング' },
   },
   en: {
-    chain: 'Six Degrees of Observation', dle: 'Archive-dle', songs: 'Songs', people: 'People & groups', category: 'Guessing pool',
+    chain: 'Six-Degree Resonance', dle: 'Archive Deduction', songs: 'Songs', people: 'People & groups', category: 'Guessing pool',
     daily: 'Daily', practice: 'Practice', newPractice: 'New random round', time: 'New puzzles at midnight JST',
     chainRules: 'Start at the first entry and follow real connections to the destination. You can undo a move or reveal one clue.',
     dleRules: 'Search for an entry and select it. You have six guesses, with clues for each attribute after every guess.',
@@ -93,11 +93,11 @@ const copy = {
     download: 'Download PNG', pngError: 'PNG export failed. Please try again.',
     stats: 'Daily stats', played: 'Days played', streak: 'Current streak', best: 'Best streak',
     backup: 'Back up progress', backupHint: 'Import merges progress and gives completed rounds priority.',
-    export: 'Export JSON', import: 'Import JSON', imported: 'Progress merged.', invalid: 'Choose a valid observation challenge JSON backup.',
+    export: 'Export JSON', import: 'Import JSON', imported: 'Progress merged.', invalid: 'Choose a valid observation progress JSON backup.',
     storageUnavailable: 'This browser could not save your progress. You can still play here and export a backup.',
     storageCorrupt: 'Saved progress could not be read. A blank record has been loaded.',
-    loading: 'Loading the challenge index…', loadError: 'The challenge index failed to load.', retry: 'Retry',
-    noscript: 'Enable JavaScript to play the Daily Observation Challenge.',
+    loading: 'Loading the observation index…', loadError: 'The observation index failed to load.', retry: 'Retry',
+    noscript: 'Enable JavaScript to play the Daily Observation.',
     legend: { match: 'Match', partial: 'Overlap', miss: 'No match', unknown: 'Unknown', up: 'Answer is later', down: 'Answer is earlier', close: 'One year off' },
     fields: { performers: 'Performers', year: 'Release year', creators: 'Songwriting', live: 'Live record', album: 'On an album',
       type: 'Entry type', roles: 'Roles', debut: 'Start year', affiliations: 'Affiliations' },

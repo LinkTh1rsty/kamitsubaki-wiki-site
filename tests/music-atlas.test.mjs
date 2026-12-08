@@ -5,6 +5,7 @@ import {
   atlasLiveCount, buildMusicAtlas, filterMusicAtlas, parseAtlasQuery, serializeAtlasQuery, summarizeMusicAtlas,
 } from '../src/lib/musicAtlas.mjs';
 import { musicAtlasEntryLinks } from '../src/lib/musicAtlasRegistry.mjs';
+import { musicAtlasCopy } from '../src/lib/musicAtlasCopy.mjs';
 import { featuresFor } from '../src/lib/siteFeatures.mjs';
 import { supportedLocales } from '../src/lib/i18n.mjs';
 
@@ -96,7 +97,7 @@ test('filters artist combinations, matching credits, years, releases and live ap
   assert.deepEqual(query({ sort: 'title' }), [...atlas.tracks].sort((a, b) => a.title.localeCompare(b.title, 'zh')).map(row => row.id));
 });
 
-test('radar counts distinct track, creator, artist and year combinations', () => {
+test('Credits Lineage counts distinct track, creator, artist and year combinations', () => {
   const { atlas } = fixture();
   const tracks = filterMusicAtlas(atlas, {});
   assert.deepEqual(summarizeMusicAtlas(tracks), {
@@ -111,6 +112,19 @@ test('radar counts distinct track, creator, artist and year combinations', () =>
     for (const [column, [artist]] of stats.artists.entries()) {
       assert.equal(stats.matrix[row][column], filterMusicAtlas(atlas, { ...selection, artists: [artist], creator, role: 'composer' }).length);
     }
+  }
+});
+
+test('the atlas navigation and Credits Lineage tab use the localized public names', () => {
+  for (const [locale, title, lineage] of [
+    ['zh', '音乐与创作谱系', '创作谱系'],
+    ['ja', '音楽図譜と制作系譜', '制作系譜'],
+    ['en', 'Music & Credits Atlas', 'Credits Lineage'],
+  ]) {
+    const feature = featuresFor(locale).find(({ id }) => id === 'music-atlas');
+    assert.equal(feature.title, title);
+    assert.equal(feature.href, `/${locale}/database/music/atlas/`);
+    assert.equal(musicAtlasCopy(locale).radar, lineage);
   }
 });
 

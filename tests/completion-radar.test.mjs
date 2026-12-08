@@ -107,8 +107,8 @@ test('query persistence encodes text, validates enums and rejects injected or am
 });
 
 test('radar copy resolves all authored languages and both Traditional Chinese variants', () => {
-  assert.equal(completionRadarCopy('zh').title, '百科补完任务雷达');
-  assert.equal(completionRadarCopy('en').title, 'Completion Radar');
-  assert.equal(completionRadarCopy('ja').title, '記事補完レーダー');
-  for (const locale of ['zh-tw', 'zh-hk']) assert.equal(completionRadarCopy(locale).title, '百科補完任務雷達');
+  assert.equal(completionRadarCopy('zh').title, '观测补完录');
+  assert.equal(completionRadarCopy('en').title, 'Archive Completion');
+  assert.equal(completionRadarCopy('ja').title, '観測補完録');
+  for (const locale of ['zh-tw', 'zh-hk']) assert.equal(completionRadarCopy(locale).title, '觀測補完錄');
 });

@@ -1,17 +1,33 @@
+import { GALLERY_PUBLIC_ORIGIN } from './galleryConfig.mjs';
+import { galleryPreviewAttributes } from './galleryPreviewImage.mjs';
+
 export const PASSPORT_KEY = 'kamitsubaki-observer-passport-v1';
-export const PASSPORT_BACKUP_LIMIT = 256 * 1024;
-export const PASSPORT_LIMITS = Object.freeze({ nickname: 32, signatureSong: 60, note: 80 });
+export const PASSPORT_BACKUP_LIMIT = 1024 * 1024;
+export const PASSPORT_LIMITS = Object.freeze({
+  nickname: 32, pronounsOrTag: 24, ageGroup: 20, region: 24, faction: 32,
+  originStory: 72, hobbies: 40, favoriteProject: 40, aboutMe: 100, note: 100,
+});
+export const PASSPORT_SONG_LIMIT = 300;
+export const PASSPORT_MAX_SONGS = 3;
 export const PASSPORT_MAX_OSHI = 5;
 export const PASSPORT_DEFAULT_ACCENT = '#dedede';
-export const PASSPORT_HEADING = 'OBSERVER PASSPORT // KAMITSUBAKI WIKI';
+export const PASSPORT_HEADING = 'KAMITSUBAKI OBSERVER CARD';
 export const PASSPORT_WATERMARK = 'kamitsubaki.wiki';
+export const PASSPORT_GALLERY_API = 'https://api.kamitsubaki.wiki';
 
 const artistTypes = new Set(['person', 'virtual-avatar', 'unit', 'software-voice']);
 const hexColor = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
 const themeColor = (value) => typeof value === 'string' && hexColor.test(value) ? value : null;
 
-export function buildPassportCatalog(registry, locale) {
-  const catalog = { artists: [], releases: [], lives: [] };
+/**
+ * @typedef {{ title: string, mediaType: string, entityIds: string[], sourceUrl?: string, author?: string, sourceTitle?: string }} PublicationMetadata
+ * @typedef {{ id: string, sourceUrl: string, metadata: PublicationMetadata }} GalleryPublication
+ * @typedef {{ id: string, image: string | null, name: string, labels?: Record<string, string> }} GalleryEntity
+ */
+/** @param {{ publications?: GalleryPublication[], galleryEntities?: GalleryEntity[] }} [sources] */
+export function buildPassportCatalog(registry, locale, sources = {}) {
+  const { publications = [], galleryEntities = [] } = sources;
+  const catalog = { artists: [], releases: [], lives: [], songs: [], projects: [], backgrounds: [] };
   for (const { data, url } of registry.list(locale)) {
     const { id, entityType, presentation } = data;
     if (artistTypes.has(entityType)) {
@@ -33,25 +49,110 @@ export function buildPassportCatalog(registry, locale) {
         date: data.dateRange?.start ?? null, headliners: data.headliners, url,
         venue: venue ? { name: venue.name, city: venue.city ?? null, isVirtual: venue.isVirtual ?? null } : null,
       });
+    } else if (entityType === 'work-track') {
+      catalog.songs.push({
+        id, title: data.title, romanized: data.romanizedTitle ?? '',
+        artistIds: (data.performers ?? []).map((performer) => performer.entity).filter(Boolean),
+        releaseDate: data.releaseDate ?? null, url,
+      });
+    } else if (entityType === 'project') {
+      catalog.projects.push({ id, title: data.title ?? data.name ?? id, url });
     }
   }
   catalog.artists.sort((a, b) => a.name.localeCompare(b.name, locale));
   catalog.releases.sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || a.id.localeCompare(b.id));
   catalog.lives.sort((a, b) => (b.date ?? '').localeCompare(a.date ?? '') || a.id.localeCompare(b.id));
+  catalog.songs.sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? '') || a.id.localeCompare(b.id));
+  catalog.projects.sort((a, b) => a.title.localeCompare(b.title, locale) || a.id.localeCompare(b.id));
+
+  const releaseByCover = new Map(catalog.releases.map((release) => [release.url, release]));
+  const coversPerSubject = new Map();
+  const backgrounds = new Map();
+  function add(item) {
+    if (!item.src?.startsWith('/images/') || backgrounds.has(item.src)) return;
+    const background = passportGalleryItem(item);
+    if (background) backgrounds.set(background.src, background);
+  }
+  for (const { id, sourceUrl: src, metadata } of publications) {
+    const { mediaType, entityIds, sourceUrl, title } = metadata;
+    if (mediaType === 'cover') {
+      if (!src.startsWith('/images/albums/')) continue;
+      const subject = entityIds?.[0] ?? src.split('/')[3];
+      const release = releaseByCover.get(sourceUrl?.replace(/^https?:\/\/[^/]+\/(zh|ja|en)\//, `/${locale}/`));
+      const live = release?.releaseType === 'live-album' || /\blive\b|公演|ライブ/i.test(title);
+      const key = `${subject}:${live ? 'live' : 'cover'}`;
+      if ((coversPerSubject.get(key) ?? 0) >= (live ? 1 : 2)) continue;
+      coversPerSubject.set(key, (coversPerSubject.get(key) ?? 0) + 1);
+      add({ ...metadata, id, src, mediaType: live ? 'live' : 'cover' });
+    } else if (['portrait', 'promo', 'live'].includes(mediaType)) {
+      add({ ...metadata, id, src });
+    }
+  }
+  for (const { id, image: src, name, labels } of galleryEntities) {
+    add({ id: `entity-${id}`, src, title: labels?.[locale] ?? name, mediaType: 'portrait', entityIds: [id], sourceTitle: name });
+  }
+  const visualOrder = ['portrait', 'promo', 'live', 'cover'];
+  catalog.backgrounds = [...backgrounds.values()].sort((a, b) =>
+    visualOrder.indexOf(a.mediaType) - visualOrder.indexOf(b.mediaType) || a.title.localeCompare(b.title, locale));
   return catalog;
 }
 
+const emptyBackground = () => ({ src: '', credit: '', dim: 42, focusX: 50, focusY: 25 });
 export const emptyPassport = () => ({
-  version: 1, nickname: '', sinceDate: '', oshiIds: [], signatureSong: '',
-  checkedReleases: [], attendedLives: {}, themeStyle: 'obsidian', note: '',
+  version: 2, nickname: '', pronounsOrTag: '', ageGroup: '', region: '', faction: '',
+  oshiIds: [], sinceDate: '', originStory: '', hobbies: '', favoriteProject: '',
+  signatureSongs: [], aboutMe: '', note: '', themeStyle: 'obsidian', background: emptyBackground(),
+  checkedReleases: [], attendedLives: {},
 });
 
 const fields = Object.keys(emptyPassport());
+const legacyFields = ['version', 'nickname', 'sinceDate', 'oshiIds', 'signatureSong', 'checkedReleases', 'attendedLives', 'themeStyle', 'note'];
 const isRecord = (value) => value !== null && typeof value === 'object' &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
+const exactFields = (value, keys) => isRecord(value) && Reflect.ownKeys(value).length === keys.length &&
+  keys.every((key) => Object.hasOwn(value, key));
 const reservedIds = new Set(['__proto__', 'prototype', 'constructor']);
 const isId = (id) => typeof id === 'string' && id.length <= 160 &&
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && !reservedIds.has(id);
+const controlChars = /[\u0000-\u001f\u007f-\u009f]/u;
+const safeText = (value, limit) => typeof value === 'string' && value.length <= limit && !controlChars.test(value);
+const rasterExtension = /\.(?:avif|gif|jpe?g|png|webp)$/i;
+const galleryPath = '\\/(?:gallery\\/[\\w/-]+(?:\\.(?:png|jpe?g|webp|gif))?|community-activities\\/assets\\/[\\w/-]+\\.(?:png|jpe?g|webp|gif))';
+const imagePath = new RegExp(`^${galleryPath}$`, 'i');
+const thumbnailPath = new RegExp(`^/api/gallery/thumbnails/(?:192|480|960)${galleryPath}$`, 'i');
+
+export function isPassportBackgroundSrc(src, api = PASSPORT_GALLERY_API) {
+  if (src === '') return true;
+  if (!safeText(src, 1024) || /[\\?#]/.test(src) || /placehold\.co/i.test(src)) return false;
+  try {
+    const decoded = decodeURIComponent(src);
+    if (controlChars.test(decoded) || /[\\?#]/.test(decoded) || /%(?:25|2f)/i.test(src) ||
+        decoded.split('/').some((part) => part === '.' || part === '..')) return false;
+    if (src.startsWith('/images/')) return rasterExtension.test(decoded);
+    const url = new URL(src, 'https://card.invalid');
+    if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password) return false;
+    return (src.startsWith(`${GALLERY_PUBLIC_ORIGIN}/`) && (imagePath.test(url.pathname) || rasterExtension.test(decoded))) ||
+      (src.startsWith(`${api.replace(/\/$/, '')}/api/gallery/thumbnails/`) && thumbnailPath.test(url.pathname));
+  } catch {
+    return false;
+  }
+}
+
+export function passportGalleryItem(item, api) {
+  if (!item || typeof item.id !== 'string' || !item.src || !isPassportBackgroundSrc(item.src, api)) return null;
+  const clean = (value, limit) => typeof value === 'string'
+    ? value.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').trim().slice(0, limit) : '';
+  const title = clean(item.title, 160) || clean(item.name, 160);
+  const credit = clean(item.author, 200) || clean(item.sourceTitle, 200) || clean(item.setSourceTitle, 200);
+  const entityIds = Array.isArray(item.entityIds) ? item.entityIds.filter(isId) : [];
+  if (!entityIds.length && isId(item.character)) entityIds.push(item.character);
+  return { id: item.id, src: item.src, title: title || credit || item.id, mediaType: clean(item.mediaType, 40), entityIds, credit };
+}
+
+export function passportBackgroundPreview(src, api = PASSPORT_GALLERY_API, size = 960) {
+  if (!src || !isPassportBackgroundSrc(src, api)) return '';
+  return galleryPreviewAttributes(src, { api, widths: [size] }).src;
+}
 
 export function isPassportDate(value) {
   if (value === '') return true;
@@ -61,15 +162,22 @@ export function isPassportDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
-export function validatePassport(value, catalog) {
-  if (!isRecord(value) || Reflect.ownKeys(value).length !== fields.length ||
-      !fields.every((field) => Object.hasOwn(value, field)) || value.version !== 1) {
+export function validatePassport(value, catalog, api = PASSPORT_GALLERY_API) {
+  if (exactFields(value, legacyFields) && value.version === 1) {
+    const { signatureSong, ...legacy } = value;
+    if (!safeText(signatureSong, 60)) throw new Error('Invalid legacy signature song');
+    value = {
+      ...emptyPassport(), ...legacy, version: 2,
+      signatureSongs: signatureSong.trim() ? [{ songId: null, title: signatureSong, artist: '' }] : [],
+    };
+  }
+  if (!exactFields(value, fields) || value.version !== 2) {
     throw new Error('Invalid passport schema');
   }
   const result = emptyPassport();
   for (const [field, limit] of Object.entries(PASSPORT_LIMITS)) {
     const text = value[field];
-    if (typeof text !== 'string' || text.length > limit || /[\u0000-\u001f\u007f-\u009f]/u.test(text)) {
+    if (!safeText(text, limit)) {
       throw new Error(`Invalid passport ${field}`);
     }
     result[field] = text;
@@ -80,7 +188,7 @@ export function validatePassport(value, catalog) {
   result.sinceDate = value.sinceDate;
   result.themeStyle = value.themeStyle;
 
-  const knownIds = (key) => catalog && new Set(catalog[key].map(({ id }) => id));
+  const knownIds = (key) => catalog?.[key] && new Set(catalog[key].map(({ id }) => id));
   const validateIds = (ids, limit, known) => {
     if (!Array.isArray(ids) || ids.length > limit || new Set(ids).size !== ids.length ||
       [...ids].some((id) => !isId(id) || (known && !known.has(id)))) {
@@ -97,18 +205,37 @@ export function validatePassport(value, catalog) {
     if (mode !== 'onsite' && mode !== 'online') throw new Error('Invalid passport Live attendance');
     result.attendedLives[id] = mode;
   }
+  const songIds = new Set();
+  const knownSongs = knownIds('songs');
+  if (!Array.isArray(value.signatureSongs) || value.signatureSongs.length > PASSPORT_MAX_SONGS) {
+    throw new Error('Invalid signature songs');
+  }
+  for (const song of value.signatureSongs) {
+    if (!exactFields(song, ['songId', 'title', 'artist']) || !safeText(song.title, PASSPORT_SONG_LIMIT) ||
+        !song.title.trim() || !safeText(song.artist, PASSPORT_SONG_LIMIT) ||
+        (song.songId !== null && (!isId(song.songId) || songIds.has(song.songId) ||
+          (knownSongs && !knownSongs.has(song.songId))))) throw new Error('Invalid signature song');
+    if (song.songId !== null) songIds.add(song.songId);
+    result.signatureSongs.push({ songId: song.songId, title: song.title, artist: song.artist });
+  }
+  const bg = value.background;
+  const inRange = (number, min, max) => Number.isInteger(number) && number >= min && number <= max;
+  if (!exactFields(bg, Object.keys(result.background)) || !isPassportBackgroundSrc(bg.src, api) ||
+      !safeText(bg.credit, 200) || !inRange(bg.dim, 20, 85) ||
+      !inRange(bg.focusX, 0, 100) || !inRange(bg.focusY, 0, 100)) throw new Error('Invalid card background');
+  result.background = { src: bg.src, credit: bg.credit, dim: bg.dim, focusX: bg.focusX, focusY: bg.focusY };
   return result;
 }
 
-export function importPassport(json, catalog) {
+export function importPassport(json, catalog, api) {
   if (typeof json !== 'string' || json.length > PASSPORT_BACKUP_LIMIT) throw new Error('Invalid passport backup');
   if (!catalog) throw new Error('Passport catalog required');
   // A catalog can retire records after the backup was created.
-  return validatePassport(JSON.parse(json));
+  return validatePassport(JSON.parse(json), undefined, api);
 }
 
-export function exportPassport(value, catalog) {
-  return `${JSON.stringify(validatePassport(value, catalog), null, 2)}\n`;
+export function exportPassport(value, catalog, api) {
+  return `${JSON.stringify(validatePassport(value, catalog, api), null, 2)}\n`;
 }
 
 function progress(checked, total) {
@@ -125,10 +252,26 @@ export function passportStats(passport, catalog, library) {
   const badges = catalog.lives.filter(({ id }) => Object.hasOwn(passport.attendedLives, id))
     .map((live) => ({ ...live, mode: passport.attendedLives[live.id] }));
   const onsite = badges.filter(({ mode }) => mode === 'onsite').length;
+  const online = badges.length - onsite;
+  const checkedReleases = catalog.releases.filter(({ id }) => checked.has(id));
+  const resonance = progress(oshi.reduce((total, artist) => total + artist.progress.checked, 0),
+    oshi.reduce((total, artist) => total + artist.progress.total, 0));
+  const favorites = library?.items.length ?? 0;
+  const milestones = {
+    firstRelease: checkedReleases.length >= 1,
+    firstOnsite: onsite >= 1,
+    firstOnline: online >= 1,
+    completeOshi: oshi.some(({ progress: record }) => record.total > 0 && record.checked === record.total),
+    tenLives: badges.length >= 10,
+    collector: favorites >= 10,
+  };
+  const rank = checkedReleases.length >= 50 && badges.length >= 10 ? 4
+    : checkedReleases.length >= 20 && badges.length >= 3 ? 3
+    : checkedReleases.length >= 5 || badges.length > 0 ? 2 : 1;
   return {
-    releases: progress(catalog.releases.filter(({ id }) => checked.has(id)).length, catalog.releases.length),
-    lives: { ...progress(badges.length, catalog.lives.length), onsite, online: badges.length - onsite, badges },
-    oshi, favorites: library?.items.length ?? null,
+    releases: progress(checkedReleases.length, catalog.releases.length), checkedReleases,
+    lives: { ...progress(badges.length, catalog.lives.length), onsite, online, badges },
+    oshi, resonance, favorites, milestones, rank,
   };
 }
 
@@ -149,14 +292,19 @@ export function formatPassportCard(passport, stats, copy, today) {
   return [
     PASSPORT_HEADING,
     passport.nickname.trim() || copy.anonymous,
+    ...['pronounsOrTag', 'ageGroup', 'region', 'faction', 'originStory', 'hobbies', 'favoriteProject', 'aboutMe']
+      .map((key) => passport[key].trim() && `${copy[key]} · ${passport[key].trim()}`),
     passport.sinceDate && `${copy.since} · ${passportSince(passport.sinceDate, copy, today)}`,
     stats.oshi.length > 0 && `${copy.oshi} · ${stats.oshi.map((artist) => `${artist.name} ${completion(artist.progress)}`).join(' / ')}`,
     `${copy.releases} · ${completion(stats.releases)}`,
+    ...stats.checkedReleases.map(({ title, releaseDate }) => `• ${title}${releaseDate ? ` (${releaseDate})` : ''}`),
     `${copy.lives} · ${copy.onsite} ${stats.lives.onsite} / ${copy.online} ${stats.lives.online}`,
     ...stats.lives.badges.map(({ title, date, mode }) => `• ${title}${date ? ` (${date})` : ''} · ${copy[mode]}`),
-    stats.favorites !== null && `${copy.favorites} · ${stats.favorites}`,
-    passport.signatureSong.trim() && `${copy.signature} · ${passport.signatureSong.trim()}`,
+    `${copy.favorites} · ${stats.favorites}`,
+    passport.signatureSongs.length && `${copy.signature} · ${passport.signatureSongs.map(signatureSongLabel).join(' / ')}`,
     passport.note.trim() && `${copy.note} · ${passport.note.trim()}`,
     PASSPORT_WATERMARK,
   ].filter(Boolean).join('\n');
 }
+
+export const signatureSongLabel = ({ title, artist }) => artist ? `${title} — ${artist}` : title;

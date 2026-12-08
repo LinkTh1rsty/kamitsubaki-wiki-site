@@ -1,4 +1,6 @@
 ---
+import WorkspaceButton from './WorkspaceButton.astro';
+import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from './Icon.astro';
 import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
 import '../styles/homeAiStage.css';
@@ -140,11 +142,11 @@ const copy = resolveLocaleCopy({
 
   <header class="home-ai-stage__topbar">
     <div class="home-ai-stage__topbar-left">
-      <button type="button" class="home-ai-stage__back" data-stage-close>
+      <WorkspaceButton type="button" class="home-ai-stage__back" data-stage-close>
         <Icon name="arrow-left" />
         <span>{copy.backHome}</span>
         <kbd>ESC</kbd>
-      </button>
+      </WorkspaceButton>
     </div>
 
     <div class="home-ai-stage__topbar-center">
@@ -154,7 +156,7 @@ const copy = resolveLocaleCopy({
     </div>
 
     <div class="home-ai-stage__topbar-right">
-      <button
+      <WorkspaceButton
         type="button"
         class="home-ai-stage__tool"
         data-stage-retrieval
@@ -163,12 +165,12 @@ const copy = resolveLocaleCopy({
       >
         <Icon name="globe" />
         <span data-stage-retrieval-label>{copy.retrievalAuto}</span>
-      </button>
-      <button type="button" class="home-ai-stage__tool" data-stage-new title={copy.newChat}>
+      </WorkspaceButton>
+      <WorkspaceButton type="button" class="home-ai-stage__tool" data-stage-new title={copy.newChat}>
         <Icon name="plus" />
         <span>{copy.newChat}</span>
-      </button>
-      <button
+      </WorkspaceButton>
+      <WorkspaceButton
         type="button"
         class="home-ai-stage__tool"
         data-stage-history-toggle
@@ -177,7 +179,7 @@ const copy = resolveLocaleCopy({
       >
         <Icon name="history" />
         <span>{copy.history}</span>
-      </button>
+      </WorkspaceButton>
     </div>
   </header>
 
@@ -185,9 +187,9 @@ const copy = resolveLocaleCopy({
   <aside class="home-ai-stage__history" data-stage-history aria-label={copy.historyTitle} hidden>
     <header class="home-ai-stage__history-head">
       <span>{copy.historyTitle}</span>
-      <button type="button" class="home-ai-stage__history-close" data-stage-history-close aria-label={copy.backHome}>
+      <WorkspaceButton type="button" class="home-ai-stage__history-close" data-stage-history-close aria-label={copy.backHome}>
         <Icon name="x" />
-      </button>
+      </WorkspaceButton>
     </header>
     <div class="home-ai-stage__history-list" data-stage-history-list></div>
   </aside>
@@ -201,22 +203,22 @@ const copy = resolveLocaleCopy({
       <span class="home-ai-stage__composer-icon" aria-hidden="true">
         <Icon name="sparkles" />
       </span>
-      <textarea
+      <WorkspaceControl as="textarea"
         class="home-ai-stage__composer-input"
         data-stage-input
         rows="1"
         placeholder={copy.inputPlaceholder}
         aria-label={copy.inputPlaceholder}
         spellcheck="false"
-      ></textarea>
-      <button type="button" class="home-ai-stage__stop-btn" data-stage-stop hidden>
+      ></WorkspaceControl>
+      <WorkspaceButton type="button" class="home-ai-stage__stop-btn" data-stage-stop hidden>
         <Icon name="x" />
         <span>{copy.stop}</span>
-      </button>
-      <button type="submit" class="home-ai-stage__send-btn" data-stage-send>
+      </WorkspaceButton>
+      <WorkspaceButton type="submit" class="home-ai-stage__send-btn" data-stage-send>
         <span>{copy.send}</span>
         <Icon name="arrow-up" />
-      </button>
+      </WorkspaceButton>
     </form>
     <p class="home-ai-stage__composer-hint">{copy.composerHint}</p>
   </div>

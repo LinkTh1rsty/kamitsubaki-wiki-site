@@ -383,7 +383,7 @@ html[data-theme='light'] .dashboard-source-indicator{
   grid-template-columns:repeat(4,minmax(0,1fr));
   gap:8px;
 }
-.dashboard-quick-chip{
+.dashboard-quick-dock .dashboard-quick-chip{
   display:inline-flex;
   align-items:center;
   justify-content:center;
@@ -403,7 +403,7 @@ html[data-theme='light'] .dashboard-source-indicator{
   transition:background-color 140ms ease,border-color 140ms ease,color 140ms ease,transform 110ms ease;
 }
 .dashboard-quick-chip svg{width:14px;height:14px;flex:none;opacity:.75}
-.dashboard-quick-chip:hover{
+.dashboard-quick-dock .dashboard-quick-chip:hover{
   background:var(--dash-surface-hover);
   border-color:var(--dash-border-strong);
   color:var(--theme-fg);

@@ -1,4 +1,5 @@
 ---
+import WorkspaceButton from './WorkspaceButton.astro';
 import TableOfContents from './TableOfContents.astro';
 import ResponsiveImage from './ResponsiveImage.astro';
 import Icon from './Icon.astro';
@@ -55,9 +56,9 @@ const guide = variant === 'guide';
             <div class="wiki-toc-orb__head">
               <span class="wiki-toc-orb__title">{contentsTitle}</span>
               <span class="wiki-toc-orb__count">{visibleHeadingCount}</span>
-              <button type="button" class="wiki-toc-orb__pin" data-toc-expand aria-label={contentsTitle} title={contentsTitle}>
+              <WorkspaceButton type="button" class="wiki-toc-orb__pin" data-toc-expand aria-label={contentsTitle} title={contentsTitle}>
                 <Icon name="panel-left" />
-              </button>
+              </WorkspaceButton>
             </div>
             <TableOfContents headings={headings} title={contentsTitle} />
           </div>

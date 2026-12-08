@@ -6,7 +6,7 @@ import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
-test('built-link audit includes Observer Passport catalog links', async (t) => {
+test('built-link audit includes Observer Card catalog links', async (t) => {
   const cwd = await mkdtemp(join(tmpdir(), 'wiki-built-links-'));
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const missing = '/ja/database/person/missing/';
