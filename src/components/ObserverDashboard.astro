@@ -58,12 +58,11 @@ const footerKeys = locale === 'ja'
    <header class="observer-dashboard__header">
     <div class="observer-dashboard__brand">
      <span class="observer-dashboard__mark" aria-hidden="true">
-      <img src="/brand/main-logo-dark.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--dark" width="20" height="20" />
-      <img src="/brand/main-logo-light.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--light" width="20" height="20" />
+      <img src="/brand/main-logo-dark.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--dark" width="22" height="22" />
+      <img src="/brand/main-logo-light.svg" alt="" class="observer-dashboard__logo observer-dashboard__logo--light" width="22" height="22" />
      </span>
      <div class="wiki-article-heading observer-dashboard__heading-text">
       <h2 class="wiki-page-title" id="observer-dashboard-title" tabindex="-1">{c.title}</h2>
-      <span class="observer-dashboard__eyebrow" aria-hidden="true"><i class="observer-dashboard__live-dot"></i>OBSERVATORY // HUB</span>
      </div>
     </div>
     <nav class="observer-dashboard__tabs dui-tabs" role="tablist" aria-label={c.title} data-dashboard-tablist>
@@ -71,7 +70,6 @@ const footerKeys = locale === 'ja'
      {sections.map((section,index)=><button type="button" class="dui-tab" data-ui-kit id={`dashboard-tab-${section}`} role="tab" data-dashboard-tab={section} data-ai-toggle={section==='ai'?true:undefined} aria-selected={index===0} aria-controls={`dashboard-panel-${section}`} tabindex={index===0?0:-1}><Icon name={sectionIcons[section] || 'layout-grid'} class="observer-dashboard__tab-icon"/><span>{c[section]}</span></button>)}
     </nav>
     <div class="observer-dashboard__header-actions">
-     <kbd class="observer-dashboard__esc-hint" aria-hidden="true">ESC</kbd>
      <WorkspaceButton tone="quiet" class="observer-dashboard__close-btn" data-dashboard-close aria-label={c.dismiss}><Icon name="x"/></WorkspaceButton>
     </div>
    </header>
@@ -148,11 +146,10 @@ const footerKeys = locale === 'ja'
     </section>
    </div>
    <footer class="observer-dashboard__footer" aria-hidden="true">
-    <span class="observer-dashboard__footer-meta">KAMITSUBAKI OBSERVATORY · {locale.toUpperCase()}</span>
     <span class="observer-dashboard__footer-keys">
-     <span><kbd>←</kbd><kbd>→</kbd> {footerKeys.switchTab}</span>
-     <span><kbd>⌘K</kbd> {footerKeys.search}</span>
-     <span><kbd>ESC</kbd> {footerKeys.close}</span>
+     <span>← → {footerKeys.switchTab}</span>
+     <span>⌘K {footerKeys.search}</span>
+     <span>Esc {footerKeys.close}</span>
     </span>
    </footer>
   </div>

@@ -99,7 +99,7 @@
 .support-status { display: inline-flex; align-items: center; gap: 7px; font-size: 11px; line-height: 1.8; color: var(--support-muted); }
 .support-status > span { width: 6px; height: 6px; flex: 0 0 auto; border: 1px solid currentColor; border-radius: 50%; }
 .support-channel[data-available='true'] .support-status { color: var(--theme-accent-color); }
-.support-channel[data-available='true'] .support-status > span { background: var(--obs-live-dot, currentColor); border-color: var(--obs-live-dot, currentColor); box-shadow: 0 0 8px rgb(52 211 153 / .45); }
+.support-channel[data-available='true'] .support-status > span { background: var(--obs-live-dot, currentColor); border-color: var(--obs-live-dot, currentColor); }
 .support-channel h3 { font-size: 18px; font-weight: 500; margin: 8px 0; }
 .support-channel > p { color: var(--support-muted); font-size: 12px; line-height: 1.9; margin-bottom: 16px; }
 .support-channel__action { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: auto; }

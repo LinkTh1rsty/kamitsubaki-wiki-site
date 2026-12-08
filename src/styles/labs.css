@@ -192,7 +192,7 @@
   height: 460px;
   border: 1px solid var(--obs-border-strong, var(--b-line));
   border-radius: var(--obs-radius-shell, 16px);
-  background: radial-gradient(ellipse at center, rgb(var(--theme-fg-rgb) / .045), transparent 72%), var(--b-soft);
+  background: var(--b-soft);
   box-shadow: var(--obs-card-shadow);
 }
 .labs-graph line { stroke: rgb(var(--theme-fg-rgb) / .24); stroke-width: 1; }

@@ -9,13 +9,7 @@
   box-shadow: var(--obs-shell-shadow);
 }
 .ai-chat:not(.ai-chat--embedded) .ai-chat__panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--obs-hairline);
-  pointer-events: none;
-  z-index: 2;
+  display: none;
 }
 .ai-chat:not(.ai-chat--embedded) .ai-chat__header {
   border-bottom: 1px solid var(--obs-border);

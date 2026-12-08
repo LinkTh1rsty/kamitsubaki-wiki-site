@@ -970,6 +970,9 @@ function initHomeCommandBar(root) {
   };
 
   syncIndicator(true);
+  if (document.fonts && typeof document.fonts.ready?.then === 'function') {
+    document.fonts.ready.then(() => syncIndicator(true)).catch(() => {});
+  }
   window.addEventListener('resize', () => syncIndicator(true), { passive: true });
 
   input.addEventListener('input', () => {

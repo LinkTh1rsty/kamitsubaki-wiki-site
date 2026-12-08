@@ -55,22 +55,19 @@
   --obs-radius-card: 12px;
   --obs-radius-control: 8px;
   --obs-radius-item: 6px;
-  --obs-hairline: linear-gradient(90deg, transparent, rgb(var(--theme-fg-rgb, 255 255 255) / .26), transparent);
-  --obs-card-shadow: inset 0 1px 0 rgb(var(--theme-fg-rgb, 255 255 255) / .06);
-  --obs-card-shadow-hover: inset 0 1px 0 rgb(var(--theme-fg-rgb, 255 255 255) / .1), 0 10px 26px rgb(0 0 0 / .24);
-  --obs-popover-shadow: inset 0 1px 0 rgb(var(--theme-fg-rgb, 255 255 255) / .09), 0 18px 46px rgb(0 0 0 / .42), 0 4px 14px rgb(0 0 0 / .22);
-  --obs-shell-bg:
-    radial-gradient(640px 220px at 50% -60px, rgb(var(--theme-fg-rgb, 255 255 255) / .055), transparent 72%)
-    color-mix(in oklab, var(--theme-panel-solid, #101113) 96%, var(--theme-bg, #030303));
+  --obs-hairline: transparent;
+  --obs-card-shadow: 0 1px 2px rgb(0 0 0 / .16);
+  --obs-card-shadow-hover: 0 10px 26px rgb(0 0 0 / .24);
+  --obs-popover-shadow: 0 18px 46px rgb(0 0 0 / .42), 0 4px 14px rgb(0 0 0 / .22);
+  --obs-shell-bg: color-mix(in oklab, var(--theme-panel-solid, #101113) 98%, var(--theme-bg, #030303));
   --obs-shell-shadow:
-    inset 0 1px 0 rgb(var(--theme-fg-rgb, 255 255 255) / .11),
-    0 32px 96px rgb(0 0 0 / .46),
-    0 10px 28px rgb(0 0 0 / .24);
+    0 28px 84px rgb(0 0 0 / .46),
+    0 8px 24px rgb(0 0 0 / .22);
   --obs-backdrop: rgb(4 6 10 / .58);
   --obs-live-dot: #34d399;
-  --obs-live-dot-glow: rgb(52 211 153 / .52);
+  --obs-live-dot-glow: transparent;
   --obs-indicator-bg: var(--theme-panel-solid, #101113);
-  --obs-indicator-shadow: 0 2px 10px rgb(0 0 0 / .18), inset 0 1px 0 rgb(var(--theme-fg-rgb, 255 255 255) / .08);
+  --obs-indicator-shadow: 0 1px 4px rgb(0 0 0 / .2);
 }
 html[data-theme='light'] {
   --ui-color-success: #286b43;
@@ -83,20 +80,17 @@ html[data-theme='light'] {
   --obs-surface-hover: rgb(var(--theme-fg-rgb, 0 0 0) / .072);
   --obs-border: rgb(var(--theme-fg-rgb, 0 0 0) / .09);
   --obs-border-strong: rgb(var(--theme-fg-rgb, 0 0 0) / .16);
-  --obs-hairline: linear-gradient(90deg, transparent, rgb(255 255 255 / .95), transparent);
-  --obs-card-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 1px 2px rgb(15 23 42 / .04), 0 3px 10px rgb(15 23 42 / .03);
-  --obs-card-shadow-hover: inset 0 1px 0 rgb(255 255 255 / .92), 0 4px 12px rgb(15 23 42 / .07), 0 10px 24px rgb(15 23 42 / .05);
-  --obs-popover-shadow: inset 0 1px 0 rgb(255 255 255 / .95), 0 14px 36px rgb(15 23 42 / .12), 0 3px 10px rgb(15 23 42 / .06);
-  --obs-shell-bg:
-    radial-gradient(640px 220px at 50% -60px, rgb(255 255 255 / .92), transparent 72%)
-    #fcfcfd;
+  --obs-hairline: transparent;
+  --obs-card-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 3px 10px rgb(15 23 42 / .03);
+  --obs-card-shadow-hover: 0 4px 12px rgb(15 23 42 / .07), 0 10px 24px rgb(15 23 42 / .05);
+  --obs-popover-shadow: 0 14px 36px rgb(15 23 42 / .12), 0 3px 10px rgb(15 23 42 / .06);
+  --obs-shell-bg: #fcfcfd;
   --obs-shell-shadow:
-    inset 0 1px 0 rgb(255 255 255 / .95),
-    0 28px 80px rgb(15 23 42 / .15),
-    0 6px 20px rgb(15 23 42 / .07);
+    0 24px 72px rgb(15 23 42 / .14),
+    0 6px 20px rgb(15 23 42 / .06);
   --obs-backdrop: rgb(15 18 24 / .32);
   --obs-live-dot: #0d9488;
-  --obs-live-dot-glow: rgb(13 148 136 / .35);
+  --obs-live-dot-glow: transparent;
   --obs-indicator-bg: #ffffff;
   --obs-indicator-shadow: 0 1px 4px rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .04);
 }
@@ -111,9 +105,7 @@ html[data-theme='light'] {
   padding: 28px 24px;
   border-radius: var(--obs-radius-card);
   border: 1px dashed var(--obs-border-strong);
-  background:
-    radial-gradient(260px 120px at 50% 42%, rgb(var(--theme-fg-rgb, 255 255 255) / .035), transparent 70%),
-    var(--obs-surface-1);
+  background: var(--obs-surface-1);
   color: var(--ui-color-muted);
 }
 @media (prefers-reduced-motion: reduce) {

@@ -13,13 +13,9 @@
   overflow: hidden;
   --reader-line: var(--obs-border);
 }
-.announcement-modal__panel::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: var(--obs-hairline);
-  pointer-events: none;
+.announcement-modal__panel::before,
+.announcement-modal__panel::after {
+  display: none;
 }
 .announcement-modal__topline,
 .announcement-modal__header,

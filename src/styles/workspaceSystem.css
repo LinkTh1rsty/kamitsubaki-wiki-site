@@ -81,19 +81,6 @@ main.workspace-page[data-workspace-width='reading'] { --workspace-max: 1120px; }
   margin: 0 0 var(--workspace-gap);
   border-bottom: 1px solid var(--obs-border);
 }
-.workspace-page .workspace-header::after {
-  content: '';
-  display: inline-block;
-  width: 14px;
-  height: 14px;
-  background: currentColor;
-  mask: url('/icons/lucide/plus.svg') center/contain no-repeat;
-  position: absolute;
-  right: 0;
-  bottom: -7px;
-  color: var(--workspace-muted);
-  opacity: .55;
-}
 .workspace-page .workspace-heading { flex: 1 1 320px; min-width: 0; }
 .workspace-page .workspace-heading h1 {
   font: 500 var(--workspace-title)/1.32 var(--font-serif);
@@ -102,21 +89,12 @@ main.workspace-page[data-workspace-width='reading'] { --workspace-max: 1120px; }
   text-wrap: balance;
 }
 .workspace-page .workspace-heading > .workspace-eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font: 500 10.5px/1.5 var(--font-mono);
-  letter-spacing: .16em;
-  margin: 0 0 10px;
+  display: block;
+  font: 500 11px/1.5 var(--font-sans);
+  letter-spacing: .12em;
+  margin: 0 0 8px;
   color: var(--workspace-muted);
-}
-.workspace-page .workspace-heading > .workspace-eyebrow::before {
-  content: '';
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--obs-live-dot);
-  box-shadow: 0 0 8px var(--obs-live-dot-glow);
+  opacity: .78;
 }
 .workspace-page .workspace-heading > p:not(.workspace-eyebrow) {
   font: 14px/1.8 var(--font-sans);

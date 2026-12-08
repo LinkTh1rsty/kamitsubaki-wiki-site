@@ -394,7 +394,7 @@
 .labs-shell .labs-graph {
   border: 1px solid var(--obs-border);
   border-radius: var(--obs-radius-card);
-  background: radial-gradient(ellipse at center, var(--obs-surface-2), transparent 72%) var(--obs-surface-1);
+  background: var(--obs-surface-1);
   box-shadow: var(--obs-card-shadow);
   overflow: hidden;
 }

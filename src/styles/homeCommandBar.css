@@ -5,35 +5,36 @@
   text-align: center;
 }
 
-/* ── 指挥台微表面模式切换轨道（首帧自带静态底色，JS 接管零闪烁） ── */
+/* ── 极简无嵌套底线滑块模式切换（彻底消除胶囊套胶囊与错位） ── */
 .home-command-bar__modes {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 2px;
-  padding: 3px;
-  margin-bottom: 12px;
-  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
-  border-radius: 999px;
-  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  gap: 20px;
+  padding: 0 2px;
+  margin-bottom: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 0;
+  background: transparent;
 }
 
 .home-command-bar__indicator {
   position: absolute;
   left: 0;
-  top: 3px;
-  bottom: 3px;
+  bottom: -1px;
+  height: 2px;
   width: 0;
-  border-radius: 999px;
-  background: var(--obs-indicator-bg, rgb(var(--theme-fg-rgb) / 0.1));
-  box-shadow: var(--obs-indicator-shadow, 0 1px 4px rgb(0 0 0 / 0.25));
+  border-radius: 1px;
+  background: var(--theme-fg);
+  box-shadow: none;
   pointer-events: none;
   opacity: 0;
   will-change: transform, width;
   transition:
-    transform 260ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1)),
-    width 260ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1));
+    transform 240ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1)),
+    width 240ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1));
 }
 
 .home-command-bar__modes[data-indicator-ready='true'] .home-command-bar__indicator {
@@ -46,29 +47,31 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
-  padding: 5px 13px;
+  min-height: 36px;
+  padding: 6px 2px 10px;
   border: 0;
-  border-radius: 999px;
+  border-radius: 0;
   background: transparent;
-  color: rgb(var(--theme-fg-rgb) / 0.56);
-  font: 500 12px/1.2 var(--font-sans);
-  letter-spacing: 0.04em;
+  box-shadow: none;
+  color: rgb(var(--theme-fg-rgb) / 0.52);
+  font: 500 13px/1.2 var(--font-sans);
+  letter-spacing: 0.02em;
   cursor: pointer;
-  transition: color 180ms ease;
+  transition: color 160ms ease;
 }
 
-/* Before JS initializes the sliding pill, render the exact same resting capsule statically so there is zero flash on load. */
+/* Before JS initializes the sliding bar, show the same underline statically so there is zero flash on load. */
 .home-command-bar__modes:not([data-indicator-ready='true']) .home-command-bar__mode.is-active {
-  background: var(--obs-indicator-bg, rgb(var(--theme-fg-rgb) / 0.1));
-  box-shadow: var(--obs-indicator-shadow, 0 1px 4px rgb(0 0 0 / 0.25));
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--theme-fg);
 }
 
 .home-command-bar__mode svg {
-  width: 13px;
-  height: 13px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
-  opacity: 0.72;
+  opacity: 0.65;
+  transition: opacity 160ms ease, color 160ms ease;
 }
 
 .home-command-bar__mode:hover {
@@ -81,18 +84,20 @@
 
 .home-command-bar__mode.is-active svg {
   opacity: 1;
-  color: var(--theme-accent-color);
+  color: var(--theme-fg);
 }
 
 .home-command-bar__badge {
   font-style: normal;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  padding: 1px 5px;
-  border: 1px solid rgb(var(--theme-fg-rgb) / 0.16);
-  border-radius: 999px;
-  color: rgb(var(--theme-fg-rgb) / 0.64);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(var(--theme-fg-rgb) / 0.42);
 }
 
 /* ── 稳定零重排命令输入条 ─────────────────────────────────── */
@@ -103,17 +108,17 @@
   gap: 10px;
   min-height: 52px;
   padding: 5px 6px 5px 16px;
-  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.18));
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.16));
   border-radius: var(--obs-radius-card, 12px);
-  background: rgb(var(--theme-panel-rgb) / 0.86);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 14px 36px rgb(0 0 0 / 0.2), inset 0 1px 0 rgb(255 255 255 / 0.08);
+  background: rgb(var(--theme-panel-rgb) / 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
   transition: border-color 180ms ease, box-shadow 180ms ease;
 }
 
 html[data-theme='light'] .home-command-bar__form {
-  box-shadow: 0 12px 32px rgb(15 23 42 / 0.08), inset 0 1px 0 rgb(255 255 255 / 0.78);
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.07);
 }
 
 .home-command-bar__form:hover {
@@ -121,11 +126,8 @@ html[data-theme='light'] .home-command-bar__form {
 }
 
 .home-command-bar__form:focus-within {
-  border-color: rgb(var(--theme-accent-rgb) / 0.56);
-  box-shadow:
-    0 16px 40px rgb(0 0 0 / 0.22),
-    0 0 0 1px rgb(var(--theme-accent-rgb) / 0.16),
-    inset 0 1px 0 rgb(255 255 255 / 0.1);
+  border-color: rgb(var(--theme-fg-rgb) / 0.42);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.22);
 }
 
 .home-command-bar__icon {

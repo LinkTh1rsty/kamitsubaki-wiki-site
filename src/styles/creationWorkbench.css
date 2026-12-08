@@ -62,7 +62,7 @@
   font-variant-numeric: tabular-nums;
 }
 .creation-session-state { display: inline-flex; align-items: center; gap: 7px; padding-right: 12px; font-size: 12px; white-space: nowrap; }
-.creation-session-state::before { content: ''; width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: var(--obs-live-dot); box-shadow: 0 0 6px var(--obs-live-dot-glow); }
+.creation-session-state::before { content: ''; width: 5px; height: 5px; flex: 0 0 5px; border-radius: 50%; background: var(--obs-live-dot); }
 .creation-session-state a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .creation-session-stat { display: inline-flex; align-items: baseline; gap: 6px; min-height: 19px; padding: 0 12px; border-left: 1px solid var(--obs-border); white-space: nowrap; color: var(--ui-color-muted); }
 .creation-session-stat small { font: 11px var(--font-sans); color: var(--ui-color-muted); }

@@ -59,22 +59,11 @@ html[data-home-ai-stage='open'] .hero-stage .hero-center {
 }
 
 .home-ai-stage__ambient {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(760px 300px at 50% -80px, rgb(var(--theme-fg-rgb, 255 255 255) / 0.05), transparent 72%),
-    radial-gradient(520px 240px at 50% 105%, rgb(var(--theme-accent-rgb, 255 255 255) / 0.04), transparent 70%);
+  display: none;
 }
 
 html[data-theme='light'] .home-ai-stage {
   background: #fafaf9;
-}
-
-html[data-theme='light'] .home-ai-stage__ambient {
-  background:
-    radial-gradient(760px 300px at 50% -80px, rgb(15 23 42 / 0.035), transparent 72%),
-    radial-gradient(520px 240px at 50% 105%, rgb(var(--theme-accent-rgb, 15 23 42) / 0.04), transparent 70%);
 }
 
 /* 3. 极简顶部导航栏 */
@@ -180,11 +169,11 @@ html[data-theme='light'] .home-ai-stage__ambient {
 }
 
 .home-ai-stage__live-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 999px;
-  background: var(--obs-live-dot, #34d399);
-  box-shadow: 0 0 8px var(--obs-live-dot-glow, rgb(52 211 153 / 0.5));
+  background: rgb(var(--theme-fg-rgb) / 0.35);
+  box-shadow: none;
   flex-shrink: 0;
 }
 
@@ -195,7 +184,7 @@ html[data-theme='light'] .home-ai-stage__ambient {
 
 .home-ai-stage[data-busy='true'] .home-ai-stage__live-dot {
   background: var(--theme-accent-color);
-  box-shadow: 0 0 10px rgb(var(--theme-accent-rgb) / 0.65);
+  box-shadow: none;
   animation: stage-dot-pulse 1.15s ease-in-out infinite;
 }
 
