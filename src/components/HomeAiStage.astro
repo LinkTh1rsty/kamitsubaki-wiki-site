@@ -1,0 +1,223 @@
+---
+import Icon from './Icon.astro';
+import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/homeAiStage.css';
+
+const { locale = 'zh' } = Astro.props as { locale?: string };
+const languageTag = getLanguageTag(locale);
+const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+
+const copy = resolveLocaleCopy({
+  zh: {
+    dialogLabel: '神椿 AI 观测界面',
+    backHome: '返回观测站',
+    defaultTitle: 'AI 观测助手',
+    statusReady: '已连接观测线路',
+    statusThinking: '正在检索资料并思考…',
+    statusStreaming: '正在实时回复…',
+    statusStopped: '已停止生成',
+    statusOffline: '线路暂不可用',
+    retrievalAuto: '自动检索',
+    retrievalForced: '始终联网',
+    retrievalTitle: '切换站内与联网检索策略',
+    newChat: '新对话',
+    history: '历史',
+    historyTitle: '观测对话历史',
+    historyEmpty: '还没有保存的观测对话。',
+    historyGuest: '登录后可跨设备同步观测对话历史。',
+    historySignIn: '前往登录 / 观测面板',
+    historyDelete: '删除对话',
+    inputPlaceholder: '继续向神椿观测助手提问…',
+    send: '发送',
+    stop: '停止',
+    copy: '复制',
+    copied: '已复制',
+    regenerate: '重新生成',
+    openInHub: '在观测面板中继续',
+    sourcesLabel: '参考来源',
+    composerHint: 'Enter 发送 · Shift+Enter 换行 · Esc 返回首页',
+    challengeFallback: '当前为访客会话，需要完成一次安全验证后继续。你可以直接前往观测面板完成验证并续聊。',
+    loginFallback: '今日访客体验额度已用完，登录后即可继续深聊。',
+    offlineFallback: '暂时无法连接神椿 AI 观测节点，请稍后重试，或切入观测面板查看状态。',
+    emptyFallback: '本次未收到有效回复，请重试或换一种方式提问。',
+    retry: '重新尝试',
+    youLabel: '观测者',
+    aiLabel: '神椿观测助手',
+    sourceKinds: { page: '当前页', official: '官方', wiki: '站内/百科', web: '全网', other: '来源' },
+  },
+  ja: {
+    dialogLabel: '神椿 AI 観測インターフェース',
+    backHome: '観測所へ戻る',
+    defaultTitle: 'AI 観測アシスタント',
+    statusReady: '観測回線 接続待機',
+    statusThinking: 'アーカイブを参照して思考中…',
+    statusStreaming: 'リアルタイム生成中…',
+    statusStopped: '生成を停止しました',
+    statusOffline: '回線エラー',
+    retrievalAuto: '自動検索',
+    retrievalForced: '常に検索',
+    retrievalTitle: '検索モードを切替',
+    newChat: '新しい対話',
+    history: '履歴',
+    historyTitle: '観測対話の履歴',
+    historyEmpty: '保存された対話はまだありません。',
+    historyGuest: 'ログインすると対話履歴を同期できます。',
+    historySignIn: '観測パネルでログイン',
+    historyDelete: '対話を削除',
+    inputPlaceholder: '続けて質問を入力…',
+    send: '送信',
+    stop: '停止',
+    copy: 'コピー',
+    copied: 'コピー済み',
+    regenerate: '再生成',
+    openInHub: '観測パネルで続ける',
+    sourcesLabel: '参照ソース',
+    composerHint: 'Enter 送信 · Shift+Enter 改行 · Esc ホームへ戻る',
+    challengeFallback: 'ゲスト利用のため確認が必要です。観測パネルで認証して会話を続けられます。',
+    loginFallback: '本日のゲスト上限に達しました。ログインして続けてください。',
+    offlineFallback: 'AI 観測ノードに接続できませんでした。再試行するか観測パネルをご確認ください。',
+    emptyFallback: '有効な回答を取得できませんでした。もう一度お試しください。',
+    retry: '再試行',
+    youLabel: '観測者',
+    aiLabel: 'AI 観測アシスタント',
+    sourceKinds: { page: '現在のページ', official: '公式', wiki: 'サイト内/Wiki', web: 'ウェブ', other: '出典' },
+  },
+  en: {
+    dialogLabel: 'Kamitsubaki AI Observer Space',
+    backHome: 'Observatory',
+    defaultTitle: 'AI Observer',
+    statusReady: 'Observer channel ready',
+    statusThinking: 'Scanning archives & thinking…',
+    statusStreaming: 'Streaming response…',
+    statusStopped: 'Generation stopped',
+    statusOffline: 'Channel unavailable',
+    retrievalAuto: 'Auto search',
+    retrievalForced: 'Always search',
+    retrievalTitle: 'Toggle archive & web retrieval mode',
+    newChat: 'New chat',
+    history: 'History',
+    historyTitle: 'Observation Threads',
+    historyEmpty: 'No saved conversations yet.',
+    historyGuest: 'Sign in to sync your observation history across devices.',
+    historySignIn: 'Open Observatory Hub',
+    historyDelete: 'Delete thread',
+    inputPlaceholder: 'Ask a follow-up question…',
+    send: 'Send',
+    stop: 'Stop',
+    copy: 'Copy',
+    copied: 'Copied',
+    regenerate: 'Regenerate',
+    openInHub: 'Continue in Hub',
+    sourcesLabel: 'Sources',
+    composerHint: 'Enter to send · Shift+Enter newline · Esc to return',
+    challengeFallback: 'Guest sessions require a quick verification. Continue in the Observatory Hub to verify and keep chatting.',
+    loginFallback: 'Guest daily quota reached. Sign in via the Observatory Hub to continue.',
+    offlineFallback: 'Could not reach the AI Observatory node right now. Retry or open the Hub.',
+    emptyFallback: 'No answer was returned. Please retry or rephrase.',
+    retry: 'Retry',
+    youLabel: 'Observer',
+    aiLabel: 'AI Observer',
+    sourceKinds: { page: 'This page', official: 'Official', wiki: 'Wiki', web: 'Web', other: 'Source' },
+  },
+}, locale);
+---
+
+<section
+  class="home-ai-stage"
+  data-home-ai-stage
+  data-ui-custom
+  data-locale={locale}
+  data-api-base={apiBase}
+  data-retrieval="auto"
+  data-copy={JSON.stringify(copy)}
+  lang={languageTag}
+  role="dialog"
+  aria-modal="true"
+  aria-label={copy.dialogLabel}
+  hidden
+>
+  <div class="home-ai-stage__ambient" aria-hidden="true"></div>
+
+  <header class="home-ai-stage__topbar">
+    <div class="home-ai-stage__topbar-left">
+      <button type="button" class="home-ai-stage__back" data-stage-close>
+        <Icon name="arrow-left" />
+        <span>{copy.backHome}</span>
+        <kbd>ESC</kbd>
+      </button>
+    </div>
+
+    <div class="home-ai-stage__topbar-center">
+      <span class="home-ai-stage__live-dot" data-stage-dot aria-hidden="true"></span>
+      <h2 class="home-ai-stage__title" data-stage-title>{copy.defaultTitle}</h2>
+      <span class="home-ai-stage__status" data-stage-status>{copy.statusReady}</span>
+    </div>
+
+    <div class="home-ai-stage__topbar-right">
+      <button
+        type="button"
+        class="home-ai-stage__tool"
+        data-stage-retrieval
+        aria-pressed="false"
+        title={copy.retrievalTitle}
+      >
+        <Icon name="globe" />
+        <span data-stage-retrieval-label>{copy.retrievalAuto}</span>
+      </button>
+      <button type="button" class="home-ai-stage__tool" data-stage-new title={copy.newChat}>
+        <Icon name="plus" />
+        <span>{copy.newChat}</span>
+      </button>
+      <button
+        type="button"
+        class="home-ai-stage__tool"
+        data-stage-history-toggle
+        aria-expanded="false"
+        title={copy.history}
+      >
+        <Icon name="history" />
+        <span>{copy.history}</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="home-ai-stage__history-scrim" data-stage-history-scrim hidden></div>
+  <aside class="home-ai-stage__history" data-stage-history aria-label={copy.historyTitle} hidden>
+    <header class="home-ai-stage__history-head">
+      <span>{copy.historyTitle}</span>
+      <button type="button" class="home-ai-stage__history-close" data-stage-history-close aria-label={copy.backHome}>
+        <Icon name="x" />
+      </button>
+    </header>
+    <div class="home-ai-stage__history-list" data-stage-history-list></div>
+  </aside>
+
+  <div class="home-ai-stage__scroll" data-stage-scroll>
+    <div class="home-ai-stage__thread" data-stage-messages aria-live="polite"></div>
+  </div>
+
+  <div class="home-ai-stage__composer-wrap">
+    <form class="home-ai-stage__composer-shell" data-stage-form>
+      <span class="home-ai-stage__composer-icon" aria-hidden="true">
+        <Icon name="sparkles" />
+      </span>
+      <textarea
+        class="home-ai-stage__composer-input"
+        data-stage-input
+        rows="1"
+        placeholder={copy.inputPlaceholder}
+        aria-label={copy.inputPlaceholder}
+        spellcheck="false"
+      ></textarea>
+      <button type="button" class="home-ai-stage__stop-btn" data-stage-stop hidden>
+        <Icon name="x" />
+        <span>{copy.stop}</span>
+      </button>
+      <button type="submit" class="home-ai-stage__send-btn" data-stage-send>
+        <span>{copy.send}</span>
+        <Icon name="arrow-up" />
+      </button>
+    </form>
+    <p class="home-ai-stage__composer-hint">{copy.composerHint}</p>
+  </div>
+</section>

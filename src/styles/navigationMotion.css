@@ -1,110 +1,116 @@
-html[data-native-page-motion] #preloader {display:none!important}
-/* Shared navigation motion; floating surface treatments are defined below. */
-@media (prefers-reduced-motion:no-preference) {
-  @view-transition { navigation:auto; }
-  .home-chrome {view-transition-name:site-navigation}
-  #cursor[popover]:popover-open {view-transition-name:site-cursor}
-  ::view-transition-old(root) {animation:page-leave 300ms cubic-bezier(.4,0,1,1) both}
-  ::view-transition-new(root) {animation:page-arrive 520ms cubic-bezier(.2,.8,.2,1) both}
-  ::view-transition-group(site-navigation) {animation-duration:0s}
-  ::view-transition-old(site-navigation) {animation:none;opacity:0}
-  ::view-transition-new(site-navigation) {animation:none}
-  ::view-transition-group(site-cursor) {animation-duration:0s;mix-blend-mode:difference}
-  ::view-transition-old(site-cursor) {animation:none;opacity:0}
-  ::view-transition-new(site-cursor) {animation:none}
-  html[data-page-direction='back']::view-transition-old(root) {animation-name:page-leave-back}
-  html[data-page-direction='back']::view-transition-new(root) {animation-name:page-arrive-back}
-  html body :is(.home-chrome__actions,.tools-dock,.ve-top-actions,.ve-toolbar,.labs-actions,.reader-actions,.account-actions) :is(a,button,summary),
-  html body :is(.contributor-roster__action,.manual-contributors__card,.manual-contributors__toggle,.hub-editor-button,.labs-button) {
-    transition:scale var(--motion-surface) var(--motion-ease-spring),translate var(--motion-surface) var(--motion-ease-spring),background-color var(--motion-fast) var(--motion-ease-glide),border-color var(--motion-fast) var(--motion-ease-glide),color var(--motion-fast) var(--motion-ease-glide),box-shadow var(--motion-fast) var(--motion-ease-glide);
+html[data-native-page-motion] #preloader { display: none !important; }
+
+/* Shared navigation motion; floating surfaces respect unified Observatory glass tokens. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .home-chrome { view-transition-name: site-navigation; }
+  ::view-transition-old(root) { animation: page-leave 300ms cubic-bezier(.4, 0, 1, 1) both; }
+  ::view-transition-new(root) { animation: page-arrive 520ms cubic-bezier(.2, .8, .2, 1) both; }
+  ::view-transition-group(site-navigation) { animation-duration: 0s; z-index: 100; }
+  ::view-transition-old(site-navigation),
+  ::view-transition-new(site-navigation) { animation: none; opacity: 1; mix-blend-mode: normal; }
+  html[data-page-direction='back']::view-transition-old(root) { animation-name: page-leave-back; }
+  html[data-page-direction='back']::view-transition-new(root) { animation-name: page-arrive-back; }
+
+  :is(.home-chrome__actions, .home-chrome__primary-nav, .tools-dock, .ve-top-actions, .ve-toolbar, .labs-actions, .reader-actions, .account-actions) :is(a, button, summary),
+  :is(.contributor-roster__action, .manual-contributors__card, .manual-contributors__toggle, .hub-editor-button, .labs-button) {
+    transition:
+      scale var(--motion-surface) var(--motion-ease-spring),
+      translate var(--motion-surface) var(--motion-ease-spring),
+      background-color var(--motion-fast) var(--motion-ease-glide),
+      border-color var(--motion-fast) var(--motion-ease-glide),
+      color var(--motion-fast) var(--motion-ease-glide),
+      box-shadow var(--motion-fast) var(--motion-ease-glide);
   }
-  html body :is(.home-chrome__actions,.tools-dock,.ve-top-actions,.ve-toolbar,.labs-actions,.reader-actions,.account-actions) :is(a,button,summary):active,
-  html body :is(.contributor-roster__action,.manual-contributors__card,.manual-contributors__toggle,.hub-editor-button,.labs-button):active {
-    scale:.97;transition-duration:90ms;
+  :is(.home-chrome__actions, .home-chrome__primary-nav, .tools-dock, .ve-top-actions, .ve-toolbar, .labs-actions, .reader-actions, .account-actions) :is(a, button, summary):active,
+  :is(.contributor-roster__action, .manual-contributors__card, .manual-contributors__toggle, .hub-editor-button, .labs-button):active {
+    scale: .97;
+    transition-duration: 90ms;
   }
-  html body .wiki-article-language-menu[open] > .wiki-article-locales {
-    animation:surface-unfold var(--motion-surface) var(--motion-ease-spring) both;
-    transform-origin:var(--surface-origin,top right);
+  .wiki-article-language-menu[open] > .wiki-article-locales {
+    animation: surface-unfold var(--motion-surface) var(--motion-ease-spring) both;
+    transform-origin: var(--surface-origin, top right);
   }
-  html body .home-chrome__menu[open] .home-chrome__panel {
-    animation:menu-shell-unfold var(--motion-glass) var(--motion-ease-glide) backwards;
-    transform-origin:top right;
+  .home-chrome__menu[open] .home-chrome__panel {
+    animation: menu-shell-unfold var(--motion-glass) var(--motion-ease-glide) backwards;
+    transform-origin: top right;
   }
-  html body .home-chrome__menu[open] :is(.home-chrome__links > a,.home-chrome__preferences) {
-    animation:menu-item-cascade var(--motion-glass) backwards;
-    animation-delay:calc(20ms + min(var(--menu-step,0),10) * 32ms);
-    transform-origin:top left;
+  .home-chrome__menu[open] :is(.home-chrome__links > a, .home-chrome__preferences) {
+    animation: menu-item-cascade var(--motion-glass) backwards;
+    animation-delay: calc(16ms + min(var(--menu-step, 0), 10) * 24ms);
+    transform-origin: top left;
   }
-  html body .home-chrome__links > a {
-    transition:translate var(--motion-standard) var(--motion-ease-glide),background-color var(--motion-fast) var(--motion-ease-glide),color var(--motion-fast) var(--motion-ease-glide);
+  .home-chrome__links > a {
+    transition: translate var(--motion-standard) var(--motion-ease-glide), background-color var(--motion-fast) var(--motion-ease-glide), color var(--motion-fast) var(--motion-ease-glide);
   }
-  html body .home-chrome__links > a > span {
-    transition:translate var(--motion-standard) var(--motion-ease-glide),opacity var(--motion-fast) var(--motion-ease-glide);
+  .home-chrome__links > a > span {
+    transition: translate var(--motion-standard) var(--motion-ease-glide), opacity var(--motion-fast) var(--motion-ease-glide);
   }
-  @media(hover:hover) and (pointer:fine) {
-    html body .home-chrome__links > a:hover {translate:3px 0}
-    html body .home-chrome__links > a:hover > span {translate:2px -2px;opacity:.8}
+  @media (hover: hover) and (pointer: fine) {
+    .home-chrome__links > a:hover { translate: 3px 0; }
+    .home-chrome__links > a:hover > span { translate: 2px -2px; opacity: .8; }
   }
   /* Keyboard focus must never wait behind the visual cascade. */
-  html body .home-chrome__menu[open] :is(.home-chrome__links > a,.home-chrome__preferences):focus-within {
-    animation:none;
+  .home-chrome__menu[open] :is(.home-chrome__links > a, .home-chrome__preferences):focus-within { animation: none; }
+  .ve-workbench dialog[open],
+  .personal-dialog[open],
+  .account-dialog[open] { animation: dialog-unfold var(--motion-surface) var(--motion-ease-spring) both; }
+  .manual-contributors__card-mark { transition: transform var(--motion-surface) var(--motion-ease-spring); }
+  :is(.experience-portal, .artist-card, .album-card, .album-artist-card, .external-link-card) {
+    transition:
+      translate var(--motion-standard) var(--motion-ease-spring),
+      scale var(--motion-standard) var(--motion-ease-spring),
+      border-color var(--motion-fast) var(--motion-ease-glide),
+      background-color var(--motion-fast) var(--motion-ease-glide),
+      box-shadow var(--motion-fast) var(--motion-ease-glide);
   }
-  html body .ve-workbench dialog[open],html body .personal-dialog[open],html body .account-dialog[open] {
-    animation:dialog-unfold var(--motion-surface) var(--motion-ease-spring) both;
-  }
-  html body .manual-contributors__card-mark {transition:transform var(--motion-surface) var(--motion-ease-spring)}
-  html body :is(.experience-portal,.artist-card,.album-card,.album-artist-card,.external-link-card) {
-    transition:translate var(--motion-standard) var(--motion-ease-spring),scale var(--motion-standard) var(--motion-ease-spring),border-color var(--motion-fast) var(--motion-ease-glide),background-color var(--motion-fast) var(--motion-ease-glide),box-shadow var(--motion-fast) var(--motion-ease-glide);
-  }
-  html body :is(.experience-portal,.artist-card,.album-card,.album-artist-card,.external-link-card):active {scale:.985;transition-duration:90ms}
-  @media(hover:hover) and (pointer:fine){
-    html body :is(.experience-portal,.artist-card,.album-artist-card,.external-link-card,.contributor-roster__action,.manual-contributors__card,.hub-editor-button,.labs-button):hover {translate:0 -2px}
+  :is(.experience-portal, .artist-card, .album-card, .album-artist-card, .external-link-card):active { scale: .985; transition-duration: 90ms; }
+  @media (hover: hover) and (pointer: fine) {
+    :is(.experience-portal, .artist-card, .album-artist-card, .external-link-card, .contributor-roster__action, .manual-contributors__card, .hub-editor-button, .labs-button):hover { translate: 0 -2px; }
   }
 }
-@keyframes page-arrive {from{opacity:0;transform:translateX(36px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
-@keyframes page-leave {to{opacity:0;transform:translateX(-18px) scale(.985)}}
-@keyframes page-arrive-back {from{opacity:0;transform:translateX(-36px) scale(.98)}to{opacity:1;transform:translateX(0) scale(1)}}
-@keyframes page-leave-back {to{opacity:0;transform:translateX(18px) scale(.985)}}
-@keyframes surface-unfold {from{opacity:0;scale:.72 .82;translate:0 -10px}to{opacity:1;scale:1;translate:0 0}}
+
+@keyframes page-arrive { from { opacity: 0; transform: translateX(36px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes page-leave { to { opacity: 0; transform: translateX(-18px) scale(.985); } }
+@keyframes page-arrive-back { from { opacity: 0; transform: translateX(-36px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes page-leave-back { to { opacity: 0; transform: translateX(18px) scale(.985); } }
+@keyframes surface-unfold { from { opacity: 0; scale: .72 .82; translate: 0 -10px; } to { opacity: 1; scale: 1; translate: 0 0; } }
 @keyframes menu-shell-unfold {
-  0% {scale:.95 .97;translate:0 -9px}
-  65% {scale:1.003;translate:0 1px}
-  100% {scale:1;translate:0 0}
+  0% { scale: .95 .97; translate: 0 -9px; }
+  65% { scale: 1.003; translate: 0 1px; }
+  100% { scale: 1; translate: 0 0; }
 }
 @keyframes menu-item-cascade {
-  0% {opacity:0;transform:translate(5px,-18px);animation-timing-function:cubic-bezier(.16,1,.3,1)}
-  60% {opacity:1;transform:translate(0,2px);animation-timing-function:cubic-bezier(.4,0,.2,1)}
-  100% {opacity:1;transform:translate(0,0)}
+  0% { opacity: 0; transform: translate(5px, -18px); animation-timing-function: cubic-bezier(.16, 1, .3, 1); }
+  60% { opacity: 1; transform: translate(0, 2px); animation-timing-function: cubic-bezier(.4, 0, .2, 1); }
+  100% { opacity: 1; transform: translate(0, 0); }
 }
-@keyframes dialog-unfold {from{opacity:0;scale:.88;translate:0 26px}to{opacity:1;scale:1;translate:0 0}}
-@keyframes detail-arrive {from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
-@media(prefers-reduced-motion:reduce){
-  @view-transition {navigation:none}
-  ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+@keyframes dialog-unfold { from { opacity: 0; scale: .88; translate: 0 26px; } to { opacity: 1; scale: 1; translate: 0 0; } }
+@keyframes detail-arrive { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }
 
-/* Menus need an opaque reading surface even over detailed artwork. */
-.home-chrome__panel, .tools-dock__menu {
-  background: var(--theme-panel-solid);
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
-
-/* Blur the scene behind overlays, not the menu reading surface. */
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .site-search {
-    background: rgb(0 0 0 / .42);
+  :root dialog.account-dialog::backdrop {
+    background: var(--obs-backdrop, rgb(4 6 10 / .5));
     -webkit-backdrop-filter: blur(10px);
     backdrop-filter: blur(10px);
   }
-  :root dialog.account-dialog::backdrop {
-    background: rgb(0 0 0 / .36);
-    -webkit-backdrop-filter: blur(8px);
-    backdrop-filter: blur(8px);
-  }
 }
 @media (prefers-reduced-transparency: reduce), (forced-colors: active) {
-  .site-search, :root dialog.account-dialog::backdrop {
+  .home-chrome__panel,
+  .tools-dock__menu {
+    background: var(--theme-panel-solid);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .site-search,
+  :root dialog.account-dialog::backdrop {
     background: rgb(0 0 0 / .65);
     -webkit-backdrop-filter: none;
     backdrop-filter: none;

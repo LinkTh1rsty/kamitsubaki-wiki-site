@@ -6,7 +6,7 @@ import {articleCopy} from '../src/lib/articleCopy.mjs';
 
 const require=createRequire(import.meta.url);
 const {build}=createRequire(require.resolve('vite'))('esbuild');
-const bundled=await build({entryPoints:['src/lib/articleClient.ts'],platform:'browser',bundle:true,write:false,format:'iife',globalName:'ArticleClient'});
+const bundled=await build({entryPoints:['src/lib/articleClient.ts'],platform:'browser',bundle:true,write:false,format:'iife',globalName:'ArticleClient',loader:{'.css':'empty'}});
 
 function reader({locale='zh',id='',fetchImpl}={}) {
  const copy=articleCopy(locale);
@@ -65,11 +65,11 @@ test('an unpublished or missing article preserves the 404 explanation and never 
  } finally {b.w.close();}
 });
 
-test('a rejected network request ends the loading title and retains its specific failure message',async()=>{
+test('a rejected network request ends the loading title with the localized unavailable message',async()=>{
  const b=reader({locale:'ja',id:'network-test',fetchImpl:async()=>{throw Error('Failed to fetch');}});
  try {
   b.init();
-  await b.settled('Failed to fetch');
+  await b.settled(b.copy.unavailable);
   assert.equal(b.title(),b.copy.title);
   assert.equal(b.root.querySelector('[data-article-body]').textContent,'');
   assert.equal(b.root.querySelector('[data-share-popover]').hidden,true);
@@ -91,8 +91,8 @@ test('a refresh failure preserves the server-rendered article and offers retry',
   b.root.querySelector('[data-article-title]').textContent='Published title';
   b.root.querySelector('[data-article-body]').textContent='Published body';
   const retry=b.w.document.createElement('button');retry.dataset.articleRetry='';retry.hidden=true;b.root.append(retry);
-  b.init();await b.settled('Offline');
+  b.init();await b.settled(b.copy.unavailable);
   assert.equal(b.title(),'Published title');assert.equal(b.root.querySelector('[data-article-body]').textContent,'Published body');assert.equal(retry.hidden,false);
-  retry.click();await b.settled('Offline');assert.equal(b.requests.length,2);
+  retry.click();await b.settled(b.copy.unavailable);assert.equal(b.requests.length,2);
  }finally{b.w.close();}
 });

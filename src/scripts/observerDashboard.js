@@ -44,10 +44,43 @@ export function initObserverDashboard(root){
  });
  dialog.addEventListener('cancel',event=>{event.preventDefault();close({instant:true});});
  dialog.addEventListener('click',event=>{if(event.target!==dialog)return;const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)close({instant:event.detail===0});});
+ const updateTabIndicator=({instant=false}={})=>{
+  const list=$('[data-dashboard-tablist]'),indicator=$('[data-dashboard-tab-indicator]'),activeTab=$('[data-dashboard-tab="'+section+'"]');
+  if(!list||!indicator||!activeTab||!dialog.open)return;
+  const listRect=list.getBoundingClientRect(),tabRect=activeTab.getBoundingClientRect();
+  if(!tabRect.width)return;
+  if(instant)indicator.style.transition='none';
+  indicator.style.transform=`translate3d(${tabRect.left-listRect.left}px,0,0)`;
+  indicator.style.width=`${tabRect.width}px`;
+  indicator.style.opacity='1';
+  if(instant){void indicator.offsetWidth;indicator.style.removeProperty('transition');}
+ };
+ const updateSourceIndicator=({instant=false}={})=>{
+  const list=$('[data-dashboard-source-list]'),indicator=$('[data-dashboard-source-indicator]'),activeTab=$('[data-dashboard-source="'+activitySource+'"]');
+  if(!list||!indicator||!activeTab||!dialog.open)return;
+  const listRect=list.getBoundingClientRect(),tabRect=activeTab.getBoundingClientRect();
+  if(!tabRect.width)return;
+  if(instant)indicator.style.transition='none';
+  indicator.style.transform=`translate3d(${tabRect.left-listRect.left}px,0,0)`;
+  indicator.style.width=`${tabRect.width}px`;
+  indicator.style.opacity='1';
+  if(instant){void indicator.offsetWidth;indicator.style.removeProperty('transition');}
+ };
+ const syncIndicators=({instant=false}={})=>{updateTabIndicator({instant});updateSourceIndicator({instant});};
+ const onResize=()=>syncIndicators({instant:true});
+ window.addEventListener('resize',onResize);
  async function select(next,{focus=false}={}){
-  if(!$('[data-dashboard-panel="'+next+'"]'))return;section=next;root.dataset.section=next;scroll.dataset.section=next;
-  root.querySelectorAll('[data-dashboard-panel]').forEach(n=>n.hidden=n.dataset.dashboardPanel!==next);
+  if(!$('[data-dashboard-panel="'+next+'"]'))return;const prev=section;section=next;root.dataset.section=next;scroll.dataset.section=next;
+  root.querySelectorAll('[data-dashboard-panel]').forEach(n=>{
+   const isCurrent=n.dataset.dashboardPanel===next;
+   n.hidden=!isCurrent;
+   if(isCurrent&&prev!==next&&!reduced()){
+    n.classList.remove('is-panel-entering');void n.offsetWidth;n.classList.add('is-panel-entering');
+   }
+  });
   root.querySelectorAll('[data-dashboard-tab]').forEach(n=>{const chosen=n.dataset.dashboardTab===next;n.setAttribute('aria-selected',String(chosen));n.tabIndex=chosen?0:-1;});
+  updateTabIndicator();
+  if(next==='overview')updateSourceIndicator({instant:true});
   dialog.scrollTop=0;scroll.scrollTop=0;if(focus)$('[data-dashboard-tab="'+next+'"]').focus({preventScroll:true});
   observeSelected();
   if(next==='announcements')await loadNotice(noticeId||index?.featuredId);
@@ -70,7 +103,7 @@ export function initObserverDashboard(root){
    }
    $('#observer-dashboard-title').focus({preventScroll:true});
   }
-  await select(next);if(!dialog.open)return;acknowledge();void loadActivities();void loadIndex();
+  await select(next);if(!dialog.open)return;if(typeof window.requestAnimationFrame==='function')window.requestAnimationFrame(()=>syncIndicators({instant:true}));else syncIndicators({instant:true});acknowledge();void loadActivities();void loadIndex();
  }
  launcher.onclick=event=>dialog.open&&closeMotion?open('overview',{event}):dialog.open?close({instant:event.detail===0}):open('overview',{event});
  root.querySelectorAll('[data-dashboard-close]').forEach(n=>n.onclick=event=>close({instant:event.detail===0}));
@@ -84,9 +117,14 @@ export function initObserverDashboard(root){
   if(dialog.open&&section==='overview')stops.push(observeActivities($('[data-dashboard-activities="'+activitySource+'"]'),base,'dashboard'));
  }
  function selectSource(source,{focus=false}={}){
-  if(!['community','official'].includes(source))return;activitySource=source;
-  root.querySelectorAll('[data-dashboard-source-panel]').forEach(panel=>panel.hidden=panel.dataset.dashboardSourcePanel!==source);
+  if(!['community','official'].includes(source))return;const changed=activitySource!==source;activitySource=source;
+  root.querySelectorAll('[data-dashboard-source-panel]').forEach(panel=>{
+   const isCurrent=panel.dataset.dashboardSourcePanel===source;
+   panel.hidden=!isCurrent;
+   if(isCurrent&&changed&&!reduced()){panel.classList.remove('is-panel-entering');void panel.offsetWidth;panel.classList.add('is-panel-entering');}
+  });
   root.querySelectorAll('[data-dashboard-source]').forEach(tab=>{const chosen=tab.dataset.dashboardSource===source;tab.setAttribute('aria-selected',String(chosen));tab.classList.toggle('dui-tab-active',chosen);tab.tabIndex=chosen?0:-1;if(chosen&&focus)tab.focus({preventScroll:true});});
+  updateSourceIndicator();
   const all=$('[data-dashboard-view-all]');if(all)all.href=source==='community'?'/'+locale+'/community/activities/':'/'+locale+'/events/?source=official';
   observeSelected();
  }
@@ -123,7 +161,8 @@ export function initObserverDashboard(root){
  }
  root.querySelectorAll('[data-dashboard-activity-retry]').forEach(n=>n.onclick=()=>loadActivities(true));
  function renderNotices(){
-  const summary=$('[data-dashboard-notice-summary]'),list=$('[data-dashboard-notice-list]'),recent=$('[data-dashboard-recent-notices]')||summary;summary.replaceChildren();if(recent!==summary)recent.replaceChildren();list.replaceChildren();
+  const summary=$('[data-dashboard-notice-summary]'),list=$('[data-dashboard-notice-list]'),recent=$('[data-dashboard-recent-notices]')||summary,count=$('[data-dashboard-notice-count]');summary.replaceChildren();if(recent!==summary)recent.replaceChildren();list.replaceChildren();
+  if(count)count.textContent=String(index.items.length).padStart(2,'0');
   if(!index.items.length){summary.append(element('p',c.noNotices));return;}
   for(const [i,n]of index.items.entries()){
    const a=element('button',null,'dashboard-notice-preview'+(i===0?' is-featured':''));a.type='button';a.append(element('span',n.draft?c.preview:i===0&&n.important?c.important:n.date,'dashboard-notice-meta'),element(i===0?'h4':'strong',n.title));if(i===0)a.append(element('p',n.summary));a.onclick=()=>{noticeId=n.id;void select('announcements');};(i===0?summary:recent).append(a);
@@ -159,6 +198,7 @@ export function initObserverDashboard(root){
  $('[data-dashboard-notice-retry]').onclick=()=>index?loadNotice(noticeId):loadIndex(true);
  if($('[data-dashboard-ai-retry]'))$('[data-dashboard-ai-retry]').onclick=()=>select('ai');
  $('[data-dashboard-search]').onclick=()=>{close({instant:true,focus:false});document.querySelector('[data-search-open]')?.click();};
+ root.querySelectorAll('[data-dashboard-search-shortcut]').forEach(btn=>{btn.onclick=()=>{close({instant:true,focus:false});document.querySelector('[data-search-open]')?.click();};});
  const openContact=()=>{if(location.hash!=='#social-contact')return;interacted=true;hashOpened=true;const run=()=>open('tools').then(()=>{const contact=$('[data-dashboard-contact]');$('[data-dashboard-tab=tools]').focus({preventScroll:true});if(contact)scroll.scrollTop+=contact.getBoundingClientRect().top-scroll.getBoundingClientRect().top;dialog.scrollTop=0;});if(document.documentElement.classList.contains('site-intro-enabled'))window.addEventListener('wiki-site-intro-complete',run,{once:true});else void run();};
  const onIntent=event=>{if(event.target.closest?.('[data-site-intro]'))return;if(!dialog.contains(event.target)&&event.target.closest?.('button,a,summary,input'))interacted=true;};
  document.addEventListener('pointerdown',onIntent,true);
@@ -172,7 +212,7 @@ export function initObserverDashboard(root){
  const onHistory=()=>{if(location.hash==='#social-contact')openContact();else if(hashOpened){hashOpened=false;close({instant:true});}};
  window.addEventListener('wiki-dashboard-section',onSection);window.addEventListener('wiki-dashboard-close',onClose);window.addEventListener('hashchange',onHistory);window.addEventListener('popstate',onHistory);
  window.addEventListener('wiki-site-intro-complete',tryAuto);document.addEventListener('visibilitychange',tryAuto);
- const cleanup=()=>{viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);dialog.removeEventListener('focusin',fitKeyboard);dialog.removeEventListener('focusout',fitAfterFocus);active=false;stopActivities();stopPanels();releaseScroll?.();openMotion?.cancel();closeMotion?.cancel();document.removeEventListener('pointerdown',onIntent,true);document.removeEventListener('wheel',onBrowse);document.removeEventListener('touchstart',onBrowse);document.removeEventListener('keydown',onBrowse);window.removeEventListener('wiki-dashboard-section',onSection);window.removeEventListener('wiki-dashboard-close',onClose);window.removeEventListener('wiki-site-intro-complete',tryAuto);document.removeEventListener('visibilitychange',tryAuto);window.removeEventListener('hashchange',onHistory);window.removeEventListener('popstate',onHistory);};
+ const cleanup=()=>{window.removeEventListener('resize',onResize);viewport?.removeEventListener('resize',fitKeyboard);viewport?.removeEventListener('scroll',fitKeyboard);dialog.removeEventListener('focusin',fitKeyboard);dialog.removeEventListener('focusout',fitAfterFocus);active=false;stopActivities();stopPanels();releaseScroll?.();openMotion?.cancel();closeMotion?.cancel();document.removeEventListener('pointerdown',onIntent,true);document.removeEventListener('wheel',onBrowse);document.removeEventListener('touchstart',onBrowse);document.removeEventListener('keydown',onBrowse);window.removeEventListener('wiki-dashboard-section',onSection);window.removeEventListener('wiki-dashboard-close',onClose);window.removeEventListener('wiki-site-intro-complete',tryAuto);document.removeEventListener('visibilitychange',tryAuto);window.removeEventListener('hashchange',onHistory);window.removeEventListener('popstate',onHistory);};
  document.addEventListener('astro:before-swap',cleanup,{once:true});window.addEventListener('pagehide',event=>{if(event.persisted){close({instant:true,focus:false});stopActivities();releaseScroll?.();releaseScroll=null;}else cleanup();});
  openContact();tryAuto();void loadIndex();
  return {open,close,select};

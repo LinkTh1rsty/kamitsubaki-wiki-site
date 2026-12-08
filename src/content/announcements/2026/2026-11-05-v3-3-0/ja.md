@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.3.0：インタビュー発言ブロック、記事閲覧の刷新、投稿体験の改善"
 summary: "編集・閲覧画面に発言ブロックと対話の一括取り込みを追加。記事一覧と閲覧画面を刷新し、投稿同期や日付互換性の改善、tobia（跳亜）項目の追加を行いました。"
 order: -13
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

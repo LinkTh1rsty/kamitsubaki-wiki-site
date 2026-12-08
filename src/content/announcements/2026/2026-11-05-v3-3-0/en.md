@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.3.0: Interview speech blocks, refreshed article reading, and submission improvements"
 summary: "Shared speech blocks and dialogue import arrive in the editor and reader, article lists and reading layouts are refreshed with author avatars, submission workflows are refined, and the tobia entry is added."
 order: -13
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

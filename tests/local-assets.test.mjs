@@ -10,11 +10,20 @@ test('layout does not depend on Tailwind CDN at runtime', async () => {
 });
 
 test('localized typography is bundled locally for every language', async () => {
-  const layout = await readFile(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8');
-  const stylesheet = await readFile(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  const [layout, stylesheet, fontsZh, fontsZhHant, fontsJa] = await Promise.all([
+    readFile(new URL('../src/layouts/BaseLayout.astro', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/global.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/fonts-zh.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/fonts-zh-hant.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/fonts-ja.css', import.meta.url), 'utf8'),
+  ]);
+  const fontBundle = [stylesheet, fontsZh, fontsZhHant, fontsJa].join('\n');
 
+  for (const sheet of ['fonts-zh.css', 'fonts-zh-hant.css', 'fonts-ja.css']) {
+    assert.ok(layout.includes(sheet), `BaseLayout loads ${sheet}`);
+  }
   for (const family of ['montserrat', 'noto-sans-sc', 'noto-serif-sc', 'noto-sans-tc', 'noto-serif-tc', 'noto-sans-jp', 'noto-serif-jp']) {
-    assert.match(stylesheet, new RegExp(`@import "@fontsource-variable/${family}"`));
+    assert.match(fontBundle, new RegExp(`@import "@fontsource-variable/${family}"`));
   }
   assert.doesNotMatch(layout, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
   assert.match(stylesheet, /:lang\(zh\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Noto Sans SC Variable"/);

@@ -1,0 +1,402 @@
+.home-command-bar {
+  width: min(600px, calc(100vw - 32px));
+  margin: 2.25rem auto 0;
+  padding: 0;
+  text-align: center;
+}
+
+/* ── 极简无嵌套底线滑块模式切换（彻底消除胶囊套胶囊与错位） ── */
+.home-command-bar__modes {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 0 2px;
+  margin-bottom: 14px;
+  border: 0;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 0;
+  background: transparent;
+}
+
+.home-command-bar__indicator {
+  position: absolute;
+  left: 0;
+  bottom: -1px;
+  height: 2px;
+  width: 0;
+  border-radius: 1px;
+  background: var(--theme-fg);
+  box-shadow: none;
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, width;
+  transition:
+    transform 240ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1)),
+    width 240ms var(--motion-ease-glide, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.home-command-bar__modes[data-indicator-ready='true'] .home-command-bar__indicator {
+  opacity: 1;
+}
+
+.home-command-bar .home-command-bar__mode {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 2px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: rgb(var(--theme-fg-rgb) / 0.52);
+  font: 500 13px/1.2 var(--font-sans);
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 160ms ease;
+}
+
+/* Before JS initializes the sliding bar, show the same underline statically so there is zero flash on load. */
+.home-command-bar__modes:not([data-indicator-ready='true']) .home-command-bar__mode.is-active {
+  background: transparent;
+  box-shadow: inset 0 -2px 0 var(--theme-fg);
+}
+
+.home-command-bar__mode svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  opacity: 0.65;
+  transition: opacity 160ms ease, color 160ms ease;
+}
+
+.home-command-bar__mode:hover {
+  color: rgb(var(--theme-fg-rgb) / 0.88);
+}
+
+.home-command-bar__mode.is-active {
+  color: var(--theme-fg);
+}
+
+.home-command-bar__mode.is-active svg {
+  opacity: 1;
+  color: var(--theme-fg);
+}
+
+.home-command-bar__badge {
+  font-style: normal;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: rgb(var(--theme-fg-rgb) / 0.42);
+}
+
+/* ── 稳定零重排命令输入条 ─────────────────────────────────── */
+.home-command-bar__form {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 5px 6px 5px 16px;
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.16));
+  border-radius: var(--obs-radius-card, 12px);
+  background: rgb(var(--theme-panel-rgb) / 0.88);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+html[data-theme='light'] .home-command-bar__form {
+  box-shadow: 0 8px 24px rgb(15 23 42 / 0.07);
+}
+
+.home-command-bar__form:hover {
+  border-color: rgb(var(--theme-fg-rgb) / 0.28);
+}
+
+.home-command-bar__form:focus-within {
+  border-color: rgb(var(--theme-fg-rgb) / 0.42);
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.22);
+}
+
+.home-command-bar__icon {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: rgb(var(--theme-fg-rgb) / 0.5);
+  flex-shrink: 0;
+}
+
+.home-command-bar__icon-glyph {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-command-bar__icon-glyph--ai {
+  opacity: 0;
+  transform: scale(0.75) rotate(-14deg);
+  color: var(--theme-accent-color);
+}
+
+.home-command-bar[data-mode='ai'] .home-command-bar__icon-glyph--search {
+  opacity: 0;
+  transform: scale(0.75) rotate(14deg);
+}
+
+.home-command-bar[data-mode='ai'] .home-command-bar__icon-glyph--ai {
+  opacity: 1;
+  transform: scale(1) rotate(0);
+}
+
+.home-command-bar__icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.home-command-bar__input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--theme-fg);
+  font: 400 14px/1.5 var(--font-sans);
+  outline: none;
+  box-shadow: none;
+  appearance: none;
+}
+
+.home-command-bar__form .home-command-bar__input:focus,
+.home-command-bar__form .home-command-bar__input:focus-visible {
+  border: 0;
+  background: transparent;
+  outline: none !important;
+  outline-offset: 0 !important;
+  box-shadow: none !important;
+}
+
+.home-command-bar__input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.home-command-bar__input::placeholder {
+  color: rgb(var(--theme-fg-rgb) / 0.44);
+}
+
+/* Fade shortcut badge in place instead of removing from layout so switching modes causes zero horizontal jitter. */
+.home-command-bar__shortcut {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  padding: 3px 6px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 5px;
+  font: 10px/1.2 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: rgb(var(--theme-fg-rgb) / 0.48);
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity 160ms ease;
+}
+
+.home-command-bar[data-mode='ai'] .home-command-bar__shortcut {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-command-bar .home-command-bar__submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 78px;
+  min-height: 38px;
+  padding: 0 13px;
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.18));
+  border-radius: var(--obs-radius-control, 8px);
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.07));
+  color: var(--theme-fg);
+  font: 500 12px/1 var(--font-sans);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms ease;
+}
+
+.home-command-bar__submit svg {
+  width: 14px;
+  height: 14px;
+}
+
+.home-command-bar__submit:hover,
+.home-command-bar.has-input .home-command-bar__submit {
+  background: var(--theme-fg);
+  border-color: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.home-command-bar__submit:active {
+  transform: scale(0.97);
+}
+
+/* ── 固定单行等高交叉淡入建议栏（彻底消除 Hero 垂直跳动） ── */
+.home-command-bar__footer {
+  margin-top: 12px;
+}
+
+.home-command-bar__suggestions-stage {
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 34px;
+}
+
+.home-command-bar__suggestions {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: safe center;
+  gap: 6px 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, 4px, 0);
+  transition: opacity 200ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 200ms;
+}
+
+.home-command-bar__suggestions::-webkit-scrollbar {
+  display: none;
+}
+
+.home-command-bar__suggestions.is-visible {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
+  transition: opacity 220ms ease 40ms, transform 240ms cubic-bezier(0.22, 1, 0.36, 1) 40ms, visibility 0s linear 0s;
+}
+
+.home-command-bar__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 3px 6px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  color: rgb(var(--theme-fg-rgb) / 0.52);
+  font: 12px/1.3 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 150ms ease, border-color 150ms ease, background-color 150ms ease;
+}
+
+.home-command-bar__chip:hover {
+  color: var(--theme-fg);
+  border-bottom-color: rgb(var(--theme-accent-rgb) / 0.6);
+}
+
+.home-command-bar .home-command-bar__chip--ai {
+  padding: 4px 11px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 999px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  color: rgb(var(--theme-fg-rgb) / 0.72);
+}
+
+.home-command-bar__chip--ai svg,
+.home-command-bar__chip--resume svg {
+  width: 11px;
+  height: 11px;
+  color: var(--theme-accent-color);
+  flex-shrink: 0;
+}
+
+.home-command-bar .home-command-bar__chip--ai:hover {
+  border-color: rgb(var(--theme-accent-rgb) / 0.4);
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.07));
+  color: var(--theme-fg);
+}
+
+.home-command-bar .home-command-bar__chip--resume {
+  order: -1;
+  padding: 4px 11px;
+  border: 1px solid rgb(var(--theme-accent-rgb) / 0.35);
+  border-radius: 999px;
+  background: rgb(var(--theme-accent-rgb) / 0.08);
+  color: var(--theme-fg);
+}
+
+.home-command-bar__chip--resume[hidden] {
+  display: none;
+}
+
+/* Keep the single-line AI row within 600px when the resume pill appears by yielding the third prompt. */
+.home-command-bar__suggestions[data-command-chips='ai']:has(.home-command-bar__chip--resume:not([hidden])) .home-command-bar__chip--ai:nth-of-type(3) {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .home-command-bar {
+    width: calc(100vw - 24px);
+    margin-top: 1.4rem;
+  }
+
+  .home-command-bar__form {
+    min-height: 48px;
+    padding: 4px 5px 4px 12px;
+    gap: 8px;
+  }
+
+  .home-command-bar__shortcut {
+    display: none;
+  }
+
+  .home-command-bar__submit {
+    min-width: 68px;
+    padding: 0 11px;
+    min-height: 36px;
+  }
+
+  .home-command-bar__suggestions {
+    justify-content: flex-start;
+    padding-inline: 2px;
+  }
+
+  .home-command-bar__chip--ai {
+    font-size: 11.5px;
+    padding: 4px 9px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-command-bar__indicator,
+  .home-command-bar__icon-glyph,
+  .home-command-bar__suggestions {
+    transition: none !important;
+  }
+}

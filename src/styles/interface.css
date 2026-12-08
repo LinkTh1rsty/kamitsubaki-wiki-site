@@ -1,207 +1,237 @@
-/* Shared interaction surfaces. Content typography, artwork and page accents stay local. */
+/* Shared low-specificity interface defaults. Components own their own styles without specificity wars. */
 :root {
-  --ui-line: rgb(var(--theme-fg-rgb) / .15);
-  --ui-hover: rgb(var(--theme-fg-rgb) / .055);
-  --ui-shadow: 0 14px 42px rgb(0 0 0 / .16);
+  --ui-line: var(--obs-border);
+  --ui-hover: var(--obs-surface-hover);
+  --ui-shadow: var(--obs-popover-shadow);
 }
-html[data-theme='light'] { --ui-shadow: 0 12px 36px rgb(18 20 26 / .08); }
 
-html body :is(button, [role='button'], select, textarea, summary,
+:where(button, [role='button'], select, textarea, summary,
   input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'])) {
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--obs-radius-control);
 }
-html body :is(a, button, summary, select, input, textarea):focus-visible {
-  outline: 2px solid var(--ui-accent-color);
-  outline-offset: 3px;
+:where(a, button, summary, select, input, textarea):focus-visible {
+  outline: var(--ui-focus-width) solid var(--ui-accent-color);
+  outline-offset: var(--ui-focus-offset);
 }
-html body :is(button, select, textarea, input):disabled { cursor: not-allowed; }
-/* Keep native editing comfortable without changing document typography. */
-html body :is(input, textarea)::placeholder { color:var(--wiki-muted-color); opacity:.8; }
-html body textarea { resize:vertical; }
-html body :is(input[type='checkbox'],input[type='radio'],input[type='range']) { accent-color:var(--ui-accent-color); }
-html body :is(button,a,summary) { -webkit-tap-highlight-color:transparent; }
-@media (max-width:760px) {
-  /* 16px avoids iOS zooming the viewport when a form field receives focus. */
-  html body :is(.workspace-page,.ve-workbench,.site-search__panel,.account-dialog) :is(input:not([type='checkbox'],[type='radio'],[type='range'],[type='color'],[type='file']),select,textarea) { font-size:16px; }
-}
-html body :is(.announcement-modal__scrim, .ai-chat__scrim, .site-search__scrim) { border-radius: 0; }
+:where(button, select, textarea, input):disabled { cursor: not-allowed; }
+:where(input, textarea)::placeholder { color: var(--wiki-muted-color); opacity: .78; }
+:where(textarea) { resize: vertical; }
+:where(input[type='checkbox'], input[type='radio'], input[type='range']) { accent-color: var(--ui-accent-color); }
+:where(button, a, summary) { -webkit-tap-highlight-color: transparent; }
 
-/* The same small radius applies to link-shaped controls as to native buttons. */
-html body :is(.labs-button, .wiki-chip, .music-subnav a, .category-jump__link,
+@media (max-width: 760px) {
+  /* 16px avoids iOS zooming the viewport when a form field receives focus. */
+  :where(.workspace-page, .ve-workbench, .site-search__panel, .account-dialog)
+    :where(input:not([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']), select, textarea) {
+    font-size: 16px;
+  }
+}
+
+:where(.announcement-modal__scrim, .ai-chat__scrim, .site-search__scrim) { border-radius: 0; }
+
+/* Link-shaped controls follow the standard control radius scale. */
+:where(.labs-button, .wiki-chip, .music-subnav a, .category-jump__link,
   .guide-workspace-nav a, .guide-workspace-links a, .guide-journey a,
   .guide-reference__actions a, .guide-step__actions a,
   .contributor-roster__action, .license-panel__link, .not-found-page__actions a,
-  .my-lyric-controls a, .memory-corridor-entry, .wiki-toc .toc-list a, .site-nav__language-menu a, .home-chrome__links a,
+  .my-lyric-controls a, .memory-corridor-entry, .wiki-toc .toc-list a,
+  .site-nav__language-menu a, .home-chrome__links a,
   .site-search__result, .ai-chat__thread-item, .ai-chat__suggestion,
   .social-contact__link, .live-events__item, .events-calendar__event,
   .wiki-media-switcher__tab, .platform-icon) {
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--obs-radius-control);
 }
 
-html body :is(.wiki-card, .artist-card, .album-card, .wiki-infobox, .wiki-side-card,
+/* Standard card surfaces adopt the unified 12px card radius and hairline depth. */
+:where(.wiki-card, .artist-card, .album-card, .album-artist-card, .wiki-infobox, .wiki-side-card,
   .wiki-guide-card, .wiki-mobile-toc, .catalog-hero, .license-panel,
   .experience-portal, .guide-focus-card, .guide-progress-card,
   .guide-reference, .guide-workspace-nav, .music-subnav, .events-calendar,
   .labs-banner, .labs-feature, .labs-world-route, .labs-preview,
   .labs-practice, .labs-graph, .labs-graph-detail,
   .my-lyric-box, .wiki-media-switcher, .external-link-card) {
-  border-radius: var(--ui-radius-panel);
+  border-radius: var(--obs-radius-card);
 }
-html body :is(.announcement-modal__panel, .site-search__panel, .ai-chat__panel,
+
+/* Overlay panels share the Observatory shell elevation by default. */
+:where(.announcement-modal__panel, .ai-chat__panel,
   .site-nav__menu-panel, .site-nav__language-menu, .home-chrome__panel,
   .tools-dock__menu, .social-contact__panel, .live-events__panel,
   .manual-contributors__drawer-surface, .ai-chat__thread-actions,
   .not-found-runner__gameover) {
-  border-radius: var(--ui-radius-panel);
-  border-color: var(--ui-line);
-  box-shadow: var(--ui-shadow);
-}
-html body :is(.announcement-modal__panel, .site-search__panel) {
-  background: var(--theme-panel-solid);
-}
-html body :is(.announcement-modal__panel, .site-search__panel)::before,
-html body :is(.announcement-modal__panel, .site-search__panel)::after {
-  display: none;
+  border-radius: var(--obs-radius-shell);
+  border-color: var(--obs-border-strong);
+  box-shadow: var(--obs-popover-shadow);
 }
 
-html body :is(.music-subnav, .guide-workspace-nav) { border: 1px solid var(--ui-line); }
-html body .music-subnav a { min-height: 40px; display: inline-flex; align-items: center; }
-html body :is(.category-jump__link, .wiki-chip) { padding: 8px 12px; }
-html body :is(.category-jump__link, .wiki-chip):hover { background: var(--ui-hover); }
-html body .artist-card { overflow: hidden; }
-html body :is(.wiki-prose, .wiki-guide-prose) code:not(pre code) { overflow-wrap: anywhere; }
-html body :is(.wiki-prose, .wiki-guide-prose) table {
+:where(.music-subnav, .guide-workspace-nav) {
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  box-shadow: var(--obs-card-shadow);
+}
+:where(.music-subnav a) { min-height: 40px; display: inline-flex; align-items: center; }
+:where(.category-jump__link, .wiki-chip) {
+  padding: 7px 12px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+  transition: background-color var(--ui-duration) ease, border-color var(--ui-duration) ease, color var(--ui-duration) ease;
+}
+:where(.category-jump__link, .wiki-chip):hover {
+  background: var(--obs-surface-hover);
+  border-color: var(--obs-border-strong);
+}
+:where(.artist-card) { overflow: hidden; }
+:where(.wiki-prose, .wiki-guide-prose) code:not(pre code) { overflow-wrap: anywhere; }
+:where(.wiki-prose, .wiki-guide-prose) table {
   display: block;
   max-width: 100%;
   overflow-x: auto;
-  border-radius: var(--ui-radius-control);
+  border-radius: var(--obs-radius-control);
 }
-html body :is(.artist-card, .wiki-card, .external-link-card) { border-color: var(--ui-line); }
-html body :is(.artist-card, .wiki-card, .external-link-card):hover {
-  border-color: rgb(var(--theme-accent-rgb) / .45);
+:where(.artist-card, .wiki-card, .external-link-card, .album-artist-card) {
+  border-color: var(--obs-border);
+  transition: border-color var(--ui-duration) ease, background-color var(--ui-duration) ease, box-shadow var(--ui-duration) ease, transform var(--ui-duration) var(--ui-ease);
+}
+@media (hover: hover) and (pointer: fine) {
+  :where(.artist-card, .wiki-card, .external-link-card, .album-artist-card):hover {
+    border-color: var(--obs-border-strong);
+    box-shadow: var(--obs-card-shadow-hover);
+  }
 }
 
-/* Tabs use a quiet selected surface, leaving the page heading as the focal point. */
-html body .labs-nav {
+/* Segmented navigation bar with sliding capsule indicator (frameless trough). */
+.labs-nav {
   position: relative;
   isolation: isolate;
-  gap: 4px;
-  padding: 5px;
+  gap: 3px;
+  padding: 3px;
   margin-top: 20px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-panel);
-  background: rgb(var(--theme-fg-rgb) / .018);
+  border: 0;
+  border-radius: 10px;
+  background: var(--obs-surface-2);
+  box-shadow: none;
 }
-html body .labs-nav a {
+.labs-nav a {
+  position: relative;
+  z-index: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex: 1 0 auto;
-  padding: 11px 15px;
-  min-height: 44px;
-  border: 1px solid transparent;
-  border-radius: var(--ui-radius-control);
+  padding: 8px 15px;
+  min-height: 36px;
+  border: 0;
+  border-radius: 7px;
+  transition: color var(--ui-duration) ease, background-color var(--ui-duration) ease;
 }
-html body .labs-nav a[aria-current='page'] {
-  border-color: rgb(var(--theme-accent-rgb) / .25);
-  background: rgb(var(--theme-accent-rgb) / .07);
-  color: var(--theme-accent-color);
+.labs-nav a[aria-current='page'] {
+  border: 0;
+  background: var(--obs-indicator-bg);
+  color: var(--theme-fg);
+  box-shadow: var(--obs-indicator-shadow);
 }
-html body .labs-nav a:hover { background: var(--ui-hover); }
-html body .labs-nav a { position: relative; z-index: 1; }
-html body .labs-nav.is-enhanced a[aria-current='page'] {
+.labs-nav a:hover { background: var(--obs-surface-1); color: var(--theme-fg); }
+.labs-nav.is-enhanced a[aria-current='page'] {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
 }
 .labs-nav__indicator {
   display: none;
   position: absolute;
   inset: 0 auto auto 0;
   pointer-events: none;
-  border: 1px solid rgb(var(--theme-accent-rgb) / .25);
-  border-radius: var(--ui-radius-control);
-  background: rgb(var(--theme-accent-rgb) / .07);
+  border: 0;
+  border-radius: 7px;
+  background: var(--obs-indicator-bg);
+  box-shadow: var(--obs-indicator-shadow);
   box-sizing: border-box;
 }
 .labs-nav.is-enhanced .labs-nav__indicator { display: block; }
 .labs-nav[data-slider-ready] .labs-nav__indicator {
-  transition: transform 240ms cubic-bezier(.16, 1, .3, 1), width 240ms cubic-bezier(.16, 1, .3, 1);
+  transition: transform 240ms var(--ui-ease), width 240ms var(--ui-ease);
 }
 .labs-panels { overflow-x: clip; overflow-y: visible; }
 .labs-panel:focus-visible { outline-offset: -2px; }
-@media (prefers-reduced-motion: reduce) {
-  .labs-nav[data-slider-ready] .labs-nav__indicator { transition: none; }
-}
-html body .labs-tag {
-  border-radius: var(--ui-radius-item);
+
+.labs-tag {
+  border-radius: 999px;
   color: var(--theme-accent-color);
 }
-html body .labs-home-entry {
+.labs-home-entry {
   padding: 20px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-panel);
-  background: rgb(var(--theme-fg-rgb) / .025);
-  transition: background-color var(--ui-duration), border-color var(--ui-duration);
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-1);
+  box-shadow: var(--obs-card-shadow);
+  transition: background-color var(--ui-duration) ease, border-color var(--ui-duration) ease, box-shadow var(--ui-duration) ease, transform var(--ui-duration) var(--ui-ease);
 }
-html body .labs-home-entry:hover { background: var(--ui-hover); text-decoration: none; }
-html body .labs-feature {
-  padding: 24px;
-  border: 1px solid var(--ui-line);
-  background: rgb(var(--theme-fg-rgb) / .018);
+@media (hover: hover) and (pointer: fine) {
+  .labs-home-entry:hover {
+    background: var(--obs-surface-hover);
+    border-color: var(--obs-border-strong);
+    box-shadow: var(--obs-card-shadow-hover);
+    transform: translateY(-1px);
+    text-decoration: none;
+  }
 }
-html body .labs-feature a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 8px 12px;
-  border: 1px solid var(--ui-line);
-  border-radius: var(--ui-radius-control);
-}
-html body .labs-feature a:hover { background: var(--ui-hover); border-color: var(--theme-accent-color); }
-html body :is(.labs-shell button, .labs-button, .labs-bookmark button) { min-height: 44px; }
-html body :is(.labs-shell, .labs-practice) :is(input, select, textarea):focus-visible {
+:where(.labs-shell button, .labs-button, .labs-bookmark button) { min-height: 40px; }
+:where(.labs-shell, .labs-practice) :where(input, select, textarea):focus-visible {
   border-color: var(--theme-accent-color);
 }
 
-/* Calendar days keep their hit areas while the gutters reveal their soft corners. */
-html body .events-calendar__grid { gap: 4px; padding: 4px; }
-html body .events-calendar__day { border: 1px solid rgb(var(--theme-fg-rgb) / .07); }
-html body .events-calendar__day.is-selected { border-color: rgb(var(--theme-accent-rgb) / .35); }
-html body .events-calendar__controls button { min-height: 44px; min-width: 44px; }
+/* Calendar days keep crisp hit targets and concentric corners. */
+.events-calendar__grid { gap: 4px; padding: 6px; }
+.events-calendar__day {
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-control);
+}
+.events-calendar__day.is-selected {
+  border-color: color-mix(in oklab, var(--theme-accent-color) 48%, var(--obs-border-strong));
+  background: color-mix(in oklab, var(--theme-accent-color) 10%, var(--obs-surface-2));
+}
+.events-calendar__controls button { min-height: 40px; min-width: 40px; }
 
-html body .site-search__filters { gap: 6px; }
-html body .site-search__filters button { border: 1px solid transparent; padding: 8px 12px; }
-html body .site-search__filters button.is-active {
-  border-color: rgb(var(--theme-accent-rgb) / .3);
-  background: rgb(var(--theme-accent-rgb) / .07);
-}
-html body .wiki-prose .wiki-media-switcher {
-  border: 1px solid var(--ui-line);
-  padding: 12px;
-}
-html body .wiki-prose .wiki-media-switcher__panel > .wiki-embed { border-radius: var(--ui-radius-control); }
-html body .not-found-page__nav nav {
+.not-found-page__nav nav {
   gap: 4px;
   padding: 4px;
-  border: 1px solid rgb(var(--theme-accent-rgb) / .24);
-  border-radius: var(--ui-radius-control);
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-1);
 }
-html body .not-found-page__nav nav a {
+.not-found-page__nav nav a {
   display: grid;
   place-items: center;
   min-width: 36px;
   min-height: 36px;
-  border-radius: var(--ui-radius-item);
+  border-radius: var(--obs-radius-control);
 }
-html body .not-found-page__nav nav a[aria-current] { background: rgb(var(--theme-accent-rgb) / .1); }
-html body :is(.ai-message__sources, .ai-message__avatar, .ai-chat__input-shell,
-  .ai-chat__composer, .ai-chat__bubble) { border-radius: var(--ui-radius-control); }
-html body .ai-chat__panel { overflow: hidden; }
-html body :is(.home-chrome__actions, .tools-dock > summary, .ai-chat__orb) { border-radius: var(--ui-radius-control); }
-html body :is(.home-chrome__actions > .account-nav, .home-chrome__labs, .home-chrome__search, .home-chrome__menu > summary,
-  .tools-dock :is(.social-contact__toggle, .live-events__toggle, .announcement-launcher)) { border-radius: var(--ui-radius-item); }
+.not-found-page__nav nav a[aria-current] {
+  background: var(--obs-indicator-bg);
+  box-shadow: var(--obs-indicator-shadow);
+}
+
+:where(.ai-message__sources, .ai-message__avatar, .ai-chat__input-shell, .ai-chat__composer) {
+  border-radius: var(--obs-radius-control);
+}
+:where(.ai-chat__panel) { overflow: hidden; }
+:where(.home-chrome__actions, .tools-dock > summary, .ai-chat__orb) { border-radius: var(--obs-radius-control); }
+:where(.home-chrome__actions > .account-nav, .home-chrome__labs, .home-chrome__search, .home-chrome__menu > summary,
+  .tools-dock :is(.social-contact__toggle, .live-events__toggle, .announcement-launcher)) {
+  border-radius: var(--obs-radius-item);
+}
 
 @media (max-width: 767px) {
-  html body .labs-nav a { padding-inline: 12px; }
-  html body .labs-home-entry { padding: 16px; }
+  .labs-nav a { padding-inline: 12px; min-height: 44px; }
+  .labs-home-entry { padding: 16px; }
+  :where(.labs-shell button, .labs-button, .labs-bookmark button) { min-height: 44px; }
+  .events-calendar__controls button { min-height: 44px; min-width: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .labs-nav[data-slider-ready] .labs-nav__indicator,
+  .labs-home-entry,
+  :where(.artist-card, .wiki-card, .external-link-card, .album-artist-card) {
+    transition: none;
+    transform: none;
+  }
 }

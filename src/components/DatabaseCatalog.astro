@@ -59,24 +59,26 @@ const payload=JSON.stringify({records,facets,copy}).replace(/</g,'\\u003c');
       {collections.map(collection=><a href={`/${locale}/database/?collection=${collection.id}`} data-database-collection={collection.id}><span>{collection.label}</span><small>{collection.count}</small></a>)}
     </nav>
     <section class="database-browser" aria-labelledby="database-browse-title">
-      <h2 id="database-browse-title">{copy.browse}</h2>
+      <h2 id="database-browse-title" class="database-visually-hidden">{copy.browse}</h2>
       <form class="database-query" role="search" data-database-form>
-        <label class="database-search"><span class="database-visually-hidden">{copy.search}</span><Icon name="search" /><WorkspaceControl class="dui-input dui-input-ghost" type="search" name="q" aria-label={copy.search} placeholder={copy.placeholder} autocomplete="off"/></label>
-        <WorkspaceButton type="button" class="database-filter-toggle dui-btn dui-btn-ghost" data-database-filter-toggle aria-expanded="false" aria-controls="database-filters"><Icon name="sliders-horizontal" /><span>{copy.filters}</span><Icon name="chevron-down" class="database-filter-chevron" /></WorkspaceButton>
-        <div class="database-filters" id="database-filters">
-          <label><span>{copy.type}</span><WorkspaceControl as="select" class="dui-select" name="type" aria-label={copy.type}><option value="">{copy.allValues}</option>{facets.types.map(type=><option value={type}>{entityLabel(type,locale)}</option>)}</WorkspaceControl></label>
-          <label><span>{copy.artist}</span><WorkspaceControl as="select" class="dui-select" name="artist" aria-label={copy.artist}><option value="">{copy.allValues}</option>{facets.artists.map(artist=><option value={artist.id}>{artist.label}</option>)}</WorkspaceControl></label>
-          <label><span>{copy.year}</span><WorkspaceControl as="select" class="dui-select" name="year" aria-label={copy.year}><option value="">{copy.allValues}</option>{facets.years.map(year=><option value={year}>{year}</option>)}{facets.hasUnknownYear&&<option value="unknown">{copy.unknownYear}</option>}</WorkspaceControl></label>
-          <label><span>{copy.genre}</span><WorkspaceControl as="select" class="dui-select" name="genre" aria-label={copy.genre}><option value="">{copy.allValues}</option>{facets.genres.map(genre=><option value={genre}>{entityLabel(genre,locale)}</option>)}</WorkspaceControl></label>
-          <label><span>{copy.project}</span><WorkspaceControl as="select" class="dui-select" name="project" aria-label={copy.project}><option value="">{copy.allValues}</option>{facets.projects.map(project=><option value={project.id}>{project.label}</option>)}</WorkspaceControl></label>
-        </div>
-        <div class="database-results-bar">
-          <p data-database-count role="status" aria-live="polite">{copy.shown} {initial.length} / {records.length} {copy.records}</p>
-          <WorkspaceButton type="reset" class="database-clear dui-btn dui-btn-ghost" data-database-clear hidden>{copy.clear}</WorkspaceButton>
+        <div class="database-command-row">
+          <label class="database-search"><span class="database-visually-hidden">{copy.search}</span><Icon name="search" /><WorkspaceControl class="dui-input dui-input-ghost" type="search" name="q" aria-label={copy.search} placeholder={copy.placeholder} autocomplete="off"/></label>
+          <WorkspaceButton type="button" class="database-filter-toggle dui-btn dui-btn-ghost" data-database-filter-toggle aria-expanded="false" aria-controls="database-filters"><Icon name="sliders-horizontal" /><span>{copy.filters}</span><Icon name="chevron-down" class="database-filter-chevron" /></WorkspaceButton>
           <div class="database-view-switch" role="group" aria-label={locale==='en'?'Record layout':locale==='ja'?'表示形式':'记录视图'}>
             <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="grid" aria-pressed="true"><Icon name="layout-grid" />Grid</WorkspaceButton>
             <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="list" aria-pressed="false"><Icon name="list" />List</WorkspaceButton>
           </div>
+        </div>
+        <div class="database-filter-bar">
+          <div class="database-filters" id="database-filters">
+            <label class="database-filter-chip" data-active="false"><span>{copy.type}</span><WorkspaceControl as="select" class="dui-select" name="type" aria-label={copy.type}><option value="">{copy.allValues}</option>{facets.types.map(type=><option value={type}>{entityLabel(type,locale)}</option>)}</WorkspaceControl></label>
+            <label class="database-filter-chip" data-active="false"><span>{copy.artist}</span><WorkspaceControl as="select" class="dui-select" name="artist" aria-label={copy.artist}><option value="">{copy.allValues}</option>{facets.artists.map(artist=><option value={artist.id}>{artist.label}</option>)}</WorkspaceControl></label>
+            <label class="database-filter-chip" data-active="false"><span>{copy.year}</span><WorkspaceControl as="select" class="dui-select" name="year" aria-label={copy.year}><option value="">{copy.allValues}</option>{facets.years.map(year=><option value={year}>{year}</option>)}{facets.hasUnknownYear&&<option value="unknown">{copy.unknownYear}</option>}</WorkspaceControl></label>
+            <label class="database-filter-chip" data-active="false"><span>{copy.genre}</span><WorkspaceControl as="select" class="dui-select" name="genre" aria-label={copy.genre}><option value="">{copy.allValues}</option>{facets.genres.map(genre=><option value={genre}>{entityLabel(genre,locale)}</option>)}</WorkspaceControl></label>
+            <label class="database-filter-chip" data-active="false"><span>{copy.project}</span><WorkspaceControl as="select" class="dui-select" name="project" aria-label={copy.project}><option value="">{copy.allValues}</option>{facets.projects.map(project=><option value={project.id}>{project.label}</option>)}</WorkspaceControl></label>
+            <WorkspaceButton type="reset" class="database-clear dui-btn dui-btn-ghost" data-database-clear hidden>{copy.clear}</WorkspaceButton>
+          </div>
+          <p class="database-count" data-database-count role="status" aria-live="polite">{copy.shown} {initial.length} / {records.length} {copy.records}</p>
         </div>
       </form>
       <div class="database-list-heading" aria-hidden="true"><span>{copy.record}</span><span>{copy.type}</span><span>{copy.artist}</span><span>{copy.year}</span></div>

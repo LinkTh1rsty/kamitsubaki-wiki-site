@@ -80,7 +80,11 @@ export function initDatabaseBrowse(scope=document) {
     };
 
     const syncControls=()=>{
-      controls.forEach(control=>{control.value=state[control.name]||'';});
+      controls.forEach(control=>{
+        control.value=state[control.name]||'';
+        const chip=control.closest?.('.database-filter-chip');
+        if(chip)chip.dataset.active=String(Boolean(control.value));
+      });
       collections.forEach(link=>{
         if(link.dataset.databaseCollection===state.collection)link.setAttribute('aria-current','true');
         else link.removeAttribute('aria-current');
