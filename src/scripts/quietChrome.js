@@ -73,6 +73,8 @@ const initialize = () => {
   if (chrome instanceof HTMLElement && !chrome.dataset.scrollChromeReady) {
     chrome.dataset.scrollChromeReady = 'true';
     const root = document.documentElement;
+    const brand = chrome.querySelector('.home-chrome__brand');
+    const workspaceLabels = [...document.querySelectorAll('.workspace-page .workspace-header :is(.workspace-back, .workspace-eyebrow)')];
     let lastScrollY = Math.max(0, window.scrollY);
     let downTravel = 0;
     let upTravel = 0;
@@ -90,6 +92,12 @@ const initialize = () => {
 
     const hasOpenMenu = () => Boolean(chrome.querySelector('details[open]'));
     const isCollapsed = () => root.dataset.chromeCollapsed === 'true';
+    const workspaceHeaderCleared = () => {
+      if (!brand || !workspaceLabels.length) return true;
+      const anchorTop = brand.getBoundingClientRect().top;
+      return workspaceLabels.every(label => label.getBoundingClientRect().bottom <= anchorTop);
+    };
+    const canCollapse = y => y > COLLAPSE_MIN_Y && workspaceHeaderCleared();
 
     const setCollapsed = (next, force = false) => {
       if (next === isCollapsed()) return;
@@ -103,7 +111,7 @@ const initialize = () => {
     const scheduleCollapseCheck = (delay = 360) => {
       window.clearTimeout(collapseTimer);
       collapseTimer = window.setTimeout(() => {
-        if (!inTopBand && !focused && !hasOpenMenu() && window.scrollY > COLLAPSE_MIN_Y) {
+        if (!inTopBand && !focused && !hasOpenMenu() && canCollapse(window.scrollY)) {
           setCollapsed(true);
         }
       }, delay);
@@ -116,10 +124,11 @@ const initialize = () => {
       const delta = y - lastScrollY;
       lastScrollY = y;
 
-      if (y <= TOP_REVEAL_Y || hasOpenMenu() || inTopBand || focused) {
+      const revealImmediately = y <= TOP_REVEAL_Y || (isCollapsed() && !workspaceHeaderCleared());
+      if (revealImmediately || hasOpenMenu() || inTopBand || focused) {
         downTravel = 0;
         upTravel = 0;
-        setCollapsed(false, y <= TOP_REVEAL_Y);
+        setCollapsed(false, revealImmediately);
         return;
       }
 
@@ -130,7 +139,7 @@ const initialize = () => {
       if (delta > 0) {
         upTravel = 0;
         downTravel += delta;
-        if (y > COLLAPSE_MIN_Y && downTravel >= DOWN_THRESHOLD) {
+        if (downTravel >= DOWN_THRESHOLD && canCollapse(y)) {
           downTravel = 0;
           setCollapsed(true);
         }
@@ -191,7 +200,7 @@ const initialize = () => {
       }
     }, true);
 
-    if (window.scrollY > COLLAPSE_MIN_Y && !hasOpenMenu()) setCollapsed(true, true);
+    if (canCollapse(window.scrollY) && !hasOpenMenu()) setCollapsed(true, true);
   }
   const menus = [...document.querySelectorAll('[data-chrome-menu]')];
   for (const menu of menus) {
