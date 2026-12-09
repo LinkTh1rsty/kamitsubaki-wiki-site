@@ -13,6 +13,8 @@ import { join, resolve } from 'node:path';
 import { createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
 import { createNearbyHttpHandler } from '../src/lib/nearby/http.mjs';
 import { AMAP_SERVICE_PATH, handleAmapService } from '../src/lib/nearby/amapService.mjs';
+import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
+import { seedCommunityGroups } from './community-groups-dev.mjs';
 import { decodeGeohashCenter, encodeGeohash } from '../src/lib/nearby/geohash.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -98,6 +100,9 @@ const handler = createNearbyHttpHandler({
     NEARBY_PRESENCE_TIMEOUT_SECONDS: process.env.NEARBY_PRESENCE_TIMEOUT_SECONDS,
   },
 });
+const groupsDb = createSqliteAdapter(database);
+await seedCommunityGroups(groupsDb);
+const groupsHandler = createCommunityGroupsHttpHandler({db: groupsDb, local: true});
 
 function requestHeaders(request) {
   const headers = new Headers();
@@ -122,9 +127,10 @@ const server = http.createServer(async (request, response) => {
     const body = chunks.length ? Buffer.concat(chunks) : undefined;
     const url = `http://${request.headers.host || `${host}:${port}`}${request.url || '/'}`;
     const nextRequest = new Request(url, { method: request.method || 'GET', headers: requestHeaders(request), body });
-    const nextResponse = new URL(url).pathname.startsWith(`${AMAP_SERVICE_PATH}/`)
+    const path = new URL(url).pathname;
+    const nextResponse = path.startsWith(`${AMAP_SERVICE_PATH}/`)
       ? await handleAmapService(nextRequest, process.env)
-      : await handler(nextRequest);
+      : await (/^\/api\/community-groups(?:\/|$)/.test(path) ? groupsHandler : handler)(nextRequest);
     const headers = Object.fromEntries(nextResponse.headers.entries());
     response.writeHead(nextResponse.status, headers);
     response.end(Buffer.from(await nextResponse.arrayBuffer()));

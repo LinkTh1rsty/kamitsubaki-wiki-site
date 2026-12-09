@@ -1,9 +1,24 @@
 import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {reviewEditorPath} from '../lib/reviewEditor.mjs';
+import {communityGroupsCopy} from '../lib/communityGroupsCopy.mjs';
+import {communityGroupsApi} from '../lib/communityGroups/client.mjs';
 import {state,refreshAuth} from './accountStore.js';
 const root=document.querySelector('[data-own-review]');
 if(root){
  const c=JSON.parse(root.dataset.copy),view=root.querySelector('[data-review-content]'),status=root.querySelector('[data-review-status]'),reload=root.querySelector('[data-review-reload]');
+ const groupsView=new URLSearchParams(location.search).get('kind')==='groups';
+ for(const button of root.querySelectorAll('[data-review-view]')){
+  const active=button.dataset.reviewView===(groupsView?'groups':'content');
+  button.setAttribute('aria-pressed',String(active));
+  button.dataset.tone=active?'primary':'secondary';
+  button.classList.toggle('dui-btn-primary',active);
+  button.classList.toggle('dui-btn-ghost',!active);
+  button.addEventListener('keydown',event=>{
+   if(event.key===' '){event.preventDefault();if(!event.repeat)button.click();}
+  });
+ }
+ const g=communityGroupsCopy(root.dataset.locale);
+ const statusLabel=q=>groupsView?(q.status==='submitted'?g.moderation:['changes','approved','rejected'].includes(q.status)?g[q.status]:c.states[q.status]||q.status):c.states[q.status]||q.status;
  let owner=null,initialized=false,busy=false,generation=0,dirty=false;
  const drafts=new Map(),operations=new Map();
  const updateDirty=()=>{dirty=[...drafts.values()].some(value=>value.trim());};
@@ -13,12 +28,15 @@ if(root){
  async function call(path,body){
   const epoch=generation,actor=owner;
   if(!actor)throw Error(c.login);
-  const response=await fetch(root.dataset.api.replace(/\/$/,'')+'/api/reviews'+path,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000),...(body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})});
+  const url=groupsView?communityGroupsApi(root.dataset.groupsApiBase)+'/reviews':root.dataset.api.replace(/\/$/,'')+'/api/reviews';
+  const headers=groupsView?{'x-community-group-account':actor}:{};
+  if(body)headers['Content-Type']='application/json';
+  const response=await fetch(url+path,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(20000),headers,...(body?{method:'POST',body:JSON.stringify(body)}:{})});
   if(epoch!==generation||state.viewer?.userId!==actor)throw Error(c.change);
   if(!(response.headers.get('content-type')||'').includes('application/json'))throw Error(c.failure);
   const result=await response.json();
   if(epoch!==generation||state.viewer?.userId!==actor)throw Error(c.change);
-  if(!response.ok)throw Error(result.error?.message||c.failure);
+  if(!response.ok)throw Error((groupsView&&({account_changed:c.change,version_conflict:g.conflict,duplicate_group:g.duplicate,note_required:g.requireNote})[result.error?.code])||result.error?.message||c.failure);
   return result.data;
  }
  async function perform(task){
@@ -36,12 +54,12 @@ if(root){
    if(!owner){view.replaceChildren();const card=el('div');card.className='review-guest-card';el('p',c.login,card);const label=root.dataset.locale==='en'?'Sign in / Register':root.dataset.locale==='ja'?'ログイン / 登録':root.dataset.locale?.startsWith('zh-')?'前往登入 / 註冊':'前往登录 / 注册';const a=el('a',label,card);a.className='review-login-action';a.href=`/${root.dataset.locale}/account/?returnTo=${encodeURIComponent(location.href)}`;return '';}
    const params=new URL(location.href).searchParams,id=params.get('id');
    if(id)await open(id);
-   else if(params.has('resource')){
+   else if(params.has('resource')&&!groupsView){
     const resolved=await call('/resolve/'+encodeURIComponent(params.get('kind'))+'/'+encodeURIComponent(params.get('resource')));
     history.replaceState(history.state,'','?id='+encodeURIComponent(resolved.id));await open(resolved.id);
    }else{
     const records=await call(''),seen=new Set();view.replaceChildren();
-    const append=rows=>{for(const q of rows){if(seen.has(q.id))continue;seen.add(q.id);const card=el('article');el('h2',q.title,card);el('p',c.status+'：'+(c.states[q.status]||q.status),card);const a=el('a',c.open,card);a.href=`?id=${encodeURIComponent(q.id)}`;}};
+    const append=rows=>{for(const q of rows){if(seen.has(q.id))continue;seen.add(q.id);const card=el('article');el('h2',q.title,card);el('p',c.status+'：'+statusLabel(q),card);const a=el('a',c.open,card);a.href=`?${groupsView?'kind=groups&':''}id=${encodeURIComponent(q.id)}`;}};
     if(!records.items.length)el('p',c.empty);append(records.items);
     if(records.nextOffset!==null){let offset=records.nextOffset;const more=action(c.more||c.retry,()=>void perform(async()=>{const next=await call('?offset='+offset);append(next.items);offset=next.nextOffset;more.disabled=offset===null;}));}
    }
@@ -50,10 +68,25 @@ if(root){
  async function open(id){
   // Keep the existing form intact until readback succeeds.
   const data=await call('/'+encodeURIComponent(id)),q=data.request;
-  void call('/'+encodeURIComponent(id)+'/seen',{}).catch(()=>{});
-  view.replaceChildren();el('h2',q.title);el('p',c.status+'：'+(c.states[q.status]||q.status));el('p',c.note);
+  if(!groupsView)void call('/'+encodeURIComponent(id)+'/seen',{}).catch(()=>{});
+  view.replaceChildren();el('h2',q.title);el('p',c.status+'：'+statusLabel(q));el('p',c.note);
   const editorPath=reviewEditorPath(root.dataset.locale,q.kind,data.editor);
   if(editorPath&&(q.kind!=='articles'||['rejected','withdrawn'].includes(q.status))){const needsChanges=['rejected','withdrawn','changes','closed','conflict'].includes(q.status);const a=el('a',needsChanges?c.draft:c.source);a.href=editorPath;}
+  if(groupsView&&data.moderation){
+   const panel=el('article');el('h3',g.sectionProof,panel);
+   el('strong',g.reviewContact,panel);el('p',data.moderation.reviewContact,panel);
+   el('strong',g.ownershipProof,panel);el('p',data.moderation.ownershipProof,panel);
+   if(q.status==='submitted'){
+    const label=el('label',g.reviewNote,panel),input=el('textarea',undefined,label);
+    const key=id+':decision';input.maxLength=5000;input.value=drafts.get(key)||'';
+    input.addEventListener('input',()=>{drafts.set(key,input.value);updateDirty();});
+    for(const decision of ['changes','approved','rejected'])action(g[decision],()=>void perform(async()=>{
+     if(decision!=='approved'&&!input.value.trim())return g.requireNote;
+     await call('/'+encodeURIComponent(id)+'/decision',{version:data.moderation.version,status:decision,note:input.value});
+     drafts.delete(key);updateDirty();await open(id);return g[decision];
+    }),panel);
+   }
+  }
   el('h3',c.discussion);
   for(const event of data.events){if(event.data.note)el('p',event.data.note);}
   const replyForm=(threadId,card,labelText)=>{

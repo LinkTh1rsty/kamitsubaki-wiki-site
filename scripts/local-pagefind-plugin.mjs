@@ -1,5 +1,6 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {createDevCommunityGroupsHandler, devCommunityGroupActivities} from './community-groups-dev.mjs';
 
 function devPagefindShim(locale) {
   return `const LOCALE = ${JSON.stringify(locale)};
@@ -81,8 +82,25 @@ export default function localPagefind() {
   return {
     name: 'wiki-local-pagefind',
     configureServer(server) {
+      let groupsHandler;
       server.middlewares.use(async (request, response, next) => {
-        const path = new URL(request.url, 'http://localhost').pathname;
+        const url = new URL(request.url, 'http://' + (request.headers.host || 'localhost'));
+        const path = url.pathname;
+        if (/^\/api\/community-groups(?:\/|$)/.test(path) && process.env.NEARBY_DEV_SERVER !== '1') {
+          groupsHandler ||= createDevCommunityGroupsHandler();
+          const body = request.method === 'POST' ? request : undefined;
+          const handler = await groupsHandler;
+          const result = await handler(new Request(url, {method: request.method, headers: request.headers, body, duplex: 'half'}));
+          response.writeHead(result.status, Object.fromEntries(result.headers));
+          response.end(Buffer.from(await result.arrayBuffer()));
+          return;
+        }
+        const activity = devCommunityGroupActivities(path, url.searchParams);
+        if (activity) {
+          response.writeHead(200, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
+          response.end(JSON.stringify(activity));
+          return;
+        }
         if (path === '/api/nearby/me' && process.env.NEARBY_DEV_SERVER !== '1') {
           response.setHeader('Content-Type', 'application/json; charset=utf-8');
           response.setHeader('Cache-Control', 'no-store');

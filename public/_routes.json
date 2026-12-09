@@ -2,6 +2,8 @@
   "version": 1,
   "include": [
     "/api/nearby/*",
+    "/api/community-groups",
+    "/api/community-groups/*",
     "/_AMapService/*",
     "/pagefind/*/fragment/*",
     "/articles-dynamic-sitemap.xml",

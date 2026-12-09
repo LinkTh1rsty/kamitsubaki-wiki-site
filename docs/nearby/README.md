@@ -2,7 +2,7 @@
 
 本文是「附近的用户」功能的实现与运维说明，面向维护者与部署者，不进入站内文档中心路由（站内 `/docs/` 只由 `docs/manuals/` 构建）。读者手册入口在 LABs；日常维护章节见[功能维护](../manuals/develop/features/zh.md)。
 
-功能入口为 `/{locale}/nearby/`，在 `src/lib/siteFeatures.mjs` 的 `labs` 组以 Beta 展示。页面由地图、结果列表、四档范围筛选、最近用户、仅看在线、共享管理和首次授权组成。
+功能入口为 `/{locale}/nearby/`，在 `src/lib/siteFeatures.mjs` 的 `labs` 组以 Beta 展示。访客默认浏览公开的地区同好群与活动。登录用户可以切换到附近观测者，使用四档范围筛选、最近用户、在线状态及位置共享。本文第 1 至 14 节介绍附近观测者，第 15 节说明公开地图与群投稿。
 
 - 状态：Beta，默认不宣传；功能失败不得影响站点其他页面。
 - 依赖：Cloudflare Pages Functions + D1；地图 SDK 由浏览器从服务商加载。
@@ -292,7 +292,7 @@ pnpm docs:check
 人工验收：
 
 - [ ] 页面在 `/zh/`、`/zh-tw/`、`/zh-hk/`、`/ja/`、`/en/` 都从 LABs 进入 `/nearby/`。
-- [ ] 未登录只显示登录提示；本地 DEV 身份显示 DEV 标记；生产不得出现 DEV 通路。
+- [ ] 公开地图可供访客浏览。访客切到附近观测者时显示登录提示。本地 DEV 身份显示 DEV 标记，生产不得出现 DEV 通路。
 - [ ] 首次授权前不请求定位；同意后成功共享；拒绝后可用手动设置。
 - [ ] DevTools Network 中所有请求只出现 `cell`，没有任何 `lat/lng`；Application 的 localStorage/sessionStorage 无坐标；URL 无坐标。
 - [ ] 同一个位置重复分享得到同一个 `cell` 和固定中心，没有随机抖动。
@@ -326,3 +326,13 @@ The map provider follows the Cloudflare edge country hint: mainland China (`requ
 Presence is account-based: a site-wide heartbeat every 30 s (configurable) keeps the session alive, and a session counts as offline after the 90 s timeout (default, configurable). `globalOnline` is the site-wide deduplicated count, while `onlineCount` is the number of online sharing users within the selected radius. Logging out (or closing the page) ends the current presence session but keeps the blurred share; withdrawing deletes the share; account deletion cleans the nearby rows.
 
 Deployment uses Cloudflare Pages Functions with the D1 binding `NEARBY_DB` and the migration in `nearby-service/migrations/0001_nearby.sql`; copy `nearby-service/wrangler.example.toml`, fill the real database details locally, then apply with Wrangler (see section 8). Local development runs `scripts/nearby-dev-server.mjs` (Node `node:sqlite`) plus `NEARBY_DEV_SERVER=1 pnpm dev`, with a dev-only identity and demo seeds kept strictly separate from the production account-Cookie path. All real-network, production-Cookie, map-key and D1 deployment behaviour is unverified; see section 13.
+
+## 15. 地区同好群地图与审核
+
+- `?mode=groups` 加载站内矢量分区和公开群目录。`pnpm dev` 提供中国大陆、日本、台湾及线上群示例，并模拟近期活动和匿名反馈。
+- Pages Functions 使用 `COMMUNITY_GROUPS_DB`，也可以复用已有的 `NEARBY_DB`。在目标 D1 执行 `src/lib/communityGroups/schema.sql`。该迁移可重复执行，生产目录初始为空。
+- `PUBLIC_COMMUNITY_GROUPS_API_BASE` 留空走同源。Pages 可用 `COMMUNITY_GROUPS_UPSTREAM_URL` 代理到 HTTPS Worker，缺省时尝试 `NEARBY_UPSTREAM_URL`。上游须部署同好群入口并在 `NEARBY_ALLOWED_ORIGINS` 配置站点来源。若登录 Cookie 只发送给账号 API 域名，可将前端 API 基地址指向该域名上的同好群 Worker，由浏览器直接携带 Cookie。
+- 跨 Cloudflare zone 代理会替换来访 IP。用同一 `COMMUNITY_GROUPS_PROXY_SECRET` 分别配置 Pages 与上游，将短时签名的 IP 哈希传给举报接口，保留按来访 IP 的限流。直连 D1 或同 zone 代理可使用边缘提供的 IP。
+- 在 Pages 的 `COMMUNITY_GROUPS_REVIEWERS` 设置允许审核的站点账号 ID，以逗号分隔。投稿人在 `/{locale}/community/groups/apply/` 保存或提交。在 `/{locale}/contribute/review/?kind=groups` 讨论和追踪版本。审核员从同一入口查看待审核队列、核验依据并作出决定。
+- 群目录和活动跳转使用完整 ISO 地区码。现有活动 API 与地点目录使用短码时，前端在调用边界转换。群投稿沿用站点 Cookie 身份桥，联系方式和身份凭据只显示给审核员。
+- 中国大陆及附图矢量根据[天地图行政区划数据的分发版本](https://github.com/JayMuShui/chinese-global-compliant-geodata/tree/main/src/geojson/countries/as/chn/global)简化。日本矢量源自[地球地図日本，经 Data of Japan 转换](https://github.com/dataofjapan/land)。中国地图同时链接带审图号的标准地图参考件。

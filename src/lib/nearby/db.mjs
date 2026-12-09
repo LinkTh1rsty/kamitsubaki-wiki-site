@@ -20,7 +20,9 @@ export function createD1Adapter(d1) {
       return { changes: Number(result?.meta?.changes ?? 0) };
     },
     async batch(statements) {
-      await d1.batch(statements.map(([sql, params]) => d1.prepare(sql).bind(...normalizeParams(params))));
+      if (!statements.length) return [];
+      const results = await d1.batch(statements.map(([sql, params]) => d1.prepare(sql).bind(...normalizeParams(params))));
+      return results.map(result => ({ changes: Number(result?.meta?.changes ?? 0) }));
     },
   };
 }
@@ -40,10 +42,14 @@ export function createSqliteAdapter(database) {
       return { changes: Number(result?.changes ?? 0) };
     },
     async batch(statements) {
+      if (!statements.length) return [];
       database.exec('BEGIN');
       try {
-        for (const [sql, params] of statements) database.prepare(sql).run(...normalizeParams(params));
+        const results = statements.map(([sql, params]) => ({
+          changes: Number(database.prepare(sql).run(...normalizeParams(params)).changes),
+        }));
         database.exec('COMMIT');
+        return results;
       } catch (error) {
         database.exec('ROLLBACK');
         throw error;

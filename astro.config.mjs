@@ -16,6 +16,7 @@ const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', proces
 const nearbyDevProxy = process.env.NEARBY_DEV_SERVER === '1'
   ? {
       '/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
+      '/api/community-groups': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788'},
       '/_AMapService': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788'},
     }
   : {};

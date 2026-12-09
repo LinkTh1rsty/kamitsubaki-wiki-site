@@ -29,7 +29,7 @@ function errorResponse(error) {
   return json({ error: { code: 'internal_error' } }, 500);
 }
 
-async function readJson(request) {
+export async function readJson(request, maxBodyBytes = MAX_BODY_BYTES) {
   if (request.method === 'GET' || request.method === 'HEAD' || request.method === 'DELETE') return {};
   const contentType = request.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) throw new NearbyError('invalid_content_type', 415);
@@ -43,7 +43,7 @@ async function readJson(request) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > MAX_BODY_BYTES) {
+      if (size > maxBodyBytes) {
         void reader.cancel().catch(() => {});
         throw new NearbyError('payload_too_large', 413);
       }
@@ -64,7 +64,7 @@ async function readJson(request) {
   return value;
 }
 
-async function hashClient(request) {
+export async function hashClient(request) {
   const raw = request.headers.get('cf-connecting-ip')
     || request.headers.get('x-real-ip')
     || (request.headers.get('x-forwarded-for') || '').split(',')[0]

@@ -350,6 +350,13 @@
 .activity-text-action { display: inline-flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: transparent; color: var(--ui-color-muted); font: 13px/1.5 var(--font-sans); cursor: pointer; text-decoration: none; }
 .activity-text-action:hover { color: var(--theme-fg); text-decoration: underline; text-underline-offset: 4px; }
 .activity-text-action:disabled { opacity: .5; cursor: wait; }
+.activity-location-groups {
+  min-height: 2rem;
+  margin-inline-start: .45rem;
+  padding-inline: .65rem;
+  border: 1px solid var(--obs-border, var(--workspace-line));
+  border-radius: 1rem;
+}
 .activity-card--compact .activity-card__body { padding: 12px 0 0; }
 .activity-card--compact h3 { font-size: 18px; margin: 8px 0; }
 .activity-card--compact .activity-card__actions { margin: 0 16px; padding-bottom: 4px; }

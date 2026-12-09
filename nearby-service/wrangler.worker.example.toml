@@ -1,4 +1,4 @@
-# Optional Worker deployment for mounting /api/nearby on the account API origin.
+# Optional Worker deployment for mounting /api/nearby and /api/community-groups on the account API origin.
 # Use this only when the server-side account bridge cannot read the wiki-domain
 # request cookies (for example a host-only api.kamitsubaki.wiki session cookie).
 # The app still lives on the main wiki; this is a backend entrypoint, not a
@@ -20,16 +20,19 @@ migrations_dir = "migrations"
 NEARBY_ACCOUNT_API_BASE = "https://api.kamitsubaki.wiki"
 # NEARBY_HEARTBEAT_SECONDS = "30"
 # NEARBY_PRESENCE_TIMEOUT_SECONDS = "90"
-# Browser origins allowed to call the Worker directly. If the site uses the
-# same-origin Pages Function proxy, this only matters for direct diagnostics.
+# Browser origins allowed to call the Worker directly or through the Pages proxy.
 NEARBY_ALLOWED_ORIGINS = "https://kamitsubaki.wiki,https://www.kamitsubaki.wiki,https://zh.kamitsubaki.wiki,https://en.kamitsubaki.wiki,https://ja.kamitsubaki.wiki"
 
 # Example route split. Only use it if the account API deployment lets this
 # specific path be served by another Worker route; otherwise deploy on a
 # separate hostname and set PUBLIC_NEARBY_API_BASE accordingly.
 # routes = [{ pattern = "api.kamitsubaki.wiki/api/nearby/*", zone_name = "kamitsubaki.wiki" }]
+# For fan groups, mount both /api/community-groups and /api/community-groups/*.
+# Bind COMMUNITY_GROUPS_DB (or reuse NEARBY_DB), apply src/lib/communityGroups/schema.sql,
+# and set COMMUNITY_GROUPS_REVIEWERS to the comma-separated reviewer account IDs.
 
 # Server-side secrets (set via `npx wrangler secret put ...`, never in this file):
 #   NEARBY_HANDLE_SECRET (optional)
+#   COMMUNITY_GROUPS_PROXY_SECRET (shared with Pages when proxying reports across Cloudflare zones)
 #   AMAP_SECURITY_CODE (only when this Worker also serves the wiki page origin)
 # In that case bind AMAP_JS_KEY to the same public key as PUBLIC_AMAP_KEY.

@@ -1,0 +1,244 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { DatabaseSync } from 'node:sqlite';
+import { readFile } from 'node:fs/promises';
+import { createD1Adapter, createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
+import { communityGroupsApi } from '../src/lib/communityGroups/client.mjs';
+import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
+import { GROUP_LOCALES, validateGroupCredentials, validateCommunityGroup } from '../src/lib/communityGroupsSchema.mjs';
+import { communityGroupsCopy, groupText, groupUsesOriginal } from '../src/lib/communityGroupsCopy.mjs';
+import { reviewEditorPath } from '../src/lib/reviewEditor.mjs';
+
+const schema = await readFile(new URL('../src/lib/communityGroups/schema.sql', import.meta.url), 'utf8');
+const sample = {platform:'qq', groupCode:'123456', sourceLocale:'zh', name:'广东观测者', summary:'演出与创作',
+  joinMode:'open', scope:'city', country:'CN', subdivisionCode:'CN-GD', subdivision:'广东省',
+  city:'广州', cityId:'cn-guangzhou', locationPrecision:'catalog', tags:['general','live']};
+const submitted = {action:'submit', submissionKind:'create', payload:sample,
+  consentConfirmed:true, reviewContact:'private@example.org', ownershipProof:'private proof'};
+
+test('every locale has the whole vocabulary and nonempty translations precede Simplified-to-Traditional fallback', () => {
+  const keys = Object.keys(communityGroupsCopy('zh'));
+  for (const locale of GROUP_LOCALES) {
+    assert.deepEqual(Object.keys(communityGroupsCopy(locale)), keys);
+    assert(Object.values(communityGroupsCopy(locale)).every(value => value.trim()));
+  }
+  const group = {...sample, translations:{en:{name:'Guangdong Observers'}, 'zh-hk':{summary:'  '}}};
+  assert.equal(groupText('name', group, 'en'), 'Guangdong Observers');
+  assert.equal(groupText('name', group, 'zh-tw'), '廣東觀測者');
+  assert.equal(groupText('summary', group, 'zh-hk'), '演出與創作');
+  assert.equal(groupText('summary', group, 'ja'), '演出与创作');
+  assert.equal(groupUsesOriginal('name', group, 'en'), false);
+  assert.equal(groupUsesOriginal('summary', group, 'ja'), true);
+  assert.equal(groupUsesOriginal('name', group, 'zh-hk'), false);
+});
+
+test('platform credential rules reject wrong paths, lookalike domains and third-party short links', () => {
+  const allowed = [
+    ['qq','12345',''], ['qq','123456','https://qm.qq.com/q/sample'],
+    ['discord','','https://discord.gg/sample'], ['discord','','https://discord.com/invite/sample'],
+    ['line','','https://line.me/ti/g2/sample'], ['telegram','@demo_user','https://t.me/demo_user'], ['telegram','','https://t.me/+sample'],
+    ['kook','room','https://kook.top/join'], ['kook','','https://www.kookapp.cn/app/invite/sample'],
+    ['other','','https://example.net/community']
+  ];
+  for (const args of allowed) assert.doesNotThrow(() => validateGroupCredentials(...args), args.join(' '));
+  const denied = [
+    ['qq','1234',''], ['qq','','https://qm.qq.com/q/sample'], ['qq','12345','https://qm.qq.com.evil.test/q/sample'],
+    ['discord','12345','https://discord.gg/sample'], ['discord','','https://discord.com/channels/sample'],
+    ['line','','https://line.me/ti/p/sample'], ['telegram','demo','https://t.me/demo_user'],
+    ['telegram','','http://t.me/demo_user'], ['kook','','https://kookapp.cn/join'],
+    ['other','','https://x.bit.ly/join'], ['other','','https://t.cn/join'], ['other','','https://bit.ly./join'],
+    ['other','','https://user@example.net/join'], ['other','','javascript:alert(1)'],
+  ];
+  for (const args of denied) assert.throws(() => validateGroupCredentials(...args), undefined, args.join(' '));
+  assert.throws(() => validateCommunityGroup({...sample, country:'XX'}), /country/);
+  assert.throws(() => validateCommunityGroup({...sample, subdivisionCode:'JP-13'}), /subdivisionCode/);
+  const online = validateCommunityGroup({...sample, scope:'online', authorUserId:'private', lat:35});
+  assert.equal(online.locationPrecision, 'online');
+  for (const key of ['country','subdivisionCode','city','cityId']) assert.equal(online[key], '');
+  assert.equal(online.authorUserId, undefined);
+  assert.equal(online.lat, undefined);
+});
+
+async function fixture(t) {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  const db = createSqliteAdapter(sqlite);
+  await applySchema(db, schema);
+  let now = Date.UTC(2026, 11, 9);
+  const handler = createCommunityGroupsHttpHandler({
+    db, now: () => now, env:{COMMUNITY_GROUPS_REVIEWERS:'staff', NEARBY_ALLOWED_ORIGINS:'https://mirror.example'},
+    fetchImpl: async (_, request) => Response.json({viewer:{kind:'user',userId:request.headers.cookie.split('=')[1],displayName:'Test account'}}),
+  });
+  return {sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected} = {}) {
+    const headers = {'cf-connecting-ip':ip};
+    if (actor) headers.cookie = 'session=' + actor;
+    if (origin) headers.origin = origin;
+    if (expected !== undefined) headers['x-community-group-account'] = expected;
+    if (body) headers['content-type'] = 'application/json';
+    const response = await handler(new Request('https://wiki.example/api/community-groups' + path, {
+      headers, ...(body ? {method:'POST',body:JSON.stringify(body)} : {}),
+    }));
+    return {status:response.status, headers:response.headers, body:await response.json()};
+  }};
+}
+
+test('batch adapters preserve ordered affected-row counts, including zero-row writes', async t => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  const local = createSqliteAdapter(sqlite);
+  await local.run('CREATE TABLE counts (id INTEGER PRIMARY KEY, value TEXT)');
+  const d1 = createD1Adapter({
+    prepare: sql => ({bind: (...params) => [sql, params]}),
+    batch: async statements => (await local.batch(statements)).map(({changes}) => ({meta: {changes}})),
+  });
+  for (const [id, db] of [[1, local], [2, d1]]) {
+    assert.deepEqual(await db.batch([
+      ['INSERT INTO counts VALUES (?, ?)', [id, 'created']],
+      ['UPDATE counts SET value=? WHERE id=?', ['ignored', 0]],
+      ['UPDATE counts SET value=? WHERE id=?', ['updated', id]],
+    ]), [{changes: 1}, {changes: 0}, {changes: 1}]);
+    assert.deepEqual(await db.batch([]), []);
+  }
+});
+
+test('credentialed CORS accepts only configured origins and checks the account header after Cookie auth', async t => {
+  const {call, handler} = await fixture(t);
+  assert.equal(communityGroupsApi('https://account.example/'), 'https://account.example/api/community-groups');
+  assert.equal(communityGroupsApi(' '), '/api/community-groups');
+  const preflight = await handler(new Request('https://wiki.example/api/community-groups/reviews', {
+    method: 'OPTIONS', headers: {origin: 'https://mirror.example', 'access-control-request-method': 'GET',
+      'access-control-request-headers': 'x-community-group-account'},
+  }));
+  assert.equal(preflight.status, 204);
+  assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://mirror.example');
+  assert.equal(preflight.headers.get('access-control-allow-credentials'), 'true');
+  assert.match(preflight.headers.get('access-control-allow-headers'), /\bx-community-group-account\b/);
+  assert.match(preflight.headers.get('vary'), /\bOrigin\b/);
+  const allowed = await call('/submissions', {actor:'owner', body:submitted, origin:'https://mirror.example', expected:'owner'});
+  assert.equal(allowed.status, 200);
+  assert.equal(allowed.headers.get('access-control-allow-origin'), 'https://mirror.example');
+  assert.equal((await call('/reviews/' + allowed.body.id, {expected:'staff'})).status, 401);
+  assert.equal((await call('/reviews/' + allowed.body.id, {actor:'other', expected:'staff'})).status, 409);
+  assert.equal((await call('/reviews/' + allowed.body.id, {actor:'owner', expected:''})).status, 409);
+  const denied = await call('/reviews/' + allowed.body.id, {actor:'staff', origin:'https://other.example'});
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get('access-control-allow-origin'), null);
+});
+
+test('author draft, moderation, discussion, resubmission and public search preserve the private/public boundary', async t => {
+  const {call, sqlite} = await fixture(t);
+  const save = (body, actor = 'owner') => call('/submissions', {actor, body});
+  const approve = (id, version) => call('/reviews/'+id+'/decision', {actor:'staff',body:{status:'approved',version}});
+  assert.equal((await call('/submissions', {body:submitted})).status, 401);
+  assert.equal((await call('/submissions', {body:submitted, actor:'owner', origin:'https://elsewhere.example'})).status, 403);
+  assert.equal((await call('/submissions', {body:submitted, actor:'owner', expected:'different'})).status, 409);
+  const draft = await save({...submitted, action:'save', payload:{platform:'qq', name:'草稿', authorUserId:'injected'}});
+  const id = draft.body.id;
+  assert.equal(draft.body.status, 'draft');
+  assert.equal((await call('/submissions/'+id, {actor:'staff'})).status, 404);
+  assert.equal((await call('/submissions/'+id, {actor:'other'})).status, 404);
+  const first = await save({...submitted, id, version:1});
+  assert.equal(first.status, 200);
+  assert.equal(first.body.status, 'submitted');
+  assert.equal(first.body.reviewContact, undefined);
+  assert.equal((await save({...submitted, id, version:1})).status, 409);
+  assert.equal((await call()).body.total, 0);
+  const underReview = await call('/reviews/'+id, {actor:'staff'});
+  assert.equal(underReview.body.data.moderation.reviewContact, submitted.reviewContact);
+  assert.equal((await call('/reviews/'+id, {actor:'owner'})).body.data.moderation, undefined);
+  assert.equal((await call('/reviews/'+id+'/decision', {actor:'owner',body:{status:'approved',version:2}})).status, 403);
+  const revision = await call('/reviews/'+id+'/decision', {actor:'staff',body:{status:'changes',version:2,note:'Please clarify'}});
+  assert.equal(revision.body.data.status, 'changes');
+  const reply = {body:'Clarified',operationId:'reply-1'};
+  await call('/reviews/'+id+'/messages', {actor:'owner',body:reply});
+  await call('/reviews/'+id+'/messages', {actor:'owner',body:reply});
+  assert.equal((await call('/reviews/'+id, {actor:'owner'})).body.data.threads[0].messages.length, 1);
+  const resubmitted = await save({...submitted, id, version:3, reviewContact:'', ownershipProof:''});
+  assert.equal(resubmitted.body.version, 4);
+  const published = await approve(id, 4);
+  assert.equal(published.body.data.status, 'approved');
+  const groupId = published.body.data.groupId;
+  const publicTable = sqlite.prepare('PRAGMA table_info(community_groups)').all().map(row => row.name);
+  assert(!publicTable.some(name => /author|proof|contact/.test(name)));
+  const detail = await call('/reviews/'+id, {actor:'owner'});
+  assert.equal(detail.body.data.events[0].data.note, 'Please clarify');
+  assert.equal(detail.body.data.revisions.length, 2);
+
+  const jp = await save({...submitted,payload:{...sample, name:'東京观测者', groupCode:'555555', country:'JP',
+    subdivisionCode:'JP-13',subdivision:'東京都',city:'東京',cityId:'jp-tokyo'}});
+  assert.equal((await approve(jp.body.id, 1)).status, 200);
+  const cross = await call('?q='+encodeURIComponent('觀測者')+'&country=CN&locale=zh-tw&limit=1');
+  assert.equal(cross.body.total, 2);
+  assert.equal(cross.body.nextOffset, 1);
+  assert.deepEqual(cross.body.matchedSubdivisions, ['CN-GD','JP-13']);
+  assert.equal((await call('?subdivisionCode=CN-GD&q='+encodeURIComponent('观测者'))).body.total, 1);
+  assert.equal((await call('?q=123456')).body.items[0].id, groupId);
+  assert.equal((await call('?q=12345')).body.total, 0);
+  assert.equal((await call('?q='+encodeURIComponent('演出'))).body.total, 2);
+  assert.equal((await call('?q='+encodeURIComponent('觀測者')+'&locale=en')).body.total, 2);
+  assert.equal((await call('/facets?country=CN')).body.subdivisions[0].groupCount, 1);
+  for (const publicResponse of [cross, await call('/items/'+groupId), await call('/facets?country=CN')]) {
+    assert.doesNotMatch(JSON.stringify(publicResponse.body), /reviewContact|ownershipProof|authorUserId|private@example|private proof/);
+  }
+  const duplicate = await save(submitted);
+  assert.equal((await approve(duplicate.body.id, 1)).status, 409);
+  assert.equal((await call('/submissions/'+duplicate.body.id, {actor:'owner'})).body.status, 'submitted');
+  const withdrawal = await save({action:'withdraw',id:duplicate.body.id,version:1});
+  assert.equal(withdrawal.body.status, 'withdrawn');
+  assert.equal((await approve(duplicate.body.id, 1)).status, 409);
+  const archives = await Promise.all([1,2].map(() => save({...submitted, submissionKind:'archive', groupId})));
+  const archived = await Promise.all(archives.map(res => approve(res.body.id, 1)));
+  assert.deepEqual(archived.map(row => row.status).sort(), [200,409]);
+  assert.equal((await call('/items/'+groupId)).status, 404);
+  assert.equal((await call('?country=CN')).body.total, 0);
+});
+
+test('contending submissions and review decisions persist only the winning snapshot and note', async t => {
+  const {call, sqlite} = await fixture(t);
+  const draft = await call('/submissions', {actor:'owner', body:{...submitted, action:'save'}});
+  const id = draft.body.id;
+  const submissions = await Promise.all(['案一', '案二'].map(name =>
+    call('/submissions', {actor:'owner', body:{...submitted, id, version:1, payload:{...sample, name}}})));
+  assert.deepEqual(submissions.map(row => row.status).sort(), [200, 409]);
+  const snapshots = sqlite.prepare('SELECT payload_json FROM community_group_review_versions WHERE revision_id=?').all(id);
+  assert.deepEqual(snapshots.map(row => JSON.parse(row.payload_json).name),
+    [submissions.find(row => row.status === 200).body.payload.name]);
+  const decisions = ['first note', 'second note'];
+  const results = await Promise.all(decisions.map(note =>
+    call('/reviews/'+id+'/decision', {actor:'staff', body:{status:'approved', version:2, note}})));
+  assert.deepEqual(results.map(row => row.status).sort(), [200, 409]);
+  assert.equal((await call()).body.total, 1);
+  const events = sqlite.prepare('SELECT note FROM community_group_review_events WHERE revision_id=?').all(id);
+  assert.deepEqual(events.map(row => row.note), [decisions[results.findIndex(row => row.status === 200)]]);
+});
+
+test('only independent recent IP hashes count toward the stale hint and reports are rate limited', async t => {
+  const {call, advance, sqlite} = await fixture(t);
+  const rev = await call('/submissions', {actor:'owner', body:submitted});
+  const published = await call('/reviews/'+rev.body.id+'/decision', {actor:'staff',body:{status:'approved',version:1}});
+  const id = published.body.data.groupId;
+  const path = '/' + id + '/reports';
+  const report = ip => call(path, {ip,body:{reason:'full'}});
+  assert.equal((await call(path, {body:{reason:'x'.repeat(33)}})).status, 400);
+  assert.equal((await call(path, {body:{reason:'x'.repeat(2000)}})).status, 413);
+  for (let i=0;i<5;i++) assert.equal((await report('192.0.2.1')).status, 201);
+  const blocked = await report('192.0.2.1');
+  assert.equal(blocked.status, 429);
+  assert.equal(blocked.headers.get('retry-after'), '60');
+  assert.equal((await call()).body.items[0].staleHint, false);
+  await report('192.0.2.2');
+  assert.equal((await call('/items/'+id+'/report', {ip:'192.0.2.3',body:{reason:'full'}})).status, 201);
+  const item = (await call()).body.items[0];
+  assert.equal(item.staleHint, true);
+  assert.equal((await call('/items/'+id)).body.staleHint, true);
+  assert.equal(item.status, 'published');
+  assert(sqlite.prepare('SELECT client_hash FROM community_group_reports').all().every(row => /^ip-[a-f0-9]{16}$/.test(row.client_hash)));
+  advance(14*86400000 + 1);
+  assert.equal((await call()).body.items[0].staleHint, false);
+});
+
+test('group review editor paths are localized and encode resource IDs', () => {
+  for (const locale of GROUP_LOCALES) {
+    assert.equal(reviewEditorPath(locale, 'groups', {resourceId:'r/1'}), '/' + locale + '/community/groups/apply/?revision=r%2F1');
+  }
+});

@@ -903,6 +903,7 @@ function initNearbyPage(root) {
   }
 
   async function loadPage() {
+    if (root.dataset.nearbyMode === 'groups') return;
     const revision = state.locationRevision;
     state.loading = true;
     setSync('syncing');
@@ -1001,7 +1002,7 @@ function initNearbyPage(root) {
       window.clearTimeout(state.refreshTimer);
       state.refreshTimer = null;
     }
-    if (document.hidden || !state.share || state.destroyed) return;
+    if (document.hidden || !state.share || state.destroyed || root.dataset.nearbyMode === 'groups') return;
     state.refreshTimer = window.setTimeout(() => void refreshList({ quiet: true }), 60000);
   }
 
@@ -1199,7 +1200,7 @@ function initNearbyPage(root) {
   }
 
   function openConsent() {
-    if (!elements.consentDialog) return;
+    if (!elements.consentDialog || root.dataset.nearbyMode === 'groups') return;
     openDialog(elements.consentDialog);
   }
 
@@ -1734,6 +1735,19 @@ function initNearbyPage(root) {
   if (elements.onlineOnly) elements.onlineOnly.checked = state.onlineOnly;
   setPanelExpanded(false);
   bindEvents();
+  root.addEventListener('nearby-mode-change', () => {
+    if (root.dataset.nearbyMode === 'users') {
+      void loadPage();
+      return;
+    }
+    invalidateLocationActions();
+    if (state.manualPicking) cancelManualPick();
+    for (const dialog of [elements.consentDialog, elements.userCard, elements.shareManager]) {
+      if (dialog?.open) closeDialog(dialog);
+    }
+    window.clearTimeout(state.refreshTimer);
+    state.refreshTimer = null;
+  });
   renderCounts();
   void loadPage();
 }

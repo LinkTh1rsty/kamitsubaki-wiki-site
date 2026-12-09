@@ -5,6 +5,7 @@ import {formatCommunityLocation} from './communityLocationFormat.mjs';
 import {contentText} from './communityClient.js';
 import {adaptActivityPoster} from './activityPoster.mjs';
 import {iconMarkup} from './icons.mjs';
+import {isGroupSubdivision} from './communityGroupsSchema.mjs';
 
 export const activityBase=value=>String(value||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 export const activityHref=(item,locale,entry='')=>item.source==='official'?item.sourceUrl:`/${locale}/community/activities/${encodeURIComponent(item.id)}/`+(entry?'?entry='+encodeURIComponent(entry):'');
@@ -14,7 +15,9 @@ export function nextDeadline(item,locale,copy,now=Date.now()){
  const list=(item.deadlines||[]).filter(d=>d.schedule?.kind==='timed'?Date.parse(d.schedule.startAt)>now:d.schedule?.startDate>=dayInZone(d.schedule?.timeZone)).sort((a,b)=>(a.schedule.startAt||a.schedule.startDate).localeCompare(b.schedule.startAt||b.schedule.startDate));
  const d=list[0];return d?(d.label||copy[d.type]||copy.supportDeadline)+' · '+scheduleText({schedule:d.schedule},locale,copy):'';
 }
-const activityQuery=(base,params)=>{const url=new URL(activityBase(base)+'/api/activity-center');for(const [key,value]of Object.entries(params))if(value)url.searchParams.set(key,value);return url;};
+export const activityLocationParams=params=>params.country&&isGroupSubdivision(params.subdivisionCode,params.country)
+ ? {...params,subdivisionCode:params.subdivisionCode.slice(3)} : params;
+const activityQuery=(base,params)=>{const url=new URL(activityBase(base)+'/api/activity-center');for(const [key,value]of Object.entries(activityLocationParams(params)))if(value)url.searchParams.set(key,value);return url;};
 export function cachedActivities(base,params,maxAge=300000){
  try{const saved=JSON.parse(localStorage.getItem('activity-center:v1:'+activityQuery(base,params)));if(Array.isArray(saved?.data?.items)&&Date.now()-Date.parse(saved.at)<maxAge)return {...saved.data,cache:{...saved.data.cache,fetchedAt:saved.at}};}catch{}return null;
 }
@@ -58,7 +61,7 @@ export function activityCard(item,{locale,copy,base,placement='center',compact=f
  if((placement==='center'||placement==='dashboard'&&item.source!=='official'&&!compact)&&href){const action=element('span',item.source==='official'?copy.sourceLink:copy.details,'activity-card__primary');action.insertAdjacentHTML('beforeend',iconMarkup('arrow-up-right'));(placement==='center'?body:link).append(action);}
  link.addEventListener('click',()=>{if(item.source==='official')trackActivity(base,item,placement,'outbound');});card.append(link);
  if(placement==='dashboard')return card;
- const actions=element('div',null,'activity-card__actions'),share=element('button',copy.shareShort,'activity-text-action');share.type='button';share.dataset.uiKit='';share.onclick=async()=>{const {copyActivity}=await import('./activityShare.js');await copyActivity(item,{locale,copy,base,placement},share);};const detail=element('a',item.source==='official'?copy.sourceLink:copy.details,'activity-text-action');if(href)detail.href=href;if(item.source==='official'){detail.target='_blank';detail.rel='noopener noreferrer';detail.onclick=()=>trackActivity(base,item,placement,'outbound');}if(href&&placement!=='center')actions.append(detail);if(onJump&&item.schedule?.kind!=='undated'){const jump=element('button',copy.jump,'activity-text-action activity-jump');jump.type='button';jump.dataset.uiKit='';jump.onclick=()=>onJump(item);actions.append(jump);}if(!archive)actions.append(share);
+ const actions=element('div',null,'activity-card__actions'),share=element('button',copy.shareShort,'activity-text-action workspace-button dui-btn dui-btn-ghost');share.type='button';share.dataset.uiKit='';share.onclick=async()=>{const {copyActivity}=await import('./activityShare.js');await copyActivity(item,{locale,copy,base,placement},share);};const detail=element('a',item.source==='official'?copy.sourceLink:copy.details,'activity-text-action');if(href)detail.href=href;if(item.source==='official'){detail.target='_blank';detail.rel='noopener noreferrer';detail.onclick=()=>trackActivity(base,item,placement,'outbound');}if(href&&placement!=='center')actions.append(detail);if(onJump&&item.schedule?.kind!=='undated'){const jump=element('button',copy.jump,'activity-text-action activity-jump workspace-button dui-btn dui-btn-ghost');jump.type='button';jump.dataset.uiKit='';jump.onclick=()=>onJump(item);actions.append(jump);}if(!archive)actions.append(share);
  const exported=element('a',copy.calendarShort,'activity-text-action');exported.dataset.uiKit='';exported.href=activityBase(base)+(item.source==='official'?'/api/activity-center/official/items/':'/api/community-activities/items/')+encodeURIComponent(item.id)+'/calendar.ics?locale='+locale;exported.onclick=()=>trackActivity(base,item,placement,'export');if(!archive&&item.schedule?.kind!=='undated')actions.append(exported);
  if(actions.children.length)card.append(actions);return card;
 }
