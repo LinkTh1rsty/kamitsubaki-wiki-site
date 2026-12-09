@@ -12,7 +12,9 @@ import {
   importPassport, isPassportDate, passportMonths, passportStats, validatePassport,
 } from '../src/lib/observerPassport.mjs';
 import { renderPassportPoster } from '../src/lib/observerPassportPoster.mjs';
-import { loadPassportBackground } from '../src/scripts/observerPassportBackground.js';
+import {
+  PASSPORT_LOCAL_IMAGE_LIMIT, loadPassportBackground, mountPassportBackground, validateLocalPassportImage,
+} from '../src/scripts/observerPassportBackground.js';
 import { mountPassportSongs } from '../src/scripts/observerPassportSongs.js';
 
 const entries = [
@@ -91,7 +93,7 @@ test('validation enforces limits, exact fields, known IDs, and Live modes', () =
   assert.deepEqual(validatePassport(passport, catalog), passport);
   for (const patch of [
     { nickname: 'x'.repeat(33) }, { signatureSong: 'x' }, { note: 'x'.repeat(101) },
-    { note: '\nline' }, { themeStyle: 'bright' }, { extra: true }, { version: 3 }, { oshiIds: ['a', 'a'] },
+    { note: '\nline' }, { themeStyle: 'bright' }, { extra: true }, { version: 4 }, { oshiIds: ['a', 'a'] },
     { oshiIds: ['a', 'b', 'c', 'd', 'e', 'f'] }, { oshiIds: ['unknown-artist'] },
     { checkedReleases: ['s-one'] }, { checkedReleases: ['/r-one'] },
     { attendedLives: [] }, { attendedLives: { 's-one': 'both' } }, { attendedLives: { 'r-one': 'online' } },
@@ -106,7 +108,7 @@ test('validation enforces limits, exact fields, known IDs, and Live modes', () =
   }
 });
 
-test('V1 migrates losslessly including the signature song and survives a V2 backup round trip', () => {
+test('V1 migrates losslessly including the signature song and survives a V3 backup round trip', () => {
   const legacy = {
     version: 1, nickname: passport.nickname, sinceDate: passport.sinceDate, oshiIds: passport.oshiIds,
     signatureSong: '  My first live cover  ', checkedReleases: passport.checkedReleases, attendedLives: passport.attendedLives,
@@ -115,10 +117,33 @@ test('V1 migrates losslessly including the signature song and survives a V2 back
   const migrated = importPassport(JSON.stringify(legacy), catalog);
   const { signatureSong, ...oldFields } = legacy;
   assert.deepEqual(migrated, {
-    ...emptyPassport(), ...oldFields, version: 2, signatureSongs: [{ songId: null, title: signatureSong, artist: '' }],
+    ...emptyPassport(), ...oldFields, version: 3, signatureSongs: [{ songId: null, title: signatureSong, artist: '' }],
+  });
+  assert.equal(migrated.panelOpacity, 76);
+  assert.deepEqual(migrated.backgrounds, {
+    front: { src: '', credit: '', dim: 38, zoom: 100, focusX: 50, focusY: 25 },
+    back: { src: '', credit: '', dim: 72, zoom: 100, focusX: 50, focusY: 25 },
   });
   assert.deepEqual(importPassport(exportPassport(migrated), catalog), migrated);
   assert.deepEqual(validatePassport({ ...legacy, signatureSong: '' }).signatureSongs, []);
+});
+
+test('V2 validates its original schema and copies the shared image and composition to both sides', () => {
+  const { backgrounds, panelOpacity, ...original } = passport;
+  const background = { src: '/images/front.png', credit: 'Illustrator', dim: 29, focusX: 75, focusY: 6 };
+  const legacy = { ...original, version: 2, background };
+  const migrated = importPassport(JSON.stringify(legacy), catalog);
+  const expected = { ...background, zoom: 100 };
+  assert.deepEqual(migrated, { ...passport, backgrounds: { front: expected, back: expected } });
+  assert.notEqual(migrated.backgrounds.front, migrated.backgrounds.back);
+  const empty = validatePassport({ ...legacy, background: { ...background, src: '', credit: '' } }, catalog);
+  assert.deepEqual([empty.backgrounds.front.dim, empty.backgrounds.back.dim], [29, 72]);
+  for (const patch of [{ dim: 19 }, { dim: 86 }, { zoom: 100 }, { src: 'blob:https://wiki.example/x' }]) {
+    assert.throws(() => validatePassport({ ...legacy, background: { ...background, ...patch } }, catalog));
+  }
+  assert.equal(backgrounds.front.zoom, 100);
+  assert.equal(panelOpacity, 76);
+  assert.throws(() => validatePassport({ ...legacy, panelOpacity }, catalog));
 });
 
 test('background paths are whitelisted and nested objects reject prototype pollution', () => {
@@ -127,26 +152,38 @@ test('background paths are whitelisted and nested objects reject prototype pollu
   for (const key of ['__proto__', 'constructor', 'prototype']) {
     assert.throws(() => importPassport(raw.replace('{', `{"${key}":{},`), catalog));
     assert.throws(() => importPassport(raw.replace('"s-one"', `"${key}"`), catalog));
-    assert.throws(() => importPassport(raw.replace('"background": {', `"background": {"${key}":{"polluted":true},`), catalog));
+    for (const field of ['backgrounds', 'front', 'back']) {
+      assert.throws(() => importPassport(raw.replace(`"${field}": {`, `"${field}": {"${key}":{"polluted":true},`), catalog));
+    }
   }
   const custom = 'https://gallery.example';
-  const validateBackground = (src, patch) => validatePassport({
-    ...passport, background: { ...passport.background, src, ...patch },
+  const validateBackground = (side, src, patch) => validatePassport({
+    ...passport, backgrounds: { ...passport.backgrounds, [side]: { ...passport.backgrounds[side], src, ...patch } },
   }, catalog, custom);
-  for (const src of ['', '/images/artists/理 芽.png', 'https://images.kamitsubaki.wiki/gallery/a/b',
-    'https://gallery.example/api/gallery/thumbnails/960/gallery/a/b']) {
-    assert.equal(validateBackground(src).background.src, src);
+  for (const side of ['front', 'back']) {
+    for (const src of ['', '/images/artists/理 芽.png', 'https://images.kamitsubaki.wiki/gallery/a/b',
+      'https://gallery.example/api/gallery/thumbnails/960/gallery/a/b']) {
+      assert.equal(validateBackground(side, src).backgrounds[side].src, src);
+    }
+    for (const src of [
+      'javascript:alert(1)', 'data:image/png;base64,AA', 'blob:https://wiki.example/x', '//images.kamitsubaki.wiki/gallery/a',
+      '/images/../bad.png', '/images/%2e%2e/bad.png', '/images/a%252f..%252fsecret.png',
+      '/images/x.svg', '/images/a.png?redirect=1', 'https://placehold.co/images/test.png',
+      'https://images.kamitsubaki.wiki.example/gallery/a', 'https://images.kamitsubaki.wiki@elsewhere.example/gallery/a',
+      'https://gallery.example/api/gallery/items/a', 'https://gallery.example/api/gallery/thumbnails/777/gallery/a',
+    ]) assert.throws(() => validateBackground(side, src), src);
+    for (const patch of [{ dim: -1 }, { dim: 91 }, { dim: 85.2 }, { zoom: 99 }, { zoom: 180.5 },
+      { zoom: 181 }, { focusX: -1 }, { focusY: 101 }, { credit: '\x00' }]) {
+      assert.throws(() => validateBackground(side, '/images/paper.png', patch));
+    }
   }
-  for (const src of [
-    'javascript:alert(1)', 'data:image/png;base64,AA', '//images.kamitsubaki.wiki/gallery/a',
-    '/images/../bad.png', '/images/%2e%2e/bad.png', '/images/a%252f..%252fsecret.png',
-    '/images/x.svg', '/images/a.png?redirect=1', 'https://placehold.co/images/test.png',
-    'https://images.kamitsubaki.wiki.example/gallery/a', 'https://images.kamitsubaki.wiki@elsewhere.example/gallery/a',
-    'https://gallery.example/api/gallery/items/a', 'https://gallery.example/api/gallery/thumbnails/777/gallery/a',
-  ]) assert.throws(() => validateBackground(src), src);
-  for (const patch of [{ dim: 19 }, { dim: 85.2 }, { focusX: -1 }, { focusY: 101 }, { credit: '\x00' }]) {
-    assert.throws(() => validateBackground('/images/paper.png', patch));
+  const front = { ...passport.backgrounds.front, src: '/images/front.png', dim: 0, zoom: 180 };
+  const back = { ...passport.backgrounds.back, src: '/images/back.jpg', dim: 90, zoom: 100 };
+  for (const panelOpacity of [15, 95]) {
+    const profile = { ...passport, panelOpacity, backgrounds: { front, back } };
+    assert.deepEqual(importPassport(exportPassport(profile, catalog), catalog), profile);
   }
+  for (const panelOpacity of [14, 96, 45.5, '76']) assert.throws(() => validatePassport({ ...passport, panelOpacity }, catalog));
   assert.throws(() => importPassport(' '.repeat(PASSPORT_BACKUP_LIMIT + 1), catalog));
   assert.throws(() => validatePassport(Object.assign(Object.create({ polluted: true }), passport), catalog));
   assert.equal(Object.prototype.polluted, undefined);
@@ -227,41 +264,91 @@ test('plain text card includes observer duration, both modes, every badge, and s
   ].join('\n'));
 });
 
-test('both 1600 × 900 sides render, with a CJK-safe front and a credited shared background', () => {
+function recordPoster({ blur = false } = {}) {
+  const drawn = [];
+  const fills = [];
+  const images = [];
+  const gradients = [];
+  const ctx = {
+    globalAlpha: 1,
+    measureText: (text) => ({ width: [...text].length * 9 }),
+    fillText: (...args) => drawn.push(args),
+    fillRect: (...args) => fills.push([ctx.fillStyle, ...args]),
+    drawImage: (...args) => images.push([ctx.globalAlpha, ...args]),
+    save() {}, restore() { ctx.globalAlpha = 1; },
+    strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {},
+    createLinearGradient: () => {
+      const stops = [];
+      gradients.push(stops);
+      return { addColorStop: (...args) => stops.push(args) };
+    },
+  };
+  const canvas = { getContext: () => ctx };
+  const offscreen = blur ? recordPoster() : null;
+  if (offscreen) {
+    ctx.filter = offscreen.ctx.filter = 'none';
+    ctx.shadowBlur = 0;
+    canvas.ownerDocument = { createElement: () => offscreen.canvas };
+  }
+  return { canvas, ctx, offscreen, drawn, fills, images, gradients };
+}
+
+test('both 1600 × 900 sides use their own image, composition, credit and translucent panels', () => {
   const copy = observerPassportCopy('ja');
-  const profile = { ...passport, aboutMe: '👩‍🎤'.repeat(20),
-    background: { ...passport.background, src: '/images/artist.jpg', credit: 'Credit' } };
+  const profile = { ...passport, aboutMe: '👩‍🎤'.repeat(20), panelOpacity: 20, backgrounds: {
+    front: { src: '/images/front.jpg', credit: 'Front credit', dim: 0, zoom: 150, focusX: 25, focusY: 75 },
+    back: { src: '/images/back.jpg', credit: 'Back credit', dim: 26, zoom: 125, focusX: 50, focusY: 0 },
+  } };
   const stats = passportStats(profile, catalog);
-  const art = { image: { naturalWidth: 900, naturalHeight: 1600 }, title: 'Cover' };
-  for (const [side, text] of [['front', /01 · IDENTITY/], ['back', /02 · RESONANCE & FOOTPRINTS/]]) {
-    const drawn = [];
-    const fills = [];
-    const images = [];
-    const ctx = {
-      measureText: (text) => ({ width: [...text].length * 9 }),
-      fillText: (...args) => drawn.push(args),
-      fillRect: (...args) => fills.push(args),
-      drawImage: (...args) => images.push(args),
-      strokeRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, stroke() {}, arc() {},
-      createLinearGradient: () => ({ addColorStop() {} }),
-    };
-    const canvas = { getContext: () => ctx };
-    renderPassportPoster(canvas, profile, stats, copy, side, 'ja', art);
+  const frontImage = { naturalWidth: 1600, naturalHeight: 900 };
+  const backImage = { naturalWidth: 828, naturalHeight: 478 };
+  const front = recordPoster({ blur: true });
+  const back = recordPoster();
+  renderPassportPoster(front.canvas, profile, stats, copy, 'front', 'ja', { image: frontImage, title: 'Front' });
+  renderPassportPoster(back.canvas, profile, stats, copy, 'back', 'ja', { image: backImage, title: 'Back' });
+  for (const { canvas, drawn } of [front, back]) {
     assert.deepEqual([canvas.width, canvas.height], [1600, 900]);
-    assert.deepEqual(fills[0], [0, 0, 1600, 900]);
-    assert.equal(images.length, 1);
-    assert.match(drawn[0][0], text);
     assert.ok(drawn.some(([value]) => value.includes('Observer A')));
-    if (side === 'front') {
-      assert.ok(drawn.some(([value]) => value === '観測者証 · 自己紹介'));
-      assert.ok(drawn.some(([value]) => value === 'BG: Cover · Credit'));
-      for (const [value] of drawn.filter(([value]) => value.includes('👩'))) {
-        assert.doesNotMatch(value.replaceAll('👩‍🎤', ''), /👩|🎤|\u200d/);
-      }
-    } else {
-      assert.ok(drawn.some(([value]) => value.includes('LV.02')));
-      assert.ok(drawn.some(([value]) => value.includes('ONSITE')));
-    }
+  }
+  assert.deepEqual(front.images[0], [1, frontImage, -200, -337.5, 2400, 1350]);
+  const [, blurImage, blurX, blurY, blurWidth, blurHeight] = front.offscreen.images[0];
+  assert.equal(blurImage, frontImage);
+  assert.ok(Math.abs(blurWidth - (1600 * 956 / 900 * 1.5)) < 1e-8);
+  assert.equal(blurHeight, 1434);
+  assert.ok(Math.abs(blurX - ((1656 - blurWidth) * .25 - 28)) < 1e-8);
+  assert.equal(blurY, -386.5);
+  assert.ok(Math.abs(front.images[1][0] - .22) < 1e-8);
+  assert.deepEqual(front.images[1].slice(1), [front.offscreen.canvas, 52, 108, 444, 118, 52, 108, 444, 118]);
+  assert.equal(front.gradients.length, 0);
+  assert.equal(front.ctx.shadowBlur, 0);
+  assert.deepEqual(front.fills.filter(([, x, y, w, h]) => x === 52 && y === 108 && w === 444 && h === 118), [
+    ['rgba(250, 247, 242, 0.2)', 52, 108, 444, 118],
+  ]);
+  assert.deepEqual(back.images[0], [1, backImage, -235, -28, 2070, 1195]);
+  assert.deepEqual(back.fills[1], ['rgba(244, 240, 232, 0.26)', 0, 0, 1600, 900]);
+  assert.deepEqual(back.fills.filter(([style]) => style === 'rgba(250, 247, 242, 0.17)'), [
+    ['rgba(250, 247, 242, 0.17)', 52, 126, 1496, 120],
+    ['rgba(250, 247, 242, 0.17)', 40, 268, 704, 568],
+    ['rgba(250, 247, 242, 0.17)', 768, 268, 792, 568],
+  ]);
+  assert.match(front.drawn[0][0], /01 · IDENTITY/);
+  assert.match(back.drawn[0][0], /02 · RESONANCE & FOOTPRINTS/);
+  assert.ok(front.drawn.some(([value]) => value === '観測者証 · 自己紹介'));
+  assert.ok(front.drawn.some(([value]) => value === 'BG: Front · Front credit'));
+  assert.ok(back.drawn.some(([value]) => value === 'BG: Back · Back credit'));
+  assert.ok(back.drawn.some(([value]) => value === 'kamitsubaki.wiki'));
+  assert.ok(back.drawn.some(([value]) => value.includes('LV.02')));
+  assert.ok(back.drawn.some(([value]) => value.includes('ONSITE')));
+  for (const [value] of front.drawn.filter(([value]) => value.includes('👩'))) {
+    assert.doesNotMatch(value.replaceAll('👩‍🎤', ''), /👩|🎤|\u200d/);
+  }
+
+  for (const side of ['front', 'back']) {
+    const local = recordPoster();
+    renderPassportPoster(local.canvas, { ...profile, panelOpacity: 95 }, stats, copy, side, 'ja',
+      { image: frontImage, title: 'private-photo.jpg', local: true });
+    assert.ok(local.fills.some(([style]) => style === `rgba(250, 247, 242, ${side === 'front' ? .95 : .8075})`));
+    assert.ok(local.drawn.every(([value]) => !/BG:|private-photo/.test(value)));
   }
 });
 
@@ -275,6 +362,134 @@ test('remote backgrounds request the 960px transform anonymously and fail closed
   };
   assert.equal(await loadPassportBackground('https://images.kamitsubaki.wiki/gallery/a/b', undefined, () => image), null);
   assert.equal(await loadPassportBackground('data:image/png;base64,AAAA', undefined, () => assert.fail('Unexpected image')), null);
+});
+
+const pngHeader = Uint8Array.of(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a);
+
+test('local image validation requires matching raster MIME, file length, and magic bytes', async () => {
+  for (const [type, bytes] of [
+    ['image/png', pngHeader], ['image/jpeg', Uint8Array.of(0xff, 0xd8, 0xff)],
+    ['image/webp', 'RIFF\x00\x00\x00\x00WEBP'], ['image/gif', 'GIF87a'], ['image/gif', 'GIF89a'],
+    ...['avif', 'avis', 'mif1'].map((brand) => ['image/avif', `\x00\x00\x00\x18ftyp${brand}`]),
+  ]) await validateLocalPassportImage(new File([bytes], 'file', { type }));
+  for (const [type, bytes] of [
+    ['image/png', '<svg xmlns="http://www.w3.org/2000/svg"/>'], ['image/svg+xml', pngHeader],
+    ['image/gif', 'GIF89'], ['image/jpeg', pngHeader], ['image/avif', '\x00\x00\x00\x18ftypheic'],
+    ['image/webp', 'RIFFxxxxWAVE'], ['image/png', new Uint8Array(PASSPORT_LOCAL_IMAGE_LIMIT + 1)],
+  ]) await assert.rejects(validateLocalPassportImage(new File([bytes], 'renamed.png', { type })));
+  await assert.rejects(validateLocalPassportImage(null));
+});
+
+test('local backgrounds stay in memory, share by reference, and release URLs after the last side clears', async (t) => {
+  const dom = new JSDOM(`<main>
+    <button data-bg-side="front"></button><button data-bg-side="back"></button><button data-bg-copy-other></button>
+    <div data-backgrounds></div><input data-image-search><select data-image-artist></select><select data-image-type></select>
+    <input type="checkbox" data-image-oshi><button data-image-clear></button><button data-image-more></button>
+    <p data-gallery-status></p><p data-background-status></p>
+    <div data-image-adjust><input type="range" min="100" max="180" data-background-field="zoom"><output data-range-value="zoom"></output></div>
+    <button data-local-image-trigger></button><input type="file" data-local-image-file>
+    <div data-local-image-selection><span data-local-image-name></span><button data-local-image-remove></button></div>
+    <p data-local-image-status></p></main>`);
+  const { document, Event } = dom.window;
+  globalThis.document = document;
+  let pendingDecode;
+  class TestImage {
+    naturalWidth = 120;
+    naturalHeight = 90;
+    decode() {
+      if (this.src.includes('slow')) return new Promise((resolve) => { pendingDecode = resolve; });
+      if (this.src.includes('broken')) this.naturalWidth = 0;
+      return Promise.resolve();
+    }
+    set src(value) {
+      this.source = value;
+      queueMicrotask(() => this.onload?.());
+    }
+    get src() { return this.source; }
+  }
+  globalThis.Image = TestImage;
+  t.after(() => { delete globalThis.document; delete globalThis.Image; dom.window.close(); });
+  const createUrl = t.mock.method(URL, 'createObjectURL', (file) => `blob:${file.name}`);
+  const revoke = t.mock.method(URL, 'revokeObjectURL', () => {});
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [] }));
+  const copy = observerPassportCopy('en');
+  const root = document.querySelector('main');
+  const $ = (selector) => root.querySelector(selector);
+  const siteImage = { id: 'gallery-card', src: '/images/card.png', title: 'Gallery cover', credit: 'Gallery artist', entityIds: [] };
+  let profile = validatePassport({
+    ...passport, backgrounds: { ...passport.backgrounds, front: {
+      src: siteImage.src, credit: siteImage.credit, zoom: 150, focusX: 20, focusY: 85, dim: 0,
+    } },
+  }, catalog);
+  const showSide = t.mock.fn();
+  const background = mountPassportBackground(root, {
+    api: 'https://gallery.example', catalog: { ...catalog, backgrounds: [siteImage] }, artists: new Map(), copy,
+    getPassport: () => profile, update: (backgrounds) => { profile = validatePassport({ ...profile, backgrounds }, catalog); },
+    changed() {}, showSide, action: (_text, handler) => {
+      const button = document.createElement('button');
+      button.addEventListener('click', handler);
+      return button;
+    },
+  });
+  const flush = () => new Promise((resolve) => setImmediate(resolve));
+  const removedUrls = () => revoke.mock.calls.map(({ arguments: [url] }) => url);
+  const selectLocal = async (file) => {
+    $('[data-local-image-trigger]').click();
+    const input = $('[data-local-image-file]');
+    Object.defineProperty(input, 'files', { configurable: true, value: [file] });
+    input.dispatchEvent(new Event('change'));
+    await flush();
+  };
+  const png = (name) => new File([pngHeader], name, { type: 'image/png' });
+  background.sync();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(fetch.mock.callCount(), 1);
+  assert.equal((await background.snapshot('front')).title, siteImage.title);
+
+  await selectLocal(png('front.png'));
+  assert.equal(createUrl.mock.callCount(), 1);
+  assert.equal($('[data-local-image-name]').textContent, 'Local image: front.png');
+  assert.equal($('[data-image-adjust]').hidden, false);
+  assert.deepEqual(profile.backgrounds.front, { src: '', credit: '', zoom: 150, focusX: 20, focusY: 85, dim: 0 });
+  assert.doesNotMatch(exportPassport(profile), /blob:|data:|front\.png/);
+  $('[data-bg-copy-other]').click();
+  assert.deepEqual(profile.backgrounds.back, profile.backgrounds.front);
+  assert.equal(background.preview('front').image, (await background.snapshot('back')).image);
+  assert.equal((await background.snapshot('back')).local, true);
+  $('[data-bg-side="back"]').click();
+  assert.deepEqual(showSide.mock.calls[0].arguments, ['back']);
+  const zoom = $('[data-background-field="zoom"]');
+  zoom.value = '175';
+  zoom.dispatchEvent(new Event('input'));
+  assert.equal(profile.backgrounds.back.zoom, 175);
+  assert.equal(profile.backgrounds.front.zoom, 150);
+  assert.equal($('[data-range-value="zoom"]').value, '175%');
+  await selectLocal(png('back.png'));
+  assert.deepEqual(removedUrls(), []);
+  $('[data-image-clear]').click();
+  assert.equal($('[data-image-adjust]').hidden, true);
+  assert.deepEqual(removedUrls(), ['blob:back.png']);
+  assert.equal(background.preview('front').image.src, 'blob:front.png');
+
+  $('[data-bg-side="front"]').click();
+  $('[data-backgrounds] button').click();
+  assert.deepEqual(removedUrls(), ['blob:back.png', 'blob:front.png']);
+  assert.equal((await background.snapshot('front')).local, false);
+  await selectLocal(png('broken.png'));
+  assert.equal($('[data-local-image-status]').textContent, copy.localImageError);
+  assert.equal(profile.backgrounds.front.src, siteImage.src);
+  assert.equal(removedUrls().at(-1), 'blob:broken.png');
+
+  await selectLocal(png('slow.png'));
+  $('[data-bg-side="back"]').click();
+  background.clearLocal();
+  background.sync();
+  pendingDecode();
+  await flush();
+  assert.equal(removedUrls().at(-1), 'blob:slow.png');
+  assert.equal(background.preview('front').local, false);
+  assert.equal(background.preview('back').local, false);
+  assert.equal(fetch.mock.callCount(), 1);
 });
 
 test('song combobox prioritizes saved tracks and ignores Enter during composition', async () => {

@@ -6,7 +6,10 @@ import WorkspaceButton from '../../../components/WorkspaceButton.astro';
 import Icon from '../../../components/Icon.astro';
 import LoadingStatus from '../../../components/LoadingStatus.astro';
 import { resolveLocaleCopy, supportedLocales } from '../../../lib/i18n.mjs';
-import { PASSPORT_GALLERY_API, PASSPORT_LIMITS, PASSPORT_SONG_LIMIT } from '../../../lib/observerPassport.mjs';
+import {
+  PASSPORT_DIM_RANGE, PASSPORT_GALLERY_API, PASSPORT_LIMITS, PASSPORT_PANEL_OPACITY_RANGE,
+  PASSPORT_SONG_LIMIT, PASSPORT_ZOOM_RANGE, emptySideBackground,
+} from '../../../lib/observerPassport.mjs';
 import { observerPassportCopy, passportFeatureSummary, passportFeatureTitle } from '../../../lib/observerPassportCopy.mjs';
 import '../../../styles/observerPassport.css';
 
@@ -19,8 +22,9 @@ const tabs = ['profile', 'background', 'releases', 'lives', 'preview'] as const;
 const sides = ['front', 'back', 'both'] as const;
 const shortFields = ['pronounsOrTag', 'ageGroup', 'region', 'faction', 'hobbies'] as const;
 const longFields = ['originStory', 'aboutMe', 'note'] as const;
-const sliders = [{ key: 'dim', min: 20, max: 85, value: 42 }, { key: 'focusY', min: 0, max: 100, value: 25 },
-  { key: 'focusX', min: 0, max: 100, value: 50 }] as const;
+const sliders = [{ key: 'dim', ...PASSPORT_DIM_RANGE }, { key: 'zoom', ...PASSPORT_ZOOM_RANGE },
+  { key: 'focusX', min: 0, max: 100 }, { key: 'focusY', min: 0, max: 100 }] as const;
+const initialBackground = emptySideBackground();
 ---
 <WorkspaceLayout locale={locale} width="wide" path="/labs/passport/"
   title={resolveLocaleCopy(passportFeatureTitle, locale)} intro={resolveLocaleCopy(passportFeatureSummary, locale)}
@@ -92,6 +96,44 @@ const sliders = [{ key: 'dim', min: 20, max: 85, value: 42 }, { key: 'focusY', m
             </details>
           </section>
           <section id="passport-panel-background" role="tabpanel" aria-labelledby="passport-tab-background" data-panel="background" hidden>
+            <div class="passport-fields passport-appearance">
+              <label>{c.style}<WorkspaceControl as="select" data-field="themeStyle">
+                <option value="obsidian">{c.obsidian}</option><option value="paper">{c.paper}</option>
+              </WorkspaceControl></label>
+              <div class="passport-range">
+                <label for="passport-panel-opacity">{c.panelOpacity}</label>
+                <output class="ui-terminal" for="passport-panel-opacity" data-panel-opacity-value>{PASSPORT_PANEL_OPACITY_RANGE.default}%</output>
+                <WorkspaceControl id="passport-panel-opacity" type="range" min={PASSPORT_PANEL_OPACITY_RANGE.min}
+                  max={PASSPORT_PANEL_OPACITY_RANGE.max} value={PASSPORT_PANEL_OPACITY_RANGE.default} data-panel-opacity />
+              </div>
+            </div>
+            <WorkspaceToolbar class="passport-background-actions">
+              <div class="passport-background-tabs ui-workspace-tabs" role="group" aria-label={c.backgroundSide}>
+                {(['front', 'back'] as const).map((side, index) => <WorkspaceButton data-bg-side={side}
+                  aria-pressed={index === 0 ? 'true' : 'false'} aria-current={index === 0 ? 'true' : 'false'}>
+                  {side === 'front' ? c.backgroundFront : c.backgroundBack}
+                </WorkspaceButton>)}
+              </div>
+              <WorkspaceButton data-bg-copy-other>{c.copyBackground}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <WorkspaceToolbar class="passport-background-actions">
+              <WorkspaceButton data-local-image-trigger aria-describedby="passport-local-image-hint">{c.localImage}</WorkspaceButton>
+              <WorkspaceButton data-image-clear aria-pressed="true">{c.grid}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <WorkspaceControl type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" data-local-image-file hidden />
+            <p class="passport-hint" id="passport-local-image-hint">{c.localImageHint}</p>
+            <WorkspaceToolbar class="passport-local-image" data-local-image-selection hidden>
+              <span data-local-image-name></span>
+              <WorkspaceButton data-local-image-remove>{c.localImageRemove}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <p class="passport-hint" data-local-image-status role="status"></p>
+            <div class="passport-fields passport-sliders" data-image-adjust hidden>
+              {sliders.map(({ key, min, max }) => <div class="passport-range">
+                <label for={`passport-bg-${key}`}>{c[key]}</label>
+                <output class="ui-terminal" for={`passport-bg-${key}`} data-range-value={key}>{initialBackground[key]}%</output>
+                <WorkspaceControl id={`passport-bg-${key}`} type="range" min={min} max={max} value={initialBackground[key]} data-background-field={key} />
+              </div>)}
+            </div>
             <WorkspaceToolbar class="passport-filters">
               <label class="passport-search">{c.imageSearch}<WorkspaceControl type="search" maxlength={120} data-image-search /></label>
               <label>{c.artist}<WorkspaceControl as="select" data-image-artist><option value="">{c.all}</option></WorkspaceControl></label>
@@ -99,17 +141,7 @@ const sliders = [{ key: 'dim', min: 20, max: 85, value: 42 }, { key: 'focusY', m
                 {Object.entries(c.imageTypes).map(([key, title]) => <option value={key}>{String(title)}</option>)}
               </WorkspaceControl></label>
               <label class="passport-inline"><WorkspaceControl type="checkbox" data-image-oshi />{c.oshiOnly}</label>
-              <label>{c.style}<WorkspaceControl as="select" data-field="themeStyle">
-                <option value="obsidian">{c.obsidian}</option><option value="paper">{c.paper}</option>
-              </WorkspaceControl></label>
             </WorkspaceToolbar>
-            <WorkspaceButton data-image-clear aria-pressed="true">{c.grid}</WorkspaceButton>
-            <div class="passport-fields passport-sliders" data-image-adjust hidden>
-              {sliders.map(({ key, min, max, value }) => <label>
-                <span>{c[key]} <output class="ui-terminal" data-range-value={key}>{value}%</output></span>
-                <WorkspaceControl type="range" min={min} max={max} value={value} data-background-field={key} />
-              </label>)}
-            </div>
             <p class="passport-hint" data-gallery-status role="status"></p>
             <div class="passport-backgrounds" data-backgrounds></div>
             <WorkspaceButton class="passport-background-more" data-image-more hidden>{c.moreBackgrounds}</WorkspaceButton>

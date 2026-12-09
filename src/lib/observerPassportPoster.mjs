@@ -5,8 +5,8 @@ import {
 const width = 1600;
 const height = 900;
 const palettes = {
-  obsidian: { base: '#111216', overlay: '17, 18, 22', panel: 'rgba(16, 18, 23, .84)', text: '#faf8f5', muted: '#d4d2df', line: '#858590', grid: '#23242b' },
-  paper: { base: '#f4f0e8', overlay: '244, 240, 232', panel: 'rgba(250, 247, 242, .86)', text: '#222027', muted: '#46414c', line: '#8a828c', grid: '#e4ddd1' },
+  obsidian: { base: '#111216', overlay: '17, 18, 22', panelRgb: '16, 18, 23', text: '#faf8f5', muted: '#d4d2df', line: '#858590', grid: '#23242b' },
+  paper: { base: '#f4f0e8', overlay: '244, 240, 232', panelRgb: '250, 247, 242', text: '#222027', muted: '#46414c', line: '#8a828c', grid: '#e4ddd1' },
 };
 
 export function passportPosterFonts(locale) {
@@ -19,10 +19,11 @@ export function passportPosterFonts(locale) {
   };
 }
 
-function drawCover(ctx, image, { focusX, focusY }, bleed = 0) {
+function drawCover(ctx, image, { zoom = 100, focusX, focusY }, bleed = 0) {
   const w = image.naturalWidth;
   const h = image.naturalHeight;
-  const scale = Math.max((width + bleed * 2) / w, (height + bleed * 2) / h);
+  const zoomFactor = (zoom ?? 100) / 100;
+  const scale = Math.max((width + bleed * 2) / w, (height + bleed * 2) / h) * zoomFactor;
   const x = (width + bleed * 2 - w * scale) * focusX / 100 - bleed;
   const y = (height + bleed * 2 - h * scale) * focusY / 100 - bleed;
   ctx.drawImage(image, x, y, w * scale, h * scale);
@@ -50,15 +51,22 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
   const segmenter = new Intl.Segmenter(locale, { granularity: 'grapheme' });
   const graphemes = (value) => Array.from(segmenter.segment(value), ({ segment }) => segment);
   const front = side === 'front';
+  const sideBg = passport.backgrounds[front ? 'front' : 'back'];
+  const alpha = passport.panelOpacity / 100;
+  const dim = sideBg.dim / 100;
   const image = background.image?.naturalWidth && background.image?.naturalHeight ? background.image : null;
-  const blurred = front && image && 'filter' in ctx ? canvas.ownerDocument?.createElement('canvas') : null;
-  if (blurred) {
-    blurred.width = width;
-    blurred.height = height;
-    const blurContext = blurred.getContext('2d');
-    blurContext.filter = 'blur(14px)';
-    drawCover(blurContext, image, passport.background, 28);
+  const blurCanvas = front && image && 'filter' in ctx ? canvas.ownerDocument?.createElement('canvas') : null;
+  if (blurCanvas) {
+    blurCanvas.width = width;
+    blurCanvas.height = height;
   }
+  const blurContext = blurCanvas?.getContext('2d');
+  const blurred = blurContext && 'filter' in blurContext ? blurCanvas : null;
+  if (blurred) {
+    blurContext.filter = 'blur(14px)';
+    drawCover(blurContext, image, sideBg, 28);
+  }
+  const textShadow = image && (alpha < .45 || dim < .15) && 'shadowBlur' in ctx;
   const name = passport.nickname.trim() || copy.anonymous;
   ctx.textBaseline = 'top';
   ctx.lineWidth = 1;
@@ -90,6 +98,14 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
     }
     ctx.fillStyle = color;
     ctx.textAlign = align;
+    function drawText(value, y) {
+      if (textShadow) {
+        ctx.shadowColor = `rgba(${colors.panelRgb}, .85)`;
+        ctx.shadowBlur = 6;
+      }
+      ctx.fillText(value, x, y);
+      if (textShadow) ctx.shadowBlur = 0;
+    }
     let row = '';
     let rowIndex = 0;
     for (const segment of graphemes(content)) {
@@ -97,17 +113,17 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
         if (rowIndex === rows - 1) {
           const clipped = graphemes(row.trimEnd());
           while (clipped.length && ctx.measureText(`${clipped.join('').trimEnd()}…`).width > maxWidth) clipped.pop();
-          ctx.fillText(`${clipped.join('').trimEnd()}…`, x, y + rowIndex * Math.ceil(size * 1.3));
+          drawText(`${clipped.join('').trimEnd()}…`, y + rowIndex * Math.ceil(size * 1.3));
           return;
         }
-        ctx.fillText(row.trimEnd(), x, y + rowIndex * Math.ceil(size * 1.3));
+        drawText(row.trimEnd(), y + rowIndex * Math.ceil(size * 1.3));
         row = segment.trimStart();
         rowIndex++;
       } else {
         row += segment;
       }
     }
-    ctx.fillText(row, x, y + rowIndex * Math.ceil(size * 1.3));
+    drawText(row, y + rowIndex * Math.ceil(size * 1.3));
   }
 
   function label(value, x, y, span, align = 'left') {
@@ -122,10 +138,12 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
 
   function panel(x, y, w, h, title) {
     if (blurred) {
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, alpha * 1.1);
       ctx.drawImage(blurred, x, y, w, h, x, y, w, h);
-      fill(`rgba(${colors.overlay}, ${passport.background.dim / 100})`, x, y, w, h);
+      ctx.restore();
     }
-    fill(colors.panel, x, y, w, h);
+    fill(`rgba(${colors.panelRgb}, ${alpha})`, x, y, w, h);
     frame(x, y, w, h);
     fill(accent, x + 1, y, 28, 2);
     text(title, x + 16, y + 13, w - 32, { size: 14.5, weight: 500, family: mono, color: colors.muted });
@@ -135,23 +153,24 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
     fill(colors.base, 0, 0, width, height);
     if (image) {
       if (!front && 'filter' in ctx) ctx.filter = 'blur(14px)';
-      drawCover(ctx, image, passport.background, front ? 0 : 28);
+      drawCover(ctx, image, sideBg, front ? 0 : 28);
       if ('filter' in ctx) ctx.filter = 'none';
       const tint = (opacity) => `rgba(${colors.overlay}, ${opacity})`;
-      if (front) {
-        const dim = passport.background.dim / 100;
+      if (front && dim > 0) {
         const vertical = ctx.createLinearGradient(0, 0, 0, height);
-        for (const [stop, opacity] of [[0, .94], [.102, .82], [.123, .04], [.895, .04], [.95, .82], [1, .94]]) {
-          vertical.addColorStop(stop, tint(opacity));
+        const edgeDim = Math.min(1, dim / .38);
+        for (const [stop, opacity] of [[0, .94], [.102, .82], [.123, 0], [.895, 0], [.95, .82], [1, .94]]) {
+          vertical.addColorStop(stop, tint(opacity * edgeDim));
         }
         fill(vertical, 0, 0, width, height);
         const horizontal = ctx.createLinearGradient(0, 0, width, 0);
-        for (const [x, opacity] of [[0, dim], [496, dim], [520, .07], [1080, .07], [1104, dim], [1600, dim]]) {
+        const stageDim = Math.min(.08, dim * .18);
+        for (const [x, opacity] of [[0, dim], [496, dim], [520, stageDim], [1080, stageDim], [1104, dim], [1600, dim]]) {
           horizontal.addColorStop(x / width, tint(opacity));
         }
         fill(horizontal, 0, 90, width, 752);
-      } else {
-        fill(tint(Math.max(.82, passport.background.dim / 100)), 0, 0, width, height);
+      } else if (!front && dim > 0) {
+        fill(tint(dim), 0, 0, width, height);
       }
     } else {
       for (let x = 40; x < width - 24; x += 40) line(x + .5, 24, x + .5, height - 24, colors.grid);
@@ -214,6 +233,12 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
   }
 
   function record() {
+    if (image) {
+      const underlay = `rgba(${colors.panelRgb}, ${Math.min(.9, alpha * .85)})`;
+      fill(underlay, 52, 126, 1496, 120);
+      fill(underlay, 40, 268, 704, 568);
+      fill(underlay, 768, 268, 792, 568);
+    }
     text(name, 52, 59, 750, { family: serif, size: 35, min: 26 });
     label(passportSince(passport.sinceDate, copy), 826, 76, 365);
     const rankX = 1319;
@@ -308,11 +333,15 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
   if (front) identity();
   else record();
   line(52, 848.5, 1548, 848.5);
+  const credit = image && !background.local
+    ? `BG: ${[background.title, sideBg.credit].filter(Boolean).join(' · ') || '—'}` : '';
   if (front) {
     label(`${PASSPORT_WATERMARK} // UNOFFICIAL OBSERVATION ARCHIVE`, 52, 856, 640);
-    if (image) label(`BG: ${[background.title, passport.background.credit].filter(Boolean).join(' · ') || '—'}`, 1548, 856, 850, 'right');
+    if (credit) label(credit, 1548, 856, 850, 'right');
   } else {
-    label(`${copy.echo} // ${passport.signatureSongs[0] ? signatureSongLabel(passport.signatureSongs[0]) : '—'}`, 52, 856, 1100);
+    const backCredit = credit && sideBg.src !== passport.backgrounds.front.src;
+    label(`${copy.echo} // ${passport.signatureSongs[0] ? signatureSongLabel(passport.signatureSongs[0]) : '—'}`, 52, 856, backCredit ? 680 : 1100);
+    if (backCredit) label(credit, 1250, 856, 500, 'right');
     label(PASSPORT_WATERMARK, 1548, 856, 270, 'right');
   }
 }

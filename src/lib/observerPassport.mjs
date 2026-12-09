@@ -14,6 +14,9 @@ export const PASSPORT_DEFAULT_ACCENT = '#dedede';
 export const PASSPORT_HEADING = 'KAMITSUBAKI OBSERVER CARD';
 export const PASSPORT_WATERMARK = 'kamitsubaki.wiki';
 export const PASSPORT_GALLERY_API = 'https://api.kamitsubaki.wiki';
+export const PASSPORT_PANEL_OPACITY_RANGE = Object.freeze({ min: 15, max: 95, default: 76 });
+export const PASSPORT_DIM_RANGE = Object.freeze({ min: 0, max: 90, frontDefault: 38, backDefault: 72 });
+export const PASSPORT_ZOOM_RANGE = Object.freeze({ min: 100, max: 180, default: 100 });
 
 const artistTypes = new Set(['person', 'virtual-avatar', 'unit', 'software-voice']);
 const hexColor = /^#(?:[\da-f]{3}|[\da-f]{6})$/i;
@@ -97,16 +100,24 @@ export function buildPassportCatalog(registry, locale, sources = {}) {
   return catalog;
 }
 
-const emptyBackground = () => ({ src: '', credit: '', dim: 42, focusX: 50, focusY: 25 });
+export const emptySideBackground = (side = 'front') => ({
+  src: '', credit: '', dim: side === 'back' ? PASSPORT_DIM_RANGE.backDefault : PASSPORT_DIM_RANGE.frontDefault,
+  zoom: PASSPORT_ZOOM_RANGE.default, focusX: 50, focusY: 25,
+});
 export const emptyPassport = () => ({
-  version: 2, nickname: '', pronounsOrTag: '', ageGroup: '', region: '', faction: '',
+  version: 3, nickname: '', pronounsOrTag: '', ageGroup: '', region: '', faction: '',
   oshiIds: [], sinceDate: '', originStory: '', hobbies: '', favoriteProject: '',
-  signatureSongs: [], aboutMe: '', note: '', themeStyle: 'obsidian', background: emptyBackground(),
+  signatureSongs: [], aboutMe: '', note: '', themeStyle: 'obsidian',
+  backgrounds: { front: emptySideBackground(), back: emptySideBackground('back') },
+  panelOpacity: PASSPORT_PANEL_OPACITY_RANGE.default,
   checkedReleases: [], attendedLives: {},
 });
 
 const fields = Object.keys(emptyPassport());
 const legacyFields = ['version', 'nickname', 'sinceDate', 'oshiIds', 'signatureSong', 'checkedReleases', 'attendedLives', 'themeStyle', 'note'];
+const v2Fields = [...fields.filter((key) => key !== 'backgrounds' && key !== 'panelOpacity'), 'background'];
+const backgroundFields = Object.keys(emptySideBackground());
+const v2BackgroundFields = backgroundFields.filter((key) => key !== 'zoom');
 const isRecord = (value) => value !== null && typeof value === 'object' &&
   [Object.prototype, null].includes(Object.getPrototypeOf(value));
 const exactFields = (value, keys) => isRecord(value) && Reflect.ownKeys(value).length === keys.length &&
@@ -116,6 +127,7 @@ const isId = (id) => typeof id === 'string' && id.length <= 160 &&
   /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id) && !reservedIds.has(id);
 const controlChars = /[\u0000-\u001f\u007f-\u009f]/u;
 const safeText = (value, limit) => typeof value === 'string' && value.length <= limit && !controlChars.test(value);
+const inRange = (number, min, max) => Number.isInteger(number) && number >= min && number <= max;
 const rasterExtension = /\.(?:avif|gif|jpe?g|png|webp)$/i;
 const galleryPath = '\\/(?:gallery\\/[\\w/-]+(?:\\.(?:png|jpe?g|webp|gif))?|community-activities\\/assets\\/[\\w/-]+\\.(?:png|jpe?g|webp|gif))';
 const imagePath = new RegExp(`^${galleryPath}$`, 'i');
@@ -162,16 +174,35 @@ export function isPassportDate(value) {
   return Number.isFinite(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
 }
 
+function validateBackground(bg, api, legacy = false) {
+  const { min, max } = PASSPORT_DIM_RANGE;
+  if (!exactFields(bg, legacy ? v2BackgroundFields : backgroundFields) ||
+      !isPassportBackgroundSrc(bg.src, api) || !safeText(bg.credit, 200) ||
+      !inRange(bg.dim, legacy ? 20 : min, legacy ? 85 : max) ||
+      !inRange(bg.focusX, 0, 100) || !inRange(bg.focusY, 0, 100) ||
+      (!legacy && !inRange(bg.zoom, PASSPORT_ZOOM_RANGE.min, PASSPORT_ZOOM_RANGE.max))) {
+    throw new Error('Invalid card background');
+  }
+  return { src: bg.src, credit: bg.credit, dim: bg.dim, zoom: legacy ? PASSPORT_ZOOM_RANGE.default : bg.zoom,
+    focusX: bg.focusX, focusY: bg.focusY };
+}
+
 export function validatePassport(value, catalog, api = PASSPORT_GALLERY_API) {
   if (exactFields(value, legacyFields) && value.version === 1) {
     const { signatureSong, ...legacy } = value;
     if (!safeText(signatureSong, 60)) throw new Error('Invalid legacy signature song');
     value = {
-      ...emptyPassport(), ...legacy, version: 2,
+      ...emptyPassport(), ...legacy, version: 3,
       signatureSongs: signatureSong.trim() ? [{ songId: null, title: signatureSong, artist: '' }] : [],
     };
   }
-  if (!exactFields(value, fields) || value.version !== 2) {
+  if (exactFields(value, v2Fields) && value.version === 2) {
+    const { background, ...v2 } = value;
+    const front = validateBackground(background, api, true);
+    const back = { ...front, dim: front.src ? front.dim : PASSPORT_DIM_RANGE.backDefault };
+    value = { ...v2, version: 3, backgrounds: { front, back }, panelOpacity: PASSPORT_PANEL_OPACITY_RANGE.default };
+  }
+  if (!exactFields(value, fields) || value.version !== 3) {
     throw new Error('Invalid passport schema');
   }
   const result = emptyPassport();
@@ -218,12 +249,12 @@ export function validatePassport(value, catalog, api = PASSPORT_GALLERY_API) {
     if (song.songId !== null) songIds.add(song.songId);
     result.signatureSongs.push({ songId: song.songId, title: song.title, artist: song.artist });
   }
-  const bg = value.background;
-  const inRange = (number, min, max) => Number.isInteger(number) && number >= min && number <= max;
-  if (!exactFields(bg, Object.keys(result.background)) || !isPassportBackgroundSrc(bg.src, api) ||
-      !safeText(bg.credit, 200) || !inRange(bg.dim, 20, 85) ||
-      !inRange(bg.focusX, 0, 100) || !inRange(bg.focusY, 0, 100)) throw new Error('Invalid card background');
-  result.background = { src: bg.src, credit: bg.credit, dim: bg.dim, focusX: bg.focusX, focusY: bg.focusY };
+  if (!exactFields(value.backgrounds, ['front', 'back'])) throw new Error('Invalid card backgrounds');
+  for (const side of ['front', 'back']) result.backgrounds[side] = validateBackground(value.backgrounds[side], api);
+  if (!inRange(value.panelOpacity, PASSPORT_PANEL_OPACITY_RANGE.min, PASSPORT_PANEL_OPACITY_RANGE.max)) {
+    throw new Error('Invalid card panel opacity');
+  }
+  result.panelOpacity = value.panelOpacity;
   return result;
 }
 

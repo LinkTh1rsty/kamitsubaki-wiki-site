@@ -116,15 +116,20 @@ function mountTabs(root) {
   }
   bindTabs(root.querySelector('.passport-tabs'), tabs, show);
   const sides = [...preview.querySelectorAll('[data-side]')];
-  bindTabs(preview.querySelector('.passport-preview-tabs'), sides, (tab) => {
+  function showPreview(tab) {
     markTab(sides, tab);
     preview.querySelector('#passport-canvases').setAttribute('aria-labelledby', tab.id);
     for (const canvas of preview.querySelectorAll('[data-poster]')) {
       canvas.hidden = tab.dataset.side !== 'both' && canvas.dataset.poster !== tab.dataset.side;
     }
-  });
+  }
+  bindTabs(preview.querySelector('.passport-preview-tabs'), sides, showPreview);
   mobile.addEventListener('change', resize);
   resize();
+  return (side) => {
+    if (sides.some((tab) => tab.dataset.side === 'both' && tab.getAttribute('aria-selected') === 'true')) return;
+    showPreview(sides.find((tab) => tab.dataset.side === side));
+  };
 }
 
 function mountPassport(root, catalog, copy) {
@@ -140,6 +145,8 @@ function mountPassport(root, catalog, copy) {
   const shareStatus = $('[data-share-status]');
   const undoButton = $('[data-undo]');
   const textCard = $('[data-text-card]');
+  const opacity = $('[data-panel-opacity]');
+  const opacityValue = $('[data-panel-opacity-value]');
   const artists = new Map(catalog.artists.map((artist) => [artist.id, artist]));
   const api = (root.dataset.galleryApi || PASSPORT_GALLERY_API).replace(/\/$/, '');
   const locale = root.dataset.locale;
@@ -152,7 +159,7 @@ function mountPassport(root, catalog, copy) {
     const saved = JSON.parse(localStorage.getItem(PASSPORT_KEY));
     if (saved !== null) {
       passport = validatePassport(saved, undefined, api);
-      if (saved.version === 1) persist();
+      if (saved.version === 1 || saved.version === 2) persist();
     }
   } catch {
     storageStatus.textContent = copy.readError;
@@ -193,10 +200,11 @@ function mountPassport(root, catalog, copy) {
     const stats = passportStats(passport, catalog, library);
     const text = formatPassportCard(passport, stats, copy);
     textCard.textContent = text;
-    const art = background.preview();
-    loadPosterFonts(`${text}${art.title ?? ''}${passport.background.credit}`);
+    const arts = canvases.map((canvas) => background.preview(canvas.dataset.poster));
+    loadPosterFonts(text + canvases.map((canvas, index) =>
+      `${arts[index].title ?? ''}${passport.backgrounds[canvas.dataset.poster].credit}`).join(''));
     try {
-      for (const canvas of canvases) renderPassportPoster(canvas, passport, stats, copy, canvas.dataset.poster, locale, art);
+      canvases.forEach((canvas, index) => renderPassportPoster(canvas, passport, stats, copy, canvas.dataset.poster, locale, arts[index]));
     } catch {
       shareStatus.textContent = copy.pngError;
       return false;
@@ -221,6 +229,7 @@ function mountPassport(root, catalog, copy) {
 
   function update(next, { replace = false, keepUndo = false } = {}) {
     passport = validatePassport(next, undefined, api);
+    if (replace) background.clearLocal();
     const persisted = persist();
     if (!keepUndo) clearUndo();
     if (replace) syncControls();
@@ -228,9 +237,10 @@ function mountPassport(root, catalog, copy) {
     return persisted;
   }
 
+  const showSide = mountTabs(root);
   const background = mountPassportBackground(root, {
     api, catalog, artists, copy, action, getPassport: () => passport,
-    update: (background) => update({ ...passport, background }), changed: queueRender,
+    update: (backgrounds) => update({ ...passport, backgrounds }), changed: queueRender, showSide,
   });
   const songs = mountPassportSongs(root, {
     catalog, artists, copy, action, getSongs: () => passport.signatureSongs, getLibrary: () => library,
@@ -404,6 +414,7 @@ function mountPassport(root, catalog, copy) {
 
   function syncControls() {
     for (const control of fields) control.value = passport[control.dataset.field];
+    syncOpacity();
     validateDateInput();
     showOshi();
     project.value = projects.find(({ title }) => title === passport.favoriteProject)?.id ?? '';
@@ -416,6 +427,15 @@ function mountPassport(root, catalog, copy) {
     filterReleases();
     filterLives();
   }
+
+  function syncOpacity() {
+    opacity.value = String(passport.panelOpacity);
+    opacityValue.value = `${passport.panelOpacity}%`;
+  }
+  opacity.addEventListener('input', () => {
+    update({ ...passport, panelOpacity: Number(opacity.value) });
+    syncOpacity();
+  });
 
   const fileInput = $('[data-backup-file]');
   const importButton = $('[data-import-backup]');
@@ -479,9 +499,10 @@ function mountPassport(root, catalog, copy) {
     const sides = button.dataset.download === 'both' ? ['front', 'back'] : [button.dataset.download];
     shareStatus.textContent = '';
     try {
-      const art = await background.snapshot();
-      await loadPosterFonts(`${formatPassportCard(profile, stats, copy)}${art.title ?? ''}${profile.background.credit}`);
-      const blobs = await Promise.all(sides.map((side) => renderPng(side, profile, stats, art)));
+      const arts = await Promise.all(sides.map((side) => background.snapshot(side)));
+      await loadPosterFonts(formatPassportCard(profile, stats, copy) + sides.map((side, index) =>
+        `${arts[index].title ?? ''}${profile.backgrounds[side].credit}`).join(''));
+      const blobs = await Promise.all(sides.map((side, index) => renderPng(side, profile, stats, arts[index])));
       sides.forEach((side, index) => download(blobs[index], `observer-card-${side}.png`));
       shareStatus.textContent = copy.pngDone;
     } catch {
@@ -524,6 +545,7 @@ function mountPassport(root, catalog, copy) {
     if (event.key === PASSPORT_KEY || event.key === null) {
       try {
         passport = event.newValue === null ? emptyPassport() : validatePassport(JSON.parse(event.newValue), undefined, api);
+        if (event.newValue === null) background.clearLocal();
         clearUndo();
         storageStatus.textContent = '';
         syncControls();
@@ -535,7 +557,6 @@ function mountPassport(root, catalog, copy) {
     refreshLibrary();
   });
   window.addEventListener('kamitsubaki-library-change', refreshLibrary);
-  mountTabs(root);
   syncControls();
   refreshLibrary();
   document.fonts?.ready.then(queueRender);

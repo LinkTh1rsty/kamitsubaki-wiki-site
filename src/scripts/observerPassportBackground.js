@@ -2,6 +2,39 @@ import { foldCjkSearchText } from '../lib/cjkSearch.mjs';
 import { passportBackgroundPreview, passportGalleryItem } from '../lib/observerPassport.mjs';
 
 const pageSize = 16;
+const sides = ['front', 'back'];
+const otherSide = (side) => side === 'front' ? 'back' : 'front';
+export const PASSPORT_LOCAL_IMAGE_LIMIT = 20 * 1024 * 1024;
+const signatures = {
+  'image/png': (bytes) => [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a].every((byte, i) => bytes[i] === byte),
+  'image/jpeg': (bytes) => bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff,
+  'image/gif': (_bytes, ascii) => ['GIF87a', 'GIF89a'].includes(ascii.slice(0, 6)),
+  'image/webp': (_bytes, ascii) => ascii.startsWith('RIFF') && ascii.slice(8, 12) === 'WEBP',
+  'image/avif': (_bytes, ascii) => ascii.slice(4, 8) === 'ftyp' && ['avif', 'avis', 'mif1'].includes(ascii.slice(8, 12)),
+};
+
+export async function validateLocalPassportImage(file) {
+  if (!file || !file.size || file.size > PASSPORT_LOCAL_IMAGE_LIMIT || !Object.hasOwn(signatures, file.type)) {
+    throw new Error('Unsupported local image type or size');
+  }
+  const bytes = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+  if (!signatures[file.type](bytes, String.fromCharCode(...bytes))) throw new Error('Invalid local image signature');
+}
+
+export async function loadLocalPassportImage(file) {
+  await validateLocalPassportImage(file);
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    if (!image.naturalWidth || !image.naturalHeight) throw new Error('Empty local image');
+    return { url, image, name: file.name };
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
 
 // Anonymous mode also protects against a same-origin asset redirecting to an origin without CORS.
 export function loadPassportBackground(src, api, createImage = () => new Image()) {
@@ -22,7 +55,7 @@ export function loadPassportBackground(src, api, createImage = () => new Image()
   });
 }
 
-export function mountPassportBackground(root, { api, catalog, artists, copy, getPassport, update, changed, action }) {
+export function mountPassportBackground(root, { api, catalog, artists, copy, getPassport, update, changed, action, showSide }) {
   const $ = (selector) => root.querySelector(selector);
   const grid = $('[data-backgrounds]');
   const query = $('[data-image-search]');
@@ -30,6 +63,12 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
   const type = $('[data-image-type]');
   const oshi = $('[data-image-oshi]');
   const clear = $('[data-image-clear]');
+  const sideButtons = [...root.querySelectorAll('[data-bg-side]')];
+  const localTrigger = $('[data-local-image-trigger]');
+  const localFile = $('[data-local-image-file]');
+  const localSelection = $('[data-local-image-selection]');
+  const localName = $('[data-local-image-name]');
+  const localStatus = $('[data-local-image-status]');
   const more = $('[data-image-more]');
   const status = $('[data-gallery-status]');
   const adjust = $('[data-image-adjust]');
@@ -42,9 +81,12 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
   let searchTimer;
   let loading = true;
   let failure = false;
-  let selectedSrc = '';
-  let imageReady = Promise.resolve(null);
-  let image = null;
+  let activeSide = 'front';
+  let pickerSide = activeSide;
+  const localArt = { front: null, back: null };
+  const localRequest = { front: null, back: null };
+  const localError = { front: '', back: '' };
+  const images = { front: null, back: null };
 
   for (const { id, name } of artists.values()) {
     const option = document.createElement('option');
@@ -54,36 +96,77 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
   }
 
   const matchesArtist = (item, ids) => item.entityIds.some((id) => ids.includes(id));
-  const imageTitle = () => known.get(selectedSrc)?.title;
+  const current = () => getPassport().backgrounds[activeSide];
 
-  function select(src, credit = '') {
-    update({ ...getPassport().background, src, credit });
+  function setLocal(side, art) {
+    const previous = localArt[side];
+    localArt[side] = art;
+    localRequest[side] = null;
+    localError[side] = '';
+    if (previous && previous !== art && previous !== localArt[otherSide(side)]) URL.revokeObjectURL(previous.url);
+  }
+
+  function setBackground(side, background) {
+    update({ ...getPassport().backgrounds, [side]: background });
     sync();
   }
 
+  function select(src, credit = '') {
+    setLocal(activeSide, null);
+    setBackground(activeSide, { ...current(), src, credit });
+  }
+
   function sync() {
-    const { background } = getPassport();
-    clear.setAttribute('aria-pressed', String(!background.src));
-    adjust.hidden = !background.src;
+    for (const side of sides) {
+      const { src } = getPassport().backgrounds[side];
+      if (src !== (images[side]?.src ?? '')) setLocal(side, src ? null : localArt[side]);
+      syncImage(side, src);
+    }
+    const background = current();
+    const art = localArt[activeSide];
+    const empty = !background.src && !art;
+    clear.setAttribute('aria-pressed', String(empty));
+    localTrigger.setAttribute('aria-busy', String(Boolean(localRequest[activeSide])));
+    localSelection.hidden = !art;
+    localName.textContent = art ? copy.localImageName.replace('{name}', () => art.name) : '';
+    localStatus.textContent = localError[activeSide];
+    adjust.hidden = empty;
     for (const button of grid.children) button.setAttribute('aria-pressed', String(button.dataset.src === background.src));
     for (const slider of sliders) {
       const key = slider.dataset.backgroundField;
-      slider.value = background[key];
+      slider.value = String(background[key]);
       $(`[data-range-value="${key}"]`).value = `${background[key]}%`;
     }
-    if (selectedSrc === background.src) return;
-    selectedSrc = background.src;
-    image = null;
-    const src = selectedSrc;
-    const pending = imageReady = loadPassportBackground(src, api);
-    root.querySelector('[data-background-status]').textContent = '';
-    pending.then((loaded) => {
-      if (pending !== imageReady) return;
-      image = loaded;
-      $('[data-background-status]').textContent = src && !loaded ? copy.imageError : '';
+    reportImageErrors();
+  }
+
+  function reportImageErrors() {
+    const message = sides.filter((side) => images[side]?.failed)
+      .map((side) => `${copy[side]} · ${copy.imageError}`).join(' ');
+    const output = $('[data-background-status]');
+    if (output.textContent !== message) output.textContent = message;
+  }
+
+  function syncImage(side, src) {
+    if (images[side]?.src === src) return;
+    if (!src) {
+      images[side] = null;
+      return;
+    }
+    const shared = images[otherSide(side)];
+    if (shared?.src === src) {
+      images[side] = shared;
+      return;
+    }
+    const state = images[side] = { src, image: null, failed: false, ready: loadPassportBackground(src, api) };
+    state.ready.then((loaded) => {
+      state.image = loaded;
+      state.failed = !loaded;
+      if (!Object.values(images).includes(state)) return;
+      reportImageErrors();
       changed();
     });
-    if (src && !known.has(src)) loadSelectedMetadata(src);
+    if (!known.has(src)) loadSelectedMetadata(src);
   }
 
   async function loadSelectedMetadata(src) {
@@ -96,7 +179,7 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
       const metadata = passportGalleryItem(item, api);
       if (metadata && (metadata.src === src || passportBackgroundPreview(metadata.src, api) === src)) {
         known.set(src, metadata);
-        if (selectedSrc === src) changed();
+        if (Object.values(images).some((state) => state?.src === src)) changed();
       }
     } catch {
       // The saved source and credit can still be used.
@@ -128,7 +211,7 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
       const button = action(undefined, () => select(item.src, item.credit));
       button.classList.add('passport-background-card');
       button.dataset.src = item.src;
-      button.setAttribute('aria-pressed', String(item.src === selectedSrc));
+      button.setAttribute('aria-pressed', String(item.src === current().src));
       const img = document.createElement('img');
       img.src = passportBackgroundPreview(item.src, api, 480);
       img.loading = 'lazy';
@@ -214,22 +297,75 @@ export function mountPassportBackground(root, { api, catalog, artists, copy, get
     if (more.hidden) grid.lastElementChild?.focus();
   });
   clear.addEventListener('click', () => select(''));
+  $('[data-local-image-remove]').addEventListener('click', () => {
+    select('');
+    localTrigger.focus();
+  });
+  for (const button of sideButtons) button.addEventListener('click', () => {
+    activeSide = button.dataset.bgSide;
+    for (const tab of sideButtons) {
+      tab.setAttribute('aria-current', String(tab === button));
+      tab.setAttribute('aria-pressed', String(tab === button));
+    }
+    sync();
+    showSide(activeSide);
+  });
+  $('[data-bg-copy-other]').addEventListener('click', () => {
+    const target = otherSide(activeSide);
+    setLocal(target, localArt[activeSide]);
+    setBackground(target, { ...current() });
+  });
+  localTrigger.addEventListener('click', () => {
+    pickerSide = activeSide;
+    localFile.click();
+  });
+  localFile.addEventListener('change', async () => {
+    const file = localFile.files[0];
+    if (!file) return;
+    const side = pickerSide;
+    localFile.value = '';
+    const request = localRequest[side] = {};
+    localError[side] = '';
+    sync();
+    let art;
+    try {
+      art = await loadLocalPassportImage(file);
+    } catch {
+      if (localRequest[side] !== request) return;
+      localRequest[side] = null;
+      localError[side] = copy.localImageError;
+      sync();
+      return;
+    }
+    if (localRequest[side] !== request) {
+      URL.revokeObjectURL(art.url);
+      return;
+    }
+    setLocal(side, art);
+    setBackground(side, { ...getPassport().backgrounds[side], src: '', credit: '' });
+  });
   for (const slider of sliders) {
     slider.addEventListener('input', () => {
-      update({ ...getPassport().background, [slider.dataset.backgroundField]: Number(slider.value) });
-      sync();
+      setBackground(activeSide, { ...current(), [slider.dataset.backgroundField]: Number(slider.value) });
     });
   }
 
   filter();
   return {
     sync,
+    clearLocal: () => { for (const side of sides) setLocal(side, null); },
     oshiChanged: () => { if (oshi.checked) filter(); },
-    preview: () => ({ image, title: imageTitle() }),
-    snapshot: async () => {
-      const src = selectedSrc;
-      const loaded = await imageReady;
-      return { image: loaded, title: known.get(src)?.title };
+    preview: (side) => ({
+      image: localArt[side]?.image ?? images[side]?.image ?? null,
+      title: localArt[side] ? undefined : known.get(images[side]?.src)?.title,
+      local: Boolean(localArt[side]),
+    }),
+    snapshot: async (side) => {
+      const art = localArt[side];
+      if (art) return { image: art.image, title: undefined, local: true };
+      const state = images[side];
+      const image = state ? await state.ready : null;
+      return { image, title: known.get(state?.src)?.title, local: false };
     },
   };
 }
