@@ -117,6 +117,14 @@ test('focus-visible uses the shared focus width and accent token', () => {
   assert.match(tight, /button\[data-radius\]:focus-visible|\.nearby-page:is\(a,button/, 'interactive page controls participate');
 });
 
+test('vector regions show polygon focus and selection without a rectangular outline', () => {
+  assert.match(flat, /html body \.nearby-page \.nearby-groups-vector :is\(\[data-subdivision\], \[data-subdivision\] \*\):is\(:focus, :focus-visible\) \{ outline: none; outline-offset: 0; box-shadow: none; border-radius: 0;/);
+  assert.match(flat, /:is\(:hover, :focus-visible\):not\(\[aria-pressed='true'\], \[data-match\]\) > path \{ fill: rgb\(var\(--theme-fg-rgb\) \/ calc\(var\(--nearby-region-fill, \.08\) \+ \.08\)\); stroke: var\(--theme-fg\);/);
+  assert.match(flat, /:is\(\[aria-pressed='true'\], \[data-match\]\) > path \{ fill: rgb\(var\(--theme-fg-rgb\) \/ \.82\);/);
+  assert.match(flat, /\[data-map-active-outline\] \{ fill: none;[^}]*pointer-events: none;/);
+  assert.match(flat, /\[data-map-badges\] \{ pointer-events: none; \}/);
+});
+
 test('hover, active and disabled states match the workspace control language', () => {
   assert.match(tight, /:hover\{border-color:var\(--nearby-line-strong\);background:var\(--nearby-surface-strong\)/, 'hover uses surface + border lift');
   assert.match(tight, /opacity:\.45;cursor:not-allowed;pointer-events:none/, 'disabled controls dim and stop');

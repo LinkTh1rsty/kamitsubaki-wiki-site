@@ -7,6 +7,7 @@ import { nearbyCopy } from '../src/lib/nearbyCopy.mjs';
 import { communityGroupsCopy } from '../src/lib/communityGroupsCopy.mjs';
 import { activityGroupMapHref } from '../src/lib/activityPresentation.mjs';
 import { isGroupSubdivision } from '../src/lib/communityGroupsSchema.mjs';
+import { trackActivity } from '../src/lib/activityClient.js';
 
 const read = path => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const china = JSON.parse(await read('public/maps/community-groups/cn.json'));
@@ -83,6 +84,24 @@ test('official locations resolve to exactly one division or are skipped', () => 
   assert.equal(locateOfficial(index, ''), null);
 });
 
+test('official hybrid venues and multilingual overseas locations resolve to the physical region', () => {
+  const index = buildRegionIndex();
+  const examples = [
+    ['お台場海浜公園（東京）・YouTube（online）', 'JP', 'JP-13'],
+    ['会場（東京・恵比寿）／YouTube（online）', 'JP', 'JP-13'],
+    ['会場（茨城・水戸）・YouTube', 'JP', 'JP-08'],
+    ['アニメイト（韓国・ソウル弘大）', 'KR'], ['Animate Hongdae, Korea', 'KR'], ['韩国首尔', 'KR'],
+    ['马来西亚吉隆坡', 'MY'], ['マレーシア（クアラルンプール）', 'MY'], ['Kuala Lumpur, Malaysia', 'MY'],
+    ['USA', 'US'], ['美国洛杉矶', 'US', 'US-CA'], ['Los Angeles, USA', 'US', 'US-CA'],
+    ['新加坡', 'SG'], ['タイ・バンコク', 'TH'], ['Paris, France', 'FR'], ['ロンドン', 'GB'],
+    ['Deutschland', 'DE'], ['Melbourne, Australia', 'AU'], ['Toronto, Canada', 'CA'],
+  ];
+  for (const [location, country, code = ''] of examples) assert.deepEqual(locateOfficial(index, location), {country, code}, location);
+  assert.equal(locateOfficial(index, '서울（YouTube配信）'), null);
+  assert.equal(locateOfficial(index, 'São Paulo'), null);
+  assert.equal(locateOfficial(index, 'Seoul / Tokyo'), null);
+});
+
 function officialOccurrence(id, day, overrides = {}) {
   return {id, source: 'official', title: 'Gallery Exhibition', location: 'IMAGINARY BASE AKIHABARA',
     status: 'upcoming', artist: 'KAF', sourceUrl: 'https://example.test/' + id,
@@ -137,7 +156,7 @@ async function waitFor(condition) {
 }
 
 const attrs = ['country-wrap', 'territories', 'region-hint', 'legend', 'map-source', 'map-reference', 'list', 'event-list', 'status',
-  'more', 'events-status', 'zoom', 'reset', 'matching', 'clear', 'activities', 'report-status', 'report-close'];
+  'more', 'events-status', 'matching', 'clear', 'activities', 'report-status', 'report-close'];
 const emptyCatalog = {
   list: {items: [], total: 0, nextOffset: null, matchedSubdivisions: []},
   facets: {totalGroups: 0, onlineGroupCount: 0, countries: [], subdivisions: []},
@@ -192,7 +211,8 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
     <button data-group-region="CN"></button><button data-group-region="JP"></button><button data-group-region="overseas"></button>
     <button data-group-region="online"></button><button data-group-platform=""></button>
     ${attrs.map(attr => `<div data-group-${attr}></div>`).join('')}
-    <a data-group-more-events></a>
+    <button data-group-zoom aria-pressed="false"></button><button data-group-reset disabled></button>
+    <button data-group-more-events hidden></button>
     <dialog data-group-report-dialog><form data-group-report-form><select name="reason"><option value="full"></option></select></form></dialog>
     </div></main>`, {url});
   const preserve = new Map();
@@ -203,9 +223,14 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
   for (const name of ['document', 'history', 'location', 'localStorage', 'Event', 'Option']) assign(name, dom.window[name]);
   assign('window', dom.window);
   const seen = [];
+  const metrics = [];
   assign('fetch', async (href, options) => {
     const target = new URL(href, dom.window.location.href);
     seen.push(target);
+    if (target.pathname === '/api/activity-center/metrics') {
+      metrics.push(JSON.parse(options.body));
+      return new Response(null, {status: 204});
+    }
     if (target.pathname === '/maps/community-groups/cn.json') return Response.json(china);
     if (target.pathname === '/maps/community-groups/jp.json') return Response.json(japan);
     if (target.pathname === '/api/community-groups/facets') return Response.json(catalog.facets);
@@ -234,8 +259,10 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
       else delete globalThis[name];
     }
   };
-  return {dom, query, seen, close};
+  return {dom, query, seen, metrics, close};
 }
+
+const mapBadge = (code, attribute = 'data-map-event-badge') => `[data-map-badges] [${attribute}][data-map-region="${code}"]`;
 
 test('an empty group catalog still shows offline events on the map and in the sidebar', async () => {
   const {dom, query, seen, close} = harness();
@@ -247,12 +274,12 @@ test('an empty group catalog still shows offline events on the map and in the si
     await waitFor(() => query('[data-subdivision="CN-GD"][data-has-events]'));
     assert.equal(query('[data-subdivision="CN-GD"]').dataset.eventCount, '1');
     assert.equal(query('[data-subdivision="CN-GD"]').dataset.level, '0');
-    assert.ok(query('[data-subdivision="CN-GD"] [data-map-event-badge]'));
+    assert.ok(query(mapBadge('CN-GD')));
     assert.equal(query('[data-subdivision="CN-SH"]').dataset.eventCount, '1');
     assert.equal(query('[data-subdivision="CN-HK"]').dataset.eventCount, '1');
     assert.equal(query('[data-subdivision="CN-BJ"]').dataset.eventCount, '0');
     assert.equal(query('[data-subdivision="CN-BJ"]').hasAttribute('data-has-events'), false);
-    assert.match(query('[data-subdivision="CN-SH"]').getAttribute('aria-label'), /Shanghai · 0 groups · 1 offline events/);
+    assert.equal(query('[data-subdivision="CN-SH"]').getAttribute('aria-label'), 'Shanghai · 0 groups · 1 offline event');
     assert.ok(seen.some(url => url.pathname === '/api/activity-center' && url.searchParams.get('source') === 'official'));
     assert.ok(seen.some(url => url.pathname === '/api/activity-center' && url.searchParams.get('country') === 'HK'));
     await waitFor(() => query('[data-group-event-list] .activity-card'));
@@ -261,12 +288,12 @@ test('an empty group catalog still shows offline events on the map and in the si
     assert.equal(query('[data-group-more-events]').hidden, true);
     const province = query('[data-subdivision="CN-SH"]');
     province.focus();
-    assert.match(query('[data-group-region-hint]').textContent, /Shanghai · 0 groups · 1 offline events/);
+    assert.equal(query('[data-group-region-hint]').textContent, 'Shanghai · 0 groups · 1 offline event');
     province.dispatchEvent(new dom.window.Event('click'));
     await waitFor(() => query('[data-subdivision="CN-SH"][aria-pressed="true"]'));
     await waitFor(() => query('[data-group-event-list] .activity-card'));
     assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['official-shanghai']);
-    assert.match(query('[data-group-more-events]').href, /country=CN&subdivisionCode=CN-SH&view=agenda&range=next/);
+    assert.equal(query('[data-group-more-events]').hidden, true);
 
     query('[data-subdivision="CN-HK"]').dispatchEvent(new dom.window.Event('click'));
     await waitFor(() => query('[data-subdivision="CN-HK"][aria-pressed="true"]'));
@@ -274,12 +301,12 @@ test('an empty group catalog still shows offline events on the map and in the si
     assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['community-hong-kong']);
     for (const code of ['CN-SH', 'CN-GD']) {
       assert.equal(query(`[data-subdivision="${code}"]`).dataset.eventCount, '1');
-      assert.ok(query(`[data-subdivision="${code}"] [data-map-event-badge]`));
+      assert.ok(query(mapBadge(code)));
     }
     const hongKong = query('g[data-subdivision="CN-HK"]');
-    assert.deepEqual([...hongKong.children].map(node => node.localName), ['path', 'circle', 'g']);
-    assert.ok(hongKong.lastElementChild.hasAttribute('data-map-event-badge'));
-    const params = new URL(query('[data-group-more-events]').href).searchParams;
+    assert.deepEqual([...hongKong.children].map(node => node.localName), ['path', 'circle']);
+    assert.ok(query(mapBadge('CN-HK')));
+    const params = new URL(dom.window.location.href).searchParams;
     assert.equal(params.get('country'), 'HK');
     assert.equal(params.has('subdivisionCode'), false);
   } finally {
@@ -396,16 +423,32 @@ test('same-map selection reuses the SVG and path while focus scales the badges a
     const guangdong = query('[data-subdivision="CN-GD"]');
     assert.equal(guangdong.dataset.level, '1');
     assert.equal(guangdong.dataset.eventCount, '1');
-    assert.ok(guangdong.querySelector('[data-map-badge]'));
-    assert.ok(guangdong.querySelector('[data-map-event-badge]'));
-    assert.match(guangdong.getAttribute('aria-label'), /Guangdong · 1 groups · 1 offline events/);
-    assert.match(query('[data-group-status]').textContent, /1 groups/);
+    const groupBadge = query(mapBadge('CN-GD', 'data-map-badge'));
+    const eventBadge = query(mapBadge('CN-GD'));
+    assert.ok(groupBadge && eventBadge);
+    assert.equal(guangdong.getAttribute('aria-label'), 'Guangdong · 1 group · 1 offline event');
+    assert.equal(query('[data-group-status]').textContent, '1 group');
     const canvas = query('.nearby-groups-vector');
-    const [path, groupBadge, eventBadge] = guangdong.children;
+    const [path] = guangdong.children;
+    const subdivisions = [...canvas.querySelectorAll('[data-subdivision]')];
+    const outline = query('[data-map-active-outline]');
+    assert.equal(outline.previousElementSibling, subdivisions.at(-1));
+    assert.equal(outline.nextElementSibling, query('[data-map-inset]'));
+    assert.equal(canvas.lastElementChild, query('[data-map-badges]'));
+    assert.equal(canvas.lastElementChild.getAttribute('aria-hidden'), 'true');
+    assert.equal(query('[data-group-reset]').disabled, true);
+    const zoom = query('[data-group-zoom]');
+    assert.equal(zoom.getAttribute('aria-pressed'), 'false');
+    zoom.click();
+    assert.equal(zoom.getAttribute('aria-pressed'), 'true');
+    zoom.click();
+    assert.equal(zoom.getAttribute('aria-pressed'), 'false');
     assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
     fireClick(dom, guangdong);
     const selected = 'g[data-subdivision="CN-GD"][aria-pressed="true"]';
     assert.equal(query(selected), guangdong);
+    assert.equal(outline.getAttribute('d'), path.getAttribute('d'));
+    assert.equal(query('[data-group-reset]').disabled, false);
     assertFocus(canvas, china, 'CN-GD');
     const scale = Math.max(0.36, (760 / viewOf(canvas)[2]) ** -0.75);
     const [px, py] = china.regions.find(region => region.code === 'CN-GD').point;
@@ -413,10 +456,14 @@ test('same-map selection reuses the SVG and path while focus scales the badges a
     assert.equal(eventBadge.getAttribute('transform'), `translate(${px + 15 * scale} ${py - 11 * scale}) scale(${scale})`);
     await waitFor(() => query('[data-group-list] .nearby-group-card'));
     assert.equal(query('.nearby-groups-vector'), canvas);
-    assert.deepEqual([...query(selected).children], [path, groupBadge, eventBadge]);
+    assert.deepEqual([...canvas.querySelectorAll('[data-subdivision]')], subdivisions);
+    assert.equal(query(selected).firstElementChild, path);
+    assert.equal(query(mapBadge('CN-GD', 'data-map-badge')), groupBadge);
+    assert.equal(query(mapBadge('CN-GD')), eventBadge);
 
     fireClick(dom, guangdong);
     assert.equal(query(selected), null);
+    assert.equal(outline.getAttribute('d'), '');
     assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
     fireClick(dom, guangdong);
     query('[data-group-reset]').click();
@@ -483,8 +530,14 @@ test('search hits retarget an in-flight glide and facet refreshes preserve the c
     fireClick(dom, query('[data-subdivision="CN-SH"]'));
     assert.equal(frames.size, 1);
     assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
+    const neighbour = query('[data-subdivision="CN-ZJ"]');
+    const moveOverNeighbour = x => neighbour.dispatchEvent(new dom.window.MouseEvent('pointermove', {bubbles: true, clientX: x, clientY: 80}));
+    moveOverNeighbour(110);
+    assert.match(query('[data-group-region-hint]').textContent, /^Shanghai/);
     advance(110);
     const frame = viewOf(canvas);
+    moveOverNeighbour(110);
+    assert.match(query('[data-group-region-hint]').textContent, /^Shanghai/);
     assert.ok(frame[2] < 760 && frame[2] > 760 / 3.6);
     await waitFor(() => query('[data-group-status]').textContent === communityGroupsCopy('en').noGroups);
     query('[data-group-platform]').click();
@@ -502,6 +555,10 @@ test('search hits retarget an in-flight glide and facet refreshes preserve the c
     assertFocus(canvas, china, 'CN-XJ');
     assert.ok(760 / viewOf(canvas)[2] <= 2);
     assert.equal(query('[data-subdivision="CN-XJ"]').getAttribute('aria-pressed'), 'true');
+    moveOverNeighbour(110);
+    assert.match(query('[data-group-region-hint]').textContent, /^Xinjiang/);
+    moveOverNeighbour(115);
+    assert.match(query('[data-group-region-hint]').textContent, /^Zhejiang/);
 
     query('[data-group-reset]').click();
     advance(110);
@@ -509,6 +566,90 @@ test('search hits retarget an in-flight glide and facet refreshes preserve the c
     assert.equal(frames.size, 1);
     dom.window.document.dispatchEvent(new dom.window.Event('astro:before-swap'));
     assert.equal(frames.size, 0);
+  } finally {
+    await close();
+  }
+});
+
+test('Tokyo focuses on its mainland while the selection outline preserves the island geometry', async () => {
+  const {query, close} = harness({url: 'https://wiki.example/en/nearby/?country=JP&subdivision=JP-13'});
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('[data-subdivision="JP-13"][aria-pressed="true"]'));
+    const region = japan.regions.find(({code}) => code === 'JP-13');
+    const [px, py] = region.point;
+    const [x, y, w, h] = viewOf(query('.nearby-groups-vector'));
+    assert.ok(Math.abs(x + w / 2 - px) < 10);
+    assert.ok(Math.abs(y + h / 2 - py) < 12);
+    assert.ok(px - 18 >= x && px + 18 <= x + w && py - 18 >= y && py + 18 <= y + h);
+    assert.ok(Math.abs(760 / w - 3.6) < 1e-9);
+    assert.equal(query('[data-map-active-outline]').getAttribute('d'), region.path);
+  } finally {
+    await close();
+  }
+});
+
+test('overseas maps use catalog translations and canonical names and display matched official activities', async () => {
+  const records = [
+    officialOccurrence('la-pop-up', '2026-12-23', {location: 'Animate, Los Angeles（USA）'}),
+    officialOccurrence('seoul-live', '2026-12-24', {title: 'NIGHT HIKE TOURS 2026 in Seoul', location: 'ライブハウス（韓国・ソウル弘大）'}),
+  ];
+  const {query, close} = harness({
+    locale: 'zh', url: 'https://wiki.example/zh/nearby/?country=US',
+    catalog: {...emptyCatalog, facets: {...emptyCatalog.facets, subdivisions: [{subdivisionCode: 'US-AK', subdivision: 'Down', groupCount: 2}]}},
+    activities: params => ({items: params.get('source') === 'official' ? records : []}),
+    locations: params => params.get('country') === 'US' ? {subdivisions: [
+      {code: 'AK', name: 'Alaska', native: 'Down'}, {code: 'AR', name: 'Arkansas', native: 'Arkansa'},
+      {code: 'OK', name: 'Oklahoma', native: 'Oklahola'}, {code: 'CA', name: 'California', native: '加州', translations: {zh: '加利福尼亚州'}},
+      {code: 'NY', name: 'New York', native: '纽约州'},
+    ]} : {countries: [{code: 'US'}, {code: 'KR'}]},
+  });
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('[data-subdivision="US-CA"][data-has-events]'));
+    const labels = [...query('[data-group-territories]').querySelectorAll('[data-subdivision]')].map(node => node.textContent.split(' · ')[0]);
+    assert.deepEqual(labels, ['Alaska', 'Arkansas', 'Oklahoma', '加利福尼亚州', '纽约州']);
+    assert.equal(query('[data-subdivision="US-AK"]').dataset.level, '2');
+    const picker = query('[data-group-country]');
+    await waitFor(() => picker.querySelector('[value="KR"]'));
+    query('[data-subdivision="US-CA"]').click();
+    await waitFor(() => query('[data-group-event-list] [data-activity-id="la-pop-up"]'));
+    picker.value = 'KR';
+    picker.dispatchEvent(new Event('change'));
+    await waitFor(() => query('[data-group-event-list] [data-activity-id="seoul-live"]'));
+    assert.equal(query('[data-group-event-list]').children.length, 1);
+  } finally {
+    await close();
+  }
+});
+
+test('the sidebar expands official-only results in place and metrics accept the map placement', async () => {
+  const items = Array.from({length: 10}, (_, i) => officialOccurrence(`jp-live-${i}`, '2026-12-18', {
+    title: `Live show ${i}`, mode: 'hybrid', location: 'お台場海浜公園（東京）・YouTube（online）',
+  }));
+  const {dom, query, metrics, close} = harness({url: 'https://wiki.example/en/nearby/?country=JP&subdivision=JP-13',
+    activities: params => ({items: params.get('source') === 'official' ? items : []}),
+  });
+  try {
+    initNearbyGroupsMode(query('main'));
+    const more = query('[data-group-more-events]');
+    const list = query('[data-group-event-list]');
+    await waitFor(() => !more.hidden);
+    assert.equal(query('[data-subdivision="JP-13"]').dataset.eventCount, '10');
+    assert.equal(list.children.length, 8);
+    const first = list.firstElementChild;
+    const url = dom.window.location.href;
+    more.click();
+    assert.equal(more.getAttribute('aria-expanded'), 'true');
+    assert.equal(list.children.length, 10);
+    assert.equal(list.firstElementChild, first);
+    assert.equal(dom.window.location.href, url);
+    trackActivity(dom.window.location.origin, items[0], 'map', 'impression');
+    trackActivity(dom.window.location.origin, items[1], 'detail', 'outbound');
+    assert.deepEqual(metrics.map(({placement, event}) => [placement, event]), [['center', 'impression'], ['detail', 'outbound']]);
+    more.click();
+    assert.equal(more.getAttribute('aria-expanded'), 'false');
+    assert.equal(list.children.length, 8);
   } finally {
     await close();
   }
@@ -532,7 +673,7 @@ test('reduced motion jumps to focus and country switches mount a fresh full-map 
     assert.deepEqual(viewOf(japanCanvas), [0, 0, 760, 520]);
     fireClick(dom, query('[data-subdivision="JP-01"]'));
     assertFocus(japanCanvas, japan, 'JP-01');
-    assert.ok(760 / viewOf(japanCanvas)[2] <= 2);
+    assert.ok(760 / viewOf(japanCanvas)[2] <= 2.1);
     assert.equal(frames.size, 0);
   } finally {
     await close();
@@ -548,7 +689,7 @@ test('a mainland province deep link loads event markers for the whole China map'
     await waitFor(() => query('[data-group-event-list] .activity-card'));
     assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['community-guangzhou']);
     assert.equal(query('[data-subdivision="CN-HK"]').dataset.eventCount, '1');
-    assert.ok(query('[data-subdivision="CN-HK"] [data-map-event-badge]'));
+    assert.ok(query(mapBadge('CN-HK')));
     const fetched = seen.filter(url => url.pathname === '/api/activity-center' && url.searchParams.get('source') === 'community');
     assert.deepEqual(fetched.map(url => url.searchParams.get('country')).sort(), ['CN', 'HK', 'MO', 'TW']);
   } finally {

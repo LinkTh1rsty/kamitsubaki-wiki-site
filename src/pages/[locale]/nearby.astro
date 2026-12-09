@@ -79,8 +79,8 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
         <section class="nearby-group-panel nearby-group-map" aria-label={g.regions}>
           <div class="nearby-groups-controls">
             <label data-group-country-wrap hidden>{g.country} <WorkspaceControl as="select" data-group-country /></label>
-            <WorkspaceButton data-group-zoom aria-pressed="true">{g.unlock}</WorkspaceButton>
-            <WorkspaceButton data-group-reset>{g.reset}</WorkspaceButton>
+            <WorkspaceButton data-group-zoom aria-pressed="false">{g.unlock}</WorkspaceButton>
+            <WorkspaceButton data-group-reset disabled>{g.reset}</WorkspaceButton>
             <WorkspaceButton data-group-clear hidden>{g.clearRegion}</WorkspaceButton>
           </div>
           <div data-group-matching class="nearby-groups-controls" aria-label={g.searchHits} hidden></div>
@@ -106,8 +106,8 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
           <section data-group-activities aria-labelledby="nearby-group-events">
             <h2 id="nearby-group-events">{g.events}</h2>
             <p data-group-events-status role="status"></p>
-            <div data-group-event-list></div>
-            <a data-group-more-events>{g.moreEvents}</a>
+            <div id="nearby-group-event-list" data-group-event-list></div>
+            <WorkspaceButton data-group-more-events aria-controls="nearby-group-event-list" aria-expanded="false" hidden>{g.moreEvents}</WorkspaceButton>
           </section>
         </aside>
       </div>

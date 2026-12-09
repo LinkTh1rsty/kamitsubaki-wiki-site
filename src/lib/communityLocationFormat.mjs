@@ -1,3 +1,7 @@
+export function catalogLocationName(row,locale){
+ return row.translations?.[locale]||(locale.startsWith('zh')&&/[\u3400-\u9fff]/u.test(row.native||'')?row.native:row.name);
+}
+
 export function formatCommunityLocation(activity,locale='zh',convert=value=>value){
  if(activity.mode==='online')return '';
  const country=activity.country?new Intl.DisplayNames([locale],{type:'region'}).of(activity.country):'';

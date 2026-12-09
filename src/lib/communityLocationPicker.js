@@ -1,9 +1,11 @@
 // Shared, serializable adapter around Tom Select. The catalogue is served by our API.
+import {catalogLocationName} from './communityLocationFormat.mjs';
+
 export function createCommunityLocationPicker(root,options={}){
  const c=options.copy||{},locale=options.locale||'zh',f=name=>root.elements.namedItem(name),country=f('country'),area=f('subdivisionCode'),city=f('cityId'),manual=f('city'),precision=f('locationPrecision'),status=root.querySelector('[data-location-status]'),retry=root.querySelector('[data-location-retry]');
  if(!country||!area||!city)return null;
  const TS=window.CommunityTomSelect,controls=new Map(),cache=new Map(),rowsBySelect=new Map();let cityGeneration=0,generation=0,disabled=false,stored={},countries=[],loading=false,regionChanged=false;
- const label=row=>row.translations?.[locale]||(locale.startsWith('zh')&&row.native&&/[\u3400-\u9fff]/.test(row.native)?row.native:row.name);
+ const label=row=>catalogLocationName(row,locale);
  const countryLabel=row=>{try{return new Intl.DisplayNames([locale],{type:'region'}).of(row.code)||row.name;}catch{return row.name;}};
  const get=async(params)=>{const key=new URLSearchParams(params).toString();if(cache.has(key))return cache.get(key);const response=await fetch(String(options.apiBase||'').replace(/\/$/,'')+'/api/community-activities/locations?'+key,{signal:AbortSignal.timeout(15000),headers:{Accept:'application/json'}});if(!response.ok)throw Error(c.locationError||'地点目录无法读取，输入已保留。请重试。');const data=await response.json();if(cache.size>=64)cache.delete(cache.keys().next().value);cache.set(key,data);return data;};
  const put=(select,rows,value)=>{rowsBySelect.set(select,new Map(rows.map(row=>[row.value,row])));const ts=controls.get(select),empty=options.filters?(c.all||'全部'):(c.chooseLocation||'请选择');if(ts){ts.clear(true);ts.clearOptions();ts.addOptions(rows.map(r=>({...r,value:r.value,text:r.text})));if(value&&!ts.options[value])ts.addOption({value,text:value});ts.setValue(value||'',true);ts.refreshOptions(false);}else{select.replaceChildren(new Option(empty,''));for(const row of rows)select.add(new Option(row.text,row.value));if(value&&![...select.options].some(o=>o.value===value))select.add(new Option(value,value));select.value=value||'';}};

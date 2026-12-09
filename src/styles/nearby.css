@@ -1632,6 +1632,12 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
 .nearby-page .nearby-group-map { display: grid; align-content: start; gap: .65rem; }
 .nearby-page .nearby-groups-vector { display: block; width: 100%; height: auto; overflow: hidden; touch-action: pan-y; }
 .nearby-page .nearby-groups-vector [data-subdivision] { cursor: pointer; }
+html body .nearby-page .nearby-groups-vector :is([data-subdivision], [data-subdivision] *):is(:focus, :focus-visible) {
+  outline: none;
+  outline-offset: 0;
+  box-shadow: none;
+  border-radius: 0;
+}
 .nearby-page .nearby-groups-vector[data-zoomed] { touch-action: none; }
 .nearby-page .nearby-groups-vector[data-zoomed],
 .nearby-page .nearby-groups-vector[data-zoomed] [data-subdivision] { cursor: grab; }
@@ -1651,17 +1657,26 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
 .nearby-page [data-level='2'] { --nearby-region-fill: .42; }
 .nearby-page [data-level='3'] { --nearby-region-fill: .66; }
 .nearby-page .nearby-groups-vector [data-subdivision][data-has-events] > path { stroke: var(--ui-color-accent); }
-.nearby-page .nearby-groups-vector [data-subdivision]:is(:hover, :focus-visible, [aria-pressed='true'], [data-match]) > path {
+.nearby-page .nearby-groups-vector [data-subdivision]:is(:hover, :focus-visible):not([aria-pressed='true'], [data-match]) > path {
+  fill: rgb(var(--theme-fg-rgb) / calc(var(--nearby-region-fill, .08) + .08));
   stroke: var(--theme-fg);
   stroke-width: 1.45px;
 }
-.nearby-page .nearby-groups-vector [data-subdivision]:is(:focus-visible, [aria-pressed='true'], [data-match]) > path {
+.nearby-page .nearby-groups-vector [data-subdivision]:is([aria-pressed='true'], [data-match]) > path {
   fill: rgb(var(--theme-fg-rgb) / .82);
+  stroke: var(--theme-fg);
+  stroke-width: 1.45px;
 }
-.nearby-page [data-map-badge] { pointer-events: none; }
+.nearby-page .nearby-groups-vector [data-map-active-outline] {
+  fill: none;
+  stroke: var(--theme-fg);
+  stroke-width: 1.45px;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.nearby-page .nearby-groups-vector [data-map-badges] { pointer-events: none; }
 .nearby-page [data-map-badge] circle { fill: var(--theme-fg); stroke: var(--theme-bg); stroke-width: 1.2px; }
 .nearby-page [data-map-badge] text { fill: var(--theme-bg); font-size: 10px; font-weight: 700; }
-.nearby-page [data-map-event-badge] { pointer-events: none; }
 .nearby-page [data-map-event-badge] circle { fill: var(--ui-color-accent); stroke: var(--theme-bg); stroke-width: 1.2px; }
 .nearby-page [data-map-event-badge] text { fill: var(--theme-bg); font-size: 10px; font-weight: 700; }
 .nearby-page [data-map-inset] { pointer-events: none; }

@@ -82,6 +82,7 @@ export function initCommunityGroupEditor(root) {
     get('[data-group-location]').hidden = scope === 'online';
     get('[data-group-subdivision-fields]').hidden = scope === 'country';
     get('[data-group-city-fields]').hidden = scope !== 'city';
+    get('[data-location-status]').hidden = scope === 'country' || scope === 'online';
     actions.save.disabled = actions.submit.disabled = locked || !owner;
     actions.withdraw.hidden = !submitted;
     actions.withdraw.disabled = !submitted || busy || !owner;

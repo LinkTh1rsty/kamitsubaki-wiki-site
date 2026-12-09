@@ -31,10 +31,12 @@ export async function getActivities(base,params,{signal}={}){
   return data;
  }catch(e){if(e.name==='AbortError')throw e;try{const saved=JSON.parse(localStorage.getItem(key));if(saved?.data&&Date.now()-Date.parse(saved.at)<86400000)return {...saved.data,cache:{stale:true,available:true,fetchedAt:saved.at}};}catch{}throw e;}
 }
+const activityMetricPlacements = new Set(['home', 'center', 'floating', 'dashboard', 'detail']);
 export function trackActivity(base,item,placement,event){
  if(!item.id)return;
+ const metricPlacement=activityMetricPlacements.has(placement)?placement:'center';
  // A failed metric must never delay navigation or participation.
- void fetch(activityBase(base)+'/api/activity-center/metrics',{method:'POST',credentials:'omit',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({source:item.source||'community',id:item.id,placement,event})}).catch(()=>{});
+ void fetch(activityBase(base)+'/api/activity-center/metrics',{method:'POST',credentials:'omit',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({source:item.source||'community',id:item.id,placement:metricPlacement,event})}).catch(()=>{});
 }
 const seenImpressions=new Set();
 if(typeof document!=='undefined')document.addEventListener('astro:before-swap',()=>seenImpressions.clear());
