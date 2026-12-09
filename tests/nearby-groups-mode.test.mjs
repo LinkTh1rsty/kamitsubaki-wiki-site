@@ -351,7 +351,42 @@ test('the map and sidebar count a multi-day official exhibition once and skip br
   }
 });
 
-test('group and event badges render above the selected province path after redraw', async () => {
+const viewOf = canvas => canvas.getAttribute('viewBox').split(' ').map(Number);
+const fireClick = (dom, node) => node.dispatchEvent(new dom.window.MouseEvent('click', {bubbles: true, cancelable: true}));
+
+function assertFocus(canvas, data, code) {
+  const [x, y, w, h] = viewOf(canvas);
+  const {point: [px, py], path} = data.regions.find(region => region.code === code);
+  assert.ok(w < data.width && h < data.height);
+  assert.ok(data.width / w >= 1.8 && data.width / w <= 3.6);
+  assert.ok(Math.abs(w / h - data.width / data.height) < 1e-9);
+  assert.ok(x >= 0 && y >= 0 && x + w <= data.width + 1e-9 && y + h <= data.height + 1e-9);
+  assert.ok(px - 18 >= x && px + 18 <= x + w && py - 18 >= y && py + 18 <= y + h);
+  const coordinates = path.match(/-?\d+(?:\.\d+)?/g).map(Number);
+  for (let i = 0; i < coordinates.length; i += 2) {
+    assert.ok(coordinates[i] >= x && coordinates[i] <= x + w && coordinates[i + 1] >= y && coordinates[i + 1] <= y + h);
+  }
+}
+
+function mockFrames(window) {
+  const frames = new Map();
+  let now = 0, nextId = 0;
+  window.performance.now = () => now;
+  window.requestAnimationFrame = callback => {
+    const id = nextId++;
+    frames.set(id, callback);
+    return id;
+  };
+  window.cancelAnimationFrame = id => frames.delete(id);
+  return {frames, advance(ms) {
+    now += ms;
+    const callbacks = [...frames.values()];
+    frames.clear();
+    for (const callback of callbacks) callback(now);
+  }};
+}
+
+test('same-map selection reuses the SVG and path while focus scales the badges above it', async () => {
   const {dom, query, close} = harness({catalog: oneGroupCatalog});
   try {
     initNearbyGroupsMode(query('main'));
@@ -365,15 +400,140 @@ test('group and event badges render above the selected province path after redra
     assert.ok(guangdong.querySelector('[data-map-event-badge]'));
     assert.match(guangdong.getAttribute('aria-label'), /Guangdong · 1 groups · 1 offline events/);
     assert.match(query('[data-group-status]').textContent, /1 groups/);
-    guangdong.dispatchEvent(new dom.window.Event('click'));
+    const canvas = query('.nearby-groups-vector');
+    const [path, groupBadge, eventBadge] = guangdong.children;
+    assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
+    fireClick(dom, guangdong);
     const selected = 'g[data-subdivision="CN-GD"][aria-pressed="true"]';
-    await waitFor(() => query(selected));
-    const redrawn = query(selected);
-    assert.notEqual(redrawn, guangdong);
-    const [path, groupBadge, eventBadge] = redrawn.children;
-    assert.equal(path.localName, 'path');
-    assert.ok(groupBadge.hasAttribute('data-map-badge'));
-    assert.ok(eventBadge.hasAttribute('data-map-event-badge'));
+    assert.equal(query(selected), guangdong);
+    assertFocus(canvas, china, 'CN-GD');
+    const scale = Math.max(0.36, (760 / viewOf(canvas)[2]) ** -0.75);
+    const [px, py] = china.regions.find(region => region.code === 'CN-GD').point;
+    assert.equal(groupBadge.getAttribute('transform'), `translate(${px} ${py}) scale(${scale})`);
+    assert.equal(eventBadge.getAttribute('transform'), `translate(${px + 15 * scale} ${py - 11 * scale}) scale(${scale})`);
+    await waitFor(() => query('[data-group-list] .nearby-group-card'));
+    assert.equal(query('.nearby-groups-vector'), canvas);
+    assert.deepEqual([...query(selected).children], [path, groupBadge, eventBadge]);
+
+    fireClick(dom, guangdong);
+    assert.equal(query(selected), null);
+    assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
+    fireClick(dom, guangdong);
+    query('[data-group-reset]').click();
+    assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
+    assert.equal(query(selected), guangdong);
+    query('[data-group-clear]').click();
+    assert.equal(query(selected), null);
+    assert.equal(query('.nearby-groups-vector'), canvas);
+  } finally {
+    await close();
+  }
+});
+
+test('left-button dragging stays under the pointer and suppresses only the following click while wheel zoom is locked', async () => {
+  const {dom, query, close} = harness({url: 'https://wiki.example/en/nearby/?country=CN&subdivision=CN-SH'});
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('.nearby-groups-vector[data-zoomed]'));
+    const canvas = query('.nearby-groups-vector');
+    const shanghai = query('[data-subdivision="CN-SH"]');
+    const guangdong = query('[data-subdivision="CN-GD"]');
+    canvas.getBoundingClientRect = () => ({left: 0, top: 0, width: 380, height: 260});
+    const captures = [];
+    canvas.setPointerCapture = id => captures.push(id);
+    const pointer = (type, x, y, button = 0) => {
+      const event = new dom.window.MouseEvent(type, {clientX: x, clientY: y, button, bubbles: true});
+      Object.defineProperty(event, 'pointerId', {value: 7});
+      guangdong.dispatchEvent(event);
+    };
+    const [x, y, w, h] = viewOf(canvas);
+    pointer('pointerdown', 150, 110, 2);
+    pointer('pointermove', 180, 130);
+    pointer('pointerup', 180, 130);
+    assert.deepEqual(viewOf(canvas), [x, y, w, h]);
+    pointer('pointerdown', 150, 110);
+    pointer('pointermove', 153, 114);
+    assert.deepEqual(viewOf(canvas), [x, y, w, h]);
+    assert.equal(canvas.hasAttribute('data-dragging'), false);
+    pointer('pointermove', 180, 130);
+    assert.equal(canvas.hasAttribute('data-dragging'), true);
+    assert.deepEqual(captures, [7]);
+    assert.deepEqual(viewOf(canvas), [x - 30 * (w / 380), y - 20 * (h / 260), w, h]);
+    pointer('pointerup', 180, 130);
+    assert.equal(canvas.hasAttribute('data-dragging'), false);
+    assert.equal(fireClick(dom, guangdong), false);
+    assert.equal(shanghai.getAttribute('aria-pressed'), 'true');
+    assert.equal(guangdong.getAttribute('aria-pressed'), 'false');
+    assert.equal(fireClick(dom, guangdong), true);
+    assert.equal(shanghai.getAttribute('aria-pressed'), 'false');
+    assert.equal(guangdong.getAttribute('aria-pressed'), 'true');
+  } finally {
+    await close();
+  }
+});
+
+test('search hits retarget an in-flight glide and facet refreshes preserve the current frame', async () => {
+  const catalog = {facets: emptyCatalog.facets, list: {...emptyCatalog.list, matchedSubdivisions: ['CN-XJ']}};
+  const {dom, query, close} = harness({catalog});
+  const {frames, advance} = mockFrames(dom.window);
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('.nearby-groups-vector'));
+    const canvas = query('.nearby-groups-vector');
+    fireClick(dom, query('[data-subdivision="CN-SH"]'));
+    assert.equal(frames.size, 1);
+    assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
+    advance(110);
+    const frame = viewOf(canvas);
+    assert.ok(frame[2] < 760 && frame[2] > 760 / 3.6);
+    await waitFor(() => query('[data-group-status]').textContent === communityGroupsCopy('en').noGroups);
+    query('[data-group-platform]').click();
+    await waitFor(() => query('[data-group-status]').textContent === communityGroupsCopy('en').noGroups);
+    assert.deepEqual(viewOf(canvas), frame);
+    assert.equal(query('.nearby-groups-vector'), canvas);
+    assert.equal(frames.size, 1);
+
+    query('[data-group-matching] button').click();
+    assert.deepEqual(viewOf(canvas), frame);
+    assert.equal(frames.size, 1);
+    advance(110);
+    assert.notDeepEqual(viewOf(canvas), frame);
+    advance(330);
+    assertFocus(canvas, china, 'CN-XJ');
+    assert.ok(760 / viewOf(canvas)[2] <= 2);
+    assert.equal(query('[data-subdivision="CN-XJ"]').getAttribute('aria-pressed'), 'true');
+
+    query('[data-group-reset]').click();
+    advance(110);
+    assert.ok(viewOf(canvas)[2] < 760);
+    assert.equal(frames.size, 1);
+    dom.window.document.dispatchEvent(new dom.window.Event('astro:before-swap'));
+    assert.equal(frames.size, 0);
+  } finally {
+    await close();
+  }
+});
+
+test('reduced motion jumps to focus and country switches mount a fresh full-map viewport', async () => {
+  const {dom, query, close} = harness();
+  const {frames} = mockFrames(dom.window);
+  dom.window.matchMedia = query => ({matches: query === '(prefers-reduced-motion: reduce)'});
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('.nearby-groups-vector'));
+    const canvas = query('.nearby-groups-vector');
+    fireClick(dom, query('[data-subdivision="CN-MO"]'));
+    assertFocus(canvas, china, 'CN-MO');
+    assert.equal(frames.size, 0);
+    query('[data-group-region="JP"]').click();
+    await waitFor(() => query('[data-subdivision="JP-01"]'));
+    const japanCanvas = query('.nearby-groups-vector');
+    assert.notEqual(japanCanvas, canvas);
+    assert.deepEqual(viewOf(japanCanvas), [0, 0, 760, 520]);
+    fireClick(dom, query('[data-subdivision="JP-01"]'));
+    assertFocus(japanCanvas, japan, 'JP-01');
+    assert.ok(760 / viewOf(japanCanvas)[2] <= 2);
+    assert.equal(frames.size, 0);
   } finally {
     await close();
   }
@@ -384,6 +544,7 @@ test('a mainland province deep link loads event markers for the whole China map'
   try {
     initNearbyGroupsMode(query('main'));
     await waitFor(() => query('[data-subdivision="CN-GD"][aria-pressed="true"]'));
+    assertFocus(query('.nearby-groups-vector'), china, 'CN-GD');
     await waitFor(() => query('[data-group-event-list] .activity-card'));
     assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['community-guangzhou']);
     assert.equal(query('[data-subdivision="CN-HK"]').dataset.eventCount, '1');
@@ -422,12 +583,18 @@ test('legacy Hong Kong, Macao and Taiwan deep links still resolve on the China m
       initNearbyGroupsMode(query('main'));
       const marker = 'CN-' + expected.country;
       await waitFor(() => query(`[data-subdivision="${marker}"][aria-pressed="true"]`));
+      const canvas = query('.nearby-groups-vector');
+      assertFocus(canvas, china, marker);
+      if (expected.country === 'HK') {
+        assert.match(query('[data-subdivision="CN-HK"] [data-map-marker]').getAttribute('transform'), /scale\(0\./);
+      }
       assert.equal(query('[data-group-region="CN"]').getAttribute('aria-pressed'), 'true');
       assert.equal(query('[data-group-country-wrap]').hidden, true);
       assert.ok(seen.some(url => url.pathname === '/api/community-groups'
         && url.searchParams.get('country') === expected.country
         && (url.searchParams.get('subdivisionCode') || '') === expected.subdivision));
       query('[data-group-clear]').click();
+      assert.deepEqual(viewOf(canvas), [0, 0, 760, 520]);
       await waitFor(() => seen.some(url => url.pathname === '/api/community-groups'
         && url.searchParams.get('country') === 'CN' && url.searchParams.get('chinaMap') === '1'
         && !url.searchParams.get('subdivisionCode')));

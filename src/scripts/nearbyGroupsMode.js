@@ -9,6 +9,8 @@ import { activityCopy } from '../lib/activityCopy.mjs';
 import { activityCard, getActivities, observeActivities } from '../lib/activityClient.js';
 
 const mapData = new Map();
+const mapBounds = new WeakMap();
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const vectorCountries = ['CN', 'JP'];
 const chinaTerritories = CHINA_GROUP_REGIONS.slice(1);
 const quickRegions = new Set([...vectorCountries, ...chinaTerritories, 'online']);
@@ -196,6 +198,24 @@ function loadMap(country) {
   }
   return mapData.get(country);
 }
+function subdivisionBounds(data) {
+  if (!mapBounds.has(data)) {
+    const bounds = new Map();
+    for (const region of data.regions) {
+      const [x, y] = region.point;
+      let minX = x - 18, minY = y - 18, maxX = x + 18, maxY = y + 18;
+      for (const [, px, py] of region.path.matchAll(/(-?\d+(?:\.\d+)?)[,\s]+(-?\d+(?:\.\d+)?)/g)) {
+        minX = Math.min(minX, Number(px));
+        minY = Math.min(minY, Number(py));
+        maxX = Math.max(maxX, Number(px));
+        maxY = Math.max(maxY, Number(py));
+      }
+      bounds.set(region.code, {minX, minY, maxX, maxY});
+    }
+    mapBounds.set(data, bounds);
+  }
+  return mapBounds.get(data);
+}
 function activate(node, callback) {
   node.addEventListener('click', callback);
   if (node.namespaceURI !== svgNS) return;
@@ -234,7 +254,8 @@ export function initNearbyGroupsMode(root) {
   let state = readGroupsLocation(initial);
   let usersLoading, groupsStarted = false;
   let listController, eventsController, eventsKey, stopObserving, nextOffset = null, searchTimer;
-  let activeReport, zoomLocked = true, zoom = 1, focusPoint = null, mapCanvas, geometry, subdivisionButtons = new Map();
+  let activeReport, zoomLocked = true, mapCanvas, geometry, viewBox, glide, drag, suppressClick = false;
+  const subdivisionButtons = new Map();
   let overseas = quickRegions.has(state.country) ? 'US' : state.country;
   const emptyFacets = {subdivisions: [], countries: [], onlineGroupCount: 0};
   const knownEvents = new Map();
@@ -258,6 +279,7 @@ export function initNearbyGroupsMode(root) {
   function mode(next, updateUrl = true) {
     const previous = root.dataset.nearbyMode;
     root.dataset.nearbyMode = next;
+    if (next !== 'groups') stopMapInteraction();
     const {title, intro} = next === 'users' ? usersCopy : c;
     document.title = title;
     if (pageHeading) {
@@ -286,9 +308,26 @@ export function initNearbyGroupsMode(root) {
     if (region.code.startsWith('CN-') || locale.startsWith('zh')) return convertChineseValue(region.native, locale);
     return region.native;
   }
+  const selectedCode = () => mapSubdivision(state.country, state.subdivision);
+  function updateLocation(next) {
+    const previousMap = mapCountry(state.country);
+    const previousCode = selectedCode();
+    state = next;
+    if (previousMap !== mapCountry(next.country)) {
+      discardMap();
+    } else if (mapCanvas && previousCode !== selectedCode()) {
+      const previous = subdivisionButtons.get(previousCode);
+      const selected = subdivisionButtons.get(selectedCode());
+      previous?.node.setAttribute('aria-pressed', 'false');
+      selected?.node.setAttribute('aria-pressed', 'true');
+      setHint(selected?.label, selected?.count, selected?.eventCount);
+      finishDrag();
+      animateViewTo(selectionView());
+    }
+  }
+
   function select(country, subdivision = '', keepQuery = false) {
-    if (mapCountry(country) !== mapCountry(state.country)) {zoom = 1; focusPoint = null; geometry = null;}
-    state = {...state, country, subdivision, q: keepQuery ? state.q : ''};
+    updateLocation({...state, country, subdivision, q: keepQuery ? state.q : ''});
     if (!quickRegions.has(country)) overseas = country;
     search.value = state.q;
     clearTimeout(searchTimer);
@@ -301,30 +340,174 @@ export function initNearbyGroupsMode(root) {
     for (const chip of legend.querySelectorAll('[data-level]')) chip.toggleAttribute('data-current', Boolean(label) && Number(chip.dataset.level) === groupCountLevel(count));
   }
 
-  function setView() {
-    if (!mapCanvas || !geometry) return;
-    const {width, height} = geometry;
-    const w = width / zoom, h = height / zoom;
-    const [cx, cy] = focusPoint || [width / 2, height / 2];
-    const x = Math.max(0, Math.min(width - w, cx - w / 2));
-    const y = Math.max(0, Math.min(height - h, cy - h / 2));
-    mapCanvas.setAttribute('viewBox', [x, y, w, h].join(' '));
+  const fullView = () => ({x: 0, y: 0, w: geometry.width, h: geometry.height});
+  const currentZoom = () => geometry.width / viewBox.w;
+  const isZoomed = () => currentZoom() > 1.01;
+
+  function boundedView(x, y, w, h) {
+    return {x: clamp(x, 0, geometry.width - w), y: clamp(y, 0, geometry.height - h), w, h};
   }
 
-  function badge(x, y, value, attribute) {
-    const node = svg('g', {transform: `translate(${x} ${y})`, 'aria-hidden': 'true', [attribute]: ''});
-    const text = svg('text', {'text-anchor': 'middle', y: 3.5});
-    text.textContent = value > 99 ? '99+' : String(value);
-    node.append(svg('circle', {r: value > 99 ? 11 : 9}), text);
+  function selectionView() {
+    const bounds = subdivisionBounds(geometry).get(selectedCode());
+    if (!bounds) return fullView();
+    const {minX, minY, maxX, maxY} = bounds;
+    const {width, height} = geometry;
+    const zoom = clamp(Math.min(width / (maxX - minX), height / (maxY - minY)) / 2.2, 1.8, 3.6);
+    const w = width / zoom, h = height / zoom;
+    return boundedView((minX + maxX - w) / 2, (minY + maxY - h) / 2, w, h);
+  }
+
+  function setViewBox(box) {
+    viewBox = box;
+    const {x, y, w, h} = box;
+    mapCanvas.setAttribute('viewBox', [x, y, w, h].join(' '));
+    mapCanvas.toggleAttribute('data-zoomed', isZoomed());
+    for (const entry of subdivisionButtons.values()) positionBadges(entry);
+  }
+
+  function cancelGlide() {
+    if (!glide) return;
+    window.cancelAnimationFrame?.(glide.frame);
+    glide = null;
+  }
+
+  function animateViewTo(target) {
+    cancelGlide();
+    const start = viewBox;
+    if (Object.keys(target).every(key => target[key] === start[key])) return;
+    if (root.dataset.nearbyMode !== 'groups' || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+        || !window.requestAnimationFrame) {
+      setViewBox(target);
+      return;
+    }
+    const animation = {target, frame: null};
+    const startedAt = window.performance.now();
+    glide = animation;
+    function step(now) {
+      if (glide !== animation) return;
+      const t = clamp((now - startedAt) / 440, 0, 1);
+      if (t === 1) {
+        glide = null;
+        setViewBox(target);
+        return;
+      }
+      const easing = 1 - Math.pow(1 - t, 4);
+      setViewBox({x: start.x + (target.x - start.x) * easing, y: start.y + (target.y - start.y) * easing,
+        w: start.w + (target.w - start.w) * easing, h: start.h + (target.h - start.h) * easing});
+      animation.frame = window.requestAnimationFrame(step);
+    }
+    animation.frame = window.requestAnimationFrame(step);
+  }
+
+  function stopMapInteraction() {
+    const target = glide?.target;
+    cancelGlide();
+    if (target) setViewBox(target);
+    finishDrag();
+    suppressClick = false;
+  }
+
+  function discardMap() {
+    cancelGlide();
+    finishDrag();
+    suppressClick = false;
+    mapCanvas = geometry = viewBox = null;
+    subdivisionButtons.clear();
+  }
+
+  function screenScale(rect, box) {
+    // The SVG centers its viewBox if the CSS height cap leaves extra space on either side.
+    return Math.min(rect.width / box.w, rect.height / box.h);
+  }
+
+  function zoomAtPointer(event) {
+    if (event.currentTarget !== mapCanvas || zoomLocked || !event.deltaY) return;
+    const rect = mapCanvas.getBoundingClientRect();
+    const scale = screenScale(rect, viewBox);
+    if (!scale) return;
+    event.preventDefault();
+    cancelGlide();
+    finishDrag();
+    const {x, y, w, h} = viewBox;
+    const u = clamp((event.clientX - rect.left - (rect.width - w * scale) / 2) / (w * scale), 0, 1);
+    const v = clamp((event.clientY - rect.top - (rect.height - h * scale) / 2) / (h * scale), 0, 1);
+    const zoom = clamp(currentZoom() * (event.deltaY < 0 ? 1.15 : 1 / 1.15), 1, 5);
+    const nextW = geometry.width / zoom, nextH = geometry.height / zoom;
+    setViewBox(boundedView(x + u * (w - nextW), y + v * (h - nextH), nextW, nextH));
+  }
+
+  function startDrag(event) {
+    if (event.currentTarget !== mapCanvas || event.button !== 0 || drag) return;
+    suppressClick = false;
+    if (!isZoomed() && (zoomLocked || event.pointerType === 'touch')) return;
+    cancelGlide();
+    drag = {id: event.pointerId, x: event.clientX, y: event.clientY, box: viewBox, dragged: false};
+  }
+
+  function moveDrag(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+    if (!drag.dragged && Math.hypot(dx, dy) <= 5) return;
+    const scale = screenScale(mapCanvas.getBoundingClientRect(), drag.box);
+    if (!scale) return;
+    if (!drag.dragged) {
+      drag.dragged = true;
+      mapCanvas.setAttribute('data-dragging', '');
+      mapCanvas.setPointerCapture?.(drag.id);
+    }
+    const {x, y, w, h} = drag.box;
+    setViewBox(boundedView(x - dx / scale, y - dy / scale, w, h));
+  }
+
+  function finishDrag() {
+    if (!drag) return;
+    const {id} = drag;
+    drag = null;
+    mapCanvas.removeAttribute('data-dragging');
+    if (mapCanvas.hasPointerCapture?.(id)) mapCanvas.releasePointerCapture?.(id);
+  }
+
+  function endDrag(event) {
+    if (!drag || event.pointerId !== drag.id) return;
+    if (event.type === 'lostpointercapture' && event.target !== mapCanvas) return;
+    suppressClick = drag.dragged && event.type !== 'pointercancel';
+    finishDrag();
+  }
+
+  function syncBadge(entry, node, value, attribute, before = null) {
+    if (!value) {
+      node?.remove();
+      return null;
+    }
+    if (!node) {
+      node = svg('g', {'aria-hidden': 'true', [attribute]: ''});
+      node.append(svg('circle'), svg('text', {'text-anchor': 'middle', y: 3.5}));
+      entry.node.insertBefore(node, before);
+    }
+    const label = value > 99 ? '99+' : String(value);
+    if (node.lastElementChild.textContent !== label) {
+      node.firstElementChild.setAttribute('r', value > 99 ? '11' : '9');
+      node.lastElementChild.textContent = label;
+    }
     return node;
   }
-  function syncBadges(entry) {
+
+  function positionBadges(entry) {
     if (!entry.point) return;
-    for (const node of entry.node.querySelectorAll('[data-map-marker], [data-map-badge], [data-map-event-badge]')) node.remove();
     const [x, y] = entry.point;
-    if (entry.marker) entry.node.append(svg('circle', {cx: x, cy: y, r: 12, fill: 'transparent', 'data-map-marker': ''}));
-    if (entry.count) entry.node.append(badge(x, y, entry.count, 'data-map-badge'));
-    if (entry.eventCount) entry.node.append(badge(entry.count ? x + 15 : x, entry.count ? y - 11 : y, entry.eventCount, 'data-map-event-badge'));
+    const scale = viewBox ? Math.max(0.36, Math.pow(currentZoom(), -0.75)) : 1;
+    const transform = `translate(${x} ${y}) scale(${scale})`;
+    entry.marker?.setAttribute('transform', transform);
+    entry.groupBadge?.setAttribute('transform', transform);
+    entry.eventBadge?.setAttribute('transform', entry.count
+      ? `translate(${x + 15 * scale} ${y - 11 * scale}) scale(${scale})` : transform);
+  }
+
+  function syncBadges(entry) {
+    entry.groupBadge = syncBadge(entry, entry.groupBadge, entry.count, 'data-map-badge', entry.eventBadge);
+    entry.eventBadge = syncBadge(entry, entry.eventBadge, entry.eventCount, 'data-map-event-badge');
+    positionBadges(entry);
   }
   function paint(entry) {
     const events = eventCounts.get(entry.code) || 0;
@@ -337,23 +520,23 @@ export function initNearbyGroupsMode(root) {
   }
   function refreshEventDecorations() {
     for (const entry of subdivisionButtons.values()) paint(entry);
-    const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
+    const selected = subdivisionButtons.get(selectedCode());
     setHint(selected?.label, selected?.count, selected?.eventCount);
   }
 
   function bindSubdivision(node, code, label, count, hits, extra = {}) {
     node.dataset.subdivision = code;
-    node.dataset.level = String(groupCountLevel(count));
-    node.setAttribute('aria-pressed', String(code === mapSubdivision(state.country, state.subdivision)));
-    node.toggleAttribute('data-match', hits.has(code));
-    const entry = {node, code, label, count, eventCount: 0, point: extra.point || null, marker: Boolean(extra.marker)};
-    paint(entry);
-    node.onpointerenter = node.onfocus = () => setHint(label, count, entry.eventCount);
+    const marker = extra.marker ? svg('circle', {r: 12, fill: 'transparent', 'data-map-marker': ''}) : null;
+    if (marker) node.append(marker);
+    const entry = {node, code, label, point: extra.point, marker, groupBadge: null, eventBadge: null};
+    updateSubdivision(entry, count, hits);
+    node.onpointerenter = node.onfocus = () => setHint(label, entry.count, entry.eventCount);
     node.onpointerleave = node.onblur = () => {
-      const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
+      const selected = subdivisionButtons.get(selectedCode());
       setHint(selected?.label, selected?.count, selected?.eventCount);
     };
     activate(node, () => {
+      if (subdivisionButtons.get(code) !== entry) return;
       const country = territoryCountry(code);
       if (country) {
         select(state.country === country && !state.subdivision ? 'CN' : country, '', Boolean(state.q));
@@ -366,7 +549,20 @@ export function initNearbyGroupsMode(root) {
     subdivisionButtons.set(code, entry);
   }
 
+  function updateSubdivision(entry, count, hits) {
+    entry.count = count;
+    entry.node.dataset.level = String(groupCountLevel(count));
+    entry.node.setAttribute('aria-pressed', String(entry.code === selectedCode()));
+    entry.node.toggleAttribute('data-match', hits.has(entry.code));
+    paint(entry);
+  }
+
   function drawMap(data, areas, hits) {
+    if (mapCanvas && geometry === data) {
+      for (const entry of subdivisionButtons.values()) updateSubdivision(entry, areas.get(entry.code)?.groupCount || 0, hits);
+      return;
+    }
+    discardMap();
     const canvas = svg('svg', {viewBox: `0 0 ${data.width} ${data.height}`, role: 'group', 'aria-label': regionName(mapCountry(state.country))});
     canvas.classList.add('nearby-groups-vector');
     if (data.context) canvas.append(svg('path', {d: data.context, 'data-map-context': '', 'aria-hidden': 'true'}));
@@ -389,21 +585,20 @@ export function initNearbyGroupsMode(root) {
     }
     mapCanvas = canvas;
     geometry = data;
-    setView();
-    canvas.addEventListener('wheel', event => {
-      if (zoomLocked) return;
+    setViewBox(selectionView());
+    canvas.addEventListener('wheel', zoomAtPointer, {passive: false});
+    canvas.addEventListener('pointerdown', startDrag);
+    canvas.addEventListener('lostpointercapture', endDrag);
+    canvas.addEventListener('click', event => {
+      if (canvas !== mapCanvas || !suppressClick) return;
+      suppressClick = false;
       event.preventDefault();
-      const matrix = canvas.getScreenCTM();
-      if (matrix) {
-        const cursor = new DOMPoint(event.clientX, event.clientY).matrixTransform(matrix.inverse());
-        focusPoint = [cursor.x, cursor.y];
-      }
-      zoom = Math.max(1, Math.min(4, zoom * (event.deltaY < 0 ? 1.15 : 1 / 1.15)));
-      setView();
-    }, {passive: false});
+      event.stopPropagation();
+    }, {capture: true});
     source.href = data.source;
     source.textContent = c.source + ' · ' + data.attribution;
     source.hidden = false;
+    reference.hidden = !data.reference;
     if (data.reference) {
       reference.href = data.reference;
       reference.hidden = false;
@@ -413,13 +608,12 @@ export function initNearbyGroupsMode(root) {
 
   function drawTerritories(map, facets, results, catalog = []) {
     const focused = document.activeElement?.dataset.subdivision;
-    subdivisionButtons = new Map();
-    mapCanvas = null;
-    source.hidden = true;
-    reference.hidden = true;
-    hint.textContent = '';
     const regions = state.country !== 'online';
     const hasMap = Boolean(map);
+    if (!hasMap) {
+      discardMap();
+      source.hidden = reference.hidden = true;
+    }
     zoomToggle.hidden = reset.hidden = !hasMap;
     legend.hidden = !regions;
     clear.hidden = !state.subdivision && !chinaTerritories.includes(state.country);
@@ -459,7 +653,7 @@ export function initNearbyGroupsMode(root) {
       }
       territories.replaceChildren(areas.size ? tiles : groupElement('p', c.noRegions));
     } else territories.replaceChildren(groupElement('p', countLabel(facets.onlineGroupCount)));
-    const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
+    const selected = subdivisionButtons.get(selectedCode());
     setHint(selected?.label, selected?.count, selected?.eventCount);
     if (focused) subdivisionButtons.get(focused)?.node.focus({preventScroll: true});
   }
@@ -726,32 +920,60 @@ export function initNearbyGroupsMode(root) {
     void refresh();
   };
   countryPicker.onchange = () => select(countryPicker.value);
-  clear.onclick = () => select(mapCountry(state.country), '', true);
+  clear.onclick = () => {
+    if (mapCanvas && !selectedCode()) {
+      finishDrag();
+      animateViewTo(fullView());
+    }
+    select(mapCountry(state.country), '', true);
+  };
   zoomToggle.onclick = () => {
     zoomLocked = !zoomLocked;
     zoomToggle.setAttribute('aria-pressed', String(zoomLocked));
     zoomToggle.textContent = zoomLocked ? c.unlock : c.lock;
   };
-  reset.onclick = () => {zoom = 1; focusPoint = null; setView();};
+  reset.onclick = () => {
+    if (!mapCanvas) return;
+    finishDrag();
+    animateViewTo(fullView());
+  };
   more.onclick = () => void refresh(nextOffset !== null && more.textContent !== c.retry);
   search.value = state.q;
   search.addEventListener('input', () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => {
-      state = {...state, country: mapCountry(state.country), q: search.value, subdivision: ''};
+      updateLocation({...state, country: mapCountry(state.country), q: search.value, subdivision: ''});
       writeUrl();
       void refresh();
     }, 220);
   });
-  window.addEventListener('popstate', () => {
+  function restoreLocation() {
     const params = new URL(location.href).searchParams;
-    state = readGroupsLocation(params);
+    updateLocation(readGroupsLocation(params));
     search.value = state.q;
     const next = readNearbyMode(params);
     const alreadyStarted = groupsStarted;
     mode(next, false);
     if (next === 'groups' && alreadyStarted) void refresh();
-  });
+  }
+
+  window.addEventListener('popstate', restoreLocation);
+  window.addEventListener('pointermove', moveDrag, true);
+  window.addEventListener('pointerup', endDrag, true);
+  window.addEventListener('pointercancel', endDrag, true);
+  window.addEventListener('pagehide', stopMapInteraction);
+  document.addEventListener('astro:before-swap', () => {
+    discardMap();
+    clearTimeout(searchTimer);
+    listController?.abort();
+    eventsController?.abort();
+    stopObserving?.();
+    window.removeEventListener('popstate', restoreLocation);
+    window.removeEventListener('pointermove', moveDrag, true);
+    window.removeEventListener('pointerup', endDrag, true);
+    window.removeEventListener('pointercancel', endDrag, true);
+    window.removeEventListener('pagehide', stopMapInteraction);
+  }, {once: true});
 
   mode(readNearbyMode(initial), false);
 }

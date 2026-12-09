@@ -1630,8 +1630,16 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
   overflow-wrap: anywhere;
 }
 .nearby-page .nearby-group-map { display: grid; align-content: start; gap: .65rem; }
-.nearby-page .nearby-groups-vector { display: block; width: 100%; height: auto; overflow: hidden; }
+.nearby-page .nearby-groups-vector { display: block; width: 100%; height: auto; overflow: hidden; touch-action: pan-y; }
 .nearby-page .nearby-groups-vector [data-subdivision] { cursor: pointer; }
+.nearby-page .nearby-groups-vector[data-zoomed] { touch-action: none; }
+.nearby-page .nearby-groups-vector[data-zoomed],
+.nearby-page .nearby-groups-vector[data-zoomed] [data-subdivision] { cursor: grab; }
+.nearby-page .nearby-groups-vector[data-dragging],
+.nearby-page .nearby-groups-vector[data-dragging] * { cursor: grabbing; user-select: none; }
+.nearby-page .nearby-groups-vector [data-subdivision] > path {
+  transition: fill 240ms cubic-bezier(0.22, 1, 0.36, 1), stroke 240ms ease, stroke-width 240ms ease;
+}
 .nearby-page .nearby-groups-vector :is([data-subdivision] > path, [data-map-context]) {
   fill: rgb(var(--theme-fg-rgb) / var(--nearby-region-fill, .08));
   fill-rule: evenodd;
@@ -1656,6 +1664,7 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
 .nearby-page [data-map-event-badge] { pointer-events: none; }
 .nearby-page [data-map-event-badge] circle { fill: var(--ui-color-accent); stroke: var(--theme-bg); stroke-width: 1.2px; }
 .nearby-page [data-map-event-badge] text { fill: var(--theme-bg); font-size: 10px; font-weight: 700; }
+.nearby-page [data-map-inset] { pointer-events: none; }
 .nearby-page [data-map-inset] rect { fill: var(--theme-bg); stroke: rgb(var(--theme-fg-rgb) / .42); }
 .nearby-page [data-map-inset] text { fill: var(--theme-fg); font-size: 10px; }
 .nearby-page [data-inset-lines] {
