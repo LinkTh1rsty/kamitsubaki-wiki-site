@@ -97,6 +97,7 @@
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
     "simple-icons": "^16.27.0",
+    "three": "^0.187.0",
     "tom-select": "2.6.2",
     "unified": "11.0.5",
     "wanakana": "^5.3.1"
