@@ -3,7 +3,7 @@ import '../../../../styles/submissionLayout.css';
 import {contributionLayoutCopy} from '../../../../lib/contributionLayoutCopy.mjs';
 import WorkspaceLayout from '../../../../layouts/WorkspaceLayout.astro';
 import {supportedLocales,resolveLocaleCopy} from '../../../../lib/i18n.mjs';
-import {galleryManagerMarkup,galleryManagerStyles} from '../../../../lib/galleryManager.js';
+import {buildGalleryManagerMarkup,galleryManagerStyles} from '../../../../lib/galleryManager.js';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale!;
 const api=import.meta.env.PUBLIC_GALLERY_API_URL||import.meta.env.PUBLIC_AI_OBSERVER_API_BASE||'https://api.kamitsubaki.wiki';
@@ -13,11 +13,11 @@ const copy=resolveLocaleCopy({
  en:{title:'Contribute reference material',intro:'Choose a character and image. Add other details now or later; changes are published after review.',back:'Back to gallery',login:'Sign in to contribute'}
 },locale);
 const layout=contributionLayoutCopy(locale);
-let legacyMarkup=galleryManagerMarkup.replace(/<header>[\s\S]*?<\/header>/,'');
-const imageBlock=legacyMarkup.match(/<label>图片[\s\S]*?<img[^>]*data-upload-preview[^>]*\/>/)?.[0]||'';
+let legacyMarkup=buildGalleryManagerMarkup(locale).replace(/<header>[\s\S]*?<\/header>/,'');
+const imageBlock=legacyMarkup.match(/<label data-image-field>[\s\S]*?<img[^>]*data-upload-preview[^>]*\/>/)?.[0]||'';
 legacyMarkup=legacyMarkup.replace(imageBlock,'')
  .replace('<form data-gallery-form>','<form data-gallery-form class="legacy-gallery-editor">')
- .replace('<label>角色 · 必填',`<div class="submission-columns"><section class="submission-panel"><header class="submission-panel-header"><h3><span>01</span>${layout.info}</h3><p>${layout.legacyHint}</p></header><label>角色 · 必填`)
+ .replace('<label data-character-field>',`<div class="submission-columns"><section class="submission-panel"><header class="submission-panel-header"><h3><span>01</span>${layout.info}</h3><p>${layout.legacyHint}</p></header><label data-character-field>`)
  .replace('</details><div class="gallery-actions">',`</details></section><section class="submission-panel"><header class="submission-panel-header"><h3><span>02</span>${layout.images}</h3></header>${imageBlock}</section></div><div class="gallery-actions">`);
 
 ---

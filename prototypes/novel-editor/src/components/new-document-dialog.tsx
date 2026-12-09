@@ -30,7 +30,16 @@ export function NewDocumentDialog({
   );
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-2xl">
+      <DialogContent
+        className="flex max-h-[calc(100dvh-2rem)] flex-col sm:max-w-2xl"
+        onOpenAutoFocus={(event) => {
+          const initial = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>("[data-new-doc-initial]");
+          if (initial) {
+            event.preventDefault();
+            initial.focus();
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{t("新建词条")}</DialogTitle>
           <DialogDescription>
@@ -51,9 +60,10 @@ export function NewDocumentDialog({
           className="grid min-h-0 grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3"
           aria-label={t("选择词条类型")}
         >
-          {documentTemplates.map((template) => (
+          {documentTemplates.map((template, index) => (
             <Button
               key={template.type}
+              data-new-doc-initial={index === 0 ? "" : undefined}
               variant="outline"
               className="h-auto min-h-24 items-start justify-start whitespace-normal p-3 text-left"
               aria-label={t("新建")+t(template.label)}

@@ -9,9 +9,16 @@ export function initArticleBrowser(root:HTMLElement){
  const copy=articleCopy(locale),contentLocale=locale.startsWith('zh')?'zh':locale;
  const status=root.querySelector<HTMLElement>('[data-article-status]')!;
  const call=async(path:string,signal?:AbortSignal)=>{
+  const makeSignal=()=>signal?AbortSignal.any([signal,AbortSignal.timeout(8000)]):AbortSignal.timeout(8000);
   let response:Response;
-  try{response=await fetch(api+'/api/articles'+path,{credentials:'include',signal:signal?AbortSignal.any([signal,AbortSignal.timeout(8000)]):AbortSignal.timeout(8000)});}
-  catch(error){if(signal?.aborted)throw error;throw Error(copy.unavailable);}
+  try{response=await fetch(api+'/api/articles'+path,{credentials:'include',signal:makeSignal()});}
+  catch(error){
+   if(signal?.aborted)throw error;
+   const isLocalDev=Boolean(api)&&['localhost','127.0.0.1','dev.kamitsubaki.wiki'].includes(location.hostname);
+   if(!isLocalDev)throw Error(copy.unavailable);
+   try{response=await fetch(api+'/api/articles'+path,{credentials:'omit',signal:makeSignal()});}
+   catch(retryErr){if(signal?.aborted)throw retryErr;throw Error(copy.unavailable);}
+  }
   let data:any={};
   try{data=await response.json();}catch{}
   if(!response.ok)throw Error(data.error?.message||copy.unavailable);

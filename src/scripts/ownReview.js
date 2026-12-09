@@ -33,7 +33,7 @@ if(root){
   await perform(async()=>{
    await refreshAuth();if(epoch!==generation)return;
    owner=state.viewer?.userId||null;initialized=true;
-   if(!owner){view.replaceChildren();const a=el('a',c.login);a.href=`/${root.dataset.locale}/account/?returnTo=${encodeURIComponent(location.href)}`;return c.login;}
+   if(!owner){view.replaceChildren();const card=el('div');card.className='review-guest-card';el('p',c.login,card);const label=root.dataset.locale==='en'?'Sign in / Register':root.dataset.locale==='ja'?'ログイン / 登録':root.dataset.locale?.startsWith('zh-')?'前往登入 / 註冊':'前往登录 / 注册';const a=el('a',label,card);a.className='review-login-action';a.href=`/${root.dataset.locale}/account/?returnTo=${encodeURIComponent(location.href)}`;return '';}
    const params=new URL(location.href).searchParams,id=params.get('id');
    if(id)await open(id);
    else if(params.has('resource')){

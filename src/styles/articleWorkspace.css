@@ -78,6 +78,9 @@
 .article-reader-header [data-article-status] { font-size: 14px; line-height: 1.7; margin: 16px 0 0; }
 .article-reader-retry { min-height: 44px; margin-top: 12px; padding: 8px 16px; border: 1px solid var(--obs-border-strong, var(--reader-line)); border-radius: var(--obs-radius-control, 8px); background: var(--obs-surface-1); color: inherit; font: inherit; }
 
+.article-reader-info:not(:has([data-article-meta] *, details:not([hidden]))) {
+  display: none;
+}
 .article-reader-info {
   grid-column: 1;
   grid-row: 1 / span 2;

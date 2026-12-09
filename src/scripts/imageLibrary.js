@@ -13,7 +13,7 @@ export function mountImageLibrary(root,{onChoose,onCover}={}){
  const node=(tag,value='')=>Object.assign(document.createElement(tag),{textContent:value});
  let tab='public',next=null,epoch=0,searchTimer,controller,operation=null,busy=false,owner=null,selected=[],urls=[],saveQueue=Promise.resolve(),locallySaved=false,saveGeneration=0;
  const loadedIds=new Set();
- const status=(message,error=false)=>{const el=$('[data-library-status]');if(message===c.loading)setLoadingStatus(el,message);else el.textContent=message;el.dataset.error=String(error);};
+ const status=(message,error=false)=>{const el=$('[data-library-status]');if(message===c.loading){setLoadingStatus(el,message);const caption=node('span',' '+message);caption.setAttribute('aria-hidden','true');el.append(caption);}else el.textContent=message;el.dataset.error=String(error);};
  const safeUrl=value=>{try{const url=new URL(value,location.href);return ['https:','http:'].includes(url.protocol)?url.href:null;}catch{return null;}};
  function link(label,href){const a=node('a',label);a.href=href;if(onChoose){a.target='_blank';a.rel='noopener';}$('[data-library-links]').append(a);return a;}
  async function request(path,method='GET',body,publicRead=false,signal){

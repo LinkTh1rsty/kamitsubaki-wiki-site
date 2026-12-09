@@ -38,7 +38,10 @@ export function initActivityCenter(root){
  const monthly=()=>state.view==='calendar'&&state.range==='month'&&!searching();
  const points=()=>data.points.filter(p=>(state.deadlines||p.type==='main')&&(state.range!=='deadline'||p.type!=='main'));
  const readCached=async(params,signal,force=false)=>{const key=JSON.stringify(params),entry=queryCache.get(key),saved=entry&&Date.now()-entry.at<300000?entry.data:cachedActivities(base,params);if(!force&&saved&&!saved.cache?.stale)return saved;const result=await getActivities(base,params,{signal});queryCache.set(key,{data:result,at:Date.now()});return result;};
+ const syncMonthLabel=()=>{const label=$('[data-activity-month-label]'),val=form.elements.month.value||state?.month;if(!label||!val)return;try{label.textContent=new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',timeZone:'UTC'}).format(new Date(val+'-01T12:00Z'));}catch{label.textContent=val;}};
+ form.elements.month.addEventListener('click',()=>{try{form.elements.month.showPicker?.();}catch{}});
  function controls(){
+  syncMonthLabel();
   root.dataset.activeSource=state.source;root.dataset.view=monthly()?'calendar':'agenda';
   root.querySelectorAll('[data-official-only]').forEach(n=>n.hidden=state.source!=='official');root.querySelectorAll('[data-community-only]').forEach(n=>n.hidden=state.source!=='community');
   root.querySelectorAll('[data-activity-tab]').forEach(a=>{if(a.dataset.activityTab===state.source)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});

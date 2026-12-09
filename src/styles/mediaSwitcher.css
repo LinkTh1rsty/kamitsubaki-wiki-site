@@ -108,8 +108,21 @@
   overflow: hidden;
   border: 1px solid var(--obs-border-strong);
   border-radius: var(--obs-radius-card);
-  background: var(--theme-panel-solid);
+  background: var(--obs-surface-2, var(--theme-panel-solid));
   box-shadow: var(--obs-card-shadow-hover);
+  color-scheme: dark;
+}
+html[data-theme='light'] .wiki-prose .wiki-media-switcher__panel > :is(.wiki-embed--apple-music, .wiki-embed--netease) .wiki-embed__frame {
+  color-scheme: light;
+}
+:root[data-theme='dark'] .wiki-prose .wiki-embed__frame,
+:root[data-theme='dark'] .wiki-prose .wiki-embed__frame iframe {
+  color-scheme: dark;
+  background-color: var(--theme-panel-solid);
+}
+html[data-theme='light'] .wiki-prose .wiki-embed__frame,
+html[data-theme='light'] .wiki-prose .wiki-embed__frame iframe {
+  color-scheme: light;
 }
 
 .wiki-prose .wiki-media-switcher__panel > :is(.wiki-embed--apple-music, .wiki-embed--netease) .wiki-embed__caption {

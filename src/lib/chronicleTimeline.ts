@@ -88,7 +88,7 @@ export function initTimeline(){
        const last=cluster.events.at(-1) as TimelineEvent;
        const span=Math.max(2,pos(multiple?eventBounds(last).end:bounds.end)-left);
        const ranged=multiple||kind==='period'||kind==='uncertain';
-       const blockWidth=ranged?Math.max(32,span):132;
+       const blockWidth=ranged?Math.max(38,span):132;
        if(ranged){b.style.width=blockWidth+'px';b.style.setProperty('--duration-width',span+'px');}
        b.dataset.compact=String(ranged&&blockWidth<72);
        let row=rowEnds.findIndex(end=>end+12<=left);if(row<0)row=rowEnds.length;
@@ -131,7 +131,7 @@ export function initTimeline(){
    get('[data-count]').textContent=`${filtered.length} / ${events.length} ${ui.events}`;get('[data-filter-count]').textContent=filtered.length===events.length?'':`${filtered.length} / ${events.length}`;
    get<HTMLElement>('[data-empty]').hidden=filtered.length>0;
    root.querySelectorAll<HTMLElement>('[data-solo]').forEach(b=>b.setAttribute('aria-pressed',String(on.length===1&&on[0]===b.dataset.solo)));
-   if(selected&&!filtered.some(e=>e.id===selected!.id)){selected=undefined;group=[];get('[data-event-list]').replaceChildren();get('[data-detail]').replaceChildren(el('p',ui.select));get('[data-group-title]').textContent=ui.select;}
+   if(selected&&!filtered.some(e=>e.id===selected!.id)){selected=undefined;group=[];get('[data-event-list]').replaceChildren();get('[data-detail]').replaceChildren(el('p',ui.select));get('[data-group-title]').textContent='';}
    if(selected){group=group.filter(e=>filtered.some(f=>f.id===e.id));select(selected,false);}
    draw();renderList();
    if(values.year){activeEra='';fitRange(Date.UTC(Number(values.year),0,1),Date.UTC(Number(values.year)+1,0,1));if(save)saveEra();}

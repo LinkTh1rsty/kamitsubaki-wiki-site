@@ -464,6 +464,11 @@ html body .nearby-page [data-map-unavailable] :is(button, a):hover {
   background: var(--nearby-surface-strong);
 }
 
+html body .nearby-page .nearby-map-panel:has([data-map-unavailable]:not([hidden])) :is([data-map-status], [data-map-retry]) {
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Optional hooks for provider-rendered DOM markers: keep status treatment in sync.
    The provider only mounts its "离线" badge for offline markers, so it must stay visible. */
 html body .nearby-page .nearby-map-panel :is(.nearby-map-marker--offline, [data-map-marker][data-online='false'], .nearby-map-marker[data-online='false']) :is(.nearby-map-marker-avatar, img, .nearby-avatar) {

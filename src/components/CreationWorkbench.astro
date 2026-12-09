@@ -12,13 +12,52 @@ import CreationFields from './CreationFields.astro';
 import WorkspaceButton from './WorkspaceButton.astro';
 import SubmissionReceipt from './SubmissionReceipt.astro';
 import {creationWorkbenchCopy} from '../lib/creationWorkbenchCopy.mjs';
+import {resolveLocaleCopy} from '../lib/i18n.mjs';
 import '../styles/creationWorkbench.css';
 const {live=false,locale='zh'}=Astro.props;
 const c=creationWorkbenchCopy(locale),layout=contributionLayoutCopy(locale),guidance=uploadGuidanceCopy(locale);
+const demo=resolveLocaleCopy({
+ zh:{
+  badge:'交互原型',note:'示例设定与审核记录仅用于界面验收。选入的文件只在本机预览，不发送到服务器。',
+  modesAria:'工作台示例',uploadMode:'上传工作台',reviewMode:'审核工作台',simulateUpload:'演示上传进度',
+  reviewSub:'队列、内容差异与审核操作保持在同一个位置',typeLabel:'投稿类型',typeGallery:'设定图库',typeArticle:'文章',typeEntry:'词条',
+  searchLabel:'搜索记录',searchPlaceholder:'标题或投稿者',meta:'图库 · 示例',
+  img1Alt:'演示图片 1',img1Label:'01 · 封面图',img2Alt:'演示图片 2',img2Label:'02 · 补充图',pending:'待审核',largeAlt:'演示审核图片',
+  beforeLabel:'原公开版本',beforeDefault:'尚未公开 · 新设定',afterLabel:'本次提交',
+  opinionTitle:'审核意见',helpDefault:'选中图片可单独处理；公共资料通过后，已通过的图片才可公开。',
+  sharedChecked:'公共资料已检查',scopeLabel:'处理范围',scopeCurrent:'当前图片',scopeAll:'本套全部待审核图片',
+  noteLabel:'审核备注',notePlaceholder:'退回时请说明需要修改的地方',approveBtn:'通过所选（演示）',rejectBtn:'退回修改（演示）',
+  demoFootnote:'这里的操作只改变示例状态，不执行真实审核。'
+ },
+ ja:{
+  badge:'対話プロトタイプ',note:'サンプル設定と審査記録は UI 検証用です。選択したファイルは端末内でのみプレビューされ、サーバーへ送信されません。',
+  modesAria:'ワークスペース切替',uploadMode:'投稿ワークスペース',reviewMode:'審査ワークスペース',simulateUpload:'アップロード進行を実演',
+  reviewSub:'キュー、内容の差分、審査操作を一画面で確認できます',typeLabel:'投稿種別',typeGallery:'設定ギャラリー',typeArticle:'記事',typeEntry:'項目',
+  searchLabel:'記録を検索',searchPlaceholder:'タイトルまたは投稿者',meta:'ギャラリー · サンプル',
+  img1Alt:'サンプル画像 1',img1Label:'01 · カバー画像',img2Alt:'サンプル画像 2',img2Label:'02 · 補足画像',pending:'審査待ち',largeAlt:'審査プレビュー画像',
+  beforeLabel:'現在の公開版',beforeDefault:'未公開 · 新規設定',afterLabel:'今回の提出',
+  opinionTitle:'審査コメント',helpDefault:'画像ごとに個別処理できます。共通資料が承認された後、承認済み画像が公開可能になります。',
+  sharedChecked:'共通資料を確認済み',scopeLabel:'処理範囲',scopeCurrent:'現在の画像',scopeAll:'このセットの未審査画像すべて',
+  noteLabel:'審査メモ',notePlaceholder:'差し戻す場合は修正点を記入してください',approveBtn:'選択分を承認（デモ）',rejectBtn:'差し戻す（デモ）',
+  demoFootnote:'ここでの操作はサンプル状態のみを更新し、実際の審査は行いません。'
+ },
+ en:{
+  badge:'Interactive prototype',note:'Sample reference sets and review records are for UI inspection only. Selected files stay in your browser and are never uploaded.',
+  modesAria:'Workbench modes',uploadMode:'Upload workbench',reviewMode:'Review workbench',simulateUpload:'Simulate upload progress',
+  reviewSub:'Queue, content diff, and review actions stay side by side',typeLabel:'Submission type',typeGallery:'Visual archive',typeArticle:'Article',typeEntry:'Wiki entry',
+  searchLabel:'Search queue',searchPlaceholder:'Title or contributor',meta:'GALLERY · DEMO',
+  img1Alt:'Demo image 1',img1Label:'01 · Cover image',img2Alt:'Demo image 2',img2Label:'02 · Additional image',pending:'Pending',largeAlt:'Review preview image',
+  beforeLabel:'Current public version',beforeDefault:'Unpublished · New set',afterLabel:'This submission',
+  opinionTitle:'Review decision',helpDefault:'Images can be reviewed individually; approved images publish once shared metadata is approved.',
+  sharedChecked:'Shared metadata verified',scopeLabel:'Action scope',scopeCurrent:'Selected image',scopeAll:'All pending images in set',
+  noteLabel:'Review note',notePlaceholder:'Explain what needs revision when returning',approveBtn:'Approve selected (demo)',rejectBtn:'Return for revision (demo)',
+  demoFootnote:'Actions here only update demo state and do not perform live moderation.'
+ }
+},locale);
 ---
 <section class="creation-prototype" data-creation-prototype={!live || undefined} data-creation-uploader={live || undefined} data-copy={JSON.stringify(c)} data-layout-copy={JSON.stringify(layout)} data-locale={locale}>
- <p class="creation-demo-note" hidden={live}><strong>交互原型</strong>示例设定与审核记录仅用于界面验收。选入的文件只在本机预览，不发送到服务器。</p>
- <nav hidden={live} class="creation-modes" aria-label="工作台示例"><WorkspaceButton type="button" data-creation-mode="upload" aria-pressed="true">上传工作台</WorkspaceButton><WorkspaceButton type="button" data-creation-mode="review" aria-pressed="false">审核工作台</WorkspaceButton></nav>
+ <p class="creation-demo-note" hidden={live}><strong>{demo.badge}</strong>{demo.note}</p>
+ <nav hidden={live} class="creation-modes" aria-label={demo.modesAria}><WorkspaceButton type="button" data-creation-mode="upload" aria-pressed="true">{demo.uploadMode}</WorkspaceButton><WorkspaceButton type="button" data-creation-mode="review" aria-pressed="false">{demo.reviewMode}</WorkspaceButton></nav>
  <div data-creation-upload>
   {live&&<SubmissionReceipt locale={locale}/>}
   {live&&<UploadGuidance locale={locale}/>}
@@ -30,14 +69,14 @@ const c=creationWorkbenchCopy(locale),layout=contributionLayoutCopy(locale),guid
    </div>
 
   </div>
-  <footer class="creation-upload-footer"><div><strong data-upload-count>{c.uploadCount.replace('{photos}','0').replace('{sets}','1').replace('{staged}','0')}</strong><p data-upload-status role="status"></p>{live&&<UploadDraftStatus locale={locale}/>}<progress class="dui-progress" data-ui-kit data-total-progress max="100" value="0" aria-label={c.progress}></progress></div><WorkspaceButton data-simulate-upload disabled tone="primary">{live?c.uploadAll:'演示上传进度'}</WorkspaceButton>{live&&<WorkspaceButton data-submit-batch disabled>{c.submitAll}</WorkspaceButton>}{live&&<ul data-upload-issues aria-label={c.issues}></ul>}</footer>
+  <footer class="creation-upload-footer"><div><strong data-upload-count>{c.uploadCount.replace('{photos}','0').replace('{sets}','1').replace('{staged}','0')}</strong><p data-upload-status role="status"></p>{live&&<UploadDraftStatus locale={locale}/>}<progress class="dui-progress" data-ui-kit data-total-progress max="100" value="0" aria-label={c.progress}></progress></div><WorkspaceButton data-simulate-upload disabled tone="primary">{live?c.uploadAll:demo.simulateUpload}</WorkspaceButton>{live&&<WorkspaceButton data-submit-batch disabled>{c.submitAll}</WorkspaceButton>}{live&&<ul data-upload-issues aria-label={c.issues}></ul>}</footer>
  </div>
  {!live&&<div data-creation-review hidden>
-  <WorkspaceToolbar class="creation-toolbar"><div><h2>审核工作台</h2><p>队列、内容差异与审核操作保持在同一个位置</p></div><label class="creation-review-type">投稿类型<WorkspaceControl as="select" data-review-type><option value="gallery">设定图库</option><option value="article">文章</option><option value="entry">词条</option></WorkspaceControl></label></WorkspaceToolbar>
+  <WorkspaceToolbar class="creation-toolbar"><div><h2>{demo.reviewMode}</h2><p>{demo.reviewSub}</p></div><label class="creation-review-type">{demo.typeLabel}<WorkspaceControl as="select" data-review-type><option value="gallery">{demo.typeGallery}</option><option value="article">{demo.typeArticle}</option><option value="entry">{demo.typeEntry}</option></WorkspaceControl></label></WorkspaceToolbar>
   <div class="creation-review-workspace">
-   <aside class="creation-review-queue"><label>搜索记录<WorkspaceControl data-review-search type="search" placeholder="标题或投稿者"/></label><div data-review-queue></div></aside>
-   <section class="creation-review-body"><header><span class="creation-caption" data-review-meta>图库 · 示例</span><h3 data-review-title></h3><p data-review-description></p></header><div data-review-gallery><div class="creation-review-images"><WorkspaceButton type="button" data-review-image="0" aria-pressed="true"><img src="/images/albums/fate-vwp-1400x1400.jpg" alt="演示图片 1"/><span>01 · 封面图</span><small data-review-image-status="0">待审核</small></WorkspaceButton><WorkspaceButton type="button" data-review-image="1" aria-pressed="false"><img src="/images/albums/koko/prayer.jpg" alt="演示图片 2"/><span>02 · 补充图</span><small data-review-image-status="1">待审核</small></WorkspaceButton></div><div class="creation-review-large"><img data-review-large src="/images/albums/fate-vwp-1400x1400.jpg" alt="演示审核图片"/></div></div><div class="creation-diff"><div><span>原公开版本</span><p data-review-before>尚未公开 · 新设定</p></div><div><span>本次提交</span><p data-review-after></p></div></div></section>
-   <aside class="creation-review-actions"><p class="creation-caption">REVIEW</p><h3>审核意见</h3><p class="creation-muted" data-review-help>选中图片可单独处理；公共资料通过后，已通过的图片才可公开。</p><label data-shared-review><WorkspaceControl type="checkbox" data-approve-metadata/>公共资料已检查</label><label>处理范围<WorkspaceControl as="select" data-review-scope><option value="current">当前图片</option><option value="all">本套全部待审核图片</option></WorkspaceControl></label><label>审核备注<WorkspaceControl as="textarea" data-review-note rows={5} placeholder="退回时请说明需要修改的地方"></WorkspaceControl></label><WorkspaceButton data-review-approve tone="primary">通过所选（演示）</WorkspaceButton><WorkspaceButton data-review-reject>退回修改（演示）</WorkspaceButton><p data-review-status role="status"></p><p class="creation-muted">这里的操作只改变示例状态，不执行真实审核。</p></aside>
+   <aside class="creation-review-queue"><label>{demo.searchLabel}<WorkspaceControl data-review-search type="search" placeholder={demo.searchPlaceholder}/></label><div data-review-queue></div></aside>
+   <section class="creation-review-body"><header><span class="creation-caption" data-review-meta>{demo.meta}</span><h3 data-review-title></h3><p data-review-description></p></header><div data-review-gallery><div class="creation-review-images"><WorkspaceButton type="button" data-review-image="0" aria-pressed="true"><img src="/images/albums/fate-vwp-1400x1400.jpg" alt={demo.img1Alt}/><span>{demo.img1Label}</span><small data-review-image-status="0">{demo.pending}</small></WorkspaceButton><WorkspaceButton type="button" data-review-image="1" aria-pressed="false"><img src="/images/albums/koko/prayer.jpg" alt={demo.img2Alt}/><span>{demo.img2Label}</span><small data-review-image-status="1">{demo.pending}</small></WorkspaceButton></div><div class="creation-review-large"><img data-review-large src="/images/albums/fate-vwp-1400x1400.jpg" alt={demo.largeAlt}/></div></div><div class="creation-diff"><div><span>{demo.beforeLabel}</span><p data-review-before>{demo.beforeDefault}</p></div><div><span>{demo.afterLabel}</span><p data-review-after></p></div></div></section>
+   <aside class="creation-review-actions"><p class="creation-caption">REVIEW</p><h3>{demo.opinionTitle}</h3><p class="creation-muted" data-review-help>{demo.helpDefault}</p><label data-shared-review><WorkspaceControl type="checkbox" data-approve-metadata/>{demo.sharedChecked}</label><label>{demo.scopeLabel}<WorkspaceControl as="select" data-review-scope><option value="current">{demo.scopeCurrent}</option><option value="all">{demo.scopeAll}</option></WorkspaceControl></label><label>{demo.noteLabel}<WorkspaceControl as="textarea" data-review-note rows={5} placeholder={demo.notePlaceholder}></WorkspaceControl></label><WorkspaceButton data-review-approve tone="primary">{demo.approveBtn}</WorkspaceButton><WorkspaceButton data-review-reject>{demo.rejectBtn}</WorkspaceButton><p data-review-status role="status"></p><p class="creation-muted">{demo.demoFootnote}</p></aside>
   </div>
  </div>
  }

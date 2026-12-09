@@ -5,8 +5,8 @@ import {
 const width = 1600;
 const height = 900;
 const palettes = {
-  obsidian: { base: '#111216', overlay: '17, 18, 22', panel: 'rgba(16, 18, 23, .78)', text: '#f8f6f2', muted: '#c1bfca', line: '#797982', grid: '#23242b' },
-  paper: { base: '#f4f0e8', overlay: '244, 240, 232', panel: 'rgba(250, 247, 242, .82)', text: '#26242b', muted: '#504b55', line: '#8a828c', grid: '#e4ddd1' },
+  obsidian: { base: '#111216', overlay: '17, 18, 22', panel: 'rgba(16, 18, 23, .84)', text: '#faf8f5', muted: '#d4d2df', line: '#858590', grid: '#23242b' },
+  paper: { base: '#f4f0e8', overlay: '244, 240, 232', panel: 'rgba(250, 247, 242, .86)', text: '#222027', muted: '#46414c', line: '#8a828c', grid: '#e4ddd1' },
 };
 
 export function passportPosterFonts(locale) {
@@ -81,12 +81,12 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
     ctx.strokeRect(x + .5, y + .5, w - 1, h - 1);
   }
 
-  function text(value, x, y, maxWidth, { size = 24, family = sans, color = colors.text, rows = 1, align = 'left', min = size } = {}) {
+  function text(value, x, y, maxWidth, { size = 24, weight = 400, family = sans, color = colors.text, rows = 1, align = 'left', min = size } = {}) {
     const content = String(value || '—').trim() || '—';
-    ctx.font = `${size}px ${family}`;
+    ctx.font = `${weight} ${size}px ${family}`;
     if (min < size && ctx.measureText(content).width > maxWidth * rows) {
       size = Math.max(min, Math.floor(size * maxWidth * rows / ctx.measureText(content).width));
-      ctx.font = `${size}px ${family}`;
+      ctx.font = `${weight} ${size}px ${family}`;
     }
     ctx.fillStyle = color;
     ctx.textAlign = align;
@@ -111,7 +111,7 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
   }
 
   function label(value, x, y, span, align = 'left') {
-    text(value, x, y, span, { size: 15, family: mono, color: colors.muted, align });
+    text(value, x, y, span, { size: 16, weight: 500, family: mono, color: colors.muted, align });
   }
 
   function heading(value, x, y, span) {
@@ -128,7 +128,7 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
     fill(colors.panel, x, y, w, h);
     frame(x, y, w, h);
     fill(accent, x + 1, y, 28, 2);
-    text(title, x + 16, y + 14, w - 32, { size: 13, family: mono, color: colors.muted });
+    text(title, x + 16, y + 13, w - 32, { size: 14.5, weight: 500, family: mono, color: colors.muted });
   }
 
   function paintBase() {

@@ -26,7 +26,7 @@
   min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid var(--daily-line);
   border-radius: var(--obs-radius-card);
 }
-.daily-round-header, .daily-pool { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+.daily-round-header, .daily-round-actions, .daily-pool { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .daily-round-header { justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--daily-line); }
 .daily-round-header p, .daily-pool p { margin: 0; font-family: var(--font-mono); }
 .daily-round-header small, .daily-rules, .daily-clue, .daily-picker p, .daily-backup p, [data-storage] { color: var(--daily-muted); }

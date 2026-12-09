@@ -381,9 +381,11 @@ function initNearbyPage(root) {
     elements.onlineCount.textContent = '';
     if (elements.globalOnline) elements.globalOnline.textContent = '—';
     if (elements.scopeOnline) elements.scopeOnline.textContent = '—';
-    setSync('stale');
+    state.lastSync = 0;
+    renderSyncTime();
+    setSync('idle');
     setMapStatus('unavailable', t('loginRequired'));
-    showMapUnavailable(t('loginNote'), t('loginRequired'));
+    showMapUnavailable(t('cellNote'), t('cellArea'), { showRetry: false });
     renderStatus('location', {
       title: t('loginRequired'),
       note: `${t('loginNote')} ${t('loginRetryNote')}`.trim(),
@@ -833,6 +835,13 @@ function initNearbyPage(root) {
   function setSync(kind) {
     const element = elements.sync;
     if (!element) return;
+    if (kind === 'idle') {
+      element.dataset.syncState = 'idle';
+      element.textContent = '';
+      setHidden(element, true);
+      return;
+    }
+    setHidden(element, false);
     element.dataset.syncState = kind;
     const label = {
       ok: t('syncOk'),
@@ -901,6 +910,10 @@ function initNearbyPage(root) {
     try {
       const me = await request('/me');
       if (revision !== state.locationRevision) return;
+      if (!me?.viewer) {
+        renderLogin();
+        return;
+      }
       applyMe(me);
       if (state.share) {
         setPanelExpanded(window.matchMedia('(max-width: 959px)').matches ? false : state.panelExpanded);
@@ -1008,11 +1021,12 @@ function initNearbyPage(root) {
     if (elements.mapRetry) setHidden(elements.mapRetry, !['error', 'unavailable'].includes(kind));
   }
 
-  function showMapUnavailable(note, title = t('mapUnavailableTitle')) {
+  function showMapUnavailable(note, title = t('mapUnavailableTitle'), { showRetry = true } = {}) {
     if (elements.mapUnavailable) setHidden(elements.mapUnavailable, false);
     if (elements.mapUnavailableTitle) elements.mapUnavailableTitle.textContent = title;
     if (elements.mapUnavailableNote) elements.mapUnavailableNote.textContent = note || t('mapFallback');
-    if (elements.mapRetry) setHidden(elements.mapRetry, false);
+    if (elements.mapRetryInline) setHidden(elements.mapRetryInline, !showRetry);
+    if (elements.mapRetry) setHidden(elements.mapRetry, !showRetry);
   }
 
   function hideMapUnavailable() {
@@ -1670,6 +1684,7 @@ function initNearbyPage(root) {
     });
 
     document.addEventListener('visibilitychange', () => {
+      if (!state.viewer) return;
       if (document.hidden) {
         if (state.refreshTimer) {
           window.clearTimeout(state.refreshTimer);

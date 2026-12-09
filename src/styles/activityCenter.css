@@ -104,11 +104,13 @@
   box-shadow: none;
 }
 .activity-month-step, .activity-ranges, .activity-view { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
-.activity-month-step { flex-shrink: 0; }
-.activity-month-step input { width: 164px; padding-inline: 8px; border: 0; background: transparent; font-variant-numeric: tabular-nums; font-size: 14px; }
-/* Reserve separate space for the native month picker instead of crowding its date text. */
-.activity-month-step input[type='month']::-webkit-datetime-edit { padding: 0 8px 0 0; }
-.activity-month-step input[type='month']::-webkit-calendar-picker-indicator { position: static; margin: 0; padding: 0; width: 18px; height: 18px; flex-shrink: 0; }
+.activity-month-step { flex-shrink: 1; min-width: 0; }
+.activity-month-picker { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 10px; border-radius: var(--obs-radius-control, 8px); font: 500 13.5px/1.4 var(--font-sans); font-variant-numeric: tabular-nums; white-space: nowrap; cursor: pointer; transition: background-color 150ms ease; }
+.activity-month-picker:hover { background: var(--obs-surface-2); }
+.activity-month-picker:focus-within { outline: 2px solid var(--theme-accent-color); outline-offset: 2px; }
+.activity-month-picker > .site-icon { width: 15px; height: 15px; color: var(--reader-muted); flex-shrink: 0; }
+.activity-month-step input,
+.activity-center .activity-month-picker input.workspace-control { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 0; border: 0; opacity: 0; cursor: pointer; }
 
 .activity-bar .workspace-button,
 .activity-bar .workspace-button[data-ui-kit] {
@@ -630,7 +632,8 @@ html[data-theme='light'] .activity-detail-page .reader-artwork::after { backgrou
   .activity-bar > [data-activity-view-slot] { display: none; }
   .activity-bar .workspace-button,
   .activity-bar [data-activity-prev],
-  .activity-bar [data-activity-next] { min-height: 44px; min-width: 44px; }
+  .activity-bar [data-activity-next] { min-height: 40px; min-width: 38px; }
+  .activity-month-picker { min-height: 40px; padding: 0 7px; font-size: 13px; }
   .activity-filter-surface { padding: 16px; }
   .activity-location-filters { gap: 12px; }
   [data-activity-mobile-controls] { display: grid; gap: 12px; }

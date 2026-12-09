@@ -25,7 +25,7 @@ const path=`/docs/${book?book+'/':''}${chapter?chapter+'/':''}`;
    </details>
   </aside>
   <div class="docs-main">
-   <nav class="docs-breadcrumb" aria-label={copy.breadcrumb}><a href={`/${locale}/docs/`}>{copy.title}</a>{book&&<><span aria-hidden="true">/</span><a href={`/${locale}/docs/${book}/`}>{copy.books[book]}</a></>}{chapter&&<><span aria-hidden="true">/</span><span aria-current="page">{title}</span></>}</nav>
+   {book && <nav class="docs-breadcrumb" aria-label={copy.breadcrumb}><a href={`/${locale}/docs/`}>{copy.title}</a><span aria-hidden="true">/</span><a href={`/${locale}/docs/${book}/`}>{copy.books[book]}</a>{chapter&&<><span aria-hidden="true">/</span><span aria-current="page">{title}</span></>}</nav>}
    <header class="docs-header"><p class="docs-eyebrow">KAMITSUBAKI WIKI</p><h1>{title}</h1><p>{summary}</p></header>
    <slot/>
   </div>

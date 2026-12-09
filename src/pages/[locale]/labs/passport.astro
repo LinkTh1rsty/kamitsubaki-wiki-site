@@ -54,7 +54,7 @@ const sliders = [{ key: 'dim', min: 20, max: 85, value: 42 }, { key: 'focusY', m
               {shortFields.map(key => <label>{c[key]}<WorkspaceControl data-field={key} maxlength={PASSPORT_LIMITS[key]} autocomplete="off" /></label>)}
               <label>{c.favoriteProject}<WorkspaceControl data-field="favoriteProject" maxlength={PASSPORT_LIMITS.favoriteProject} autocomplete="off" /></label>
               <label class="passport-wide">{c.chooseProject}<WorkspaceControl as="select" data-project>
-                <option value="">{c.chooseProject}</option>
+                <option value="">{locale === 'en' ? 'Select a project to fill…' : locale === 'ja' ? '企画を選択して入力…' : locale.startsWith('zh-') ? '選擇企劃填入…' : '选择企划填入…'}</option>
               </WorkspaceControl></label>
             </div>
             <div class="passport-oshi">

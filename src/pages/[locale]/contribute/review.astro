@@ -14,7 +14,11 @@ const api=import.meta.env.PUBLIC_ARTICLE_API_URL||import.meta.env.PUBLIC_GALLERY
 </WorkspaceLayout>
 <script>import '../../../scripts/ownReview.js';</script>
 <style>
-:global([data-review-content]){max-width:1000px;margin:24px auto;overflow-wrap:anywhere}
+:global([data-review-status]:empty){display:none}
+:global([data-review-content]){max-width:1000px;margin:20px 0;overflow-wrap:anywhere}
+:global([data-review-content] .review-guest-card){display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:24px;border:1px dashed var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.22));border-radius:var(--obs-radius-card,12px);background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.03))}
+:global([data-review-content] .review-guest-card p){margin:0;color:var(--ui-color-muted)}
+:global([data-review-content] .review-login-action){display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border:1px solid var(--theme-fg);border-radius:var(--obs-radius-control,8px);background:var(--theme-fg);color:var(--theme-bg);font-size:13px;font-weight:500;text-decoration:none}
 :global([data-review-content] article){border:1px solid rgb(var(--theme-fg-rgb)/.2);border-radius:6px;padding:16px;margin-block:16px}
 :global([data-review-content] pre){white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8}
  :global([data-review-content] h2){font-size:24px;font-weight:600;line-height:1.4;margin:0 0 12px}

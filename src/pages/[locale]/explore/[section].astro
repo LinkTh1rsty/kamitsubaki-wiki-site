@@ -52,7 +52,7 @@ const projects = registry.list(locale).filter(e=>e.data.entityType==='project');
     <section class="labs-panel" id="labs-panel-relations" data-labs-panel="relations" aria-label={copy.tabs[2]} hidden={section !== 'relations'}>
       <label><span>{copy.choose}</span><WorkspaceControl data-query type="search" placeholder="花谱 / KAF / V.W.P" /></label>
       <div class="labs-status" role="status" data-status><LoadingStatus label={copy.loading}/></div><div class="labs-pick-list" data-picks></div>
-      <div class="labs-graph-layout"><svg class="labs-graph" viewBox="0 0 700 460" role="group" aria-label={copy.tabs[2]} data-graph></svg><aside class="labs-graph-detail" data-detail></aside></div>
+      <div class="labs-graph-layout"><svg class="labs-graph" viewBox="0 0 760 520" role="group" aria-label={copy.tabs[2]} data-graph></svg><aside class="labs-graph-detail" data-detail></aside></div>
       <h2 style="margin-top:32px">{copy.related}</h2><div class="labs-results" data-results></div><WorkspaceButton type="submit" data-more hidden>{copy.more}</WorkspaceButton>
     </section>
     <section class="labs-panel" id="labs-panel-world" data-labs-panel="world" aria-label={copy.tabs[3]} hidden={section !== 'world'}>

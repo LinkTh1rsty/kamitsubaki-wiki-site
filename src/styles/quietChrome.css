@@ -573,6 +573,39 @@ body:has(.tools-dock[open]) .ai-chat__bubble { display: none; }
     max-width: 188px;
   }
 }
+@media (max-width: 400px) {
+  .home-chrome {
+    gap: 8px;
+    padding-inline: max(10px, env(safe-area-inset-left));
+  }
+  .home-chrome__brand {
+    max-width: 124px;
+    padding: 0 7px;
+  }
+  .home-chrome__brand-copy {
+    margin-left: 6px;
+    padding-right: 0;
+  }
+  .home-chrome__brand p {
+    font-size: 7.5px;
+    letter-spacing: .06em;
+  }
+  .home-chrome__actions {
+    max-width: calc(100% - 132px);
+  }
+  .home-chrome__actions > .account-nav {
+    min-width: 0;
+    max-width: 72px;
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+  .home-chrome__search,
+  .home-chrome__search.workspace-button.dui-btn,
+  .home-chrome__menu > summary {
+    width: 38px;
+    min-width: 38px;
+  }
+}
 
 .home-chrome__eyebrow { display: flex; justify-content: space-between; gap: 8px; }
 .home-chrome__eyebrow kbd { font: inherit; letter-spacing: 0; }

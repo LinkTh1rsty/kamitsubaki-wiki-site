@@ -1,8 +1,13 @@
 ---
 import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
 import CreationWorkbench from '../../../components/CreationWorkbench.astro';
-import {supportedLocales} from '../../../lib/i18n.mjs';
+import {supportedLocales,resolveLocaleCopy} from '../../../lib/i18n.mjs';
 export function getStaticPaths(){return import.meta.env.DEV?supportedLocales.map(locale=>({params:{locale}})):[];}
 const locale=Astro.params.locale||'zh';
+const copy=resolveLocaleCopy({
+ zh:{title:'创作与审核工作台',intro:'紧凑、完整可见的资料编辑，以及不中断浏览的审核流程。',back:'我的空间'},
+ ja:{title:'制作・審査ワークスペース',intro:'一覧性を保った資料編集と、閲覧を妨げない審査フローのプロトタイプです。',back:'マイスペース'},
+ en:{title:'Creation & review workbench',intro:'Compact, fully visible metadata editing paired with an uninterrupted review workflow.',back:'My space'}
+},locale);
 ---
-<WorkspaceLayout locale={locale} title="创作与审核工作台" intro="紧凑、完整可见的资料编辑，以及不中断浏览的审核流程。" path="/design/creation/" eyebrow="V3 / DESIGN PREVIEW" backHref={`/${locale}/account/`} backLabel="我的空间" width="wide" noindex mainAttributes={{class:'creation-preview-page'}}><CreationWorkbench/></WorkspaceLayout>
+<WorkspaceLayout locale={locale} title={copy.title} intro={copy.intro} path="/design/creation/" eyebrow="V3 / DESIGN PREVIEW" backHref={`/${locale}/account/`} backLabel={copy.back} width="wide" noindex mainAttributes={{class:'creation-preview-page'}}><CreationWorkbench locale={locale}/></WorkspaceLayout>

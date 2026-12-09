@@ -190,9 +190,13 @@ html[data-theme='light'] .gallery-archive .gallery-role-sort > select.workspace-
 .gallery-role-initial {
   display: grid;
   place-items: center;
-  background: linear-gradient(155deg, #1b1e26 0%, #101216 100%);
-  color: rgb(255 255 255 / .18);
-  font: 400 56px/1 var(--font-serif);
+  padding-bottom: 24px;
+  background:
+    radial-gradient(circle at 50% 38%, rgb(255 255 255 / .1), transparent 68%),
+    linear-gradient(155deg, #202430 0%, #101216 100%);
+  color: rgb(255 255 255 / .38);
+  font: 400 58px/1 var(--font-serif);
+  letter-spacing: .04em;
 }
 .gallery-role-card > div {
   position: relative;

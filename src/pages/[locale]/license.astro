@@ -135,19 +135,104 @@ const metadata = {
       </article>
 
       <aside class="lg:col-span-4">
-        <div class="license-panel sticky top-28 border-t border-white/10 py-6 reveal-up">
-          <p class="license-panel__label font-mono text-[9px] uppercase tracking-[0.2em]">LICENSES</p>
-          <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="license-panel__link license-panel__link--primary mt-5 block border-b border-white/8 pb-5 text-sm leading-6 transition-colors">
-            {content.officialDeed}
-          </a>
-          <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/3.0/cn/" class="license-panel__link mt-5 block text-sm leading-6 transition-colors">
-            {content.oldDeed}
-          </a>
+        <div class="license-panel license-card sticky top-28 reveal-up">
+          <p class="license-panel__label font-mono text-[10px] uppercase tracking-[0.2em]">LICENSES</p>
+          <div class="license-card__links">
+            <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener noreferrer" class="license-panel__link license-panel__link--primary">
+              <span>{content.officialDeed}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+            <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/3.0/cn/" target="_blank" rel="noopener noreferrer" class="license-panel__link">
+              <span>{content.oldDeed}</span>
+              <span aria-hidden="true">↗</span>
+            </a>
+          </div>
         </div>
       </aside>
     </div>
-  <section id="open-source-data" class="license-panel"><h2>{localeCode==='en'?'Open data acknowledgements':localeCode==='ja'?'公開データへの謝辞':'公共数据与开源致谢'}</h2><p>{localeCode==='en'?'The location directory uses the following datasets and components. Their respective licenses apply.':localeCode==='ja'?'地域ディレクトリは次の公開データとコンポーネントを利用しています。各ライセンスが適用されます。':'地点目录使用以下公共数据和组件，分别遵循其原许可。'}</p><ul><li><a href="https://github.com/dr5hn/countries-states-cities-database" target="_blank" rel="noopener noreferrer">Countries States Cities · ODbL</a></li><li><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames · CC BY</a></li><li><a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata · CC0</a></li><li><a href="https://github.com/youzan/vant/tree/main/packages/vant-area-data" target="_blank" rel="noopener noreferrer">Vant · MIT</a></li></ul></section>
+    <section id="open-source-data" class="license-panel license-card license-open-data">
+      <h2>{localeCode==='en'?'Open data acknowledgements':localeCode==='ja'?'公開データへの謝辞':'公共数据与开源致谢'}</h2>
+      <p>{localeCode==='en'?'The location directory uses the following datasets and components. Their respective licenses apply.':localeCode==='ja'?'地域ディレクトリは次の公開データとコンポーネントを利用しています。各ライセンスが適用されます。':'地点目录使用以下公共数据和组件，分别遵循其原许可。'}</p>
+      <ul class="license-open-data__list">
+        <li><a href="https://github.com/dr5hn/countries-states-cities-database" target="_blank" rel="noopener noreferrer">Countries States Cities · ODbL ↗</a></li>
+        <li><a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames · CC BY ↗</a></li>
+        <li><a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata · CC0 ↗</a></li>
+        <li><a href="https://github.com/youzan/vant/tree/main/packages/vant-area-data" target="_blank" rel="noopener noreferrer">Vant · MIT ↗</a></li>
+      </ul>
+    </section>
 </WorkspaceShell>
+<style>
+  .license-card {
+    padding: 20px 22px;
+    border: 1px solid var(--obs-border);
+    border-radius: var(--obs-radius-card, 12px);
+    background: var(--obs-surface-1);
+    box-shadow: var(--obs-card-shadow);
+  }
+  .license-card__links {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .license-card__links .license-panel__link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 14px;
+    border: 1px solid var(--obs-border);
+    border-radius: var(--obs-radius-control, 8px);
+    background: var(--obs-surface-2);
+    font-size: 13.5px;
+    line-height: 1.5;
+    text-decoration: none;
+    transition: border-color 150ms ease, background-color 150ms ease, color 150ms ease;
+  }
+  .license-card__links .license-panel__link:hover {
+    border-color: var(--obs-border-strong);
+    background: var(--obs-surface-hover);
+  }
+  .license-open-data {
+    margin-top: 40px;
+  }
+  .license-open-data h2 {
+    margin: 0 0 10px;
+    font: 500 20px/1.45 var(--font-serif);
+    color: var(--theme-fg);
+  }
+  .license-open-data p {
+    margin: 0 0 16px;
+    font-size: 14px;
+    line-height: 1.75;
+    color: var(--ui-color-muted);
+  }
+  .license-open-data__list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px;
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+  .license-open-data__list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    padding: 8px 13px;
+    border: 1px solid var(--obs-border);
+    border-radius: var(--obs-radius-control, 8px);
+    background: var(--obs-surface-2);
+    color: var(--theme-fg);
+    font: 500 13px/1.4 var(--font-sans);
+    text-decoration: none;
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  .license-open-data__list a:hover {
+    border-color: var(--obs-border-strong);
+    background: var(--obs-surface-hover);
+  }
+</style>
 
   <SiteFooter footer={homeContent.footer} />
 </BaseLayout>

@@ -38,10 +38,10 @@ const modes = ['chain', 'dle'] as const;
         <div class="daily-game">
           <header class="daily-round-header">
             <div><p data-round-label></p><small data-clock>{c.time}</small></div>
-            <WorkspaceToolbar>
+            <div class="daily-round-actions">
               <WorkspaceButton data-practice aria-pressed="false">{c.practice}</WorkspaceButton>
               <WorkspaceButton data-new-practice hidden>{c.newPractice}</WorkspaceButton>
-            </WorkspaceToolbar>
+            </div>
           </header>
           {modes.map((mode) => (
             <section id={`daily-panel-${mode}`} role="tabpanel" aria-labelledby={`daily-tab-${mode}`} data-panel={mode} hidden>

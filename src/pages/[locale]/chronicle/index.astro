@@ -46,7 +46,7 @@ const chronicleBounds=timelineBounds(events,data.eras);
 </section>
 <p class="timeline-no-results" data-empty hidden>{copy.empty}</p>
 </div>
-<section class="timeline-inspector" aria-label={ui.select}><article class="timeline-detail" data-detail tabindex="-1" aria-live="polite"><p>{ui.select}</p></article><div class="timeline-inspector-list"><span class="timeline-kicker" data-group-title>{ui.select}</span><div data-event-list></div></div></section>
+<section class="timeline-inspector" aria-label={ui.select}><article class="timeline-detail" data-detail tabindex="-1" aria-live="polite"><p>{ui.select}</p></article><div class="timeline-inspector-list"><span class="timeline-kicker" data-group-title></span><div data-event-list></div></div></section>
 </div>
 <noscript><p>{locale==='en'?'Enable JavaScript to explore the interactive timeline.':locale==='ja'?'時間軸の操作には JavaScript が必要です。':'交互时间轴需要启用 JavaScript。'}</p></noscript>
 <script type="application/json" data-timeline-data set:html={JSON.stringify({events,eras:data.eras,tracks,trackLabels:copy.tracks,eraLabels:copy.eras,ui,locale}).replaceAll('<','\\u003c')}/>

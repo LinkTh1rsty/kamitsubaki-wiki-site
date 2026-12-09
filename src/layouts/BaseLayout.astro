@@ -106,6 +106,12 @@ const liveEventsCopy = siteContent?.liveEvents;
   <head>
     <meta charset="UTF-8" />
     <script is:inline>
+      if (typeof crypto !== 'undefined' && typeof crypto.randomUUID !== 'function') {
+        crypto.randomUUID = () =>
+          '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c =>
+            (+c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (+c / 4)))).toString(16)
+          );
+      }
       if ('onpagereveal' in window) {
         window.addEventListener('pagereveal', event => {
           if (!event.viewTransition) return;
@@ -207,7 +213,6 @@ const liveEventsCopy = siteContent?.liveEvents;
     {(lang === 'zh-tw' || lang === 'zh-hk') && <link rel="stylesheet" href={fontZhHantUrl} />}
     {lang === 'ja' && <link rel="stylesheet" href={fontJaUrl} />}
     {reading && <link rel="stylesheet" href={katexCssUrl} />}
-
   </head>
   <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-katex-css={katexCssUrl}>
     {isLocalizedHome && <SiteIntro locale={lang} />}

@@ -28,7 +28,24 @@ export const activateMediaSwitcherTab = (tab, { focus = true } = {}) => {
   return true;
 };
 
+export const syncAppleMusicEmbedThemes = (root = document) => {
+  const theme = document.documentElement?.dataset?.theme === 'light' ? 'light' : 'dark';
+  root.querySelectorAll('iframe[src*="embed.music.apple.com"]').forEach((frame) => {
+    if (!(frame instanceof HTMLIFrameElement)) return;
+    try {
+      const url = new URL(frame.src);
+      if (url.searchParams.get('theme') !== theme) {
+        url.searchParams.set('theme', theme);
+        frame.src = url.toString();
+      }
+    } catch {
+      /* ignore malformed src */
+    }
+  });
+};
+
 export const initializeMediaSwitchers = (root = document) => {
+  syncAppleMusicEmbedThemes(root);
   root.querySelectorAll('[data-media-switcher]').forEach((switcher) => {
     if (!(switcher instanceof HTMLElement) || switcher.dataset.mediaSwitcherReady === 'true') return;
     const { tabs } = getSwitcherParts(switcher);
@@ -72,6 +89,12 @@ if (typeof document !== 'undefined') {
     initializeMediaSwitchers(document);
     document.addEventListener('click', handleMediaSwitcherClick);
     document.addEventListener('keydown', handleMediaSwitcherKeydown);
+    if (typeof MutationObserver !== 'undefined' && document.documentElement) {
+      new MutationObserver(() => syncAppleMusicEmbedThemes(document)).observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ['data-theme'],
+      });
+    }
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, { once: true });
