@@ -23,6 +23,8 @@ const groups = [
   ['demo-beijing', '北京观测手记', 'zh', 'other', '', 'https://example.org/demo-beijing', 'CN-BJ', 'demo-beijing', '北京'],
   ['demo-tokyo', '東京観測者会', 'ja', 'discord', '', 'https://discord.gg/demo-tokyo', 'JP-13', 'demo-tokyo', '東京'],
   ['demo-osaka', '大阪ライブ交流', 'ja', 'line', '', 'https://line.me/ti/g2/demo-osaka', 'JP-27', 'demo-osaka', '大阪'],
+  ['demo-hong-kong', '香港觀測集會', 'zh-hk', 'qq', '518760003', '', 'HK', '', ''],
+  ['demo-macao', '澳門觀測集會', 'zh-hk', 'qq', '518760004', '', 'MO', '', ''],
   ['demo-taipei', '臺北觀測集會', 'zh-tw', 'telegram', '@demo_taipei', 'https://t.me/demo_taipei', 'TW-TPE', 'demo-taipei', '臺北'],
   ['demo-online', 'Observer Listening Club', 'en', 'discord', '', 'https://discord.gg/demo-online', '', '', ''],
 ];
@@ -33,14 +35,15 @@ export async function seedCommunityGroups(db) {
   const now = Date.now();
   for (const [id, name, locale, platform, code, invite, area, cityId, city] of groups) {
     const country = area.slice(0, 2);
+    const subdivisionCode = area.includes('-') ? area : '';
     const summary = locale === 'en' ? 'Sample discussion and listening group.' : locale === 'ja' ? '開発用サンプルの交流グループ。'
       : locale === 'zh-tw' ? '本機開發用的同好交流示例。' : '本地开发用的同好交流示例。';
     const subdivision = areas[country]?.find(([key]) => key === area)?.[1] || '';
     await db.run(`INSERT INTO community_groups (id, status, source_locale, name, summary, platform, group_code, invite_url,
       join_mode, scope, location_precision, country, subdivision_code, subdivision, city_id, city, tags_json, verified_at, updated_at)
       VALUES (?, 'published', ?, ?, ?, ?, ?, ?, 'open', ?, ?, ?, ?, ?, ?, ?, '["general","live"]', ?, ?)
-      ON CONFLICT(id) DO NOTHING`, [id, locale, name, summary, platform, code, invite, area ? 'city' : 'online',
-      area ? 'catalog' : 'online', country, area, subdivision, cityId, city, now, now]);
+      ON CONFLICT(id) DO NOTHING`, [id, locale, name, summary, platform, code, invite, cityId ? 'city' : country ? 'country' : 'online',
+      country ? 'catalog' : 'online', country, subdivisionCode, subdivision, cityId, city, now, now]);
   }
 }
 
@@ -65,7 +68,9 @@ export function devCommunityGroupActivities(path, params) {
   if (path !== '/api/activity-center') return null;
   const date = addDays(new Date().toISOString().slice(0, 10), 8);
   const mode = country === 'JP' ? 'hybrid' : 'offline';
-  const items = (areas[country] || []).filter(([code]) => !subdivisionCode || code === subdivisionCode).slice(0, 2)
+  const places = country === 'HK' || country === 'MO'
+    ? [[country, '', country === 'HK' ? 'Hong Kong' : 'Macao']] : areas[country] || [];
+  const items = places.filter(([code]) => !subdivisionCode || code === subdivisionCode).slice(0, 2)
     .map(([code, name, en]) => ({
       id: 'demo-event-' + code, source: 'community', mode, sourceLocale: 'en', country,
       subdivisionCode: code.slice(3), subdivision: name, locationPrecision: 'catalog', status: 'scheduled',

@@ -6,8 +6,9 @@ const phrases = {
   groups: ['地区同好与活动', '地域のファングループとイベント', 'Regional fan groups & events'],
   users: ['附近观测者', '近くの観測者', 'Nearby observers'],
   intro: ['查找地区同好群与近期活动，也可切换到附近观测者。', '地域のファングループや直近のイベントを探したり、近くの観測者に切り替えたりできます。', 'Find fan groups and upcoming events by region, or switch to nearby observers.'],
-  cn: ['中国大陆', '中国大陸', 'Mainland China'],
+  cn: ['中国', '中国', 'China'],
   jp: ['日本', '日本', 'Japan'],
+  taiwan: ['中国台湾省', '中国台湾省', 'Taiwan Province, China'],
   overseas: ['海外及其他地区', '海外・その他の地域', 'Overseas & other regions'],
   online: ['线上综合', 'オンライン', 'Online groups'],
   all: ['全部', 'すべて', 'All'],
@@ -125,6 +126,12 @@ export const communityGroupsDictionaries = Object.freeze(Object.fromEntries(GROU
   ]))),
 ])));
 export const communityGroupsCopy = locale => communityGroupsDictionaries[locale] || communityGroupsDictionaries.zh;
+
+export function communityGroupRegionNames(locale) {
+  const names = new Intl.DisplayNames([locale], {type: 'region'});
+  const {taiwan} = communityGroupsCopy(locale);
+  return code => code === 'TW' ? taiwan : names.of(code);
+}
 
 export function groupUsesOriginal(field, group, locale) {
   const translated = group.translations?.[locale]?.[field];

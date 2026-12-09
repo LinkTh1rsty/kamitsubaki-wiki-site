@@ -1,4 +1,4 @@
-import { GROUP_LOCALES, GROUP_PLATFORMS, GROUP_REPORT_REASONS, GROUP_SCOPES, GROUP_SUBMISSION_KINDS, GROUP_TAGS,
+import { CHINA_GROUP_REGIONS, GROUP_LOCALES, GROUP_PLATFORMS, GROUP_REPORT_REASONS, GROUP_SCOPES, GROUP_SUBMISSION_KINDS, GROUP_TAGS,
   GroupValidationError, isGroupCountry, isGroupSubdivision, validateCommunityGroup } from '../communityGroupsSchema.mjs';
 import { convertChineseValue } from '../traditionalChinese.mjs';
 import { communityGroupsCopy } from '../communityGroupsCopy.mjs';
@@ -52,8 +52,19 @@ function draftPayload(value) {
 function searchFilter(query) {
   const clauses = [active], args = [];
   const q = bounded(query.get('q'), 140).normalize('NFKC').toLowerCase();
+  const country = query.get('country');
+  const subdivision = query.get('subdivisionCode');
+  const chinaMap = query.get('chinaMap') === '1';
+  if (country && !isGroupCountry(country)) fault('invalid_filter');
+  if (country === 'CN' && chinaMap && !subdivision && !q) {
+    clauses.push(`country IN (${placeholders(CHINA_GROUP_REGIONS)})`);
+    args.push(...CHINA_GROUP_REGIONS);
+  } else if (country && (!q || subdivision || chinaMap && CHINA_GROUP_REGIONS.includes(country) && country !== 'CN')) {
+    clauses.push('country = ?');
+    args.push(country);
+  }
   const filters = [
-    ['country', 'country', isGroupCountry], ['subdivisionCode', 'subdivision_code', isGroupSubdivision],
+    ['subdivisionCode', 'subdivision_code', isGroupSubdivision],
     ['cityId', 'city_id', value => /^[A-Za-z0-9_.:-]{1,120}$/.test(value)],
     ['platform', 'platform', value => GROUP_PLATFORMS.includes(value)],
     ['scope', 'scope', value => GROUP_SCOPES.includes(value)],
@@ -61,7 +72,7 @@ function searchFilter(query) {
   ];
   for (const [key, column, valid] of filters) {
     const value = query.get(key);
-    if (!value || key === 'country' && q && !query.get('subdivisionCode')) continue;
+    if (!value) continue;
     if (!valid(value)) fault('invalid_filter');
     if (key === 'tag') clauses.push(`${column} IS NOT NULL`);
     else clauses.push(`${column} = ?`);
@@ -106,7 +117,10 @@ export function createCommunityGroupsService({ db, now = Date.now }) {
       db.all(`SELECT ${selectedFields}, ${recentReports}
         FROM community_groups WHERE ${where} ORDER BY updated_at DESC, id LIMIT ? OFFSET ?`, [now() - reportWindow, ...args, limit, offset]),
       db.first(`SELECT count(*) AS total FROM community_groups WHERE ${where}`, args),
-      query.get('q') ? db.all(`SELECT DISTINCT subdivision_code FROM community_groups WHERE ${where} AND subdivision_code <> '' ORDER BY subdivision_code`, args) : [],
+      query.get('q') ? db.all(`SELECT DISTINCT CASE WHEN subdivision_code = '' AND country IN (${placeholders(CHINA_GROUP_REGIONS.slice(1))})
+        THEN 'CN-' || country ELSE subdivision_code END AS subdivision_code FROM community_groups
+        WHERE ${where} AND (subdivision_code <> '' OR country IN (${placeholders(CHINA_GROUP_REGIONS.slice(1))})) ORDER BY subdivision_code`,
+      [...CHINA_GROUP_REGIONS.slice(1), ...args, ...CHINA_GROUP_REGIONS.slice(1)]) : [],
     ]);
     return {items: rows.map(publicGroup), total: count.total, nextOffset: offset + limit < count.total ? offset + limit : null,
       matchedSubdivisions: matching.map(row => row.subdivision_code)};

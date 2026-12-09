@@ -17,7 +17,6 @@ export function getStaticPaths() {
 const { locale = 'zh' } = Astro.params;
 const c = nearbyCopy(locale);
 const g = communityGroupsCopy(locale);
-const regionNames = new Intl.DisplayNames([locale], {type: 'region'});
 const applyHref = `/${locale}/community/groups/apply/`;
 const activityApi = import.meta.env.DEV ? '' : import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
 const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || '';
@@ -62,9 +61,6 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
         <div class="nearby-groups-controls" role="group" aria-label={g.regions}>
           <WorkspaceButton data-group-region="CN" aria-pressed="true">{g.cn}</WorkspaceButton>
           <WorkspaceButton data-group-region="JP" aria-pressed="false">{g.jp}</WorkspaceButton>
-          {['HK', 'MO', 'TW'].map(region => <WorkspaceButton data-group-region={region} aria-pressed="false">
-            {regionNames.of(region)}
-          </WorkspaceButton>)}
           <WorkspaceButton data-group-region="overseas" aria-pressed="false">{g.overseas}</WorkspaceButton>
           <WorkspaceButton data-group-region="online" aria-pressed="false">{g.online}</WorkspaceButton>
         </div>

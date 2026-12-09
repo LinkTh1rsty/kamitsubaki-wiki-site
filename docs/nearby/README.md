@@ -329,7 +329,7 @@ Deployment uses Cloudflare Pages Functions with the D1 binding `NEARBY_DB` and t
 
 ## 15. 地区同好群地图与审核
 
-- `?mode=groups` 加载站内矢量分区和公开群目录。`pnpm dev` 提供中国大陆、日本、台湾及线上群示例，并模拟近期活动和匿名反馈。
+- `?mode=groups` 加载站内矢量分区和公开群目录。港澳台可在「中国」地图上选择。`pnpm dev` 提供中国、日本及线上群示例，并模拟近期活动和匿名反馈。
 - Pages Functions 使用 `COMMUNITY_GROUPS_DB`，也可以复用已有的 `NEARBY_DB`。在目标 D1 执行 `src/lib/communityGroups/schema.sql`。该迁移可重复执行，生产目录初始为空。
 - `PUBLIC_COMMUNITY_GROUPS_API_BASE` 留空走同源。Pages 可用 `COMMUNITY_GROUPS_UPSTREAM_URL` 代理到 HTTPS Worker，缺省时尝试 `NEARBY_UPSTREAM_URL`。上游须部署同好群入口并在 `NEARBY_ALLOWED_ORIGINS` 配置站点来源。若登录 Cookie 只发送给账号 API 域名，可将前端 API 基地址指向该域名上的同好群 Worker，由浏览器直接携带 Cookie。
 - 跨 Cloudflare zone 代理会替换来访 IP。用同一 `COMMUNITY_GROUPS_PROXY_SECRET` 分别配置 Pages 与上游，将短时签名的 IP 哈希传给举报接口，保留按来访 IP 的限流。直连 D1 或同 zone 代理可使用边缘提供的 IP。

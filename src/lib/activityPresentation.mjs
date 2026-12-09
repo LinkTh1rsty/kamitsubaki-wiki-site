@@ -2,7 +2,7 @@ import {galleryPreviewMarkup} from './galleryPreviewImage.mjs';
 import {formatCommunityLocation} from './communityLocationFormat.mjs';
 import {iconMarkup} from './icons.mjs';
 import {communityGroupsCopy} from './communityGroupsCopy.mjs';
-import {groupSubdivisionCode} from './communityGroupsSchema.mjs';
+import {CHINA_GROUP_REGIONS,groupSubdivisionCode} from './communityGroupsSchema.mjs';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const safeActivityUrl=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
@@ -10,9 +10,9 @@ const safeHref=value=>escape(safeActivityUrl(value));
 
 export function activityGroupMapHref(item, locale) {
  const subdivision=groupSubdivisionCode(item.country,item.subdivisionCode);
- if (!['offline','hybrid'].includes(item.mode) || !subdivision) return '';
+ if (!['offline','hybrid'].includes(item.mode) || (!subdivision && !CHINA_GROUP_REGIONS.slice(1).includes(item.country))) return '';
  const lang=['zh','zh-tw','zh-hk','ja','en'].includes(locale)?locale:'zh';
- return `/${lang}/nearby/?`+new URLSearchParams({mode:'groups',country:item.country,subdivision});
+ return `/${lang}/nearby/?`+new URLSearchParams({mode:'groups',country:item.country,...(subdivision?{subdivision}:{})});
 }
 
 export function scheduleText(item,locale,copy,{local=false,compact=false}={}){
