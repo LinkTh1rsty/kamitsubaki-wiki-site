@@ -182,6 +182,15 @@ async function decodeImage(src, { cache = false } = {}) {
   return promise;
 }
 
+async function decodeImageWithFallback(sources, opts = {}) {
+  for (const src of sources) {
+    if (!src) continue;
+    const img = await decodeImage(src, opts);
+    if (img) return img;
+  }
+  return null;
+}
+
 let cachedGrainCanvas = null;
 function getFilmGrainTile() {
   if (cachedGrainCanvas) return cachedGrainCanvas;
@@ -850,12 +859,10 @@ export function createGrandLuxuryTreeStage(container, {
     if (!photoParticle) return Promise.resolve();
     if (photoParticle.hdPromise) return photoParticle.hdPromise;
     photoParticle.hdUpgraded = true;
-    const src = photoParticle.meta?.hd || photoParticle.meta?.image;
-    if (!src) {
-      photoParticle.hdPromise = Promise.resolve();
-      return photoParticle.hdPromise;
-    }
-    photoParticle.hdPromise = decodeImage(src, { cache: true }).then((img) => {
+    photoParticle.hdPromise = decodeImageWithFallback(
+      [photoParticle.meta?.hd, photoParticle.meta?.image],
+      { cache: true },
+    ).then((img) => {
       if (!img || destroyed) return;
       const meta = photoParticle.meta;
       const caption = meta.artistLabel ? `${meta.title} · ${meta.artistLabel}` : meta.title;
@@ -892,7 +899,7 @@ export function createGrandLuxuryTreeStage(container, {
   async function prefetchGalleryThumbnails() {
     await Promise.all(
       initialPhotos.map(async (item, index) => {
-        const img = await decodeImage(item.thumb || item.image);
+        const img = await decodeImageWithFallback([item.thumb, item.image]);
         if (!img || destroyed) return;
         pendingUploadQueue.push({ img, item, index });
       }),
@@ -1096,11 +1103,13 @@ export function createGrandLuxuryTreeStage(container, {
       }
 
       // Upgrade front-facing Polaroids to crisp 480w HD + preload logo & featured cover in parallel
-      const featuredSrc = featuredPhoto ? (featuredPhoto.hd || featuredPhoto.thumb || featuredPhoto.image) : null;
+      const featuredSources = featuredPhoto
+        ? [featuredPhoto.hd, featuredPhoto.thumb, featuredPhoto.image]
+        : [];
       const [, logoImg, featuredImg] = await Promise.all([
         upgradeCameraFacingPolaroids(),
         decodeImage('/brand/main-logo-dark.svg', { cache: true }),
-        featuredSrc ? decodeImage(featuredSrc, { cache: true }) : Promise.resolve(null),
+        featuredSources.length ? decodeImageWithFallback(featuredSources, { cache: true }) : Promise.resolve(null),
       ]);
 
       const isPortrait = orientation !== 'landscape';

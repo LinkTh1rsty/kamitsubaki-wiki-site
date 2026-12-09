@@ -106,9 +106,16 @@ test('all 36 Polaroid gallery thumbnails and HD derivatives exist and resolve to
   const catalog = buildEntityMusicCatalog(registry, 'zh');
   const validAlbumHrefs = new Set(catalog.albums.map((album) => album.href));
 
+  const hasGeneratedThumbnails = existsSync(resolve('public/thumbnails'));
+
   for (const photo of CHRISTMAS_TREE_PHOTOS) {
-    assert.ok(existsSync(resolve('public', photo.thumb.replace(/^\//, ''))), `missing thumb: ${photo.thumb}`);
-    assert.ok(existsSync(resolve('public', photo.hd.replace(/^\//, ''))), `missing hd: ${photo.hd}`);
+    assert.ok(existsSync(resolve('public', photo.image.replace(/^\//, ''))), `missing source artwork: ${photo.image}`);
+    assert.match(photo.thumb, /^\/thumbnails\/[a-f0-9]+-192\.webp$/);
+    assert.match(photo.hd, /^\/thumbnails\/[a-f0-9]+-480\.webp$/);
+    if (hasGeneratedThumbnails) {
+      assert.ok(existsSync(resolve('public', photo.thumb.replace(/^\//, ''))), `missing thumb: ${photo.thumb}`);
+      assert.ok(existsSync(resolve('public', photo.hd.replace(/^\//, ''))), `missing hd: ${photo.hd}`);
+    }
     const expectedHref = `/zh/database/music/albums/${photo.albumSlug}/`;
     assert.ok(validAlbumHrefs.has(expectedHref), `missing canonical album route: ${expectedHref}`);
   }

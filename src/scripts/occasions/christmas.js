@@ -709,6 +709,10 @@ export function mountChristmasOccasion({ occasion, locale, isPreview, exitPrevie
   function syncPickUi() {
     const current = photos[((studioState.pickIndex % photos.length) + photos.length) % photos.length];
     if (current) {
+      pickThumb.onerror = () => {
+        pickThumb.onerror = null;
+        if (current.image && pickThumb.src !== current.image) pickThumb.src = current.image;
+      };
       pickThumb.src = current.thumb || current.image;
       pickMeta.querySelector('strong').textContent = current.title;
       pickMeta.querySelector('span').textContent = current.artistLabel || '';
