@@ -5,11 +5,13 @@ import { readFile } from 'node:fs/promises';
 import { createD1Adapter, createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
 import { communityGroupsApi } from '../src/lib/communityGroups/client.mjs';
 import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
+import { INITIAL_COMMUNITY_GROUPS, seedInitialCommunityGroups } from '../src/lib/communityGroups/initialGroups.mjs';
 import { GROUP_LOCALES, validateGroupCredentials, validateCommunityGroup } from '../src/lib/communityGroupsSchema.mjs';
 import { communityGroupsCopy, groupText, groupUsesOriginal } from '../src/lib/communityGroupsCopy.mjs';
 import { reviewEditorPath } from '../src/lib/reviewEditor.mjs';
 
 const schema = await readFile(new URL('../src/lib/communityGroups/schema.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../nearby-service/migrations/0002_community_groups.sql', import.meta.url), 'utf8');
 const sample = {platform:'qq', groupCode:'123456', sourceLocale:'zh', name:'广东观测者', summary:'演出与创作',
   joinMode:'open', scope:'city', country:'CN', subdivisionCode:'CN-GD', subdivision:'广东省',
   city:'广州', cityId:'cn-guangzhou', locationPrecision:'catalog', tags:['general','live']};
@@ -59,17 +61,17 @@ test('platform credential rules reject wrong paths, lookalike domains and third-
   assert.equal(online.lat, undefined);
 });
 
-async function fixture(t) {
+async function fixture(t, initialize = db => applySchema(db, schema)) {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   const db = createSqliteAdapter(sqlite);
-  await applySchema(db, schema);
+  await initialize(db);
   let now = Date.UTC(2026, 11, 9);
   const handler = createCommunityGroupsHttpHandler({
     db, now: () => now, env:{COMMUNITY_GROUPS_REVIEWERS:'staff', NEARBY_ALLOWED_ORIGINS:'https://mirror.example'},
     fetchImpl: async (_, request) => Response.json({viewer:{kind:'user',userId:request.headers.cookie.split('=')[1],displayName:'Test account'}}),
   });
-  return {sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected} = {}) {
+  return {db, sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected} = {}) {
     const headers = {'cf-connecting-ip':ip};
     if (actor) headers.cookie = 'session=' + actor;
     if (origin) headers.origin = origin;
@@ -80,6 +82,73 @@ async function fixture(t) {
     }));
     return {status:response.status, headers:response.headers, body:await response.json()};
   }};
+}
+
+test('the sole initial group satisfies ordinary submission validation', () => {
+  assert.deepEqual(INITIAL_COMMUNITY_GROUPS.map(group => group.id), ['kamitsubaki-wiki-qq-main']);
+  for (const {id, status, ...payload} of INITIAL_COMMUNITY_GROUPS) {
+    assert.equal(status, 'published', id);
+    assert.deepEqual(validateCommunityGroup(payload), payload, id);
+  }
+});
+
+const migrate = db => applySchema(db, migration);
+for (const [name, initialize, repeat] of [
+  ['D1 migration', migrate, migrate],
+  ['local seed', async db => {
+    await applySchema(db, schema);
+    await seedInitialCommunityGroups(db);
+  }, seedInitialCommunityGroups],
+]) {
+  test(`${name} publishes one searchable group and preserves existing records on replay`, async t => {
+    const {call, db} = await fixture(t, initialize);
+    const [initial] = INITIAL_COMMUNITY_GROUPS;
+    const listing = '?country=CN&chinaMap=1';
+    const count = () => db.first('SELECT count(*) AS total FROM community_groups');
+    const assertListed = async expected => {
+      const {status, body} = await call(listing);
+      assert.equal(status, 200);
+      assert.equal(body.total, 1);
+      assert.equal(body.items.length, 1);
+      const {staleHint, verifiedAt, updatedAt, ...group} = body.items[0];
+      assert.deepEqual(group, expected);
+      assert.equal(staleHint, false);
+      assert.ok(Number.isFinite(Date.parse(verifiedAt)));
+      assert.ok(Number.isFinite(Date.parse(updatedAt)));
+      assert.equal((await count()).total, 1);
+    };
+    await assertListed(initial);
+    await repeat(db);
+    await assertListed(initial);
+
+    // An existing group can use a different invite URL and still own this QQ code.
+    const existing = {...initial, id: 'existing-qq-group', inviteUrl: 'https://qm.qq.com/q/existing'};
+    await db.run('UPDATE community_groups SET id = ?, invite_url = ? WHERE id = ?', [existing.id, existing.inviteUrl, initial.id]);
+    await repeat(db);
+    await assertListed(existing);
+    await db.run('UPDATE community_groups SET id = ? WHERE id = ?', [initial.id, existing.id]);
+
+    const review = async (submissionKind, payload) => {
+      const revision = await call('/submissions', {actor: 'owner', body: {
+        ...submitted, submissionKind, groupId: initial.id, payload,
+      }});
+      assert.equal(revision.status, 200);
+      const decision = await call('/reviews/' + revision.body.id + '/decision', {actor: 'staff', body: {
+        status: 'approved', version: revision.body.version,
+      }});
+      assert.equal(decision.status, 200);
+    };
+    const updated = {...existing, id: initial.id, name: '审核后群名'};
+    await review('update', updated);
+    await repeat(db);
+    await assertListed(updated);
+
+    await review('archive', updated);
+    await repeat(db);
+    assert.equal((await call(listing)).body.total, 0);
+    assert.equal((await count()).total, 1);
+    assert.equal((await db.first('SELECT status FROM community_groups WHERE id = ?', [initial.id])).status, 'archived');
+  });
 }
 
 test('batch adapters preserve ordered affected-row counts, including zero-row writes', async t => {

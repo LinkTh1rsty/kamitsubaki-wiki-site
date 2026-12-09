@@ -32,6 +32,11 @@ export function regionNames(region) {
     const local = bare.replace(/^中国/u, '');
     if (local.length > 1) names.add(local);
   }
+  for (const name of [...names]) {
+    if (!/\p{Script=Han}/u.test(name)) continue;
+    names.add(convertChineseValue(name, 'zh-tw'));
+    names.add(convertChineseValue(name, 'zh-hk'));
+  }
   return names;
 }
 /** Resolve an official event location to exactly one country and division, or skip it. */
@@ -212,9 +217,9 @@ export function initNearbyGroupsMode(root) {
   }
   function syncBadges(entry) {
     if (!entry.point) return;
-    for (const node of entry.node.querySelectorAll('[data-map-badge], [data-map-event-badge]')) node.remove();
+    for (const node of entry.node.querySelectorAll('[data-map-marker], [data-map-badge], [data-map-event-badge]')) node.remove();
     const [x, y] = entry.point;
-    if (entry.marker) entry.node.append(svg('circle', {cx: x, cy: y, r: 12, fill: 'transparent'}));
+    if (entry.marker) entry.node.append(svg('circle', {cx: x, cy: y, r: 12, fill: 'transparent', 'data-map-marker': ''}));
     if (entry.count) entry.node.append(badge(x, y, entry.count, 'data-map-badge'));
     if (entry.eventCount) entry.node.append(badge(entry.count ? x + 15 : x, entry.count ? y - 11 : y, entry.eventCount, 'data-map-event-badge'));
   }
@@ -266,8 +271,8 @@ export function initNearbyGroupsMode(root) {
       const count = areas.get(region.code)?.groupCount || 0;
       const area = svg('g', {tabindex: 0, role: 'button'});
       const label = localName(region);
-      bindSubdivision(area, region.code, label, count, hits, {point: region.point, marker: region.marker});
       area.append(svg('path', {d: region.path}));
+      bindSubdivision(area, region.code, label, count, hits, {point: region.point, marker: region.marker});
       canvas.append(area);
     }
     if (data.inset) {
@@ -499,12 +504,15 @@ export function initNearbyGroupsMode(root) {
     get('[data-group-activities]').hidden = country === 'online';
     if (country === 'online') return;
     const link = get('[data-group-more-events]');
-    link.href = `/${locale}/community/activities/?` + new URLSearchParams({source: 'community', country, subdivisionCode: subdivision, view: 'agenda', range: 'next'});
+    link.href = `/${locale}/community/activities/?` + new URLSearchParams({
+      source: 'community', country, ...(subdivision && {subdivisionCode: subdivision}), view: 'agenda', range: 'next',
+    });
     link.hidden = true;
     eventsStatus.textContent = c.loading;
-    const countries = subdivision ? [subdivision.slice(0, 2)] : mapCountry(country) === 'CN' ? CHINA_GROUP_REGIONS : [country];
+    const fetchCountries = mapCountry(country) === 'CN' ? CHINA_GROUP_REGIONS : [country];
+    const filterCountries = subdivision ? [subdivision.slice(0, 2)] : chinaTerritories.includes(country) ? [country] : fetchCountries;
     try {
-      const responses = await Promise.allSettled([...countries.map(loadCommunityEvents), loadOfficialEvents()]);
+      const responses = await Promise.allSettled([...fetchCountries.map(loadCommunityEvents), loadOfficialEvents()]);
       if (controller.signal.aborted) return;
       if (responses.every(response => response.status === 'rejected')) throw Error('activities_unavailable');
       for (const response of responses) {
@@ -522,7 +530,7 @@ export function initNearbyGroupsMode(root) {
       }
       refreshEventDecorations();
       const list = [...knownEvents.values()]
-        .filter(entry => countries.includes(entry.country) && (!subdivision || entry.code === subdivision))
+        .filter(entry => filterCountries.includes(entry.country) && (!subdivision || entry.code === subdivision))
         .sort((a, b) => startsAt(a.item).localeCompare(startsAt(b.item)));
       eventsStatus.textContent = list.length ? '' : c.noEvents;
       activities.replaceChildren(...list.slice(0, 8).map(entry => activityCard(entry.item, {locale, copy: activityCopy(locale), base: apiBase, placement: 'map', compact: true})));

@@ -3,13 +3,15 @@ import {resolve} from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {createSqliteAdapter, applySchema} from '../src/lib/nearby/db.mjs';
 import {createCommunityGroupsHttpHandler} from '../src/lib/communityGroups/http.mjs';
+import {seedInitialCommunityGroups} from '../src/lib/communityGroups/initialGroups.mjs';
 
 let groupsHandler = null;
-/** Local `pnpm dev` serves the community group API from an empty in-memory database. */
-async function emptyCommunityGroupsHandler() {
+/** Local `pnpm dev` serves the community group API from a seeded in-memory database. */
+async function localCommunityGroupsHandler() {
   if (!groupsHandler) {
     const db = createSqliteAdapter(new DatabaseSync(':memory:'));
     await applySchema(db, await readFile(resolve('src/lib/communityGroups/schema.sql'), 'utf8'));
+    await seedInitialCommunityGroups(db);
     groupsHandler = createCommunityGroupsHttpHandler({db, local: true});
   }
   return groupsHandler;
@@ -100,7 +102,7 @@ export default function localPagefind() {
         const url = new URL(request.url, 'http://' + (request.headers.host || 'localhost'));
         const path = url.pathname;
         if (/^\/api\/community-groups(?:\/|$)/.test(path) && process.env.NEARBY_DEV_SERVER !== '1') {
-          const handler = await emptyCommunityGroupsHandler();
+          const handler = await localCommunityGroupsHandler();
           const body = request.method === 'POST' ? request : undefined;
           const result = await handler(new Request(url, {method: request.method, headers: request.headers, body, duplex: 'half'}));
           response.writeHead(result.status, Object.fromEntries(result.headers));

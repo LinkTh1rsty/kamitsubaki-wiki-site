@@ -28,7 +28,7 @@ NEARBY_ALLOWED_ORIGINS = "https://kamitsubaki.wiki,https://www.kamitsubaki.wiki,
 # separate hostname and set PUBLIC_NEARBY_API_BASE accordingly.
 # routes = [{ pattern = "api.kamitsubaki.wiki/api/nearby/*", zone_name = "kamitsubaki.wiki" }]
 # For fan groups, mount both /api/community-groups and /api/community-groups/*.
-# Bind COMMUNITY_GROUPS_DB (or reuse NEARBY_DB), apply src/lib/communityGroups/schema.sql,
+# Bind COMMUNITY_GROUPS_DB (or reuse NEARBY_DB), apply migrations/0002_community_groups.sql,
 # and set COMMUNITY_GROUPS_REVIEWERS to the comma-separated reviewer account IDs.
 
 # Server-side secrets (set via `npx wrangler secret put ...`, never in this file):

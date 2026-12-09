@@ -66,7 +66,10 @@ test('official locations resolve to exactly one division or are skipped', () => 
   const index = buildRegionIndex();
   assert.deepEqual(locateOfficial(index, '上海市'), {country: 'CN', code: 'CN-SH'});
   assert.deepEqual(locateOfficial(index, '广东'), {country: 'CN', code: 'CN-GD'});
+  assert.deepEqual(locateOfficial(index, '廣東'), {country: 'CN', code: 'CN-GD'});
   assert.deepEqual(locateOfficial(index, '中国香港'), {country: 'HK', code: ''});
+  assert.deepEqual(locateOfficial(index, '澳門百老匯'), {country: 'MO', code: ''});
+  assert.deepEqual(locateOfficial(index, '臺灣'), {country: 'TW', code: ''});
   assert.deepEqual(locateOfficial(index, 'Tokyo'), {country: 'JP', code: 'JP-13'});
   assert.equal(locateOfficial(index, 'Online stream'), null);
   assert.equal(locateOfficial(index, ''), null);
@@ -223,13 +226,28 @@ test('an empty group catalog still shows offline events on the map and in the si
     await waitFor(() => query('[data-group-event-list] .activity-card'));
     assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['official-shanghai']);
     assert.match(query('[data-group-more-events]').href, /country=CN&subdivisionCode=CN-SH&view=agenda&range=next/);
+
+    query('[data-subdivision="CN-HK"]').dispatchEvent(new dom.window.Event('click'));
+    await waitFor(() => query('[data-subdivision="CN-HK"][aria-pressed="true"]'));
+    await waitFor(() => query('[data-group-event-list] .activity-card'));
+    assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['community-hong-kong']);
+    for (const code of ['CN-SH', 'CN-GD']) {
+      assert.equal(query(`[data-subdivision="${code}"]`).dataset.eventCount, '1');
+      assert.ok(query(`[data-subdivision="${code}"] [data-map-event-badge]`));
+    }
+    const hongKong = query('g[data-subdivision="CN-HK"]');
+    assert.deepEqual([...hongKong.children].map(node => node.localName), ['path', 'circle', 'g']);
+    assert.ok(hongKong.lastElementChild.hasAttribute('data-map-event-badge'));
+    const params = new URL(query('[data-group-more-events]').href).searchParams;
+    assert.equal(params.get('country'), 'HK');
+    assert.equal(params.has('subdivisionCode'), false);
   } finally {
     await close();
   }
 });
 
-test('groups and offline events share one division badge and a selectable empty province', async () => {
-  const {query, close} = harness({catalog: oneGroupCatalog});
+test('group and event badges render above the selected province path after redraw', async () => {
+  const {dom, query, close} = harness({catalog: oneGroupCatalog});
   try {
     initNearbyGroupsMode(query('main'));
     await waitFor(() => query('[data-group-list] .nearby-group-card'));
@@ -242,6 +260,31 @@ test('groups and offline events share one division badge and a selectable empty 
     assert.ok(guangdong.querySelector('[data-map-event-badge]'));
     assert.match(guangdong.getAttribute('aria-label'), /Guangdong · 1 groups · 1 offline events/);
     assert.match(query('[data-group-status]').textContent, /1 groups/);
+    guangdong.dispatchEvent(new dom.window.Event('click'));
+    const selected = 'g[data-subdivision="CN-GD"][aria-pressed="true"]';
+    await waitFor(() => query(selected));
+    const redrawn = query(selected);
+    assert.notEqual(redrawn, guangdong);
+    const [path, groupBadge, eventBadge] = redrawn.children;
+    assert.equal(path.localName, 'path');
+    assert.ok(groupBadge.hasAttribute('data-map-badge'));
+    assert.ok(eventBadge.hasAttribute('data-map-event-badge'));
+  } finally {
+    await close();
+  }
+});
+
+test('a mainland province deep link loads event markers for the whole China map', async () => {
+  const {query, seen, close} = harness({url: 'https://wiki.example/en/nearby/?country=CN&subdivision=CN-GD'});
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('[data-subdivision="CN-GD"][aria-pressed="true"]'));
+    await waitFor(() => query('[data-group-event-list] .activity-card'));
+    assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), ['community-guangzhou']);
+    assert.equal(query('[data-subdivision="CN-HK"]').dataset.eventCount, '1');
+    assert.ok(query('[data-subdivision="CN-HK"] [data-map-event-badge]'));
+    const fetched = seen.filter(url => url.pathname === '/api/activity-center' && url.searchParams.get('source') === 'community');
+    assert.deepEqual(fetched.map(url => url.searchParams.get('country')).sort(), ['CN', 'HK', 'MO', 'TW']);
   } finally {
     await close();
   }

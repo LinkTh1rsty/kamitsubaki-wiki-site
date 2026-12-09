@@ -3,11 +3,10 @@
 // exercise real requests without production credentials.
 //
 // Usage:
-//   node scripts/nearby-dev-server.mjs            # empty local database
+//   node scripts/nearby-dev-server.mjs            # local database with the initial community group
 //   node scripts/nearby-dev-server.mjs --seed     # demo users (clearly marked DEV)
 //   node scripts/nearby-dev-server.mjs --reset --seed
-// The community group catalog is never seeded: `--seed` only inserts nearby demo
-// users, and the group tables always start empty unless `--reset` is requested.
+// The initial community group is seeded by default. `--seed` adds nearby demo users.
 import http from 'node:http';
 import { readFileSync, mkdirSync, rmSync, existsSync } from 'node:fs';
 import { DatabaseSync } from 'node:sqlite';
@@ -16,6 +15,7 @@ import { createSqliteAdapter, applySchema } from '../src/lib/nearby/db.mjs';
 import { createNearbyHttpHandler } from '../src/lib/nearby/http.mjs';
 import { AMAP_SERVICE_PATH, handleAmapService } from '../src/lib/nearby/amapService.mjs';
 import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
+import { seedInitialCommunityGroups } from '../src/lib/communityGroups/initialGroups.mjs';
 import { decodeGeohashCenter, encodeGeohash } from '../src/lib/nearby/geohash.mjs';
 
 const root = resolve(import.meta.dirname, '..');
@@ -103,11 +103,8 @@ const handler = createNearbyHttpHandler({
 });
 const groupsDb = createSqliteAdapter(database);
 await applySchema(groupsDb, readFileSync(join(root, 'src', 'lib', 'communityGroups', 'schema.sql'), 'utf8'));
+await seedInitialCommunityGroups(groupsDb);
 const groupsHandler = createCommunityGroupsHttpHandler({db: groupsDb, local: true});
-const existingGroups = await groupsDb.first('SELECT count(*) AS total FROM community_groups');
-if (existingGroups?.total) {
-  console.log(`[nearby-dev] community group catalog already holds ${existingGroups.total} rows; restart with --reset for an empty catalog.`);
-}
 
 function requestHeaders(request) {
   const headers = new Headers();

@@ -329,9 +329,10 @@ Deployment uses Cloudflare Pages Functions with the D1 binding `NEARBY_DB` and t
 
 ## 15. 地区同好群地图与审核
 
-- `?mode=groups` 加载站内矢量分区和公开群目录。港澳台可在「中国」地图上选择。本地与生产的同好群目录初始均为空表，不存在任何示例群；线下活动与地点目录直接从站点活动中心 API 同步。
+- `?mode=groups` 加载站内矢量分区和公开群目录。港澳台可在「中国」地图上选择，侧栏按所选地区筛选活动。线下活动与地点目录直接从站点活动中心 API 同步。
 - 线下活动由地图页从 `PUBLIC_COMMUNITY_API_URL`（缺省 `https://api.kamitsubaki.wiki`）的 `/api/activity-center` 拉取，本地开发与线上读取同一真实数据源。时间窗口为当天起 180 天，排除已取消与已结束条目。同人企划按 `source=community` 逐国拉取并按国家缓存；官方活动按 `source=official` 全局拉取一次，仅当 `location` 能唯一匹配到某个一级行政区时才计入，否则安全跳过。活动区接口失败只影响侧边栏，地图与群目录照常渲染。
-- Pages Functions 使用 `COMMUNITY_GROUPS_DB`，也可以复用已有的 `NEARBY_DB`。在目标 D1 执行 `src/lib/communityGroups/schema.sql`。该迁移可重复执行，生产目录初始为空。`scripts/nearby-dev-server.mjs --seed` 只写入附近观测者演示账号，任何情况下都不会灌入示例同好群。
+- Pages Functions 使用 `COMMUNITY_GROUPS_DB`，也可以复用已有的 `NEARBY_DB`。在该绑定指向的 D1 应用 `nearby-service/migrations/0002_community_groups.sql`。当两个功能共用 D1 时，可用第 8 节的 Wrangler 命令应用待执行的迁移。该迁移创建同好群表并发布首个真实群「神椿观测站wiki交流群」，重复执行会保留已有群及其审核更新或归档状态。
+- `src/lib/communityGroups/schema.sql` 定义同好群表结构。本地 `pnpm dev` 和 `scripts/nearby-dev-server.mjs` 建表后自动写入同一个真实群。`--seed` 另为附近观测者添加演示账号。
 - `PUBLIC_COMMUNITY_GROUPS_API_BASE` 留空走同源。Pages 可用 `COMMUNITY_GROUPS_UPSTREAM_URL` 代理到 HTTPS Worker，缺省时尝试 `NEARBY_UPSTREAM_URL`。上游须部署同好群入口并在 `NEARBY_ALLOWED_ORIGINS` 配置站点来源。若登录 Cookie 只发送给账号 API 域名，可将前端 API 基地址指向该域名上的同好群 Worker，由浏览器直接携带 Cookie。
 - 跨 Cloudflare zone 代理会替换来访 IP。用同一 `COMMUNITY_GROUPS_PROXY_SECRET` 分别配置 Pages 与上游，将短时签名的 IP 哈希传给举报接口，保留按来访 IP 的限流。直连 D1 或同 zone 代理可使用边缘提供的 IP。
 - 在 Pages 的 `COMMUNITY_GROUPS_REVIEWERS` 设置允许审核的站点账号 ID，以逗号分隔。投稿人在 `/{locale}/community/groups/apply/` 保存或提交。在 `/{locale}/contribute/review/?kind=groups` 讨论和追踪版本。审核员从同一入口查看待审核队列、核验依据并作出决定。
