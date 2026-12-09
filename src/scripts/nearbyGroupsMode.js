@@ -29,8 +29,10 @@ const isOfflineEvent = item => ['offline', 'hybrid'].includes(item.mode);
 const onlineLocation = /\b(?:youtube|bilibili|radiko|z-an|zaiko|singular\s*live|fanicon|online)\b|オンライン|配信|生放送|テレビ放送|ラジオ放送|メンバーシップ限定|ファンクラブ限定/i;
 const chainWideLocation = /全店舗|全国各地|全国の店舗|全国门店|全國門店/u;
 const overseasLocations = {
-  KR: /韩国|韓國|韓国|首尔|首爾|ソウル|弘大|서울|홍대|\b(?:korea|seoul|hongdae)\b/iu,
-  MY: /马来西亚|馬來西亞|マレーシア|吉隆坡|クアラルンプール|\b(?:malaysia|kuala\s+lumpur)\b/iu,
+  KR: /韩国|韓國|韓国|한국|\bkorea\b/iu,
+  'KR-11': /首尔|首爾|ソウル|弘大|서울|홍대|\b(?:seoul|hongdae)\b/iu,
+  MY: /马来西亚|馬來西亞|マレーシア|\bmalaysia\b/iu,
+  'MY-14': /吉隆坡|クアラルンプール|\bkuala\s+lumpur\b/iu,
   US: /美国|美國|アメリカ(?!村)|米国|\b(?:united states(?: of america)?|usa|america)\b/iu,
   'US-CA': /加利福尼亚|加利福尼亞|加州|カリフォルニア|洛杉矶|洛杉磯|ロサンゼルス|サンフランシスコ|旧金山|舊金山|\b(?:california|los angeles|san francisco)\b/iu,
   SG: /新加坡|シンガポール|\bsingapore\b/iu,
@@ -321,6 +323,7 @@ export function initNearbyGroupsMode(root) {
   const knownEvents = new Map();
   const communityEvents = new Map();
   const cityLookups = new Map();
+  const subdivisionCatalogs = new Map();
   let eventCounts = new Map();
   let officialEventsPromise = null, regionIndexPromise = null;
   const eventWindow = () => {
@@ -340,12 +343,7 @@ export function initNearbyGroupsMode(root) {
     const previous = root.dataset.nearbyMode;
     root.dataset.nearbyMode = next;
     if (next !== 'groups') stopMapInteraction();
-    const {title, intro} = next === 'users' ? usersCopy : c;
-    document.title = title;
-    if (pageHeading) {
-      pageHeading.querySelector('h1').textContent = title;
-      pageHeading.querySelector('p:last-child').textContent = intro;
-    }
+    if (pageHeading) pageHeading.querySelector('p:last-child').textContent = (next === 'users' ? usersCopy : c).intro;
     for (const button of root.querySelectorAll('[data-mode]')) button.setAttribute('aria-pressed', String(button.dataset.mode === next));
     if (updateUrl) writeUrl();
     if (next === 'users' && !usersLoading) usersLoading = import('./nearbyPage.js');
@@ -396,7 +394,8 @@ export function initNearbyGroupsMode(root) {
   }
 
   function setHint(label, count, events = 0) {
-    hint.textContent = label ? describe(label, count, events) : '';
+    hint.hidden = !mapCanvas;
+    hint.textContent = mapCanvas && label ? describe(label, count, events) : '';
     for (const chip of legend.querySelectorAll('[data-level]')) chip.toggleAttribute('data-current', Boolean(label) && Number(chip.dataset.level) === groupCountLevel(count));
   }
 
@@ -715,7 +714,7 @@ export function initNearbyGroupsMode(root) {
     territories.replaceChildren(canvas);
   }
 
-  function drawTerritories(map, facets, results, catalog = []) {
+  function drawTerritories(map, facets, results, catalog) {
     const focused = document.activeElement?.dataset.subdivision;
     const regions = state.country !== 'online';
     const hasMap = Boolean(map);
@@ -749,7 +748,7 @@ export function initNearbyGroupsMode(root) {
     }
     if (hasMap) drawMap(map, areas, hits);
     else if (regions) {
-      for (const region of catalog) {
+      for (const region of catalog || []) {
         const code = groupSubdivisionCode(mapCountry(state.country), region.code);
         if (code) areas.set(code, {subdivisionCode: code, groupCount: areas.get(code)?.groupCount || 0,
           subdivision: catalogLocationName(region, locale) || areas.get(code)?.subdivision});
@@ -761,7 +760,7 @@ export function initNearbyGroupsMode(root) {
         bindSubdivision(button, row.subdivisionCode, label, row.groupCount, hits);
         tiles.append(button);
       }
-      territories.replaceChildren(areas.size ? tiles : groupElement('p', c.noRegions));
+      territories.replaceChildren(areas.size ? tiles : groupElement('p', catalog === undefined ? c.loading : c.noRegions));
     } else territories.replaceChildren(groupElement('p', countLabel(facets.onlineGroupCount)));
     updateHighlight();
     if (focused) subdivisionButtons.get(focused)?.node.focus({preventScroll: true});
@@ -788,12 +787,15 @@ export function initNearbyGroupsMode(root) {
 
   const apiBase = root.dataset.activityApi || location.origin;
   async function locationCatalog(country, signal, q = '') {
+    if (country && !q && subdivisionCatalogs.has(country)) return {subdivisions: subdivisionCatalogs.get(country)};
     const url = new URL('/api/community-activities/locations', apiBase);
     if (country) url.searchParams.set('country', country);
     if (q) url.searchParams.set('q', q);
     const response = await fetch(url, {signal, credentials: 'omit'});
     if (!response.ok) return {};
-    return response.json();
+    const data = await response.json();
+    if (country && !q && Array.isArray(data.subdivisions)) subdivisionCatalogs.set(country, data.subdivisions);
+    return data;
   }
   let catalogCountries;
   async function refresh(append = false) {
@@ -828,7 +830,8 @@ export function initNearbyGroupsMode(root) {
       if (controller.signal.aborted) return;
       const result = groupResult.value || {matchedSubdivisions: []};
       const facets = facetResult || emptyFacets;
-      drawTerritories(map, facets, result);
+      const catalog = subdivisionCatalogs.get(mapRegion);
+      drawTerritories(map, facets, result, catalog);
       function fillCountries(codes) {
         const all = [...new Set([overseas, country, ...facets.countries.map(row => row.country), ...codes])]
           .filter(code => isGroupCountry(code) && !quickRegions.has(code));
@@ -836,9 +839,11 @@ export function initNearbyGroupsMode(root) {
         countryPicker.replaceChildren(...all.map(code => new Option(regionName(code), code, false, code === country)));
       }
       fillCountries(catalogCountries || []);
-      if (!online && !map) void locationCatalog(mapRegion, controller.signal).then(data => {
-        if (!controller.signal.aborted && data.subdivisions?.length) drawTerritories(null, facets, result, data.subdivisions);
-      }).catch(() => {});
+      if (!online && !map && catalog === undefined) {
+        void locationCatalog(mapRegion, controller.signal).catch(() => ({})).then(data => {
+          if (!controller.signal.aborted) drawTerritories(null, facets, result, data.subdivisions || []);
+        });
+      }
       if (!online && !map && !catalogCountries) void locationCatalog('', controller.signal).then(data => {
         if (controller.signal.aborted || !data.countries) return;
         catalogCountries = data.countries.map(item => item.code);

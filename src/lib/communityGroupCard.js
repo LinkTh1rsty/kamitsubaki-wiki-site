@@ -87,7 +87,8 @@ export function communityGroupCard(group, {locale, onReport} = {}) {
   }
   const report = groupButton(c.report);
   report.addEventListener('click', () => onReport(group, feedback));
-  const edit = groupElement('a', c.edit);
+  const edit = groupElement('a', c.edit, 'workspace-button dui-btn dui-btn-ghost');
+  edit.dataset.uiKit = '';
   edit.href = `/${locale}/community/groups/apply/?group=${encodeURIComponent(group.id)}`;
   actions.append(report, edit, feedback);
   card.append(actions);

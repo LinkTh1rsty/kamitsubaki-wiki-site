@@ -2,7 +2,7 @@ import { communityGroupCard } from './communityGroupCard.js';
 import { communityGroupsApi } from './communityGroups/client.mjs';
 import { communityGroupsCopy } from './communityGroupsCopy.mjs';
 import { createCommunityLocationPicker } from './communityLocationPicker.js';
-import { GROUP_LOCALES, groupSubdivisionCode, validateCommunityGroup, validateGroupCredentials } from './communityGroupsSchema.mjs';
+import { GROUP_LOCALES, GROUP_TAG_LIMIT, groupSubdivisionCode, validateCommunityGroup, validateGroupCredentials } from './communityGroupsSchema.mjs';
 import { refreshAuth, state } from '../scripts/accountStore.js';
 
 export function initCommunityGroupEditor(root) {
@@ -15,6 +15,7 @@ export function initCommunityGroupEditor(root) {
   const note = get('[data-group-editor-status]');
   const preview = get('[data-group-preview]');
   const signIn = get('[data-group-sign-in]');
+  const tags = [...form.querySelectorAll('input[name="tags"]')];
   const actions = {
     save: get('[data-group-save]'), submit: get('[data-group-submit]'), withdraw: get('[data-group-withdraw]'),
   };
@@ -91,6 +92,7 @@ export function initCommunityGroupEditor(root) {
     get('[data-group-editor-review]').href = `/${locale}/contribute/review/` + (record?.submittedAt ? '?kind=groups&id=' + encodeURIComponent(record.id) : '');
 
     const input = payload();
+    for (const tag of tags) tag.disabled = !tag.checked && input.tags.length >= GROUP_TAG_LIMIT;
     let warning = '';
     for (const name of ['groupCode', 'inviteUrl']) field(name).removeAttribute('aria-invalid');
     if (['discord', 'line'].includes(input.platform)) {

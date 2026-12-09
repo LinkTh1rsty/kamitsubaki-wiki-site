@@ -228,6 +228,9 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
 }
 
 /* Scroll-collapsed state: smoothly retract chrome into symmetrical 48x48 corner anchors (Logo left, Avatar/Menu right). */
+html[data-chrome-collapsed='true']:has(.workspace-page .workspace-header) .home-chrome {
+  background: var(--theme-bg);
+}
 html[data-chrome-collapsed='true'] .home-chrome__brand-copy {
   max-width: 0;
   margin-left: 0;

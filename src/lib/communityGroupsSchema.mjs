@@ -5,6 +5,7 @@ export const groupPlatformLabel = (platform, fallback) => GROUP_PLATFORM_LABELS[
 export const GROUP_SCOPES = Object.freeze(['subdivision', 'city', 'country', 'online']);
 export const GROUP_JOIN_MODES = Object.freeze(['open', 'answer', 'approval']);
 export const GROUP_TAGS = Object.freeze(['general', 'live', 'creative', 'isotopes', 'lore']);
+export const GROUP_TAG_LIMIT = 4;
 export const GROUP_SIZE_TIERS = Object.freeze(['s', 'm', 'l']);
 export const GROUP_REPORT_REASONS = Object.freeze(['invalid_code', 'expired_link', 'full', 'inactive']);
 export const GROUP_SUBMISSION_KINDS = Object.freeze(['create', 'update', 'archive']);
@@ -105,7 +106,7 @@ export function validateCommunityGroup(input) {
   const scope = choice(input.scope, GROUP_SCOPES, 'scope');
   const platform = choice(input.platform, GROUP_PLATFORMS, 'platform');
   const tags = input.tags ?? [];
-  if (!Array.isArray(tags) || tags.length > 4 || !tags.every(tag => GROUP_TAGS.includes(tag)) || new Set(tags).size !== tags.length) fail('tags');
+  if (!Array.isArray(tags) || tags.length > GROUP_TAG_LIMIT || !tags.every(tag => GROUP_TAGS.includes(tag)) || new Set(tags).size !== tags.length) fail('tags');
   const relatedEntities = input.relatedEntities ?? [];
   if (!Array.isArray(relatedEntities) || relatedEntities.length > 16 || !relatedEntities.every(id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,120}$/.test(id))) fail('relatedEntities');
   const avatar = fieldText(input.avatarUrl, 'avatarUrl', 2048);

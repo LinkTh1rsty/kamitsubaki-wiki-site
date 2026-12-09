@@ -90,8 +90,8 @@ test('official hybrid venues and multilingual overseas locations resolve to the 
     ['お台場海浜公園（東京）・YouTube（online）', 'JP', 'JP-13'],
     ['会場（東京・恵比寿）／YouTube（online）', 'JP', 'JP-13'],
     ['会場（茨城・水戸）・YouTube', 'JP', 'JP-08'],
-    ['アニメイト（韓国・ソウル弘大）', 'KR'], ['Animate Hongdae, Korea', 'KR'], ['韩国首尔', 'KR'],
-    ['马来西亚吉隆坡', 'MY'], ['マレーシア（クアラルンプール）', 'MY'], ['Kuala Lumpur, Malaysia', 'MY'],
+    ['한국', 'KR'], ['アニメイト（韓国・ソウル弘大）', 'KR', 'KR-11'], ['Animate Hongdae, Korea', 'KR', 'KR-11'], ['韩国首尔', 'KR', 'KR-11'],
+    ['Malaysia', 'MY'], ['马来西亚吉隆坡', 'MY', 'MY-14'], ['マレーシア（クアラルンプール）', 'MY', 'MY-14'], ['Kuala Lumpur, Malaysia', 'MY', 'MY-14'],
     ['USA', 'US'], ['美国洛杉矶', 'US', 'US-CA'], ['Los Angeles, USA', 'US', 'US-CA'],
     ['新加坡', 'SG'], ['タイ・バンコク', 'TH'], ['Paris, France', 'FR'], ['ロンドン', 'GB'],
     ['Deutschland', 'DE'], ['Melbourne, Australia', 'AU'], ['Toronto, Canada', 'CA'],
@@ -205,7 +205,7 @@ function activitiesFor(params) {
 }
 
 function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalog = emptyCatalog, activities = activitiesFor, locations} = {}) {
-  const dom = new JSDOM(`<main data-nearby data-locale="${locale}" data-nearby-mode="groups" data-nearby-ready="true" data-activity-api="https://wiki.example" data-groups-api-base="https://groups.example/"><header class="workspace-header"><div class="workspace-heading"><h1></h1><p></p></div></header><div data-groups-workspace>
+  const dom = new JSDOM(`<main data-nearby data-locale="${locale}" data-nearby-mode="groups" data-nearby-ready="true" data-activity-api="https://wiki.example" data-groups-api-base="https://groups.example/"><header class="workspace-header"><div class="workspace-heading"><h1>${communityGroupsCopy(locale).title}</h1><p></p></div></header><div data-groups-workspace>
     <input data-group-search><select data-group-country></select>
     <button data-mode="groups"></button><button data-mode="users"></button>
     <button data-group-region="CN"></button><button data-group-region="JP"></button><button data-group-region="overseas"></button>
@@ -240,7 +240,7 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
       const payload = activities(target.searchParams);
       if (payload) return Response.json(payload);
     }
-    if (target.pathname === '/api/community-activities/locations' && locations) return Response.json(locations(target.searchParams));
+    if (target.pathname === '/api/community-activities/locations' && locations) return Response.json(await locations(target.searchParams));
     return new Response(null, {status: 404});
   });
   const query = selector => dom.window.document.querySelector(selector);
@@ -259,7 +259,7 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
       else delete globalThis[name];
     }
   };
-  return {dom, query, seen, metrics, close};
+  return {dom, query, seen, metrics, settle, close};
 }
 
 const mapBadge = (code, attribute = 'data-map-event-badge') => `[data-map-badges] [${attribute}][data-map-region="${code}"]`;
@@ -593,16 +593,19 @@ test('overseas maps use catalog translations and canonical names and display mat
   const records = [
     officialOccurrence('la-pop-up', '2026-12-23', {location: 'Animate, Los Angeles（USA）'}),
     officialOccurrence('seoul-live', '2026-12-24', {title: 'NIGHT HIKE TOURS 2026 in Seoul', location: 'ライブハウス（韓国・ソウル弘大）'}),
+    officialOccurrence('kl-live', '2026-12-25', {location: 'Kuala Lumpur, Malaysia'}),
   ];
   const {query, close} = harness({
     locale: 'zh', url: 'https://wiki.example/zh/nearby/?country=US',
     catalog: {...emptyCatalog, facets: {...emptyCatalog.facets, subdivisions: [{subdivisionCode: 'US-AK', subdivision: 'Down', groupCount: 2}]}},
     activities: params => ({items: params.get('source') === 'official' ? records : []}),
-    locations: params => params.get('country') === 'US' ? {subdivisions: [
+    locations: params => ({US: {subdivisions: [
       {code: 'AK', name: 'Alaska', native: 'Down'}, {code: 'AR', name: 'Arkansas', native: 'Arkansa'},
       {code: 'OK', name: 'Oklahoma', native: 'Oklahola'}, {code: 'CA', name: 'California', native: '加州', translations: {zh: '加利福尼亚州'}},
       {code: 'NY', name: 'New York', native: '纽约州'},
-    ]} : {countries: [{code: 'US'}, {code: 'KR'}]},
+    ]}, KR: {subdivisions: [{code: '11', name: 'Seoul'}, {code: '26', name: 'Busan'}]},
+    MY: {subdivisions: [{code: '14', name: 'Kuala Lumpur'}, {code: '10', name: 'Selangor'}]},
+    })[params.get('country')] || {countries: [{code: 'US'}, {code: 'KR'}, {code: 'MY'}]},
   });
   try {
     initNearbyGroupsMode(query('main'));
@@ -614,11 +617,71 @@ test('overseas maps use catalog translations and canonical names and display mat
     await waitFor(() => picker.querySelector('[value="KR"]'));
     query('[data-subdivision="US-CA"]').click();
     await waitFor(() => query('[data-group-event-list] [data-activity-id="la-pop-up"]'));
-    picker.value = 'KR';
-    picker.dispatchEvent(new Event('change'));
-    await waitFor(() => query('[data-group-event-list] [data-activity-id="seoul-live"]'));
-    assert.equal(query('[data-group-event-list]').children.length, 1);
+    for (const [country, division, event] of [['KR', 'KR-11', 'seoul-live'], ['MY', 'MY-14', 'kl-live']]) {
+      picker.value = country;
+      picker.dispatchEvent(new Event('change'));
+      const selector = `[data-subdivision="${division}"][data-has-events]`;
+      await waitFor(() => query(selector));
+      const tile = query(selector);
+      assert.equal(tile.dataset.eventCount, '1');
+      tile.click();
+      await waitFor(() => query(`[data-subdivision="${division}"][aria-pressed="true"]`));
+      await waitFor(() => query(`[data-group-event-list] [data-activity-id="${event}"]`));
+      assert.equal(query('[data-group-event-list]').children.length, 1);
+    }
   } finally {
+    await close();
+  }
+});
+
+test('overseas selection reuses cached tiles and only vector maps show the region hint', async () => {
+  const copy = communityGroupsCopy('en');
+  const response = Promise.withResolvers();
+  const {dom, query, seen, settle, close} = harness({
+    url: 'https://wiki.example/en/nearby/?country=US',
+    locations: params => params.get('country') ? response.promise : {countries: [{code: 'US'}]},
+  });
+  const tiles = query('[data-group-territories]');
+  const hint = query('[data-group-region-hint]');
+  const hasTile = code => query(`[data-subdivision="US-${code}"]`);
+  const emptyStates = [];
+  const observer = new dom.window.MutationObserver(records => {
+    for (const record of records) for (const node of record.addedNodes) {
+      if (node.nodeName === 'P') emptyStates.push(node.textContent);
+    }
+  });
+  try {
+    query('[data-group-legend]').innerHTML = '<span data-level="0"></span>';
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => tiles.textContent === copy.loading);
+    assert.equal(hint.hidden, true);
+    response.resolve({subdivisions: [{code: 'CA', name: 'California'}, {code: 'NY', name: 'New York'}]});
+    await waitFor(() => hasTile('CA'));
+    observer.observe(tiles, {childList: true});
+    for (const [code, pressed] of [['CA', 'true'], ['NY', 'true'], ['NY', 'false']]) {
+      hasTile(code).click();
+      await waitFor(() => hasTile(code)?.getAttribute('aria-pressed') === pressed);
+      await settle();
+      assert.equal(hint.hidden, true);
+      assert.equal(hint.textContent, '');
+      if (pressed === 'true') assert.ok(query('[data-group-legend] [data-current]'));
+    }
+    assert.deepEqual(emptyStates, []);
+    assert.equal(seen.filter(url => url.pathname.endsWith('/locations') && url.searchParams.get('country') === 'US').length, 1);
+    observer.disconnect();
+
+    query('[data-group-region="online"]').click();
+    await waitFor(() => !query('.nearby-group-tiles'));
+    assert.equal(hint.hidden, true);
+    assert.equal(hint.textContent, '');
+    query('[data-group-region="JP"]').click();
+    await waitFor(() => query('.nearby-groups-vector'));
+    assert.equal(hint.hidden, false);
+    query('[data-subdivision="JP-13"]').dispatchEvent(new dom.window.MouseEvent('pointermove', {bubbles: true, clientX: 30, clientY: 30}));
+    assert.match(hint.textContent, /^Tokyo/);
+  } finally {
+    response.resolve({subdivisions: []});
+    observer.disconnect();
     await close();
   }
 });

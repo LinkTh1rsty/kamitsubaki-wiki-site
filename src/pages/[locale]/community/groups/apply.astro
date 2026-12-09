@@ -25,7 +25,7 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
 <WorkspaceLayout locale={locale} title={c.register} intro={c.editorIntro} path="/community/groups/apply/" width="wide" noindex backHref={'/'+locale+'/nearby/?mode=groups'} backLabel={c.groups}>
   <div class="group-editor" data-group-editor data-locale={locale} data-catalog-api={catalogApi}
     data-groups-api-base={import.meta.env.PUBLIC_COMMUNITY_GROUPS_API_BASE || ''} data-location-copy={JSON.stringify(locationCopy)}>
-    <div class="group-editor-controls">
+    <div class="group-editor-controls group-editor-login">
       <span data-group-editor-auth></span>
       <WorkspaceButton href={'/'+locale+'/account/'} data-group-sign-in hidden>{c.signIn}</WorkspaceButton>
       <WorkspaceButton href={'/'+locale+'/contribute/review/'} data-group-editor-review>{c.review}</WorkspaceButton>
@@ -41,7 +41,7 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
                 {GROUP_SUBMISSION_KINDS.map(kind => <option value={kind}>{c[kind]}</option>)}
               </WorkspaceControl>
             </label>
-            <div class="group-editor-controls" data-group-target hidden>
+            <div data-group-target hidden>
               <label>{c.target}<WorkspaceControl name="groupId" maxlength="100" /></label>
               <WorkspaceButton data-group-load>{c.loadGroup}</WorkspaceButton>
             </div>
@@ -161,7 +161,26 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
   .group-editor-controls, .group-editor-check, .group-editor-tags {
     display: flex; align-items: center; flex-wrap: wrap; gap: .6rem;
   }
-  .group-editor-tags label { display: flex; align-items: center; margin: 0; }
+  .group-editor-login { gap: .5rem; }
+  [data-group-editor-auth]:empty { display: none; }
+  [data-group-target] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .65rem; margin-block: .7rem; }
+  [data-group-target] label { flex: 1 1 16rem; min-width: 0; margin: 0; }
+  [data-group-target] :global(.workspace-button) { min-height: 40px; }
+  @media (max-width: 760px) {
+    [data-group-target] :global(.workspace-button) { min-height: 44px; }
+  }
+  .group-editor-tags label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    padding: .35rem .65rem;
+    border: 1px solid var(--obs-border);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .group-editor-tags label:has(:checked) { background: var(--obs-surface-2); border-color: var(--obs-border-strong); }
+  .group-editor-tags label:has(:disabled) { opacity: .5; cursor: not-allowed; }
   .group-editor-translation { border-top: 1px solid rgb(var(--theme-fg-rgb) / .2); margin-block-start: .5rem; }
   [data-group-editor-status]:empty, [data-group-credentials]:empty, [data-location-status]:empty { display: none; }
 </style>

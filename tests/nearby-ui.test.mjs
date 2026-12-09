@@ -52,7 +52,7 @@ test('the stylesheet exists with content and stays page-scoped', () => {
 });
 
 test('no new global theme, reset, import, font-face or universal reset', () => {
-  assert.doesNotMatch(css, /(^|\})\s*:root\b/m, 'must not redefine :root');
+  assert.doesNotMatch(css, /:root\b/, 'must not use :root');
   assert.doesNotMatch(css, /(^|\})\s*(html|body)\s*\{/m, 'must not restyle bare html/body');
   assert.doesNotMatch(css, /(^|\})\s*\*\s*\{/, 'must not ship a universal reset');
   assert.doesNotMatch(css, /(^|[;{])\s*--theme-[a-z0-9-]+\s*:/, 'must not define new theme tokens');
@@ -64,7 +64,7 @@ test('no new global theme, reset, import, font-face or universal reset', () => {
 
 test('colors and fonts come only from existing design tokens', () => {
   assert.doesNotMatch(css, /#[0-9a-fA-F]{3,8}\b/, 'no hard-coded hex colors');
-  assert.doesNotMatch(css, /\brgba?\s*\(\s*\d/, 'no literal rgb/rgba colors; use rgb(var(--theme-*-rgb)/…)');
+  assert.doesNotMatch(css, /\brgba?\s*\(\s*[-+]?(?:\d|\.\d)/i, 'no literal rgb/rgba colors; use rgb(var(--theme-*-rgb)/…)');
   assert.match(css, /rgb\(var\(--theme-(fg|bg)-rgb\)\s*\//, 'translucent colors use theme rgb tokens');
   assert.match(css, /var\(--ui-color-/, 'status colors use ui tokens');
   assert.match(css, /var\(--ui-radius-/, 'radii use ui tokens');
@@ -107,6 +107,8 @@ test('mobile <960px maps the main region with a collapsible bottom sheet', () =>
   assert.match(mobileFlat, /data-panel-expanded='true'/, 'page-level expanded attribute supported');
   assert.match(mobileFlat, /aria-expanded='true'/, 'aria-expanded fallback supported');
   assert.match(mobileFlat, /\[data-panel-toggle\] \{ position: relative; display: flex;/, 'panel handle is visible on mobile');
+  assert.match(flat, /\[data-panel-toggle-mobile\] \{ display: none; \}/, 'the floating toggle stays hidden');
+  assert.doesNotMatch(mobileFlat, /\[data-panel-toggle-mobile\] \{[^}]*display: (?!none)/, 'mobile uses a single panel handle');
   assert.match(mobileFlat, /inset: 0 0 var\(--nearby-panel-collapsed\) 0/, 'map keeps its bottom controls above the sheet');
 });
 
@@ -305,4 +307,11 @@ test('coarse pointers receive 44px tap targets', () => {
   assert.ok(coarse, 'pointer: coarse block required');
   const coarseTight = coarse.replace(/\s+/g, '');
   assert.match(coarseTight, /min-height:44px/, 'touch targets grow on touch devices');
+  assert.match(coarseTight, /:is\(\[data-global-online\],\[data-scope-online\]\),[^{}]*\{min-height:44px/, 'online counters match the toolbar on touch');
+});
+
+test('map controls and observer counters align with the shared 40px controls', () => {
+  assert.match(flat, /\.nearby-group-map > \.nearby-groups-controls \{ align-items: flex-end;/);
+  assert.match(flat, /\.nearby-groups-controls \.workspace-button, \.nearby-page \.nearby-mode-group \.workspace-button \{[^}]*min-height: 2\.5rem;/);
+  assert.match(flat, /:is\(\[data-global-online\], \[data-scope-online\]\) \{[^}]*align-items: center;[^}]*min-height: 40px;/);
 });

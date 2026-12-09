@@ -252,11 +252,11 @@ html body .nearby-page .nearby-toolbar [data-nearby-online-only]:has(input:check
 /* Global and in-scope online counters stay compact and truncate before overflowing. */
 html body .nearby-page :is([data-global-online], [data-scope-online]) {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 6px;
   min-width: 0;
   max-width: 100%;
-  min-height: 30px;
+  min-height: 40px;
   box-sizing: border-box;
   padding: 4px 10px;
   border: 1px solid var(--nearby-line);
@@ -1432,31 +1432,6 @@ html body .nearby-page [data-manual-picker][data-state='picking'] {
     transform: rotate(225deg);
   }
 
-  html body .nearby-page [data-panel-toggle-mobile] {
-    position: absolute;
-    right: 10px;
-    bottom: calc(var(--nearby-panel-collapsed) + 10px);
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-height: 44px;
-    max-width: calc(100% - 20px);
-    margin: 0;
-    padding: 8px 14px;
-    border: 1px solid var(--nearby-line-strong);
-    border-radius: 999px;
-    background: rgb(var(--theme-bg-rgb) / .86);
-    color: var(--theme-fg);
-    font: 500 13px/1.5 var(--font-sans);
-    box-shadow: var(--ui-shadow-panel);
-    cursor: pointer;
-  }
-
-  html body .nearby-page [data-panel-toggle-mobile]:hover {
-    background: rgb(var(--theme-bg-rgb) / .96);
-  }
-
   html body .nearby-page [data-panel-body] {
     padding: 10px 12px calc(var(--ui-space-6) + 8px);
   }
@@ -1491,7 +1466,7 @@ html body .nearby-page [data-manual-picker][data-state='picking'] {
     flex: 0 1 auto;
   }
 
-  html body .nearby-page .nearby-toolbar :is(button, a) {
+  html body .nearby-page .nearby-toolbar :is(button, a):not([data-radius]) {
     min-height: 44px;
   }
 
@@ -1548,8 +1523,7 @@ html body .nearby-page [data-manual-picker][data-state='picking'] {
  * ------------------------------------------------------------------ */
 html[data-theme='light'] .nearby-page [data-map-status],
 html[data-theme='light'] .nearby-page [data-map-attribution],
-html[data-theme='light'] .nearby-page [data-map-retry],
-html[data-theme='light'] .nearby-page [data-panel-toggle-mobile] {
+html[data-theme='light'] .nearby-page [data-map-retry] {
   background: rgb(var(--theme-bg-rgb) / .92);
   box-shadow: 0 1px 4px rgb(var(--theme-fg-rgb) / .12);
 }
@@ -1596,12 +1570,16 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
 .nearby-page .nearby-groups-controls .workspace-button,
 .nearby-page .nearby-mode-group .workspace-button {
   height: auto;
-  min-height: 2.4rem;
+  min-height: 2.5rem;
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
 }
 .nearby-page [data-group-search] { flex: 1 1 12rem; width: 100%; }
+@media (max-width: 760px) {
+  .nearby-page .nearby-groups-controls .workspace-button,
+  .nearby-page .nearby-mode-group .workspace-button { min-height: 44px; }
+}
 .nearby-page :is(.nearby-mode-group, .nearby-groups-workspace) button[aria-pressed='true'] {
   border-color: rgb(var(--theme-fg-rgb) / .62);
   background: rgb(var(--theme-fg-rgb) / .14);
@@ -1630,6 +1608,7 @@ html[data-theme='light'] .nearby-page [data-status-loading]::before {
   overflow-wrap: anywhere;
 }
 .nearby-page .nearby-group-map { display: grid; align-content: start; gap: .65rem; }
+.nearby-page .nearby-group-map > .nearby-groups-controls { align-items: flex-end; }
 .nearby-page .nearby-groups-vector { display: block; width: 100%; height: auto; overflow: hidden; touch-action: pan-y; }
 .nearby-page .nearby-groups-vector [data-subdivision] { cursor: pointer; }
 html body .nearby-page .nearby-groups-vector :is([data-subdivision], [data-subdivision] *):is(:focus, :focus-visible) {
@@ -1777,8 +1756,9 @@ html body .nearby-page .nearby-groups-vector :is([data-subdivision], [data-subdi
  * 13. Coarse pointers get the same 44px targets as the rest of the site
  * ------------------------------------------------------------------ */
 @media (pointer: coarse) {
-  html body .nearby-page .nearby-toolbar :is(button, a),
+  html body .nearby-page .nearby-toolbar :is(button, a):not([data-radius]),
   html body .nearby-page .nearby-toolbar [data-radius-group] > button[data-radius],
+  html body .nearby-page :is([data-global-online], [data-scope-online]),
   html body .nearby-page [data-nearby-online-only] {
     min-height: 44px;
   }
