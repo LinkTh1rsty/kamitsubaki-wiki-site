@@ -330,7 +330,9 @@ Deployment uses Cloudflare Pages Functions with the D1 binding `NEARBY_DB` and t
 ## 15. 地区同好群地图与审核
 
 - `?mode=groups` 加载站内矢量分区和公开群目录。港澳台可在「中国」地图上选择，侧栏按所选地区筛选活动。线下活动与地点目录直接从站点活动中心 API 同步。
-- 线下活动由地图页从 `PUBLIC_COMMUNITY_API_URL`（缺省 `https://api.kamitsubaki.wiki`）的 `/api/activity-center` 拉取，本地开发与线上读取同一真实数据源。时间窗口为当天起 180 天，排除已取消与已结束条目。同人企划按 `source=community` 逐国拉取并按国家缓存；官方活动按 `source=official` 全局拉取一次，仅当 `location` 能唯一匹配到某个一级行政区时才计入，否则安全跳过。活动区接口失败只影响侧边栏，地图与群目录照常渲染。
+- 线下活动由地图页从 `PUBLIC_COMMUNITY_API_URL`（缺省 `https://api.kamitsubaki.wiki`）的 `/api/activity-center` 拉取，本地开发与线上读取同一真实数据源。时间窗口为当天起 180 天，排除已取消与已结束条目。活动区接口失败时，地图与群目录照常渲染。
+- 同人企划按 `source=community` 逐国拉取并缓存。缺少一级行政区代码时，地图按活动所属国家匹配地点文字，或用内置城市映射和地点目录反查。无法确定行政区的活动仍可在国家级侧栏查看。
+- 官方活动按 `source=official` 全局拉取一次。纯线上、广播及无法唯一匹配省份的地点会跳过。已定位的同名同地活动按场馆时区的自然日合并，日程间隔不超过 7 天时可跨越休馆日。跨日合并结果在地图与侧栏计为一场。
 - Pages Functions 使用 `COMMUNITY_GROUPS_DB`，也可以复用已有的 `NEARBY_DB`。在该绑定指向的 D1 应用 `nearby-service/migrations/0002_community_groups.sql`。当两个功能共用 D1 时，可用第 8 节的 Wrangler 命令应用待执行的迁移。该迁移创建同好群表并发布首个真实群「神椿观测站wiki交流群」，重复执行会保留已有群及其审核更新或归档状态。
 - `src/lib/communityGroups/schema.sql` 定义同好群表结构。本地 `pnpm dev` 和 `scripts/nearby-dev-server.mjs` 建表后自动写入同一个真实群。`--seed` 另为附近观测者添加演示账号。
 - `PUBLIC_COMMUNITY_GROUPS_API_BASE` 留空走同源。Pages 可用 `COMMUNITY_GROUPS_UPSTREAM_URL` 代理到 HTTPS Worker，缺省时尝试 `NEARBY_UPSTREAM_URL`。上游须部署同好群入口并在 `NEARBY_ALLOWED_ORIGINS` 配置站点来源。若登录 Cookie 只发送给账号 API 域名，可将前端 API 基地址指向该域名上的同好群 Worker，由浏览器直接携带 Cookie。

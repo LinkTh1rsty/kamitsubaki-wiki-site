@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { initNearbyGroupsMode, groupCountLevel, locateOfficial, readGroupsLocation, readNearbyMode, regionNames } from '../src/scripts/nearbyGroupsMode.js';
+import { initNearbyGroupsMode, groupCountLevel, locateOfficial, mergeOfficialMultiDayEvents, readGroupsLocation, readNearbyMode, regionNames } from '../src/scripts/nearbyGroupsMode.js';
 import { nearbyCopy } from '../src/lib/nearbyCopy.mjs';
 import { communityGroupsCopy } from '../src/lib/communityGroupsCopy.mjs';
 import { activityGroupMapHref } from '../src/lib/activityPresentation.mjs';
@@ -71,8 +71,48 @@ test('official locations resolve to exactly one division or are skipped', () => 
   assert.deepEqual(locateOfficial(index, '澳門百老匯'), {country: 'MO', code: ''});
   assert.deepEqual(locateOfficial(index, '臺灣'), {country: 'TW', code: ''});
   assert.deepEqual(locateOfficial(index, 'Tokyo'), {country: 'JP', code: 'JP-13'});
+  assert.deepEqual(locateOfficial(index, 'IMAGINARY BASE AKIHABARA'), {country: 'JP', code: 'JP-13'});
+  assert.deepEqual(locateOfficial(index, 'Kanadevia Hall（TOKYO DOME CITY HALL） ／ SINGULAR LIVE（online）'), {country: 'JP', code: 'JP-13'});
+  assert.deepEqual(locateOfficial(index, 'ぴあアリーナMM'), {country: 'JP', code: 'JP-14'});
+  assert.deepEqual(locateOfficial(index, '幕張メッセ'), {country: 'JP', code: 'JP-12'});
+  assert.deepEqual(locateOfficial(index, '水戸'), {country: 'JP', code: 'JP-08'});
+  assert.equal(locateOfficial(index, 'テレビ愛知（テレビ放送） ／ radiko'), null);
+  assert.equal(locateOfficial(index, 'カラオケ館 全店舗'), null);
+  assert.equal(locateOfficial(index, '新宿 / 横浜'), null);
   assert.equal(locateOfficial(index, 'Online stream'), null);
   assert.equal(locateOfficial(index, ''), null);
+});
+
+function officialOccurrence(id, day, overrides = {}) {
+  return {id, source: 'official', title: 'Gallery Exhibition', location: 'IMAGINARY BASE AKIHABARA',
+    status: 'upcoming', artist: 'KAF', sourceUrl: 'https://example.test/' + id,
+    schedule: {kind: 'allDay', startDate: day, endDate: day, timeZone: 'Asia/Tokyo'}, ...overrides};
+}
+
+test('official occurrences merge by local day across gaps up to seven days and preserve the first record', () => {
+  const first = officialOccurrence('first', '2026-12-09', {
+    poster: 'https://example.test/gallery.jpg',
+    schedule: {kind: 'allDay', startDate: '2026-12-09', endDate: '2026-12-10', timeZone: 'Asia/Tokyo'},
+  });
+  const tokyoMidnight = officialOccurrence('second', '', {
+    title: 'ＧＡＬＬＥＲＹ exhibition', location: 'Imaginary Base Akihabara',
+    schedule: {kind: 'timed', startAt: '2026-12-13T16:00:00Z'},
+  });
+  const last = officialOccurrence('last', '2026-12-21');
+  const later = officialOccurrence('later', '2026-12-29');
+  const otherVenue = officialOccurrence('other-venue', '2026-12-15', {location: '新宿バルト9'});
+  const sameDayShows = ['01', '05'].map(hour => officialOccurrence('show-' + hour, '', {
+    title: 'Matinee',
+    schedule: {kind: 'timed', startAt: '2026-12-10T' + hour + ':00:00Z', timeZone: 'Asia/Tokyo'},
+  }));
+  const entries = [later, last, tokyoMidnight, first, otherVenue, ...sameDayShows].map(item => ({item, country: 'JP', code: 'JP-13'}));
+  const merged = mergeOfficialMultiDayEvents(entries, '2026-12-12').map(entry => entry.item);
+  assert.deepEqual(merged, [{
+    ...first, status: 'ongoing',
+    schedule: {kind: 'allDay', timeZone: 'Asia/Tokyo', startDate: '2026-12-09', endDate: '2026-12-21'},
+  }, later, otherVenue, ...sameDayShows]);
+  assert.equal(first.schedule.endDate, '2026-12-10');
+  assert.equal(mergeOfficialMultiDayEvents(entries, '2026-12-08')[0].item.status, 'upcoming');
 });
 
 test('CSS keeps the two modes scoped and fits the 320px viewport with shrinkable tracks and wrapping controls', async () => {
@@ -145,7 +185,7 @@ function activitiesFor(params) {
   return {items: []};
 }
 
-function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalog = emptyCatalog, activities = activitiesFor} = {}) {
+function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalog = emptyCatalog, activities = activitiesFor, locations} = {}) {
   const dom = new JSDOM(`<main data-nearby data-locale="${locale}" data-nearby-mode="groups" data-nearby-ready="true" data-activity-api="https://wiki.example" data-groups-api-base="https://groups.example/"><header class="workspace-header"><div class="workspace-heading"><h1></h1><p></p></div></header><div data-groups-workspace>
     <input data-group-search><select data-group-country></select>
     <button data-mode="groups"></button><button data-mode="users"></button>
@@ -175,6 +215,7 @@ function harness({url = 'https://wiki.example/en/nearby/', locale = 'en', catalo
       const payload = activities(target.searchParams);
       if (payload) return Response.json(payload);
     }
+    if (target.pathname === '/api/community-activities/locations' && locations) return Response.json(locations(target.searchParams));
     return new Response(null, {status: 404});
   });
   const query = selector => dom.window.document.querySelector(selector);
@@ -241,6 +282,70 @@ test('an empty group catalog still shows offline events on the map and in the si
     const params = new URL(query('[data-group-more-events]').href).searchParams;
     assert.equal(params.get('country'), 'HK');
     assert.equal(params.has('subdivisionCode'), false);
+  } finally {
+    await close();
+  }
+});
+
+test('manual community events use the administrative index, built-in cities and cached exact catalogue matches', async () => {
+  const manual = (id, city, title, venue = '') => ({id, city, title, venue, country: 'CN', source: 'community', mode: 'offline',
+    locationPrecision: 'manual', subdivisionCode: '', subdivision: '', sourceLocale: 'zh', status: 'upcoming',
+    schedule: {kind: 'allDay', startDate: '2026-12-20', endDate: '2026-12-20', timeZone: 'Asia/Shanghai'}});
+  const items = [
+    manual('shanghai', '上海', '上海神椿ONLY「叁」', '广东路'),
+    manual('guangzhou', '广州', '广州神椿ONLY'),
+    manual('foshan-a', '佛山', '观测者茶会'),
+    manual('foshan-b', ' 佛 山 ', '观测者交流会'),
+    manual('unplaced', '未收录城市', '東京同好会'),
+  ];
+  const {dom, query, seen, close} = harness({
+    activities: params => ({items: params.get('country') === 'CN' ? items : []}),
+    locations: params => ({cities: params.get('q') === '佛山' ? [
+      {name: 'Foshan', native: '', translations: {zh: '佛山市'}, aliases: ['佛山'], subdivisionCode: 'GD'},
+      {name: '佛山镇', subdivisionCode: 'HN'},
+    ] : []}),
+  });
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('[data-subdivision="CN-SH"][data-has-events]'));
+    assert.equal(query('[data-subdivision="CN-SH"]').dataset.eventCount, '1');
+    assert.equal(query('[data-subdivision="CN-GD"]').dataset.eventCount, '3');
+    assert.equal(query('[data-subdivision="CN-HN"]').dataset.eventCount, '0');
+    for (const [code, expected] of [['CN-SH', ['shanghai']], ['CN-GD', ['guangzhou', 'foshan-a', 'foshan-b']]]) {
+      query(`[data-subdivision="${code}"]`).dispatchEvent(new dom.window.Event('click'));
+      await waitFor(() => query(`[data-subdivision="${code}"][aria-pressed="true"]`));
+      await waitFor(() => query('[data-group-event-list] .activity-card'));
+      assert.deepEqual([...query('[data-group-event-list]').querySelectorAll('.activity-card')].map(card => card.dataset.activityId), expected);
+    }
+    const lookups = seen.filter(url => url.pathname === '/api/community-activities/locations');
+    assert.deepEqual(lookups.map(url => [url.searchParams.get('country'), url.searchParams.get('q')]), [['CN', '佛山'], ['CN', '未收录城市']]);
+  } finally {
+    await close();
+  }
+});
+
+test('the map and sidebar count a multi-day official exhibition once and skip broadcasts', async () => {
+  const items = [
+    officialOccurrence('exhibition-last', '2026-12-14'),
+    officialOccurrence('exhibition-first', '2026-12-09', {status: 'ended'}),
+    officialOccurrence('exhibition-second', '2026-12-10', {status: 'ongoing'}),
+    officialOccurrence('broadcast', '2026-12-11', {title: 'テレビ番組', location: 'テレビ愛知（テレビ放送）'}),
+    officialOccurrence('ended-show', '2026-12-09', {title: 'One-day concert', status: 'ended'}),
+  ];
+  const {query, close} = harness({
+    url: 'https://wiki.example/zh/nearby/?country=JP&subdivision=JP-13',
+    locale: 'zh',
+    activities: params => ({items: params.get('source') === 'official' ? items : []}),
+  });
+  try {
+    initNearbyGroupsMode(query('main'));
+    await waitFor(() => query('[data-subdivision="JP-13"][data-has-events]'));
+    assert.equal(query('[data-subdivision="JP-13"]').dataset.eventCount, '1');
+    assert.equal(query('[data-subdivision="JP-23"]').dataset.eventCount, '0');
+    const cards = [...query('[data-group-event-list]').querySelectorAll('.activity-card')];
+    assert.deepEqual(cards.map(card => card.dataset.activityId), ['exhibition-first']);
+    assert.equal(cards[0].querySelector('.activity-date').textContent, '2026年12月9日 — 12月14日');
+    assert.equal(cards[0].querySelector('[data-state="ongoing"]').dataset.state, 'ongoing');
   } finally {
     await close();
   }

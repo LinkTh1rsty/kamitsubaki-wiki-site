@@ -16,11 +16,43 @@ const mapCountry = country => chinaTerritories.includes(country) ? 'CN' : countr
 const territoryCountry = code => code?.startsWith('CN-') && chinaTerritories.includes(code.slice(3)) ? code.slice(3) : '';
 const mapSubdivision = (country, subdivision) => chinaTerritories.includes(country) ? `CN-${country}` : subdivision;
 const EVENT_WINDOW_DAYS = 180;
+const OFFICIAL_EVENT_GAP_DAYS = 7;
+const DEFAULT_OFFICIAL_TIME_ZONE = 'Asia/Tokyo';
 const foldName = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
 const startsAt = item => item.schedule?.startDate || item.schedule?.startAt || '';
-const isLiveEvent = item => item.eventStatus !== 'cancelled' && item.status !== 'ended';
+const isCancelled = item => item.eventStatus === 'cancelled' || item.status === 'cancelled';
+const isLiveEvent = item => !isCancelled(item) && item.status !== 'ended';
 const isOfflineEvent = item => ['offline', 'hybrid'].includes(item.mode);
-/** Deterministic name variants for one first-level division, used to place official events. */
+const onlineLocation = /\b(?:youtube|bilibili|radiko|z-an|zaiko|singular\s*live|fanicon|online)\b|オンライン|配信|生放送|テレビ放送|ラジオ放送|メンバーシップ限定|ファンクラブ限定/i;
+const chainWideLocation = /全店舗|全国各地|全国の店舗|全国门店|全國門店/u;
+const regionLandmarks = {
+  'JP-13': ['秋葉原', 'Akihabara', '渋谷', 'Shibuya', '新宿', 'Shinjuku', '浅草橋', '六本木', 'Roppongi',
+    '恵比寿', 'お台場', '原宿', '北参道', '後楽園', 'Tokyo Dome City', 'Kanadevia Hall'],
+  'JP-14': ['横浜', 'Yokohama', 'パシフィコ横浜', 'ぴあアリーナMM', '川崎', 'Kawasaki', 'Club Citta'],
+  'JP-12': ['幕張', 'Makuhari', '幕張メッセ'],
+  'JP-08': ['水戸', 'Mito'],
+  'CN-BJ': ['五棵松'],
+  'CN-SH': ['东方明珠', '梅赛德斯-奔驰文化中心'],
+  'CN-GD': ['广州塔', '深圳湾体育中心'],
+};
+const citySubdivisions = new Map(Object.entries({
+  'CN-GD': ['广州', '廣州', 'Guangzhou', '深圳', 'Shenzhen', '东莞', '東莞', 'Dongguan', '珠海', 'Zhuhai'],
+  'CN-SC': ['成都', 'Chengdu', '绵阳', '綿陽', 'Mianyang'],
+  'CN-ZJ': ['杭州', 'Hangzhou', '宁波', '寧波', 'Ningbo'],
+  'CN-HB': ['武汉', '武漢', 'Wuhan'],
+  'CN-JS': ['南京', 'Nanjing', '苏州', '蘇州', 'Suzhou'],
+  'CN-SN': ['西安', 'Xi’an', "Xi'an", 'Xian'],
+  'CN-HN': ['长沙', '長沙', 'Changsha'],
+  'CN-FJ': ['福州', 'Fuzhou', '厦门', '廈門', 'Xiamen'],
+  'CN-SD': ['济南', '濟南', 'Jinan', '青岛', '青島', 'Qingdao'],
+  'JP-14': ['横浜', '横濱', 'Yokohama', '川崎', 'Kawasaki'],
+  'JP-23': ['名古屋', 'Nagoya'],
+  'JP-01': ['札幌', 'Sapporo'],
+  'JP-04': ['仙台', 'Sendai'],
+  'JP-28': ['神戸', 'Kobe'],
+}).flatMap(([code, names]) => names.map(name => [code.slice(0, 2) + ':' + foldName(name), code])));
+
+/** Deterministic aliases for one first-level division and its landmarks. */
 export function regionNames(region) {
   const names = new Set([region.native, region.en].filter(Boolean));
   for (const name of [...names]) {
@@ -32,6 +64,7 @@ export function regionNames(region) {
     const local = bare.replace(/^中国/u, '');
     if (local.length > 1) names.add(local);
   }
+  for (const name of regionLandmarks[region.code] || []) names.add(name);
   for (const name of [...names]) {
     if (!/\p{Script=Han}/u.test(name)) continue;
     names.add(convertChineseValue(name, 'zh-tw'));
@@ -39,19 +72,88 @@ export function regionNames(region) {
   }
   return names;
 }
-/** Resolve an official event location to exactly one country and division, or skip it. */
-export function locateOfficial(index, location) {
+function subdivisionMatch(index, location, country) {
   const haystack = foldName(location);
-  if (haystack.length < 2) return null;
+  if (haystack.length < 2) return '';
   const hits = new Set();
   for (const [name, codes] of index) {
     if (name.length < 2 || !haystack.includes(name)) continue;
-    for (const code of codes) hits.add(code);
+    for (const code of codes) {
+      if (!country || country === (territoryCountry(code) || code.slice(0, 2))) hits.add(code);
+    }
   }
-  if (hits.size !== 1) return null;
-  const [code] = hits;
+  return hits.size === 1 ? [...hits][0] : '';
+}
+/** Resolve the physical part of an official event location to one division. */
+export function locateOfficial(index, location) {
+  const physical = String(location ?? '').normalize('NFKC').split('/')
+    .map(part => part.trim()).filter(part => part && !onlineLocation.test(part));
+  if (!physical.length || physical.some(part => chainWideLocation.test(part))) return null;
+  const code = subdivisionMatch(index, physical.join(' / '));
+  if (!code) return null;
   const territory = territoryCountry(code);
   return {country: territory || code.slice(0, 2), code: territory ? '' : code};
+}
+
+function officialScheduleDays(schedule) {
+  const timeZone = schedule?.timeZone || DEFAULT_OFFICIAL_TIME_ZONE;
+  if (schedule?.kind === 'allDay') {
+    const firstDay = schedule.startDate;
+    const lastDay = schedule.endDate || firstDay;
+    const isDay = day => /^\d{4}-\d{2}-\d{2}$/.test(day) && Number.isFinite(Date.parse(day));
+    if (isDay(firstDay) && isDay(lastDay) && firstDay <= lastDay) return {firstDay, lastDay, timeZone};
+  }
+  if (schedule?.kind === 'timed') {
+    try {
+      const format = new Intl.DateTimeFormat('en-CA', {timeZone, year: 'numeric', month: '2-digit', day: '2-digit'});
+      const day = format.format(new Date(schedule.startAt));
+      return {firstDay: day, lastDay: day, timeZone};
+    } catch {
+      return null;
+    }
+  }
+  return null;
+}
+
+/** Combine official occurrences of the same event across nearby calendar days. */
+export function mergeOfficialMultiDayEvents(entries, today) {
+  const groups = new Map();
+  const result = [];
+  for (const entry of entries) {
+    const {item, country, code} = entry;
+    const days = officialScheduleDays(item.schedule);
+    if (!days) {
+      result.push(entry);
+      continue;
+    }
+    const key = [foldName(item.title), foldName(item.location), country, code].join('\0');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push({entry, ...days});
+  }
+  for (const group of groups.values()) {
+    group.sort((a, b) => a.firstDay.localeCompare(b.firstDay));
+    for (let start = 0; start < group.length;) {
+      const {entry, firstDay, timeZone} = group[start];
+      let lastDay = group[start].lastDay;
+      let ongoing = entry.item.status === 'ongoing';
+      let end = start + 1;
+      while (end < group.length && group[end].firstDay <= addDays(lastDay, OFFICIAL_EVENT_GAP_DAYS)) {
+        const occurrence = group[end++];
+        if (occurrence.lastDay > lastDay) lastDay = occurrence.lastDay;
+        ongoing ||= occurrence.entry.item.status === 'ongoing';
+      }
+      if (firstDay < lastDay) {
+        result.push({...entry, item: {...entry.item,
+          schedule: {kind: 'allDay', timeZone, startDate: firstDay, endDate: lastDay},
+          status: ongoing || (today >= firstDay && today <= lastDay) ? 'ongoing' : 'upcoming',
+        }});
+      } else {
+        for (let i = start; i < end; i++) result.push(group[i].entry);
+      }
+      start = end;
+    }
+  }
+  return result;
 }
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
@@ -137,6 +239,7 @@ export function initNearbyGroupsMode(root) {
   const emptyFacets = {subdivisions: [], countries: [], onlineGroupCount: 0};
   const knownEvents = new Map();
   const communityEvents = new Map();
+  const cityLookups = new Map();
   let eventCounts = new Map();
   let officialEventsPromise = null, regionIndexPromise = null;
   const eventWindow = () => {
@@ -381,9 +484,10 @@ export function initNearbyGroupsMode(root) {
   }
 
   const apiBase = root.dataset.activityApi || location.origin;
-  async function locationCatalog(country, signal) {
+  async function locationCatalog(country, signal, q = '') {
     const url = new URL('/api/community-activities/locations', apiBase);
     if (country) url.searchParams.set('country', country);
+    if (q) url.searchParams.set('q', q);
     const response = await fetch(url, {signal, credentials: 'omit'});
     if (!response.ok) return {};
     return response.json();
@@ -449,10 +553,11 @@ export function initNearbyGroupsMode(root) {
     }
   }
   const regionIndex = () => {
-    regionIndexPromise ||= Promise.all([loadMap('CN'), loadMap('JP')]).then(([cn, jp]) => {
+    regionIndexPromise ||= Promise.allSettled(vectorCountries.map(loadMap)).then(results => {
       const index = new Map();
-      for (const data of [cn, jp]) {
-        for (const region of data.regions) {
+      for (const result of results) {
+        if (result.status !== 'fulfilled') continue;
+        for (const region of result.value.regions) {
           for (const name of regionNames(region)) {
             const key = foldName(name);
             if (key.length < 2) continue;
@@ -465,13 +570,46 @@ export function initNearbyGroupsMode(root) {
     }).catch(() => new Map());
     return regionIndexPromise;
   };
+  const lookupCity = (country, city) => {
+    const name = foldName(city);
+    const key = country + ':' + name;
+    const builtIn = citySubdivisions.get(country + ':' + name.replace(/市$/u, ''));
+    if (builtIn) return builtIn;
+    if (!cityLookups.has(key)) {
+      cityLookups.set(key, locationCatalog(country, AbortSignal.timeout(12000), city).then(data => {
+        const codes = new Set();
+        for (const row of data.cities || []) {
+          if (row.country && row.country !== country) continue;
+          const names = [row.name, row.native, ...Object.values(row.translations || {}), ...(row.aliases || [])];
+          if (!names.some(candidate => foldName(candidate) === name)) continue;
+          const code = groupSubdivisionCode(country, row.subdivisionCode);
+          if (code) codes.add(code);
+        }
+        return codes.size === 1 ? [...codes][0] : '';
+      }).catch(() => ''));
+    }
+    return cityLookups.get(key);
+  };
+  async function communityEvent(item, country) {
+    let code = groupSubdivisionCode(country, item.subdivisionCode);
+    if (!code && !chinaTerritories.includes(country)) {
+      const index = await regionIndex();
+      for (const field of [item.subdivision, item.city, item.venue, item.title]) {
+        code = subdivisionMatch(index, field, country);
+        if (code) break;
+      }
+      const city = item.city?.trim();
+      if (!code && city) code = await lookupCity(country, city);
+    }
+    return {item, country, code};
+  }
   const loadCommunityEvents = country => {
     if (!communityEvents.has(country)) {
       const {from, to} = eventWindow();
       communityEvents.set(country, getActivities(apiBase, {source: 'community', country, from, to, locale})
-        .then(data => (data.items || [])
+        .then(data => Promise.all((data.items || [])
           .filter(item => isLiveEvent(item) && isOfflineEvent(item) && item.country === country)
-          .map(item => ({item, country, code: groupSubdivisionCode(country, item.subdivisionCode)})))
+          .map(item => communityEvent(item, country))))
         .catch(error => { communityEvents.delete(country); throw error; }));
     }
     return communityEvents.get(country);
@@ -484,11 +622,12 @@ export function initNearbyGroupsMode(root) {
       const data = await getActivities(apiBase, {source: 'official', from, to, locale});
       const entries = [];
       for (const item of data.items || []) {
-        if (!isLiveEvent(item) || (item.mode && !isOfflineEvent(item))) continue;
+        if (isCancelled(item) || (item.mode && !isOfflineEvent(item))) continue;
         const place = locateOfficial(index, item.location);
         if (place) entries.push({item, country: place.country, code: place.code});
       }
-      return entries;
+      // Today's opening hours may be over even while the exhibition itself continues.
+      return mergeOfficialMultiDayEvents(entries, from).filter(({item}) => isLiveEvent(item));
     })().catch(error => { officialEventsPromise = null; throw error; });
     return officialEventsPromise;
   };
