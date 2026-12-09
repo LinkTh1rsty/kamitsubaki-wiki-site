@@ -43,9 +43,11 @@ Bulk import presents a preview first. Unlabelled passages stay ordinary prose. I
 
 Check loading, empty states, failures, recovery, and mobile focus. Find relevant tests by feature name and run the full gates in [Checks and release](/en/docs/develop/operations/). Local fixtures do not establish provider connectivity, production permissions, or deployment success.
 
-## Nearby users
+## Observer map
 
-The LABs beta lives at `/{locale}/nearby/`. The browser converts a device location or a point selected on the map into a geohash 7 cell. The server receives the cell ID and derives its fixed centre. The original coordinates stay in browser memory. Sharing requires site consent in addition to the browser's location permission, and users can withdraw consent and remove their shared cell.
+The LABs beta lives at `/{locale}/nearby/`. By default, the map shows regional fan groups and offline events. Visitors can switch to the nearby observers mode from the same page.
+
+In nearby observers mode, the browser converts a device location or a point selected on the map into a geohash 7 cell. The server receives the cell ID and derives its fixed centre. The original coordinates stay in browser memory. Sharing requires site consent in addition to the browser's location permission, and users can withdraw consent and remove their shared cell.
 
 Google Maps is the default outside mainland China. AMap is the default in mainland China, with Tianditu available as an optional fallback. The list remains usable when the map cannot load. The site-wide heartbeat counts signed-in accounts once across their sessions. The nearby count covers other users who are online, share a location and match the selected radius.
 

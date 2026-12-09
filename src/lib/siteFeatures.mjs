@@ -19,7 +19,7 @@ export const siteFeatures=[
  {id:'music-atlas',group:'explore',section:'connections',path:musicAtlasPath,title:musicAtlasTitle,summary:musicAtlasSummary},
  {id:'game',group:'labs',path:'/games/memory-corridor',beta:true,title:text('记忆回廊','Memory Corridor','記憶回廊'),summary:text('在像素世界里探索神椿','Explore Kamitsubaki in pixels','ピクセルの神椿を探索')},
  {id:'chat',group:'labs',path:'https://chat.kamitsubaki.wiki/',beta:true,title:text('角色对话','Character chat','キャラクター対話'),summary:text('与角色展开 AI 对话','AI conversations with characters','キャラクターとの AI 対話')},
- {id:'nearby',group:'labs',path:'/nearby/',beta:true,title:text('附近的用户','Nearby users','近くのユーザー'),summary:text('在地图上看到附近也在线的观测者','See observers around you on a map','近くの観測者を地図で見つける')},
+ {id:'nearby',group:'labs',path:'/nearby/',beta:true,title:text('观测地图','Observer map','観測マップ'),summary:text('查找地区同好群与线下活动，或在地图上看到附近的观测者','Find regional fan groups and offline events, or see nearby observers on a map','地域のファングループやオフラインイベントを探し、近くの観測者を地図で見つける')},
  {id:'passport',group:'labs',path:'/labs/passport/',beta:true,title:passportFeatureTitle,summary:passportFeatureSummary},
  {id:'daily',group:'labs',path:'/labs/daily/',beta:true,title:dailyChallengeTitle,summary:dailyChallengeSummary},
 ];

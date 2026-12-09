@@ -116,7 +116,7 @@ test('package scripts expose the local nearby server without touching production
   assert.equal(pkg.scripts['nearby:dev:seed'], 'node scripts/nearby-dev-server.mjs --seed');
 });
 
-test('LABs renders Nearby users in the same numbered card list as the other features', () => {
+test('LABs renders Observer map in the same numbered card list as the other features', () => {
   const labs = readFileSync(new URL('../src/pages/[locale]/labs/index.astro', import.meta.url), 'utf8');
   assert.match(labs, /const labs=featuresFor\(locale,'labs'\)/);
   assert.match(labs, /labs\.map\(\(item,i\)=><WorkspaceLinkCard href={item\.href}[^>]+index={String\(i\+1\)\.padStart\(2,'0'\)}/);

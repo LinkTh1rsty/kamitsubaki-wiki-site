@@ -4,11 +4,19 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 
+import { communityGroupsCopy } from '../src/lib/communityGroupsCopy.mjs';
 import { featuresFor, siteFeatures } from '../src/lib/siteFeatures.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readmePath = resolve(root, 'docs/nearby/README.md');
 const locales = ['zh', 'zh-tw', 'zh-hk', 'ja', 'en'];
+const mapCopy = {
+  zh: ['观测地图', '查找地区同好群与线下活动，或在地图上看到附近的观测者'],
+  'zh-tw': ['觀測地圖', '查詢地區同好群與線下活動，或在地圖上看到附近的觀測者'],
+  'zh-hk': ['觀測地圖', '查找地區同好群與線下活動，或在地圖上看到附近的觀測者'],
+  ja: ['観測マップ', '地域のファングループやオフラインイベントを探し、近くの観測者を地図で見つける'],
+  en: ['Observer map', 'Find regional fan groups and offline events, or see nearby observers on a map'],
+};
 
 async function readRepositoryFile(relativePath) {
   return readFile(resolve(root, relativePath), 'utf8');
@@ -30,21 +38,8 @@ test('LABs exposes the nearby entry with locale-scoped hrefs', () => {
   for (const locale of locales) {
     const item = featuresFor(locale, 'labs').find((feature) => feature.id === 'nearby');
     assert.equal(item.href, `/${locale}/nearby/`);
-    assert.ok(item.title.trim().length > 0);
-    assert.ok(item.summary.trim().length > 0);
-  }
-
-  const zh = featuresFor('zh', 'labs').find((item) => item.id === 'nearby');
-  assert.equal(zh.title, '附近的用户');
-  assert.match(zh.summary, /附近/);
-  const en = featuresFor('en', 'labs').find((item) => item.id === 'nearby');
-  assert.equal(en.title, 'Nearby users');
-  const ja = featuresFor('ja', 'labs').find((item) => item.id === 'nearby');
-  assert.equal(ja.title, '近くのユーザー');
-  // 繁体由现有生成器转换，必须仍是中文且包含“附近”。
-  for (const locale of ['zh-tw', 'zh-hk']) {
-    const item = featuresFor(locale, 'labs').find((feature) => feature.id === 'nearby');
-    assert.match(item.title, /^附近/);
+    assert.deepEqual([item.title, item.summary], mapCopy[locale], locale);
+    assert.equal(item.title, communityGroupsCopy(locale).title, locale);
   }
 });
 
@@ -135,8 +130,9 @@ test('nearby README relative links resolve', async () => {
 
 test('each feature maintenance chapter identifies the repository guide without a dead site link', async () => {
   await access(readmePath);
-  for (const locale of ['zh', 'zh-tw', 'zh-hk', 'ja', 'en']) {
+  for (const locale of locales) {
     const chapter = await readFile(resolve(root, `docs/manuals/develop/features/${locale}.md`), 'utf8');
+    assert.ok(chapter.split(/\r?\n/).includes(`## ${mapCopy[locale][0]}`), locale);
     assert.ok(chapter.includes('`docs/nearby/README.md`'), locale);
     assert.doesNotMatch(chapter, /\]\([^)]*nearby\/README\.md\)/, locale);
   }
