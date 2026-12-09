@@ -1,6 +1,19 @@
 import {readFile} from 'node:fs/promises';
 import {resolve} from 'node:path';
-import {createDevCommunityGroupsHandler, devCommunityGroupActivities} from './community-groups-dev.mjs';
+import {DatabaseSync} from 'node:sqlite';
+import {createSqliteAdapter, applySchema} from '../src/lib/nearby/db.mjs';
+import {createCommunityGroupsHttpHandler} from '../src/lib/communityGroups/http.mjs';
+
+let groupsHandler = null;
+/** Local `pnpm dev` serves the community group API from an empty in-memory database. */
+async function emptyCommunityGroupsHandler() {
+  if (!groupsHandler) {
+    const db = createSqliteAdapter(new DatabaseSync(':memory:'));
+    await applySchema(db, await readFile(resolve('src/lib/communityGroups/schema.sql'), 'utf8'));
+    groupsHandler = createCommunityGroupsHttpHandler({db, local: true});
+  }
+  return groupsHandler;
+}
 
 function devPagefindShim(locale) {
   return `const LOCALE = ${JSON.stringify(locale)};
@@ -87,18 +100,11 @@ export default function localPagefind() {
         const url = new URL(request.url, 'http://' + (request.headers.host || 'localhost'));
         const path = url.pathname;
         if (/^\/api\/community-groups(?:\/|$)/.test(path) && process.env.NEARBY_DEV_SERVER !== '1') {
-          groupsHandler ||= createDevCommunityGroupsHandler();
+          const handler = await emptyCommunityGroupsHandler();
           const body = request.method === 'POST' ? request : undefined;
-          const handler = await groupsHandler;
           const result = await handler(new Request(url, {method: request.method, headers: request.headers, body, duplex: 'half'}));
           response.writeHead(result.status, Object.fromEntries(result.headers));
           response.end(Buffer.from(await result.arrayBuffer()));
-          return;
-        }
-        const activity = devCommunityGroupActivities(path, url.searchParams);
-        if (activity) {
-          response.writeHead(200, {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store'});
-          response.end(JSON.stringify(activity));
           return;
         }
         if (path === '/api/nearby/me' && process.env.NEARBY_DEV_SERVER !== '1') {

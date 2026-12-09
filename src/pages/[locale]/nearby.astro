@@ -18,7 +18,7 @@ const { locale = 'zh' } = Astro.params;
 const c = nearbyCopy(locale);
 const g = communityGroupsCopy(locale);
 const applyHref = `/${locale}/community/groups/apply/`;
-const activityApi = import.meta.env.DEV ? '' : import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
+const activityApi = import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
 const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || '';
 const tiandituKey = import.meta.env.PUBLIC_TIANDITU_KEY || '';
 const googleKey = import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '';
@@ -91,6 +91,7 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
           <div class="nearby-group-legend" data-group-legend aria-label={g.legend}>
             <span>{g.legend}</span>
             {['0','1','2–4','5+'].map((label, level) => <span data-level={level}><i aria-hidden="true"></i>{label}</span>)}
+            <span data-event-legend><i aria-hidden="true"></i>{g.eventLegend}</span>
           </div>
           <a data-group-map-source class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.source}</a>
           <a data-group-map-reference class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.standardReference}</a>

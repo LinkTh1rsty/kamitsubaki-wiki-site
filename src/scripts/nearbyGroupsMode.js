@@ -15,6 +15,39 @@ const quickRegions = new Set([...vectorCountries, ...chinaTerritories, 'online']
 const mapCountry = country => chinaTerritories.includes(country) ? 'CN' : country;
 const territoryCountry = code => code?.startsWith('CN-') && chinaTerritories.includes(code.slice(3)) ? code.slice(3) : '';
 const mapSubdivision = (country, subdivision) => chinaTerritories.includes(country) ? `CN-${country}` : subdivision;
+const EVENT_WINDOW_DAYS = 180;
+const foldName = value => String(value ?? '').normalize('NFKC').toLowerCase().replace(/\s+/g, '');
+const startsAt = item => item.schedule?.startDate || item.schedule?.startAt || '';
+const isLiveEvent = item => item.eventStatus !== 'cancelled' && item.status !== 'ended';
+const isOfflineEvent = item => ['offline', 'hybrid'].includes(item.mode);
+/** Deterministic name variants for one first-level division, used to place official events. */
+export function regionNames(region) {
+  const names = new Set([region.native, region.en].filter(Boolean));
+  for (const name of [...names]) {
+    const bare = name
+      .replace(/(特别行政区|自治区|省|市|都|府|県|县)$/u, '')
+      .replace(/,\s*(China|Japan)$/iu, '')
+      .replace(/\s+(Province|Prefecture|SAR|Region|Do|Fu|Ken)$/iu, '');
+    if (bare.length > 1) names.add(bare);
+    const local = bare.replace(/^中国/u, '');
+    if (local.length > 1) names.add(local);
+  }
+  return names;
+}
+/** Resolve an official event location to exactly one country and division, or skip it. */
+export function locateOfficial(index, location) {
+  const haystack = foldName(location);
+  if (haystack.length < 2) return null;
+  const hits = new Set();
+  for (const [name, codes] of index) {
+    if (name.length < 2 || !haystack.includes(name)) continue;
+    for (const code of codes) hits.add(code);
+  }
+  if (hits.size !== 1) return null;
+  const [code] = hits;
+  const territory = territoryCountry(code);
+  return {country: territory || code.slice(0, 2), code: territory ? '' : code};
+}
 const svgNS = 'http://www.w3.org/2000/svg';
 const svg = (tag, attrs = {}) => {
   const node = document.createElementNS(svgNS, tag);
@@ -97,6 +130,14 @@ export function initNearbyGroupsMode(root) {
   let activeReport, zoomLocked = true, zoom = 1, focusPoint = null, mapCanvas, geometry, subdivisionButtons = new Map();
   let overseas = quickRegions.has(state.country) ? 'US' : state.country;
   const emptyFacets = {subdivisions: [], countries: [], onlineGroupCount: 0};
+  const knownEvents = new Map();
+  const communityEvents = new Map();
+  let eventCounts = new Map();
+  let officialEventsPromise = null, regionIndexPromise = null;
+  const eventWindow = () => {
+    const today = new Intl.DateTimeFormat('en-CA', {year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+    return {from: today, to: addDays(today, EVENT_WINDOW_DAYS)};
+  };
 
   function writeUrl() {
     const url = new URL(location.href);
@@ -125,6 +166,10 @@ export function initNearbyGroupsMode(root) {
     }
   }
   function countLabel(n) { return c.count.replace('{n}', n); }
+  function eventLabel(n) { return c.eventCount.replace('{n}', n); }
+  function describe(label, count, events) {
+    return label + ' · ' + countLabel(count) + (events ? ' · ' + eventLabel(events) : '');
+  }
   function localName(region) {
     if (!region) return '';
     const territory = territoryCountry(region.code);
@@ -143,8 +188,8 @@ export function initNearbyGroupsMode(root) {
     void refresh();
   }
 
-  function setHint(label, count) {
-    hint.textContent = label ? label + ' · ' + countLabel(count) : '';
+  function setHint(label, count, events = 0) {
+    hint.textContent = label ? describe(label, count, events) : '';
     for (const chip of legend.querySelectorAll('[data-level]')) chip.toggleAttribute('data-current', Boolean(label) && Number(chip.dataset.level) === groupCountLevel(count));
   }
 
@@ -158,16 +203,47 @@ export function initNearbyGroupsMode(root) {
     mapCanvas.setAttribute('viewBox', [x, y, w, h].join(' '));
   }
 
-  function bindSubdivision(node, code, label, count, hits) {
+  function badge(x, y, value, attribute) {
+    const node = svg('g', {transform: `translate(${x} ${y})`, 'aria-hidden': 'true', [attribute]: ''});
+    const text = svg('text', {'text-anchor': 'middle', y: 3.5});
+    text.textContent = value > 99 ? '99+' : String(value);
+    node.append(svg('circle', {r: value > 99 ? 11 : 9}), text);
+    return node;
+  }
+  function syncBadges(entry) {
+    if (!entry.point) return;
+    for (const node of entry.node.querySelectorAll('[data-map-badge], [data-map-event-badge]')) node.remove();
+    const [x, y] = entry.point;
+    if (entry.marker) entry.node.append(svg('circle', {cx: x, cy: y, r: 12, fill: 'transparent'}));
+    if (entry.count) entry.node.append(badge(x, y, entry.count, 'data-map-badge'));
+    if (entry.eventCount) entry.node.append(badge(entry.count ? x + 15 : x, entry.count ? y - 11 : y, entry.eventCount, 'data-map-event-badge'));
+  }
+  function paint(entry) {
+    const events = eventCounts.get(entry.code) || 0;
+    entry.eventCount = events;
+    entry.node.dataset.eventCount = String(events);
+    entry.node.toggleAttribute('data-has-events', events > 0);
+    entry.node.setAttribute('aria-label', describe(entry.label, entry.count, events));
+    if (entry.point) syncBadges(entry);
+    else entry.node.textContent = describe(entry.label, entry.count, events);
+  }
+  function refreshEventDecorations() {
+    for (const entry of subdivisionButtons.values()) paint(entry);
+    const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
+    setHint(selected?.label, selected?.count, selected?.eventCount);
+  }
+
+  function bindSubdivision(node, code, label, count, hits, extra = {}) {
     node.dataset.subdivision = code;
     node.dataset.level = String(groupCountLevel(count));
     node.setAttribute('aria-pressed', String(code === mapSubdivision(state.country, state.subdivision)));
-    node.setAttribute('aria-label', label + ' · ' + countLabel(count));
     node.toggleAttribute('data-match', hits.has(code));
-    node.onpointerenter = node.onfocus = () => setHint(label, count);
+    const entry = {node, code, label, count, eventCount: 0, point: extra.point || null, marker: Boolean(extra.marker)};
+    paint(entry);
+    node.onpointerenter = node.onfocus = () => setHint(label, count, entry.eventCount);
     node.onpointerleave = node.onblur = () => {
       const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
-      setHint(selected?.label, selected?.count);
+      setHint(selected?.label, selected?.count, selected?.eventCount);
     };
     activate(node, () => {
       const country = territoryCountry(code);
@@ -179,7 +255,7 @@ export function initNearbyGroupsMode(root) {
       if (mapCountry(region) !== mapCountry(state.country)) return;
       select(region, state.subdivision === code ? '' : code, Boolean(state.q));
     });
-    subdivisionButtons.set(code, {node, label, count});
+    subdivisionButtons.set(code, entry);
   }
 
   function drawMap(data, areas, hits) {
@@ -190,17 +266,8 @@ export function initNearbyGroupsMode(root) {
       const count = areas.get(region.code)?.groupCount || 0;
       const area = svg('g', {tabindex: 0, role: 'button'});
       const label = localName(region);
-      bindSubdivision(area, region.code, label, count, hits);
+      bindSubdivision(area, region.code, label, count, hits, {point: region.point, marker: region.marker});
       area.append(svg('path', {d: region.path}));
-      if (count || region.marker) {
-        const [x, y] = region.point;
-        const badge = svg('g', {transform: `translate(${x} ${y})`, 'aria-hidden': 'true', 'data-map-badge': ''});
-        const labelText = svg('text', {'text-anchor': 'middle', y: 3.5});
-        labelText.textContent = count > 99 ? '99+' : String(count);
-        if (region.marker) area.append(svg('circle', {cx: x, cy: y, r: 12, fill: 'transparent'}));
-        badge.append(svg('circle', {r: count > 99 ? 11 : 9}), labelText);
-        area.append(badge);
-      }
       canvas.append(area);
     }
     if (data.inset) {
@@ -278,14 +345,14 @@ export function initNearbyGroupsMode(root) {
       const tiles = groupElement('div', null, 'nearby-group-tiles');
       for (const row of areas.values()) {
         const label = row.subdivision || row.subdivisionCode;
-        const button = groupButton(label + ' · ' + row.groupCount);
+        const button = groupButton(label);
         bindSubdivision(button, row.subdivisionCode, label, row.groupCount, hits);
         tiles.append(button);
       }
       territories.replaceChildren(areas.size ? tiles : groupElement('p', c.noRegions));
     } else territories.replaceChildren(groupElement('p', countLabel(facets.onlineGroupCount)));
     const selected = subdivisionButtons.get(mapSubdivision(state.country, state.subdivision));
-    setHint(selected?.label, selected?.count);
+    setHint(selected?.label, selected?.count, selected?.eventCount);
     if (focused) subdivisionButtons.get(focused)?.node.focus({preventScroll: true});
   }
 
@@ -376,6 +443,50 @@ export function initNearbyGroupsMode(root) {
       if (!controller.signal.aborted) more.disabled = false;
     }
   }
+  const regionIndex = () => {
+    regionIndexPromise ||= Promise.all([loadMap('CN'), loadMap('JP')]).then(([cn, jp]) => {
+      const index = new Map();
+      for (const data of [cn, jp]) {
+        for (const region of data.regions) {
+          for (const name of regionNames(region)) {
+            const key = foldName(name);
+            if (key.length < 2) continue;
+            if (!index.has(key)) index.set(key, new Set());
+            index.get(key).add(region.code);
+          }
+        }
+      }
+      return index;
+    }).catch(() => new Map());
+    return regionIndexPromise;
+  };
+  const loadCommunityEvents = country => {
+    if (!communityEvents.has(country)) {
+      const {from, to} = eventWindow();
+      communityEvents.set(country, getActivities(apiBase, {source: 'community', country, from, to, locale})
+        .then(data => (data.items || [])
+          .filter(item => isLiveEvent(item) && isOfflineEvent(item) && item.country === country)
+          .map(item => ({item, country, code: groupSubdivisionCode(country, item.subdivisionCode)})))
+        .catch(error => { communityEvents.delete(country); throw error; }));
+    }
+    return communityEvents.get(country);
+  };
+  const loadOfficialEvents = () => {
+    officialEventsPromise ||= (async () => {
+      const index = await regionIndex();
+      if (!index.size) return [];
+      const {from, to} = eventWindow();
+      const data = await getActivities(apiBase, {source: 'official', from, to, locale});
+      const entries = [];
+      for (const item of data.items || []) {
+        if (!isLiveEvent(item) || (item.mode && !isOfflineEvent(item))) continue;
+        const place = locateOfficial(index, item.location);
+        if (place) entries.push({item, country: place.country, code: place.code});
+      }
+      return entries;
+    })().catch(error => { officialEventsPromise = null; throw error; });
+    return officialEventsPromise;
+  };
   async function loadEvents() {
     const {country, subdivision} = state;
     const key = country + ':' + subdivision;
@@ -388,25 +499,34 @@ export function initNearbyGroupsMode(root) {
     get('[data-group-activities]').hidden = country === 'online';
     if (country === 'online') return;
     const link = get('[data-group-more-events]');
-    const params = {source: 'community', country, subdivisionCode: subdivision};
-    link.href = `/${locale}/community/activities/?` + new URLSearchParams({...params, view: 'agenda', range: 'next'});
+    link.href = `/${locale}/community/activities/?` + new URLSearchParams({source: 'community', country, subdivisionCode: subdivision, view: 'agenda', range: 'next'});
+    link.hidden = true;
     eventsStatus.textContent = c.loading;
-    const today = new Intl.DateTimeFormat('en-CA', {year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date());
+    const countries = subdivision ? [subdivision.slice(0, 2)] : mapCountry(country) === 'CN' ? CHINA_GROUP_REGIONS : [country];
     try {
-      const countries = country === 'CN' && !subdivision ? CHINA_GROUP_REGIONS : [country];
-      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
-      const responses = await Promise.allSettled(countries.map(region => getActivities(apiBase,
-        {...params, country: region, from: today, to: addDays(today, 90), locale}, {signal})));
+      const responses = await Promise.allSettled([...countries.map(loadCommunityEvents), loadOfficialEvents()]);
       if (controller.signal.aborted) return;
-      const loaded = responses.filter(response => response.status === 'fulfilled');
-      if (!loaded.length) throw Error('activities_unavailable');
-      const startsAt = item => item.schedule?.startDate || item.schedule?.startAt || '';
-      const list = loaded.flatMap(response => response.value.items)
-        .filter(item => ['offline', 'hybrid'].includes(item.mode) && countries.includes(item.country)
-          && (!subdivision || groupSubdivisionCode(country, item.subdivisionCode) === subdivision))
-        .sort((a, b) => startsAt(a).localeCompare(startsAt(b))).slice(0, 4);
+      if (responses.every(response => response.status === 'rejected')) throw Error('activities_unavailable');
+      for (const response of responses) {
+        if (response.status !== 'fulfilled') continue;
+        for (const entry of response.value) {
+          const id = (entry.item.source || 'community') + ':' + entry.item.id;
+          if (!knownEvents.has(id)) knownEvents.set(id, entry);
+        }
+      }
+      eventCounts = new Map();
+      for (const entry of knownEvents.values()) {
+        const code = mapSubdivision(entry.country, entry.code);
+        if (!code) continue;
+        eventCounts.set(code, (eventCounts.get(code) || 0) + 1);
+      }
+      refreshEventDecorations();
+      const list = [...knownEvents.values()]
+        .filter(entry => countries.includes(entry.country) && (!subdivision || entry.code === subdivision))
+        .sort((a, b) => startsAt(a.item).localeCompare(startsAt(b.item)));
       eventsStatus.textContent = list.length ? '' : c.noEvents;
-      activities.replaceChildren(...list.map(item => activityCard(item, {locale, copy: activityCopy(locale), base: apiBase, placement: 'map', compact: true})));
+      activities.replaceChildren(...list.slice(0, 8).map(entry => activityCard(entry.item, {locale, copy: activityCopy(locale), base: apiBase, placement: 'map', compact: true})));
+      link.hidden = list.length <= 8;
       stopObserving = observeActivities(activities, apiBase, 'map');
     } catch {
       if (!controller.signal.aborted) {

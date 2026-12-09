@@ -15,7 +15,7 @@ export function getStaticPaths() {
 
 const {locale='zh'} = Astro.params;
 const c = communityGroupsCopy(locale);
-const catalogApi = import.meta.env.DEV ? '' : import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
+const catalogApi = import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
 const names = new Intl.DisplayNames([locale], {type: 'language'});
 const locationCopy = {...communityCopy(locale), chooseLocation:c.chooseLocation};
 const limits = {name:60,summary:140,joinPrompt:140} as const;
