@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.4.0：全站视觉体系焕新、画廊与资料库重构、阅读与活动展示升级"
 summary: "统一全站界面层级与亮暗主题质感，重塑首页极简报刊文章流、大画幅人物肖像图库、资料库行内筛选芯片与极简单色发电弹窗，升级词条目录动效、高斯模糊形态切换与观测者活动海报预览。"
 order: -14
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

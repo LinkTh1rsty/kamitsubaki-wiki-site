@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.4.0: Unified visual refresh, redesigned gallery & database filters, and smoother reading & event showcases"
 summary: "Site-wide visual hierarchy is unified across dark and light themes, introducing a frameless editorial article stream, full-bleed portrait gallery wall, inline database filter chips, a minimalist support dialog, animated TOC controls, and an event poster studio."
 order: -14
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---
