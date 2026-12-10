@@ -1,0 +1,18 @@
+Japan community-groups vector map (public/maps/community-groups/jp.json)
+
+Source: Global Map Japan (地球地図日本), Geospatial Information Authority of Japan (国土地理院).
+https://www.gsi.go.jp/kankyochiri/gm_jpn.html
+
+Intermediate data: dataofjapan/land, japan.geojson (prefecture names and IDs
+added by the distributor). This site simplified and projected the prefecture
+outlines to SVG path data for its community directory.
+https://github.com/dataofjapan/land
+https://github.com/dataofjapan/land/blob/master/japan.geojson
+
+See the GSI content terms and the distributor's dataset-specific notes:
+https://www.gsi.go.jp/kikakuchousei/kikakuchousei40182.html
+https://github.com/dataofjapan/land#japangeojsonjapantopojson
+
+The distributor specifies attribution to Global Map Japan for noncommercial
+use and attribution plus reporting to the source copyright holder for
+commercial use. Consult the linked source conditions before reuse.

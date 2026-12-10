@@ -3,18 +3,29 @@ import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
 import WorkspaceButton from '../../../components/WorkspaceButton.astro';
 import {supportedLocales} from '../../../lib/i18n.mjs';
 import {reviewCopy} from '../../../lib/reviewCopy.mjs';
+import {communityGroupsCopy} from '../../../lib/communityGroupsCopy.mjs';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const {locale='zh'}=Astro.params,c=reviewCopy(locale);
+const g=communityGroupsCopy(locale);
 const api=import.meta.env.PUBLIC_ARTICLE_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
 ---
-<WorkspaceLayout locale={locale} title={c.title} intro={c.intro} path="/contribute/review/" noindex width="wide" backHref={`/${locale}/contribute/`} backLabel={c.back} mainAttributes={{'data-own-review':'','data-api':api,'data-locale':locale,'data-copy':JSON.stringify(c)}}>
- <WorkspaceButton data-review-reload>{c.retry}</WorkspaceButton>
+<WorkspaceLayout locale={locale} title={c.title} intro={c.intro} path="/contribute/review/" noindex width="wide" backHref={`/${locale}/contribute/`} backLabel={c.back} mainAttributes={{'data-own-review':'','data-api':api,'data-locale':locale,'data-copy':JSON.stringify(c),'data-groups-api-base':import.meta.env.PUBLIC_COMMUNITY_GROUPS_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki')}}>
+ <div class="review-toolbar">
+   <WorkspaceButton href={`/${locale}/contribute/review/`} role="button" data-review-view="content" tone="primary" aria-pressed="true">{g.contentReview}</WorkspaceButton>
+   <WorkspaceButton href={`/${locale}/contribute/review/?kind=groups`} role="button" data-review-view="groups" aria-pressed="false">{g.groupReview}</WorkspaceButton>
+   <WorkspaceButton data-review-reload>{c.retry}</WorkspaceButton>
+ </div>
  <p data-review-status role="status"></p>
  <div data-review-content></div>
 </WorkspaceLayout>
 <script>import '../../../scripts/ownReview.js';</script>
 <style>
-:global([data-review-content]){max-width:1000px;margin:24px auto;overflow-wrap:anywhere}
+.review-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:var(--ui-space-2)}
+:global([data-review-status]:empty){display:none}
+:global([data-review-content]){max-width:1000px;margin:20px 0;overflow-wrap:anywhere}
+:global([data-review-content] .review-guest-card){display:flex;flex-direction:column;align-items:flex-start;gap:14px;padding:24px;border:1px dashed var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.22));border-radius:var(--obs-radius-card,12px);background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.03))}
+:global([data-review-content] .review-guest-card p){margin:0;color:var(--ui-color-muted)}
+:global([data-review-content] .review-login-action){display:inline-flex;align-items:center;min-height:40px;padding:8px 16px;border:1px solid var(--theme-fg);border-radius:var(--obs-radius-control,8px);background:var(--theme-fg);color:var(--theme-bg);font-size:13px;font-weight:500;text-decoration:none}
 :global([data-review-content] article){border:1px solid rgb(var(--theme-fg-rgb)/.2);border-radius:6px;padding:16px;margin-block:16px}
 :global([data-review-content] pre){white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.8}
  :global([data-review-content] h2){font-size:24px;font-weight:600;line-height:1.4;margin:0 0 12px}
@@ -25,4 +36,22 @@ const api=import.meta.env.PUBLIC_ARTICLE_API_URL||import.meta.env.PUBLIC_GALLERY
 :global([data-review-content] label){display:grid;gap:6px}
 :global([data-review-content] textarea),:global([data-review-content] input){width:100%;padding:10px;border:1px solid rgb(var(--theme-fg-rgb)/.25);border-radius:6px;background:transparent;color:inherit}
 :global([data-review-content] button){justify-self:start;border:1px solid rgb(var(--theme-fg-rgb)/.3);border-radius:6px;padding:8px 14px;cursor:pointer}
+</style>
+
+<style>
+  :global([data-own-review] .nearby-group-card) {
+    padding: 0.75rem;
+    border: 1px solid var(--obs-border);
+    border-radius: 0.75rem;
+    background: var(--obs-surface-1);
+  }
+  :global([data-own-review] .nearby-group-avatar img) { width: 2rem; height: 2rem; object-fit: cover; border-radius: 50%; }
+  :global([data-review-submission-kind="archive"]) {
+    display: inline-block;
+    color: var(--dui-color-error, #e95757);
+    border: 1px solid currentColor;
+    border-radius: 0.35rem;
+    padding: 0.2rem 0.5rem;
+    font-weight: 700;
+  }
 </style>
