@@ -103,6 +103,7 @@
 /* ── 稳定零重排命令输入条 ─────────────────────────────────── */
 .home-command-bar__form {
   position: relative;
+  overflow: hidden;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -114,7 +115,34 @@
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
-  transition: border-color 180ms ease, box-shadow 180ms ease;
+  transition: border-color 180ms ease, box-shadow 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-command-bar__beam {
+  position: absolute;
+  inset: 0 auto 0 -45%;
+  width: 42%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgb(var(--theme-accent-rgb, 255 255 255) / 0.14) 50%,
+    transparent 100%
+  );
+  transform: skewX(-18deg) translateX(0);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-command-bar.is-sweeping .home-command-bar__beam {
+  animation: obsBarBeamSweep 520ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.home-command-bar.is-launching .home-command-bar__form {
+  border-color: color-mix(in oklab, var(--theme-accent-color) 65%, var(--theme-fg));
+  box-shadow:
+    0 0 0 3px rgb(var(--theme-accent-rgb, 255 255 255) / 0.16),
+    0 14px 38px rgb(0 0 0 / 0.28);
+  animation: obsCommandLaunch 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html[data-theme='light'] .home-command-bar__form {
@@ -160,6 +188,16 @@ html[data-theme='light'] .home-command-bar__form {
 .home-command-bar[data-mode='ai'] .home-command-bar__icon-glyph--ai {
   opacity: 1;
   transform: scale(1) rotate(0);
+}
+
+.home-command-bar__orbit-svg {
+  width: 17px;
+  height: 17px;
+  display: block;
+}
+
+.home-command-bar[data-mode='ai'] .home-command-bar__orbit-svg {
+  animation: obsBarOrbitSpin 14s linear infinite;
 }
 
 .home-command-bar__icon svg {
@@ -321,11 +359,29 @@ html[data-theme='light'] .home-command-bar__form {
 }
 
 .home-command-bar .home-command-bar__chip--ai {
-  padding: 4px 11px;
-  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  padding: 5px 12px 5px 9px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
   border-radius: 999px;
   background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
-  color: rgb(var(--theme-fg-rgb) / 0.72);
+  color: rgb(var(--theme-fg-rgb) / 0.78);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04);
+  transition:
+    color 160ms ease,
+    border-color 160ms ease,
+    background-color 160ms ease,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 180ms ease;
+}
+
+.home-command-bar__chip-index {
+  font: 600 10px/1 var(--font-mono);
+  letter-spacing: 0.04em;
+  color: var(--theme-accent-color);
+  opacity: 0.82;
+  padding-right: 3px;
+  border-right: 1px solid rgb(var(--theme-fg-rgb) / 0.14);
+  margin-right: 2px;
+  transition: opacity 150ms ease, border-color 150ms ease;
 }
 
 .home-command-bar__chip--ai svg,
@@ -337,9 +393,16 @@ html[data-theme='light'] .home-command-bar__form {
 }
 
 .home-command-bar .home-command-bar__chip--ai:hover {
-  border-color: rgb(var(--theme-accent-rgb) / 0.4);
-  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.07));
+  border-color: rgb(var(--theme-accent-rgb) / 0.45);
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.075));
   color: var(--theme-fg);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.08);
+}
+
+.home-command-bar .home-command-bar__chip--ai:hover .home-command-bar__chip-index {
+  opacity: 1;
+  border-right-color: rgb(var(--theme-accent-rgb) / 0.38);
 }
 
 .home-command-bar .home-command-bar__chip--resume {
@@ -349,6 +412,21 @@ html[data-theme='light'] .home-command-bar__form {
   border-radius: 999px;
   background: rgb(var(--theme-accent-rgb) / 0.08);
   color: var(--theme-fg);
+}
+
+.home-command-bar .home-command-bar__chip--studio {
+  padding: 4px 10px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14));
+  border-radius: 999px;
+  background: transparent;
+  color: var(--theme-fg);
+  text-decoration: none;
+  font-size: 12px;
+}
+
+.home-command-bar .home-command-bar__chip--studio:hover {
+  border-color: var(--theme-accent-color);
+  color: var(--theme-accent-color);
 }
 
 .home-command-bar__chip--resume[hidden] {
@@ -393,10 +471,33 @@ html[data-theme='light'] .home-command-bar__form {
   }
 }
 
+@keyframes obsBarOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes obsBarBeamSweep {
+  0% { opacity: 0; transform: skewX(-18deg) translateX(0); }
+  25% { opacity: 1; }
+  100% { opacity: 0; transform: skewX(-18deg) translateX(430%); }
+}
+
+@keyframes obsCommandLaunch {
+  0% { transform: scale(1); }
+  38% { transform: scale(0.988); }
+  100% { transform: scale(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home-command-bar__indicator,
   .home-command-bar__icon-glyph,
-  .home-command-bar__suggestions {
+  .home-command-bar__suggestions,
+  .home-command-bar__chip--ai,
+  .home-command-bar__chip-index,
+  .home-command-bar__form,
+  .home-command-bar__beam,
+  .home-command-bar__orbit-svg {
     transition: none !important;
+    animation: none !important;
   }
 }

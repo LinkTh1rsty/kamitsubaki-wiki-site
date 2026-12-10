@@ -28,16 +28,17 @@ test('AI chat copy lives in localized site content', async () => {
   }
 });
 
-test('AI chat widget receives copy from BaseLayout content lookup', async () => {
+test('Unified ObserverSidebar agent is mounted once in BaseLayout with no duplicate AiChatWidget in ObserverDashboard', async () => {
   const layout = await readProjectFile('../src/layouts/BaseLayout.astro');
 
   assert.match(layout, /getCollection\('site'\)/);
   assert.match(layout, /getLocalizedSite\(siteEntries,\s*lang\)/);
   assert.match(layout, /siteContent\?\.aiChat/);
-  assert.match(layout, /<ObserverDashboard locale=\{lang\}[\s\S]*aiCopy=\{aiChatCopy\}/);
+  assert.match(layout, /<ObserverDashboard locale=\{lang\}/);
+  assert.match(layout, /<ObserverSidebar lang=\{lang\} \/>/);
   const dashboard = await readProjectFile('../src/components/ObserverDashboard.astro');
-  assert.equal((dashboard.match(/<AiChatWidget/g) || []).length, 1);
-  assert.match(dashboard, /presentation="embedded"/);
+  assert.equal((dashboard.match(/<AiChatWidget/g) || []).length, 0);
+  assert.match(dashboard, /data-dashboard-open-observer/);
   assert.doesNotMatch(layout, /<AiChatWidget/);
 });
 

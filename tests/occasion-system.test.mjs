@@ -136,7 +136,8 @@ test('showcase window is non-fullscreen, isolated from AI edits, licensed, and d
   ]);
 
   assert.match(layout, /occasionBootstrap\.js/);
-  assert.doesNotMatch(layout, /ObserverSidebar/);
+  assert.doesNotMatch(christmas, /ObserverSidebar/);
+  assert.doesNotMatch(threeStage, /ObserverSidebar/);
   assert.match(appearance, /data-occasion-toggle/);
   assert.match(christmas, /let soundEnabled = false;/);
   assert.doesNotMatch(christmas, /modalLayout = 'fullscreen'/);

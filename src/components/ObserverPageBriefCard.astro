@@ -1,0 +1,90 @@
+---
+import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
+
+const { locale = 'zh' } = Astro.props as { locale?: string };
+const languageTag = getLanguageTag(locale);
+const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+
+const copy = resolveLocaleCopy(
+  {
+    zh: {
+      heading: '档案导读',
+      relatedLabel: '关联档案',
+      expand: '章节提要',
+      collapse: '收起提要',
+      openRail: '观测追问',
+      promptsLabel: '延伸追问',
+      jump: '跳转章节',
+    },
+    ja: {
+      heading: '記事ガイド',
+      relatedLabel: '関連資料',
+      expand: '章立て要点',
+      collapse: '要点を閉じる',
+      openRail: '観測質問',
+      promptsLabel: '関連する問い',
+      jump: '該当箇所へ',
+    },
+    en: {
+      heading: 'Editorial Guide',
+      relatedLabel: 'Linked records',
+      expand: 'Section notes',
+      collapse: 'Hide notes',
+      openRail: 'Ask Observer',
+      promptsLabel: 'Inquiries',
+      jump: 'Jump to section',
+    },
+  },
+  locale,
+);
+---
+
+<section
+  class="obs-brief"
+  data-obs-brief-card
+  data-ui-custom
+  data-locale={locale}
+  data-api-base={apiBase}
+  data-copy={JSON.stringify(copy)}
+  lang={languageTag}
+  aria-label={copy.heading}
+  hidden
+>
+  <header class="obs-brief__head">
+    <h2 class="obs-brief__title">{copy.heading}</h2>
+    <div class="obs-brief__actions">
+      <button
+        type="button"
+        class="obs-brief__action"
+        data-obs-brief-toggle
+        aria-expanded="false"
+      >
+        <span data-obs-brief-toggle-label>{copy.expand}</span>
+        <span class="obs-brief__plus" aria-hidden="true"></span>
+      </button>
+      <span class="obs-brief__sep" aria-hidden="true"></span>
+      <button
+        type="button"
+        class="obs-brief__action obs-brief__action--rail"
+        data-obs-brief-open-rail
+      >
+        <span>{copy.openRail}</span>
+        <span class="obs-brief__arrow" aria-hidden="true">↗</span>
+      </button>
+    </div>
+  </header>
+
+  <p class="obs-brief__summary" data-obs-brief-summary></p>
+
+  <nav class="obs-brief__links" data-obs-brief-chips aria-label={copy.relatedLabel} hidden></nav>
+
+  <div class="obs-brief__quick-prompts" data-obs-brief-followups hidden></div>
+
+  <div class="obs-brief__expanded" data-obs-brief-expanded hidden>
+    <ol class="obs-notes" data-obs-brief-highlights></ol>
+  </div>
+</section>
+
+<script>
+  import '../scripts/observerPageBriefCard.js';
+</script>

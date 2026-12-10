@@ -1,0 +1,726 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import Icon from '../../../components/Icon.astro';
+import { getEntityRegistry } from '../../../lib/entityRegistry.mjs';
+import { getLocalizedSite } from '../../../lib/homeData.mjs';
+import { buildLocaleLinks, getLanguageTag, resolveLocaleCopy, supportedLocales } from '../../../lib/i18n.mjs';
+import { centralAccountFrontendOrigin } from '../../../lib/centralAccountOrigins.mjs';
+import '../../../styles/observerSidebar.css';
+import '../../../styles/observerStudio.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params as { locale?: string };
+const languageTag = getLanguageTag(locale);
+const site = getLocalizedSite(await getCollection('site'), locale);
+const registry = await getEntityRegistry();
+const allEntities = registry.list(locale);
+const totalArchiveCount = allEntities.length;
+const artistsUnitsCount = allEntities.filter((entry: any) =>
+  ['virtual-avatar', 'unit', 'person', 'software-voice'].includes(entry?.data?.entityType),
+).length;
+const worksCount = allEntities.filter((entry: any) =>
+  ['work-track', 'work-release'].includes(entry?.data?.entityType),
+).length;
+const loreEventsCount = allEntities.filter((entry: any) =>
+  ['live-event', 'project', 'lore-concept', 'organization', 'editorial-article'].includes(entry?.data?.entityType),
+).length;
+const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+const terminalOrigin = centralAccountFrontendOrigin(
+  apiBase,
+  import.meta.env.PUBLIC_COMPANION_SITE_URL,
+  'companion',
+);
+const companionLocale = locale.startsWith('zh') ? 'zh' : locale;
+const terminalUrl = `${terminalOrigin}/${companionLocale}/`;
+
+const copy = resolveLocaleCopy(
+  {
+    zh: {
+      pageTitle: 'AI 观测研究台',
+      pageDesc: '神椿观测站全屏三栏档案研究工作台，支持多轮深度考据、云端对话管理与实时证据对照。',
+      eyebrow: 'OBSERVER RESEARCH STUDIO',
+      newTitle: '新建观测研究',
+      newChat: '新建观测',
+      filterPlaceholder: '筛选历史记录…',
+      filterEmpty: '未找到匹配的观测历史。',
+      historyEmpty: '暂无云端记录，发起一次研究后会自动归档。',
+      historyClearAll: '清空全部',
+      groupToday: '今天',
+      groupWeek: '最近 7 天',
+      groupOlder: '更早记录',
+      renameThread: '重命名',
+      deleteThread: '删除记录',
+      guestLabel: '游客会话',
+      accountGuestQuota: '游客 · 免费余 {rem}/{limit}',
+      accountUserQuota: '{name} · 今日余 {rem}/{limit}',
+      loginSyncCta: '登录同步',
+      toggleLeft: '收起/展开目录',
+      dockSidebar: '伴读侧栏',
+      dockSidebarTitle: '返回原词条并切回伴读侧栏继续当前对话',
+      dockSidebarTargetPrefix: '返回「{title}」伴读侧栏',
+      evidenceLabel: '档案证据台',
+      companionLink: '角色终端',
+      heroTitle: '以编年档案与实证，深入探索神椿。',
+      heroLead:
+        '左侧归档云端研究脉络，中间呈现完整长文与对比表格，右侧实时对照引用摘录与关联词条。与站内伴读侧栏共享同一观测引擎。',
+      telemetry: {
+        tag: 'OBS // 档案索引就绪',
+        total: '全站词条 {n}',
+        artists: '艺人团体 {n}',
+        works: '曲目发行 {n}',
+        lore: '演出编年与设定 {n}',
+      },
+      topics: [
+        {
+          num: '01',
+          format: '导览路线',
+          title: '新人入坑导览路线',
+          desc: '快速梳理艺人脉络、音乐企划与核心观看入口',
+          prompt: '我是第一次了解神椿，请帮我梳理站内的艺人、音乐与世界观导览路线',
+        },
+        {
+          num: '02',
+          format: '对比矩阵',
+          title: 'V.W.P 五人对比考据',
+          desc: '整理花譜、理芽、春猿火、ヰ世界情緒、幸祜的声线与代表作',
+          prompt: '请用对比表格整理 V.W.P 五位成员各自的音乐风格、声线特征与代表曲目',
+        },
+        {
+          num: '03',
+          format: '编年时间轴',
+          title: '神椿市建设中。世界观编年',
+          desc: '梳理共创企划的剧情演进、媒体形态与关键节点',
+          prompt: '详细梳理「神椿市建设中。」企划的世界观架构、重要作品与时间脉络',
+        },
+        {
+          num: '04',
+          format: '演出实录',
+          title: '重要现场演出与纪元节点',
+          desc: '围绕「不可解」等标志性演唱会追踪跨时期代表舞台',
+          prompt: '梳理花譜「不可解」系列与 V.W.P 历届标志性专场演出及其关键节点',
+        },
+      ],
+      modeSite: '站内档案',
+      modeWeb: '联网查证',
+      placeholder: '输入考据问题、人物对比、演出编年或跨语种检索需求…',
+      hintLeft: 'Enter 发送 · Shift+Enter 换行 · ↑ 回填上一条',
+      hintRight: 'Esc 停止生成',
+      thinking: '正在检索站内档案…',
+      doneStepsTemplate: '已查阅 {n} 步站内档案',
+      doneEvidenceTemplate: '已查阅 {steps} 步 · 实证 {sources} 份档案',
+      fallbackSteps: '已对照站内档案',
+      stopped: '已停止生成',
+      cancelledEmpty: '已取消本次观测检索。',
+      scrollToBottom: '回到最新',
+      newContentBelow: '有新内容',
+      followupsSection: '继续追问',
+      copy: '复制',
+      copied: '已复制',
+      retry: '重新生成',
+      editPrompt: '编辑提问',
+      copyCode: '复制代码',
+      codeCopied: '已复制',
+      viewEvidence: '查看证据',
+      sourcesTab: '参考来源',
+      entitiesTab: '延伸词条',
+      sourcesEmpty: '当前对话暂未触发外部或站内条目引用。发起一次档案提问后，完整摘录与来源链接会在此铺开。',
+      entitiesEmpty: '当提问涉及人物、歌曲、专辑或企划关联时，带封面图的直达词条卡片会显示在此处。',
+      quickRoutesTitle: '站内直达入口',
+      quickRoutes: [
+        { label: '百科总目录', href: `/${locale}/database/` },
+        { label: '全景时间轴', href: `/${locale}/chronicle/` },
+        { label: '图片档案库', href: `/${locale}/gallery/` },
+        { label: '探索与关联', href: `/${locale}/explore/` },
+      ],
+      loginPromptTitle: '登录后继续观测并永久保存历史',
+      loginPromptAction: '前往登录账号 ↗',
+      challengeTitle: '请完成安全验证后继续',
+      challengeFallback: '当前环境未启用验证组件，请稍后重试或登录后继续。',
+      errorFallback: '观测检索线路暂时繁忙，请稍后重试。',
+    },
+    ja: {
+      pageTitle: 'AI 観測スタジオ',
+      pageDesc: '神椿観測所の全画面3カラム研究ワークスペース。履歴管理・長文対照・出典確認をひとつの画面で。',
+      eyebrow: 'OBSERVER RESEARCH STUDIO',
+      newTitle: '新規リサーチ',
+      newChat: '新規観測',
+      filterPlaceholder: '履歴を検索…',
+      filterEmpty: '一致する履歴が見つかりません。',
+      historyEmpty: '保存された履歴はまだありません。質問すると自動アーカイブされます。',
+      historyClearAll: 'すべて削除',
+      groupToday: '今日',
+      groupWeek: '過去7日間',
+      groupOlder: 'それ以前',
+      renameThread: '名前変更',
+      deleteThread: '履歴を削除',
+      guestLabel: 'ゲストセッション',
+      accountGuestQuota: 'ゲスト · 残り {rem}/{limit}',
+      accountUserQuota: '{name} · 本日残り {rem}/{limit}',
+      loginSyncCta: 'ログインして同期',
+      toggleLeft: '履歴パネル切替',
+      dockSidebar: 'サイドバー',
+      dockSidebarTitle: '元のページへ戻りサイドバーで対話を続ける',
+      dockSidebarTargetPrefix: '「{title}」のサイドバーへ戻る',
+      evidenceLabel: '出典・関連パネル',
+      companionLink: 'キャラ端末',
+      heroTitle: 'アーカイブと実測で、神椿を深く辿る。',
+      heroLead:
+        '左側にクラウド履歴、中央に比較表と解説本文、右側に参照出典の抜粋と関連項目カードを並べて研究できます。',
+      telemetry: {
+        tag: 'OBS // アーカイブ接続中',
+        total: '収録項目 {n}',
+        artists: 'アーティスト {n}',
+        works: '楽曲・作品 {n}',
+        lore: '公演・世界観 {n}',
+      },
+      topics: [
+        {
+          num: '01',
+          format: '案内ルート',
+          title: 'はじめての神椿ガイド',
+          desc: '主要アーティストと音楽プロジェクトの全体像を把握',
+          prompt: '初めて神椿を知る人向けに、サイト内のアーティストや世界観の巡回ルートを案内して',
+        },
+        {
+          num: '02',
+          format: '比較マトリクス',
+          title: 'V.W.P メンバー比較',
+          desc: '花譜・理芽・春猿火・ヰ世界情緒・幸祜の作風と代表曲を比較表で整理',
+          prompt: 'V.W.P 5人それぞれの音楽スタイル、歌声の特徴、代表曲を比較表で整理して',
+        },
+        {
+          num: '03',
+          format: '年表タイムライン',
+          title: '神椿市建設中。年表',
+          desc: '共創プロジェクトの世界観構造とメディア展開の歩み',
+          prompt: '「神椿市建設中。」プロジェクトの世界観構造、主要作品、展開の流れを整理して',
+        },
+        {
+          num: '04',
+          format: '公演アーカイブ',
+          title: '重要ライブ・公演史',
+          desc: '「不可解」シリーズなど代表ライブと節目の記録を確認',
+          prompt: '花譜の「不可解」シリーズと V.W.P の主要ワンマンライブの経緯と特徴を整理して',
+        },
+      ],
+      modeSite: 'サイト内',
+      modeWeb: 'ウェブ',
+      placeholder: '記事の深掘り、比較表の作成、ライブ年表などを質問…',
+      hintLeft: 'Enter 送信 · Shift+Enter 改行 · ↑ 直前の質問',
+      hintRight: 'Esc 生成停止',
+      thinking: 'アーカイブを検索中…',
+      doneStepsTemplate: '{n} 件の検索ステップを実行',
+      doneEvidenceTemplate: '{steps} ステップ実行 · 根拠 {sources} 件',
+      fallbackSteps: 'アーカイブ照合完了',
+      stopped: '生成を停止しました',
+      cancelledEmpty: '今回の検索をキャンセルしました。',
+      scrollToBottom: '最新へ移動',
+      newContentBelow: '新着あり',
+      followupsSection: '続けて調べる',
+      copy: 'コピー',
+      copied: 'コピー済',
+      retry: '再生成',
+      editPrompt: '質問を編集',
+      copyCode: 'コピー',
+      codeCopied: 'コピー済',
+      viewEvidence: '出典を見る',
+      sourcesTab: '参照出典',
+      entitiesTab: '関連項目',
+      sourcesEmpty: '質問を実行すると、ここに参照ページの抜粋と出典リンクが表示されます。',
+      entitiesEmpty: '人物・楽曲・企画に関連するページカードがここに表示されます。',
+      quickRoutesTitle: 'クイックアクセス',
+      quickRoutes: [
+        { label: 'データベース', href: `/${locale}/database/` },
+        { label: '年代記', href: `/${locale}/chronicle/` },
+        { label: '画像アーカイブ', href: `/${locale}/gallery/` },
+        { label: '探索マップ', href: `/${locale}/explore/` },
+      ],
+      loginPromptTitle: 'ログインして履歴同期と利用枠を拡張',
+      loginPromptAction: 'アカウントにログイン ↗',
+      challengeTitle: '続行するにはセキュリティ確認を完了してください',
+      challengeFallback: '確認モジュールを読み込めませんでした。',
+      errorFallback: '現在回線が混み合っています。しばらくしてから再試行してください。',
+    },
+    en: {
+      pageTitle: 'Observer Studio',
+      pageDesc: 'Full-screen 3-column KAMITSUBAKI archive research workspace with live citations and thread management.',
+      eyebrow: 'OBSERVER RESEARCH STUDIO',
+      newTitle: 'New Research Thread',
+      newChat: 'New thread',
+      filterPlaceholder: 'Filter threads…',
+      filterEmpty: 'No matching threads found.',
+      historyEmpty: 'No saved threads yet. Start a research query to archive it.',
+      historyClearAll: 'Clear all',
+      groupToday: 'Today',
+      groupWeek: 'Last 7 days',
+      groupOlder: 'Earlier',
+      renameThread: 'Rename',
+      deleteThread: 'Delete thread',
+      guestLabel: 'Guest session',
+      accountGuestQuota: 'Guest · {rem}/{limit} free left',
+      accountUserQuota: '{name} · {rem}/{limit} today',
+      loginSyncCta: 'Sign in',
+      toggleLeft: 'Toggle sidebar',
+      dockSidebar: 'Side Rail',
+      dockSidebarTitle: 'Return to page and continue in Side Rail',
+      dockSidebarTargetPrefix: 'Return to "{title}" in Side Rail',
+      evidenceLabel: 'Evidence Deck',
+      companionLink: 'Characters',
+      heroTitle: 'Investigate KAMITSUBAKI through primary records.',
+      heroLead:
+        'Manage cloud research threads on the left, read wide editorial prose & comparison tables in the center, and inspect verified source excerpts on the right.',
+      telemetry: {
+        tag: 'OBS // ARCHIVE INDEX',
+        total: '{n} Entries',
+        artists: '{n} Artists & Units',
+        works: '{n} Tracks & Releases',
+        lore: '{n} Events & Lore',
+      },
+      topics: [
+        {
+          num: '01',
+          format: 'Reading Route',
+          title: 'Newcomer Reading Path',
+          desc: 'Navigate core artists, sub-projects, and chronicle milestones',
+          prompt: 'Guide me through KAMITSUBAKI Observatory as a newcomer across artists and lore',
+        },
+        {
+          num: '02',
+          format: 'Comparison Matrix',
+          title: 'V.W.P Member Matrix',
+          desc: 'Compare vocals, genres, and signature tracks across all five members',
+          prompt: 'Build a structured comparison table of all five V.W.P members, styles, and signature songs',
+        },
+        {
+          num: '03',
+          format: 'Chronicle Timeline',
+          title: 'Kamitsubaki City Chronicle',
+          desc: 'Trace the multimedia project evolution and fictional lore',
+          prompt: 'Outline the worldbuilding structure and timeline of KAMITSUBAKI CITY UNDER CONSTRUCTION',
+        },
+        {
+          num: '04',
+          format: 'Live Records',
+          title: 'Signature Live Milestones',
+          desc: 'Examine Fukakai series concerts and landmark V.W.P performances',
+          prompt: 'Trace KAF Fukakai concert series and V.W.P milestone live performances',
+        },
+      ],
+      modeSite: 'Archive',
+      modeWeb: 'Web',
+      placeholder: 'Ask a deep research question, request a comparison table, or trace live history…',
+      hintLeft: 'Enter send · Shift+Enter newline · ↑ recall last query',
+      hintRight: 'Esc stop',
+      thinking: 'Consulting archive index…',
+      doneStepsTemplate: 'Consulted {n} archive steps',
+      doneEvidenceTemplate: '{steps} steps · {sources} verified sources',
+      fallbackSteps: 'Matched from archive',
+      stopped: 'Generation stopped',
+      cancelledEmpty: 'Observation cancelled.',
+      scrollToBottom: 'Latest',
+      newContentBelow: 'New content',
+      followupsSection: 'Continue exploring',
+      copy: 'Copy',
+      copied: 'Copied',
+      retry: 'Regenerate',
+      editPrompt: 'Edit',
+      copyCode: 'Copy',
+      codeCopied: 'Copied',
+      viewEvidence: 'Evidence',
+      sourcesTab: 'Sources',
+      entitiesTab: 'Linked Entries',
+      sourcesEmpty: 'Verified source excerpts and links will populate here once an observation runs.',
+      entitiesEmpty: 'Related artist, track, and project cards will appear here.',
+      quickRoutesTitle: 'Quick Navigation',
+      quickRoutes: [
+        { label: 'Encyclopedia', href: `/${locale}/database/` },
+        { label: 'Chronicle', href: `/${locale}/chronicle/` },
+        { label: 'Image Archive', href: `/${locale}/gallery/` },
+        { label: 'Explore', href: `/${locale}/explore/` },
+      ],
+      loginPromptTitle: 'Sign in to continue and sync your history',
+      loginPromptAction: 'Sign in to Account ↗',
+      challengeTitle: 'Complete security check to continue',
+      challengeFallback: 'Security check is unavailable right now.',
+      errorFallback: 'Observer index is temporarily busy. Please try again.',
+    },
+  },
+  locale,
+);
+
+const serializedCopy = {
+  ...copy,
+  accountUrl: `/${locale}/account/`,
+};
+---
+
+<BaseLayout
+  lang={locale}
+  title={`${copy.pageTitle} · Kamitsubaki Studio Fan Wiki`}
+  metadata={{
+    title: `${copy.pageTitle} · Kamitsubaki Studio Fan Wiki`,
+    description: copy.pageDesc,
+    canonicalPath: `/${locale}/observer/`,
+  }}
+  alternates={supportedLocales.map((code) => ({ locale: code, href: `/${code}/observer/` }))}
+>
+  <SiteNav
+    navItems={site.navItems}
+    localeLinks={buildLocaleLinks(site, locale, '/observer/')}
+    brandLines={site.hero.brandLines}
+    homeHref={`/${locale}/`}
+  />
+
+  <main
+    class="obs-studio"
+    data-obs-studio
+    data-ui-custom
+    data-locale={locale}
+    data-api-base={apiBase}
+    data-copy={JSON.stringify(serializedCopy)}
+    data-left-collapsed="false"
+    data-evidence-open="false"
+    data-mobile-left-open="false"
+    lang={languageTag}
+  >
+    <div class="obs-studio__backdrop" data-studio-backdrop aria-hidden="true"></div>
+
+    {/* Left Column: Cloud History & Research Directory */}
+    <aside class="obs-studio__sidebar" aria-label={copy.pageTitle}>
+      <div class="obs-studio__sidebar-top">
+        <button type="button" class="obs-studio__new-btn" data-studio-new>
+          <Icon name="plus" size={15} />
+          <span>{copy.newChat}</span>
+        </button>
+        <div class="obs-studio__search-box">
+          <Icon name="search" size={14} />
+          <input
+            type="search"
+            class="obs-studio__search-input"
+            data-studio-filter
+            placeholder={copy.filterPlaceholder}
+            aria-label={copy.filterPlaceholder}
+          />
+        </div>
+      </div>
+
+      <div class="obs-studio__threads" data-studio-threads></div>
+
+      <div class="obs-studio__sidebar-foot">
+        <div class="obs-studio__foot-tools">
+          <button type="button" class="obs-studio__clear-btn" data-studio-clear hidden>
+            {copy.historyClearAll}
+          </button>
+          <button
+            type="button"
+            class="obs-rail__dev-toggle"
+            data-studio-dev-toggle
+            aria-expanded="false"
+            hidden
+          >
+            <span class="obs-rail__dev-dot" aria-hidden="true"></span>
+            <span data-studio-dev-label>API</span>
+          </button>
+        </div>
+
+        <div class="obs-dev-panel" data-studio-dev-panel hidden>
+          <div class="obs-dev-panel__head">
+            <strong>本地大模型 API 调试</strong>
+            <div class="obs-dev-panel__presets">
+              <button type="button" data-studio-preset="deepseek">DeepSeek</button>
+              <button type="button" data-studio-preset="openrouter">OpenRouter</button>
+              <button type="button" data-studio-preset="gemini">Gemini</button>
+              <button type="button" data-studio-preset="ollama">Ollama</button>
+            </div>
+          </div>
+          <label class="obs-dev-panel__field">
+            <span>Base URL</span>
+            <input type="url" data-studio-dev-url placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false" />
+          </label>
+          <div class="obs-dev-panel__row">
+            <label class="obs-dev-panel__field">
+              <span>Model</span>
+              <input type="text" data-studio-dev-model placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+            </label>
+            <label class="obs-dev-panel__field">
+              <span>API Key</span>
+              <input type="password" data-studio-dev-key placeholder="sk-..." autocomplete="off" spellcheck="false" />
+            </label>
+          </div>
+          <div class="obs-dev-panel__actions">
+            <span class="obs-dev-panel__note">与侧栏共用浏览器本地调试凭据</span>
+            <div class="obs-dev-panel__btns">
+              <button type="button" class="obs-dev-panel__btn" data-studio-dev-clear>离线模式</button>
+              <button type="button" class="obs-dev-panel__btn obs-dev-panel__btn--primary" data-studio-dev-save>保存启用</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="obs-studio__account-card">
+          <div class="obs-studio__quota">
+            <div class="obs-studio__quota-info">
+              <span data-studio-user-avatar></span>
+              <span class="obs-studio__quota-text" data-studio-quota-text>{copy.guestLabel}</span>
+            </div>
+            <a class="obs-studio__login-link" data-studio-login href={`/${locale}/account/`} hidden>
+              {copy.loginSyncCta} ↗
+            </a>
+          </div>
+          <div class="obs-studio__quota-meter" aria-hidden="true">
+            <div class="obs-studio__quota-fill" data-studio-quota-bar style="transform:scaleX(1)"></div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    {/* Center Column: Editorial Dialogue Canvas */}
+    <section class="obs-studio__main">
+      <div class="obs-studio__topbar">
+        <div class="obs-studio__topbar-left">
+          <button
+            type="button"
+            class="obs-studio__icon-btn"
+            data-studio-left-toggle
+            aria-expanded="true"
+            title={copy.toggleLeft}
+            aria-label={copy.toggleLeft}
+          >
+            <Icon name="panel-left" size={14} />
+          </button>
+          <h1 class="obs-studio__active-title" data-studio-active-title>{copy.newTitle}</h1>
+        </div>
+
+        <div class="obs-studio__topbar-right">
+          <button
+            type="button"
+            class="obs-studio__icon-btn obs-studio__dock-btn"
+            data-studio-dock-sidebar
+            title={copy.dockSidebarTitle}
+            aria-label={copy.dockSidebarTitle}
+          >
+            <Icon name="panel-right" size={14} />
+            <span class="obs-studio__btn-text obs-studio__btn-text--dock">{copy.dockSidebar}</span>
+          </button>
+          <a class="obs-studio__icon-btn" href={terminalUrl} target="_blank" rel="noopener noreferrer" title={copy.companionLink}>
+            <span class="obs-studio__btn-text obs-studio__btn-text--companion">{copy.companionLink}</span>
+            <Icon name="arrow-up-right" size={13} />
+          </a>
+          <button
+            type="button"
+            class="obs-studio__icon-btn"
+            data-studio-evidence-toggle
+            aria-expanded="false"
+            title={copy.evidenceLabel}
+          >
+            <Icon name="list-tree" size={14} />
+            <span class="obs-studio__btn-text obs-studio__btn-text--evidence">{copy.evidenceLabel}</span>
+            <span class="obs-studio__count-pill" data-studio-evidence-count hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="obs-studio__notice" data-studio-notice role="status" hidden></div>
+
+      <div class="obs-studio__stream-shell" data-studio-stream-shell>
+        <div class="obs-studio__stream" data-studio-stream role="log" aria-live="polite">
+          <div class="obs-studio__stream-inner" data-studio-stream-inner>
+            <div class="obs-studio__empty" data-studio-empty>
+              <div class="obs-studio__empty-head">
+                <div class="obs-studio__hero-brand">
+                  <div class="obs-studio__hero-emblem" data-studio-hero-avatar>
+                    <span class="obs-avatar obs-avatar--agent obs-avatar--lg" data-state="idle" aria-hidden="true">
+                      <span class="obs-avatar__pulse"></span>
+                      <span class="obs-avatar__orbit">
+                        <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" class="obs-avatar__orbit-svg">
+                          <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1" stroke-dasharray="3.5 4.5" opacity="0.42"></circle>
+                          <path d="M20 4.5 A15.5 15.5 0 0 1 35.5 20" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity="0.88"></path>
+                          <circle cx="20" cy="1.5" r="1.55" fill="currentColor"></circle>
+                        </svg>
+                      </span>
+                      <span class="obs-avatar__core">
+                        <img src="/brand/main-logo-dark.svg" alt="" class="obs-avatar__logo obs-avatar__logo--dark" />
+                        <img src="/brand/main-logo-light.svg" alt="" class="obs-avatar__logo obs-avatar__logo--light" />
+                      </span>
+                    </span>
+                  </div>
+                  <div>
+                    <div class="obs-studio__eyebrow">{copy.eyebrow}</div>
+                    <h2 class="obs-studio__hero-title">{copy.heroTitle}</h2>
+                  </div>
+                </div>
+                <p class="obs-studio__hero-lead">{copy.heroLead}</p>
+              </div>
+
+              <div class="obs-studio__telemetry" data-studio-telemetry>
+                <span class="obs-studio__telemetry-lead">
+                  <span class="obs-studio__telemetry-dot" aria-hidden="true"></span>
+                  <span>{copy.telemetry.tag}</span>
+                </span>
+                <div class="obs-studio__telemetry-metrics">
+                  <span class="obs-studio__telemetry-chip">{copy.telemetry.total.replace('{n}', String(totalArchiveCount))}</span>
+                  <span class="obs-studio__telemetry-chip">{copy.telemetry.artists.replace('{n}', String(artistsUnitsCount))}</span>
+                  <span class="obs-studio__telemetry-chip">{copy.telemetry.works.replace('{n}', String(worksCount))}</span>
+                  <span class="obs-studio__telemetry-chip">{copy.telemetry.lore.replace('{n}', String(loreEventsCount))}</span>
+                </div>
+              </div>
+
+              <div class="obs-studio__topics">
+                {copy.topics.map((topic: { num: string; format?: string; title: string; desc: string; prompt: string }) => (
+                  <button
+                    type="button"
+                    class="obs-studio__topic-card"
+                    data-studio-topic-prompt={topic.prompt}
+                  >
+                    <span class="obs-studio__topic-top">
+                      <span class="obs-studio__topic-num-group">
+                        <span class="obs-studio__topic-num">{topic.num}</span>
+                        {topic.format && <span class="obs-studio__topic-badge">{topic.format}</span>}
+                      </span>
+                      <span class="obs-studio__topic-arrow" aria-hidden="true">→</span>
+                    </span>
+                    <strong class="obs-studio__topic-title">{topic.title}</strong>
+                    <span class="obs-studio__topic-desc">{topic.desc}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="obs-rail__scroll-latest"
+          data-studio-scroll-latest
+          data-visible="false"
+          aria-hidden="true"
+          aria-label={copy.scrollToBottom}
+        >
+          <span class="obs-rail__scroll-dot" aria-hidden="true"></span>
+          <span aria-hidden="true">↓</span>
+          <span data-studio-scroll-latest-label>{copy.scrollToBottom}</span>
+        </button>
+
+        <div class="obs-cite-popover obs-studio__cite-popover" data-studio-cite-popover role="tooltip" hidden></div>
+      </div>
+
+      <footer class="obs-studio__footer">
+        <div class="obs-studio__context-row" data-studio-context-row hidden>
+          <span class="obs-studio__context-chip">
+            <Icon name="file-text" size={12} />
+            <span class="obs-studio__context-chip-label" data-studio-context-label></span>
+            <button type="button" class="obs-studio__context-chip-clear" data-studio-context-clear aria-label="Clear">
+              <Icon name="x" size={11} />
+            </button>
+          </span>
+        </div>
+        <form class="obs-studio__composer" data-studio-form>
+          <textarea
+            class="obs-studio__input"
+            data-studio-input
+            rows="2"
+            maxlength="2000"
+            placeholder={copy.placeholder}
+            aria-label={copy.placeholder}
+          ></textarea>
+          <div class="obs-studio__composer-bar">
+            <div class="obs-studio__composer-left">
+              <div class="obs-rail__mode-toggle" role="radiogroup" aria-label={copy.pageTitle} data-studio-mode data-value="site">
+                <span class="obs-rail__mode-thumb" aria-hidden="true"></span>
+                <button type="button" class="obs-rail__mode-btn" role="radio" data-studio-mode-opt="site" aria-checked="true">{copy.modeSite}</button>
+                <button type="button" class="obs-rail__mode-btn" role="radio" data-studio-mode-opt="forced" aria-checked="false">{copy.modeWeb}</button>
+              </div>
+            </div>
+            <div class="obs-studio__composer-right">
+              <span class="obs-rail__char-count" data-studio-char-count hidden></span>
+              <div class="obs-rail__action-slot">
+                <button
+                  type="submit"
+                  class="obs-rail__send-btn"
+                  data-studio-send
+                  aria-label={copy.pageTitle}
+                  disabled
+                >
+                  <Icon name="arrow-up" />
+                </button>
+                <button
+                  type="button"
+                  class="obs-rail__send-btn obs-rail__send-btn--stop"
+                  data-studio-stop
+                  hidden
+                  aria-label={copy.hintRight}
+                >
+                  <span class="obs-stop-glyph" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
+        <div class="obs-studio__hint" aria-hidden="true">
+          <span>{copy.hintLeft}</span>
+          <span>{copy.hintRight}</span>
+        </div>
+      </footer>
+    </section>
+
+    {/* Right Column: Live Evidence & Linked Archive Panel */}
+    <aside class="obs-studio__evidence" aria-label={copy.evidenceLabel}>
+      <div class="obs-studio__evidence-head">
+        <div class="obs-studio__evidence-title-row">
+          <h2 class="obs-studio__evidence-title">{copy.evidenceLabel}</h2>
+          <button
+            type="button"
+            class="obs-rail__close-btn"
+            data-studio-evidence-close
+            aria-label={copy.evidenceLabel}
+          >
+            <Icon name="x" size={14} />
+          </button>
+        </div>
+        <div class="obs-studio__evidence-tabs" role="tablist" data-studio-evidence-tabs data-value="sources">
+          <span class="obs-studio__evidence-thumb" aria-hidden="true"></span>
+          <button
+            type="button"
+            role="tab"
+            class="obs-studio__evidence-tab"
+            data-studio-evidence-tab="sources"
+            aria-selected="true"
+          >
+            {copy.sourcesTab}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="obs-studio__evidence-tab"
+            data-studio-evidence-tab="entities"
+            aria-selected="false"
+          >
+            {copy.entitiesTab}
+          </button>
+        </div>
+      </div>
+
+      <div class="obs-studio__evidence-body" data-studio-evidence-body></div>
+
+      <div class="obs-studio__evidence-foot">
+        <div class="obs-section-label" style="margin:0">{copy.quickRoutesTitle}</div>
+        <div class="obs-studio__quick-routes">
+          {copy.quickRoutes.map((route: { label: string; href: string }) => (
+            <a class="obs-studio__quick-route" href={route.href}>
+              <span>{route.label}</span>
+              <Icon name="arrow-up-right" size={12} />
+            </a>
+          ))}
+        </div>
+      </div>
+    </aside>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../../../scripts/observerStudio.js';
+</script>

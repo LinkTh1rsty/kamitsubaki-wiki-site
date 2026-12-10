@@ -85,4 +85,16 @@ const verticalRailHeight = hasCjkVerticalText ? 'h-[22rem] md:h-[24rem]' : 'h-72
   :global(html[data-theme='light']) .hero-stage__astrolabe {
     opacity: 0.14;
   }
+  .hero-stage__astrolabe {
+    transition: opacity 360ms ease, transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  :global(html[data-observer-launching='true']) .hero-stage__astrolabe {
+    opacity: 0.34;
+    transform: scale(1.06);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .hero-stage__astrolabe {
+      transition: none !important;
+    }
+  }
 </style>

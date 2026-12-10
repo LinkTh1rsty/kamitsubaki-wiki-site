@@ -2,7 +2,6 @@
 import WorkspaceButton from './WorkspaceButton.astro';
 import Icon from './Icon.astro';
 import ContactIcon from './ContactIcon.astro';
-import AiChatWidget from './AiChatWidget.astro';
 import {dashboardCopy} from '../lib/dashboardCopy.mjs';
 import ContentSkeleton from './ContentSkeleton.astro';
 import '../styles/activityCenter.css';
@@ -11,11 +10,10 @@ interface Props {locale?:string;isHome?:boolean;aiCopy?:any;socialCopy?:{enabled
 const {locale='zh',isHome=false,aiCopy,socialCopy}=Astro.props,c=dashboardCopy(locale);
 const api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
 const contacts=socialCopy?.enabled===false?[]:(socialCopy?.items||[]).filter(i=>i.enabled!==false&&i.href).sort((a,b)=>Number(!!b.featured)-Number(!!a.featured)).slice(0,socialCopy?.maxVisible);
-const sections=['overview','announcements',...(aiCopy?['ai']:[]),'tools'];
+const sections=['overview','announcements','tools'];
 const sectionIcons: Record<string, string> = {
   overview: 'layout-grid',
   announcements: 'megaphone',
-  ai: 'sparkles',
   tools: 'sliders-horizontal',
 };
 const themeIcons: Record<string, string> = {
@@ -24,7 +22,7 @@ const themeIcons: Record<string, string> = {
   dark: 'moon',
 };
 const isHant = locale === 'zh-tw' || locale === 'zh-hk';
-const launcherShortLabel = locale === 'ja' ? '観測' : locale === 'en' ? 'Hub' : isHant ? '觀測' : '观测';
+const launcherShortLabel = locale === 'ja' ? '案内' : locale === 'en' ? 'Hub' : isHant ? '動態' : '动态';
 const toolSubtitles = locale === 'ja'
   ? { search: '記事・楽曲・記録', account: 'プロフィール・設定', gallery: '厳選ビジュアル', contribute: '記事・コラムの投稿', events: '企画とライブ予定', apply: 'ファン企画の申請' }
   : locale === 'en'
@@ -87,7 +85,7 @@ const footerKeys = locale === 'ja'
        {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><div class="dashboard-activity-empty"><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="radio"/></span><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}
        <nav class="dashboard-quick-dock" aria-label={quickDockCopy.label}>
         <button type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></button>
-        {aiCopy&&<button type="button" class="dashboard-quick-chip" data-dashboard-go="ai"><Icon name="sparkles"/><span>{quickDockCopy.ai}</span></button>}
+        <button type="button" class="dashboard-quick-chip" data-dashboard-open-observer><Icon name="panel-right"/><span>{quickDockCopy.ai}</span></button>
         <a class="dashboard-quick-chip" href={`/${locale}/gallery/`}><Icon name="images"/><span>{c.gallery}</span></a>
         <a class="dashboard-quick-chip" href={`/${locale}/contribute/`}><Icon name="square-pen"/><span>{c.contribute}</span></a>
        </nav>
@@ -121,7 +119,6 @@ const footerKeys = locale === 'ja'
       </div>
      </div>
     </section>
-    {aiCopy&&<section role="tabpanel" id="dashboard-panel-ai" aria-labelledby="dashboard-tab-ai" data-dashboard-panel="ai" hidden><div class="dashboard-ai-feedback" data-dashboard-ai-feedback hidden><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="sparkles"/></span><p data-dashboard-ai-status role="status" hidden></p><ContentSkeleton class="dashboard-ai-loading" data-dashboard-ai-skeleton hidden/><WorkspaceButton data-dashboard-ai-retry tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><AiChatWidget lang={locale} copy={aiCopy} launcher="none" presentation="embedded" settingsText={c.settings}/></section>}
     <section role="tabpanel" id="dashboard-panel-tools" aria-labelledby="dashboard-tab-tools" data-dashboard-panel="tools" hidden>
      <div class="dashboard-tools">
       <section class="dashboard-tools__primary">

@@ -12,6 +12,7 @@ import {
   loadTraditionalConverters,
 } from '../lib/aiResponseLocale.mjs';
 import { createAiStreamParser } from '../lib/aiStream.mjs';
+import { extractWikiPageContext } from '../lib/aiPageContext.mjs';
 
 const widgetRevision=root=>Number(root.dataset.accountGeneration)||0;
 const widgetRequests=new WeakMap();
@@ -290,56 +291,171 @@ function collectPageContext(root) {
     document.querySelector('[data-page-context-root]') ||
     Array.from(document.querySelectorAll('main')).find((node) => !node.closest('[data-ai-chat]')) ||
     document.body;
-  const title =
-    main.querySelector('h1')?.textContent ||
-    Array.from(document.querySelectorAll('h1')).find((node) => !node.closest('[data-ai-chat]'))?.textContent ||
-    document.title ||
-    '';
-  const description = document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
-  const headings = Array.from(main.querySelectorAll('h1, h2, h3'))
-    .filter((heading) => !heading.closest('[data-ai-chat]'))
-    .map((heading) => compactText(heading.textContent, 90))
-    .filter(Boolean)
-    .slice(0, 18);
   const clonedMain = main.cloneNode(true);
   if (clonedMain instanceof HTMLElement) {
     clonedMain
       .querySelectorAll(
-        [
-          '[data-ai-chat]',
-          '[data-ai-launcher]',
-          '[data-ai-bubble]',
-          '[data-ai-toggle]',
-          '[aria-live]',
-          'script',
-          'style',
-          'nav',
-          'footer',
-          'form',
-          'button',
-          'dialog',
-          'template',
-        ].join(', '),
+        '[data-ai-chat], [data-ai-launcher], [data-ai-bubble], [data-ai-toggle], [aria-live], script, style, nav, footer, form, button, dialog, template',
       )
       .forEach((node) => node.remove());
   }
+  return extractWikiPageContext(root, main, clonedMain.textContent || '');
+}
 
-  const path = window.location.pathname;
-  const kind = path.includes('/artists/') || path.includes('/projects/') || path.includes('/logs/')
-    ? 'article'
-    : path === '/' || /^\/(zh|ja|en)\/?$/.test(path)
-      ? 'home'
-      : 'page';
+function briefLabelsFor(locale) {
+  const lower = String(locale || 'zh').toLowerCase();
+  if (lower.startsWith('ja')) {
+    return { heading: 'ページ要点・関連アーカイブ', jump: '移動', cached: '即時キャッシュ' };
+  }
+  if (lower.startsWith('en')) {
+    return { heading: 'Page Brief & Related Archive', jump: 'Jump', cached: 'Instant cache' };
+  }
+  if (lower === 'zh-tw' || lower === 'zh-hk') {
+    return { heading: '本頁要點與延伸推薦', jump: '定位', cached: '邊緣快取' };
+  }
+  return { heading: '本页要点与站内推荐', jump: '定位', cached: '边缘瞬开' };
+}
 
-  return {
-    url: window.location.href,
-    title: compactText(title, 160),
-    description: compactText(description, 260),
-    headings,
-    text: compactText(clonedMain.textContent || '', kind === 'home' ? 12000 : 10000),
-    kind,
-    locale: root.dataset.locale || document.documentElement.lang || 'zh',
-  };
+function jumpToPageAnchor(anchor, root) {
+  if (!anchor) return;
+  const target = document.getElementById(anchor);
+  if (!target) return;
+  const dashboardDialog = root.closest('dialog');
+  if (dashboardDialog instanceof HTMLDialogElement && dashboardDialog.open) {
+    dashboardDialog.close();
+  }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  target.classList.add('ai-brief-anchor-flash');
+  window.setTimeout(() => target.classList.remove('ai-brief-anchor-flash'), 1800);
+}
+
+async function loadPageBrief(root) {
+  if (isLocalEditorMode()) return;
+  const briefRoot = root.querySelector('[data-ai-brief]');
+  const apiBase = root.dataset.apiBase || '';
+  if (!(briefRoot instanceof HTMLElement) || !apiBase) return;
+  if (root.dataset.briefLoadedUrl === window.location.href) return;
+
+  const pageContext = collectPageContext(root);
+  if (!pageContext || pageContext.kind === 'home') {
+    briefRoot.hidden = true;
+    return;
+  }
+
+  root.dataset.briefLoadedUrl = window.location.href;
+  const localeRequest = buildAiLocaleRequest(root.dataset.locale || document.documentElement.lang || 'zh');
+
+  try {
+    const response = await fetch(`${apiBase}/api/ai/v2/observer/page-brief`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json',
+      },
+      body: JSON.stringify({
+        ...pageContext,
+        locale: localeRequest.locale,
+        text: String(pageContext.text || '').slice(0, 4500),
+      }),
+    });
+    if (!response.ok) return;
+    const data = await response.json();
+    const highlights = Array.isArray(data?.highlights) ? data.highlights : [];
+    const recommendations = Array.isArray(data?.recommendations) ? data.recommendations : [];
+    const followups = Array.isArray(data?.followups) ? data.followups : [];
+    if (!highlights.length && !recommendations.length) {
+      briefRoot.hidden = true;
+      return;
+    }
+
+    const labels = briefLabelsFor(localeRequest.locale);
+    briefRoot.replaceChildren();
+
+    const head = document.createElement('div');
+    head.className = 'ai-brief__head';
+    const heading = document.createElement('span');
+    heading.textContent = labels.heading;
+    head.append(heading);
+    if (data.cached || typeof data.latencyMs === 'number') {
+      const badge = document.createElement('span');
+      badge.className = 'ai-brief__badge';
+      badge.textContent = data.cached
+        ? `${labels.cached} · ${Math.max(1, Math.round(data.latencyMs || 1))}ms`
+        : `${Math.max(1, Math.round(data.latencyMs || 1))}ms`;
+      head.append(badge);
+    }
+    briefRoot.append(head);
+
+    if (highlights.length) {
+      const list = document.createElement('ul');
+      list.className = 'ai-brief__highlights';
+      for (const item of highlights.slice(0, 3)) {
+        const li = document.createElement('li');
+        li.className = 'ai-brief__highlight-item';
+        const span = document.createElement('span');
+        span.textContent = convertAiResponseText(item.text || '', localeRequest.locale);
+        li.append(span);
+        if (item.anchor && document.getElementById(item.anchor)) {
+          const jumpBtn = document.createElement('button');
+          jumpBtn.type = 'button';
+          jumpBtn.className = 'ai-brief__jump';
+          jumpBtn.textContent = labels.jump;
+          jumpBtn.addEventListener('click', () => jumpToPageAnchor(item.anchor, root));
+          li.append(jumpBtn);
+        }
+        list.append(li);
+      }
+      briefRoot.append(list);
+    }
+
+    if (recommendations.length) {
+      const recs = document.createElement('div');
+      recs.className = 'ai-brief__recs';
+      for (const rec of recommendations.slice(0, 4)) {
+        if (!rec?.url || !rec?.title) continue;
+        const card = document.createElement('a');
+        card.className = 'ai-brief__rec-card';
+        card.href = rec.url;
+        const recHead = document.createElement('div');
+        recHead.className = 'ai-brief__rec-head';
+        const recTitle = document.createElement('span');
+        recTitle.textContent = convertAiResponseText(rec.title, localeRequest.locale);
+        const recKind = document.createElement('span');
+        recKind.className = 'ai-brief__rec-kind';
+        recKind.textContent = convertAiResponseText(rec.relationLabel || '', localeRequest.locale);
+        recHead.append(recTitle, recKind);
+
+        const recReason = document.createElement('div');
+        recReason.className = 'ai-brief__rec-reason';
+        recReason.textContent = convertAiResponseText(rec.reason || '', localeRequest.locale);
+        card.append(recHead, recReason);
+        recs.append(card);
+      }
+      if (recs.childElementCount > 0) {
+        briefRoot.append(recs);
+      }
+    }
+
+    if (followups.length) {
+      const quickContainer = root.querySelector('[data-ai-quick]');
+      if (quickContainer instanceof HTMLElement) {
+        const buttons = [...quickContainer.querySelectorAll('[data-ai-prompt]')];
+        followups.forEach((promptText, index) => {
+          const btn = buttons[index];
+          if (!(btn instanceof HTMLElement)) return;
+          const localizedPrompt = convertAiResponseText(promptText, localeRequest.locale);
+          btn.dataset.aiPrompt = localizedPrompt;
+          btn.textContent =
+            root.dataset.aiPresentation === 'embedded' ? localizedPrompt : `> ${localizedPrompt}`;
+        });
+      }
+    }
+
+    briefRoot.hidden = false;
+  } catch {
+    root.dataset.briefLoadedUrl = '';
+  }
 }
 
 function insertTextareaNewline(input) {
@@ -450,6 +566,8 @@ async function bootstrap(root) {
   if (data.turnstile?.siteKey) {
     root.dataset.turnstileSiteKey = data.turnstile.siteKey;
   }
+
+  void loadPageBrief(root).catch(() => {});
 }
 
 function loadTurnstile() {
@@ -919,8 +1037,12 @@ async function readStream(response, assistantMessage, messages, copy, root) {
     const parsed = {events: streamParser.feed(decoder.decode(value, {stream: true}))};
 
     for (const event of parsed.events) {
-      if (event.type === 'thread' && event.data.threadId) {
-        root.dataset.currentThreadId = event.data.threadId;
+      if (event.type === 'thread' && (event.data.threadId || event.data.conversationId)) {
+        root.dataset.currentThreadId = String(event.data.conversationId || event.data.threadId);
+      }
+
+      if ((event.type === 'status' || event.type === 'done') && event.data?.conversationId) {
+        root.dataset.currentThreadId = String(event.data.conversationId);
       }
 
       if (event.type === 'delta' && typeof event.data.text === 'string') {

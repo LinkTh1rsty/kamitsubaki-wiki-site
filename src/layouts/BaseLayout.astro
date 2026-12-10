@@ -7,6 +7,7 @@ import SupportDialog from '../components/SupportDialog.astro';
 import AccountChrome from '../components/AccountChrome.astro';
 
 import SiteSearch from '../components/SiteSearch.astro';
+import ObserverSidebar from '../components/ObserverSidebar.astro';
 import SiteIntro from '../components/SiteIntro.astro';
 import fontZhUrl from '../styles/fonts-zh.css?url';
 import fontZhHantUrl from '../styles/fonts-zh-hant.css?url';
@@ -105,15 +106,51 @@ const liveEventsCopy = siteContent?.liveEvents;
   <head>
     <meta charset="UTF-8" />
     <script is:inline>
+      (() => {
+        const transKey = 'kamitsubaki:observer-transition:v1';
+        const validKinds = new Set(['rail-to-studio', 'studio-to-rail', 'home-to-studio']);
+        let obsKind = '';
+        try {
+          const raw = window.sessionStorage.getItem(transKey);
+          if (raw) {
+            window.sessionStorage.removeItem(transKey);
+            const parsed = JSON.parse(raw);
+            const age = Date.now() - Number(parsed?.ts || 0);
+            if (parsed && validKinds.has(parsed.kind) && age >= 0 && age <= 2500) {
+              obsKind = parsed.kind;
+            }
+          }
+        } catch {
+          // Ignore storage unavailability.
+        }
+        if (obsKind) {
+          document.documentElement.dataset.observerTransition = obsKind;
+          document.documentElement.dataset.observerEnter = obsKind;
+          window.setTimeout(() => {
+            delete document.documentElement.dataset.observerEnter;
+            if (!document.documentElement.dataset.nativePageMotion) {
+              delete document.documentElement.dataset.observerTransition;
+            }
+          }, 680);
+        }
+      })();
+
       if ('onpagereveal' in window) {
         window.addEventListener('pagereveal', event => {
           if (!event.viewTransition) return;
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('site-intro-enabled')) {
-            event.viewTransition.skipTransition(); return;
+            event.viewTransition.skipTransition();
+            delete document.documentElement.dataset.observerTransition;
+            return;
           }
           document.documentElement.dataset.nativePageMotion = 'true';
-          const activation = window.navigation?.activation;
-          document.documentElement.dataset.pageDirection = activation?.navigationType === 'traverse' && activation.entry?.index < activation.from?.index ? 'back' : 'forward';
+          if (!document.documentElement.dataset.observerTransition) {
+            const activation = window.navigation?.activation;
+            document.documentElement.dataset.pageDirection = activation?.navigationType === 'traverse' && activation.entry?.index < activation.from?.index ? 'back' : 'forward';
+          }
+          event.viewTransition.finished?.finally?.(() => {
+            delete document.documentElement.dataset.observerTransition;
+          });
           document.querySelectorAll('.reveal-up').forEach(element => {
             const bounds = element.getBoundingClientRect();
             if (bounds.bottom > 0 && bounds.top < innerHeight) element.classList.add('active');
@@ -230,6 +267,7 @@ const liveEventsCopy = siteContent?.liveEvents;
     <slot />
     <AccountChrome locale={lang} />
     <SiteSearch lang={lang} />
+    <ObserverSidebar lang={lang} />
 
 
     <script>

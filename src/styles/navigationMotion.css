@@ -68,7 +68,52 @@ html[data-native-page-motion] #preloader { display: none !important; }
   @media (hover: hover) and (pointer: fine) {
     :is(.experience-portal, .artist-card, .album-artist-card, .external-link-card, .contributor-roster__action, .manual-contributors__card, .hub-editor-button, .labs-button):hover { translate: 0 -2px; }
   }
+
+  /* Observer Research Studio <-> Side Rail & Home Portal View Transitions */
+  html[data-observer-transition='rail-to-studio'] .obs-rail.is-open,
+  html[data-observer-transition='rail-to-studio'] .obs-studio,
+  html[data-observer-transition='studio-to-rail'] .obs-studio,
+  html[data-observer-transition='studio-to-rail'] .obs-rail.is-open {
+    view-transition-name: observer-canvas;
+  }
+
+  ::view-transition-group(observer-canvas) {
+    animation-duration: 360ms;
+    animation-timing-function: cubic-bezier(.22, 1, .36, 1);
+    z-index: 90;
+  }
+
+  ::view-transition-old(observer-canvas) {
+    animation: observer-canvas-fade-out 170ms cubic-bezier(.4, 0, 1, 1) both;
+  }
+
+  ::view-transition-new(observer-canvas) {
+    animation: observer-canvas-fade-in 240ms cubic-bezier(.22, 1, .36, 1) 40ms both;
+  }
+
+  html[data-observer-transition='rail-to-studio']::view-transition-old(root),
+  html[data-observer-transition='studio-to-rail']::view-transition-old(root) {
+    animation: observer-canvas-fade-out 220ms ease both;
+  }
+
+  html[data-observer-transition='rail-to-studio']::view-transition-new(root),
+  html[data-observer-transition='studio-to-rail']::view-transition-new(root) {
+    animation: observer-canvas-fade-in 260ms ease both;
+  }
+
+  html[data-observer-transition='home-to-studio']::view-transition-old(root) {
+    animation: observer-warp-leave 260ms cubic-bezier(.4, 0, 1, 1) both;
+  }
+
+  html[data-observer-transition='home-to-studio']::view-transition-new(root) {
+    animation: observer-warp-arrive 380ms cubic-bezier(.22, 1, .36, 1) both;
+  }
 }
+
+@keyframes observer-canvas-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes observer-canvas-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes observer-warp-leave { from { opacity: 1; transform: scale(1); } to { opacity: 0; transform: scale(1.018); } }
+@keyframes observer-warp-arrive { from { opacity: 0; transform: scale(.975); } to { opacity: 1; transform: scale(1); } }
 
 @keyframes page-arrive { from { opacity: 0; transform: translateX(36px) scale(.98); } to { opacity: 1; transform: translateX(0) scale(1); } }
 @keyframes page-leave { to { opacity: 0; transform: translateX(-18px) scale(.985); } }

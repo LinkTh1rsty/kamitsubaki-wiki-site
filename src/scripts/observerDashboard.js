@@ -85,6 +85,13 @@ export function initObserverDashboard(root){
   observeSelected();
   if(next==='announcements')await loadNotice(noticeId||index?.featuredId);
   if(next==='ai'){
+   // Hand off cleanly to the unified zero-backdrop right AI Agent Side Rail
+   // instead of trapping the reader behind the modal backdrop.
+   if(document.querySelector('[data-obs-rail]')){
+    close({instant:true,focus:false});
+    window.dispatchEvent(new CustomEvent('wiki:open-observer'));
+    return;
+   }
    const status=$('[data-dashboard-ai-status]'),retry=$('[data-dashboard-ai-retry]'),spinner=$('[data-dashboard-ai-skeleton]'),feedback=$('[data-dashboard-ai-feedback]');status.hidden=true;status.textContent='';if(spinner)spinner.hidden=false;retry.hidden=true;
    // A loaded controller keeps its own state; only the first import needs the shell skeleton.
    if(feedback)feedback.hidden=!!$('[data-ai-chat]')?.dataset.aiControllerReady;
@@ -108,6 +115,7 @@ export function initObserverDashboard(root){
  launcher.onclick=event=>dialog.open&&closeMotion?open('overview',{event}):dialog.open?close({instant:event.detail===0}):open('overview',{event});
  root.querySelectorAll('[data-dashboard-close]').forEach(n=>n.onclick=event=>close({instant:event.detail===0}));
  root.querySelectorAll('[data-dashboard-go]').forEach(n=>n.onclick=()=>select(n.dataset.dashboardGo));
+ root.querySelectorAll('[data-dashboard-open-observer]').forEach(n=>n.onclick=()=>{close({instant:true,focus:false});window.dispatchEvent(new CustomEvent('wiki:open-observer'));});
  root.querySelectorAll('[data-dashboard-tab]').forEach(tab=>{
   tab.onclick=()=>select(tab.dataset.dashboardTab);
   tab.onkeydown=event=>{const tabs=[...root.querySelectorAll('[data-dashboard-tab]')],i=tabs.indexOf(tab);let next;if(event.key==='ArrowRight')next=(i+1)%tabs.length;else if(event.key==='ArrowLeft')next=(i+tabs.length-1)%tabs.length;else if(event.key==='Home')next=0;else if(event.key==='End')next=tabs.length-1;if(next!==undefined){event.preventDefault();void select(tabs[next].dataset.dashboardTab,{focus:true});}};

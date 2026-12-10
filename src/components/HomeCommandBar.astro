@@ -9,39 +9,39 @@ const copy = resolveLocaleCopy({
   zh: {
     regionLabel: '站内搜索与观测对话',
     searchTab: '站内搜索',
-    aiTab: 'AI 观测助手',
-    aiBadge: 'BETA',
+    aiTab: '观测助手',
     searchPlaceholder: '搜索艺人、歌曲、专辑、世界观或文章…',
-    aiPlaceholder: '向神椿观测助手提问，回车进入沉浸对话…',
+    aiPlaceholder: '向观测助手提问词条、代表曲目、演出或世界观…',
     submitSearch: '搜索',
     submitAi: '提问',
     resumeChat: '回到刚才的对话',
+    studioLink: '全屏研究台',
     suggestions: ['花谱', 'V.W.P', '神椿市建设中', '理芽', '春猿火'],
     aiSuggestions: ['神椿核心艺人有哪些？', '花谱与 V.W.P 的关系？', '神椿市建设中世界观？'],
   },
   ja: {
     regionLabel: 'サイト内検索と観測チャット',
     searchTab: 'サイト内検索',
-    aiTab: 'AI 観測アシスタント',
-    aiBadge: 'BETA',
+    aiTab: '観測アシスタント',
     searchPlaceholder: 'アーティスト、楽曲、アルバム、世界観、記事を検索…',
-    aiPlaceholder: '観測アシスタントへ質問して Enter で対話画面へ…',
+    aiPlaceholder: '記事、代表曲、ライブ記録、世界観について質問…',
     submitSearch: '検索',
     submitAi: '質問',
     resumeChat: '前回の対話に戻る',
+    studioLink: '全画面スタジオ',
     suggestions: ['花譜', 'V.W.P', '神椿市建設中。', '理芽', '春猿火'],
     aiSuggestions: ['主要アーティストは？', '花譜とV.W.Pの関係は？', '神椿市建設中。とは？'],
   },
   en: {
     regionLabel: 'Site search and observer chat',
     searchTab: 'Search Wiki',
-    aiTab: 'AI Observer',
-    aiBadge: 'BETA',
+    aiTab: 'Observer',
     searchPlaceholder: 'Search artists, songs, albums, lore, or articles…',
-    aiPlaceholder: 'Ask the Kamitsubaki AI Observer — press Enter to enter chat…',
+    aiPlaceholder: 'Ask Observer about artists, songs, live events, or lore…',
     submitSearch: 'Search',
     submitAi: 'Ask AI',
     resumeChat: 'Resume conversation',
+    studioLink: 'Full-screen studio',
     suggestions: ['KAF', 'V.W.P', 'KAMITSUBAKI CITY', 'RIM', 'Harusaruhi'],
     aiSuggestions: ['Core KAMITSUBAKI artists?', 'KAF & V.W.P connection?', 'Kamitsubaki City lore?'],
   },
@@ -79,16 +79,22 @@ const copy = resolveLocaleCopy({
       data-command-mode="ai"
       aria-selected="false"
     >
-      <Icon name="sparkles" />
+      <Icon name="panel-right" />
       <span>{copy.aiTab}</span>
-      <em class="home-command-bar__badge">{copy.aiBadge}</em>
     </button>
   </div>
 
   <form class="home-command-bar__form" data-command-form role="search">
+    <span class="home-command-bar__beam" aria-hidden="true"></span>
     <span class="home-command-bar__icon" aria-hidden="true">
       <span class="home-command-bar__icon-glyph home-command-bar__icon-glyph--search"><Icon name="search" /></span>
-      <span class="home-command-bar__icon-glyph home-command-bar__icon-glyph--ai"><Icon name="sparkles" /></span>
+      <span class="home-command-bar__icon-glyph home-command-bar__icon-glyph--ai">
+        <svg viewBox="0 0 20 20" fill="none" class="home-command-bar__orbit-svg" aria-hidden="true">
+          <circle cx="10" cy="10" r="8" stroke="currentColor" stroke-width="1.15" stroke-dasharray="2.4 2.8" opacity="0.55"></circle>
+          <path d="M10 3.2A6.8 6.8 0 0 1 16.8 10" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"></path>
+          <circle cx="10" cy="10" r="2.2" fill="currentColor"></circle>
+        </svg>
+      </span>
     </span>
     <input
       type="search"
@@ -116,9 +122,9 @@ const copy = resolveLocaleCopy({
         ))}
       </div>
       <div class="home-command-bar__suggestions" data-command-chips="ai" aria-hidden="true">
-        {copy.aiSuggestions.map((prompt: string) => (
+        {copy.aiSuggestions.map((prompt: string, idx: number) => (
           <button type="button" class="home-command-bar__chip home-command-bar__chip--ai" data-command-chip={prompt} tabindex="-1">
-            <Icon name="sparkles" />
+            <span class="home-command-bar__chip-index" aria-hidden="true">{String(idx + 1).padStart(2, '0')}</span>
             <span>{prompt}</span>
           </button>
         ))}
@@ -126,6 +132,10 @@ const copy = resolveLocaleCopy({
           <span>{copy.resumeChat}</span>
           <Icon name="arrow-up-right" />
         </button>
+        <a href={`/${locale}/observer/`} class="home-command-bar__chip home-command-bar__chip--studio" data-command-studio-link tabindex="-1">
+          <span>{copy.studioLink}</span>
+          <Icon name="maximize" />
+        </a>
       </div>
     </div>
   </div>

@@ -1,13 +1,12 @@
-import {setLoadingStatus} from '../lib/loadingStatus.mjs';
-import {lockModalScroll} from '../lib/modalScroll.mjs';
-import {searchPagefind} from '../lib/pagefindSearch.mjs';
-import {createIcon, setIconLabel} from '../lib/icons.mjs';
-import {articleCopy} from '../lib/articleCopy.mjs';
+import { setLoadingStatus } from '../lib/loadingStatus.mjs';
+import { lockModalScroll } from '../lib/modalScroll.mjs';
+import { loadIdentityIndex, searchPagefind } from '../lib/pagefindSearch.mjs';
+import { createIcon, setIconLabel } from '../lib/icons.mjs';
+import { articleCopy } from '../lib/articleCopy.mjs';
 import { normalizeSearchText, searchKindGroups, searchResultPath } from '../lib/siteSearch.mjs';
 import { getSearchShortcut } from '../lib/searchShortcut.mjs';
 
-const searchDialog = document.querySelector('[data-site-search]');
-let queryNormalizerPromise;
+let cjkModulePromise;
 const enginePromises = new Map();
 
 function updateSearchShortcutHints() {
@@ -38,28 +37,51 @@ function resultCount(copy, count) {
   return template.replace('{count}', String(count));
 }
 
+function identityIndexUrlFor(locale) {
+  return `/pagefind/${locale}/identity-index.json`;
+}
+
 function loadEngine(locale) {
   if (!enginePromises.has(locale)) {
     const url = `/pagefind/${locale}/pagefind.js`;
-    enginePromises.set(locale, import(/* @vite-ignore */ url).then(async engine=>{await engine.options({basePath:`/pagefind/${locale}/`,language:locale.startsWith('zh')?'zh':locale});return engine;}).catch(error => {
-      enginePromises.delete(locale); throw error;
-    }));
+    enginePromises.set(
+      locale,
+      import(/* @vite-ignore */ url)
+        .then(async (engine) => {
+          await engine.options({
+            basePath: `/pagefind/${locale}/`,
+            language: locale.startsWith('zh') ? 'zh' : locale,
+          });
+          return engine;
+        })
+        .catch((error) => {
+          enginePromises.delete(locale);
+          throw error;
+        }),
+    );
   }
   return enginePromises.get(locale);
 }
 
-function loadQueryNormalizer() {
-  if (!queryNormalizerPromise) {
-    queryNormalizerPromise = import('../lib/cjkSearch.mjs')
-      .then((module) => module.foldCjkSearchText)
-      .catch(() => normalizeSearchText);
+function loadCjkHelpers() {
+  if (!cjkModulePromise) {
+    cjkModulePromise = import('../lib/cjkSearch.mjs')
+      .then((module) => ({
+        foldText: module.foldCjkSearchText || normalizeSearchText,
+        foldChar: module.foldCjkChar || ((ch) => ch.normalize('NFKC').toLocaleLowerCase()),
+      }))
+      .catch(() => ({
+        foldText: normalizeSearchText,
+        foldChar: (ch) => ch.normalize('NFKC').toLocaleLowerCase(),
+      }));
   }
-  return queryNormalizerPromise;
+  return cjkModulePromise;
 }
 
 function warmSearchEngine(locale) {
+  void loadIdentityIndex(identityIndexUrlFor(locale)).catch(() => {});
   void loadEngine(locale).catch(() => {});
-  void loadQueryNormalizer().catch(() => {});
+  void loadCjkHelpers().catch(() => {});
 }
 
 async function searchDynamicArticles(query, locale, apiBase, signal) {
@@ -88,35 +110,110 @@ async function searchDynamicArticles(query, locale, apiBase, signal) {
   }
 }
 
-function appendHighlightedText(target, text, query) {
-  const source = String(text || '');
-  const normalizedQuery = normalizeSearchText(query);
-  const tokens = [...new Set(normalizedQuery.split(' ').filter(Boolean))]
-    .sort((left, right) => right.length - left.length);
+function findFoldedHighlightRanges(source, query, foldText, foldChar) {
+  const foldedQuery = foldText(query);
+  const tokens = [...new Set(foldedQuery.split(/\s+/u).filter(Boolean))].sort(
+    (left, right) => right.length - left.length,
+  );
+  if (!tokens.length) return [];
 
-  if (!tokens.length) {
+  // Map every folded character index back to its original UTF-16 slice in `source`.
+  const foldedChars = [];
+  const charStartOffsets = [];
+  const charEndOffsets = [];
+  let offset = 0;
+
+  for (const ch of source) {
+    const start = offset;
+    offset += ch.length;
+    const folded = foldChar(ch);
+    for (const foldedUnit of folded) {
+      foldedChars.push(foldedUnit);
+      charStartOffsets.push(start);
+      charEndOffsets.push(offset);
+    }
+  }
+
+  const foldedSource = foldedChars.join('');
+  if (!foldedSource) return [];
+
+  const rawRanges = [];
+  for (const token of tokens) {
+    let searchFrom = 0;
+    while (searchFrom < foldedSource.length) {
+      const hitIndex = foldedSource.indexOf(token, searchFrom);
+      if (hitIndex === -1) break;
+      const hitEndIndex = hitIndex + token.length - 1;
+      if (hitIndex < charStartOffsets.length && hitEndIndex < charEndOffsets.length) {
+        rawRanges.push([charStartOffsets[hitIndex], charEndOffsets[hitEndIndex]]);
+      }
+      searchFrom = hitIndex + token.length;
+    }
+  }
+
+  if (!rawRanges.length) return [];
+  rawRanges.sort((left, right) => left[0] - right[0] || right[1] - left[1]);
+
+  const merged = [];
+  for (const [start, end] of rawRanges) {
+    if (!merged.length || start > merged[merged.length - 1][1]) {
+      merged.push([start, end]);
+    } else if (end > merged[merged.length - 1][1]) {
+      merged[merged.length - 1][1] = end;
+    }
+  }
+  return merged;
+}
+
+function appendHighlightedText(target, text, query, helpers) {
+  const source = String(text || '');
+  if (!source) return;
+  const foldText = helpers?.foldText || normalizeSearchText;
+  const foldChar = helpers?.foldChar || ((ch) => ch.normalize('NFKC').toLocaleLowerCase());
+  const ranges = findFoldedHighlightRanges(source, query, foldText, foldChar);
+
+  if (!ranges.length) {
     target.textContent = source;
     return;
   }
 
-  const pattern = new RegExp(`(${tokens.map((token) =>
-    token.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-  ).join('|')})`, 'giu');
   let cursor = 0;
-
-  for (const match of source.matchAll(pattern)) {
-    const index = match.index ?? 0;
-    if (index > cursor) target.append(document.createTextNode(source.slice(cursor, index)));
+  for (const [start, end] of ranges) {
+    if (start > cursor) {
+      target.append(document.createTextNode(source.slice(cursor, start)));
+    }
     const mark = document.createElement('mark');
-    mark.textContent = match[0];
+    mark.textContent = source.slice(start, end);
     target.append(mark);
-    cursor = index + match[0].length;
+    cursor = end;
   }
-
-  if (cursor < source.length) target.append(document.createTextNode(source.slice(cursor)));
+  if (cursor < source.length) {
+    target.append(document.createTextNode(source.slice(cursor)));
+  }
 }
 
-function createResult(result, query, copy, index) {
+function chooseResultSnippet(result, query, helpers) {
+  const description = String(result.description || '').trim();
+  const excerpt = String(result.excerpt || '').replace(/\s+/gu, ' ').trim();
+  if (!description) return excerpt;
+  if (!excerpt) return description;
+
+  const foldText = helpers?.foldText || normalizeSearchText;
+  const tokens = foldText(query).split(/\s+/u).filter(Boolean);
+  if (!tokens.length) return description;
+
+  const titleAndDesc = foldText(`${result.title || ''} ${description}`);
+  const matchedInSummary = tokens.some((token) => titleAndDesc.includes(token));
+  if (matchedInSummary) return description;
+
+  const foldedExcerpt = foldText(excerpt);
+  if (tokens.some((token) => foldedExcerpt.includes(token))) {
+    return excerpt;
+  }
+  return description;
+}
+
+function createResult(result, query, copy, index, helpers) {
   const resultPath = searchResultPath(result.path || result.url);
   const link = document.createElement('a');
   link.className = 'site-search__result';
@@ -128,22 +225,45 @@ function createResult(result, query, copy, index) {
   const meta = document.createElement('span');
   meta.className = 'site-search__result-meta';
   const kind = document.createElement('span');
-  kind.textContent = copy.resultKinds?.[result.kind] || copy.kinds?.[result.kind] || String(result.kind || 'wiki').toUpperCase();
-  const path = document.createElement('span');
-  path.textContent = resultPath.replace(/\/$/, '');
-  meta.append(kind, path);
+  kind.textContent =
+    copy.resultKinds?.[result.kind] ||
+    copy.kinds?.[result.kind] ||
+    String(result.kind || 'wiki').toUpperCase();
+  const detail = document.createElement('span');
+  detail.textContent = result.subtitle
+    ? `${result.subtitle} · ${resultPath.replace(/\/$/, '')}`
+    : resultPath.replace(/\/$/, '');
+  meta.append(kind, detail);
 
   const title = document.createElement('strong');
-  appendHighlightedText(title, result.title, query);
+  appendHighlightedText(title, result.title, query, helpers);
 
   const excerpt = document.createElement('span');
   excerpt.className = 'site-search__result-excerpt';
-  appendHighlightedText(excerpt, result.description || result.excerpt, query);
+  appendHighlightedText(excerpt, chooseResultSnippet(result, query, helpers), query, helpers);
 
   const arrow = createIcon('arrow-right');
 
   link.append(meta, title, excerpt, arrow);
   return link;
+}
+
+function loadingMoreLabel(locale) {
+  if (locale === 'ja') return '読み込み中…';
+  if (locale === 'en') return 'Loading…';
+  if (locale === 'zh-tw' || locale === 'zh-hk') return '載入中…';
+  return '加载中…';
+}
+
+function showMoreLabel(locale, shown, total) {
+  const labels = {
+    zh: `继续查看 · ${shown}/${total}`,
+    'zh-tw': `繼續查看 · ${shown}/${total}`,
+    'zh-hk': `繼續查看 · ${shown}/${total}`,
+    ja: `さらに表示 · ${shown}/${total}`,
+    en: `Show more · ${shown}/${total}`,
+  };
+  return labels[locale] || `Show more · ${shown}/${total}`;
 }
 
 function initializeSearch(root) {
@@ -160,47 +280,131 @@ function initializeSearch(root) {
   let queryGeneration = 0;
   let activeIndex = -1;
   let activeKind = '';
-  let queryNormalizer = normalizeSearchText;
+  let cjkHelpers = {
+    foldText: normalizeSearchText,
+    foldChar: (ch) => ch.normalize('NFKC').toLocaleLowerCase(),
+  };
   let searchTimer = 0;
   let closeAnimationTimer = 0;
-  let previouslyFocused = null,releaseScroll=null;
-  let matches = [],shown = 0,articleResults = [];
+  let isComposing = false;
+  let previouslyFocused = null;
+  let releaseScroll = null;
+  let matches = [];
+  let shown = 0;
+  let renderedCount = 0;
+  let articleResults = [];
   let articleAbortController = null;
+  const renderedUrls = new Set();
 
-  if (!(input instanceof HTMLInputElement) || !(resultsRoot instanceof HTMLElement) || !(status instanceof HTMLElement)) {
+  if (
+    !(input instanceof HTMLInputElement) ||
+    !(resultsRoot instanceof HTMLElement) ||
+    !(status instanceof HTMLElement)
+  ) {
     return;
   }
 
   const resultLinks = () => [...resultsRoot.querySelectorAll('.site-search__result')];
   const isOpen = () => !root.hidden && !root.classList.contains('is-closing');
-  const moreButton=document.createElement('button');moreButton.type='button';moreButton.className='site-search__more';moreButton.hidden=true;resultsRoot.after(moreButton);
-  let batchGeneration=0;
+
+  const moreButton = document.createElement('button');
+  moreButton.type = 'button';
+  moreButton.className = 'site-search__more';
+  moreButton.hidden = true;
+
+  const articleLink = document.createElement('a');
+  articleLink.dataset.articleSearchLink = '';
+  articleLink.className = 'site-search__article-link';
+  articleLink.hidden = true;
+
+  // Deterministic DOM order: resultsRoot -> moreButton -> articleLink.
+  resultsRoot.after(moreButton, articleLink);
+
+  let batchGeneration = 0;
+
+  const syncAriaExpanded = () => {
+    input.setAttribute('aria-expanded', String(isOpen() && resultLinks().length > 0));
+  };
+
   const updateStatusSummary = () => {
-    const totalCount = matches.length + articleResults.length;
-    const shownCount = shown + articleResults.length;
+    const totalCount = Math.max(renderedCount, matches.length) + articleResults.length;
+    const visibleCount = renderedCount + articleResults.length;
     status.textContent =
       shown < matches.length
-        ? `${resultCount(copy, totalCount)} · ${shownCount}/${totalCount}`
+        ? `${resultCount(copy, totalCount)} · ${visibleCount}/${totalCount}`
         : resultCount(copy, totalCount);
+    syncAriaExpanded();
   };
-  const showNext=async()=>{
-    const generation=queryGeneration,query=input.value.trim();if(batchGeneration===generation)return;batchGeneration=generation;moreButton.disabled=true;
-    try{const batch=await Promise.all(matches.slice(shown,shown+12).map(result=>result.data()));if(generation!==queryGeneration)return;
-      const offset = articleResults.length + shown;
-      resultsRoot.append(...batch.map((record,index)=>createResult({path:record.url,...record.meta,excerpt:record.plain_excerpt},query,copy,offset+index)));shown+=batch.length;moreButton.hidden=shown>=matches.length;
-      moreButton.textContent=({zh:`继续查看 · ${shown}/${matches.length}`,'zh-tw':`繼續查看 · ${shown}/${matches.length}`,'zh-hk':`繼續查看 · ${shown}/${matches.length}`,ja:`さらに表示 · ${shown}/${matches.length}`,en:`Show more · ${shown}/${matches.length}`})[root.dataset.locale]||`Show more · ${shown}/${matches.length}`;
+
+  const showNext = async () => {
+    const generation = queryGeneration;
+    const query = input.value.trim();
+    const locale = root.dataset.locale || 'zh';
+    if (batchGeneration === generation) return;
+    batchGeneration = generation;
+    moreButton.disabled = true;
+    moreButton.textContent = loadingMoreLabel(locale);
+
+    try {
+      const slice = matches.slice(shown, shown + 12);
+      const batch = await Promise.all(slice.map((result) => result.data()));
+      if (generation !== queryGeneration) return;
+
+      const fragment = document.createDocumentFragment();
+      for (const record of batch) {
+        if (!record || record.__duplicate) continue;
+        const normalizedPath = searchResultPath(record.url);
+        if (renderedUrls.has(normalizedPath)) continue;
+        renderedUrls.add(normalizedPath);
+
+        const node = createResult(
+          {
+            path: record.url,
+            ...record.meta,
+            excerpt: record.plain_excerpt || record.excerpt || '',
+          },
+          query,
+          copy,
+          renderedCount,
+          cjkHelpers,
+        );
+        fragment.append(node);
+        renderedCount += 1;
+      }
+
+      const articleBucket = resultsRoot.querySelector('[data-article-results]');
+      if (articleBucket) {
+        articleBucket.before(fragment);
+      } else {
+        resultsRoot.append(fragment);
+      }
+
+      shown += slice.length;
+      moreButton.hidden = shown >= matches.length;
+      moreButton.textContent = showMoreLabel(locale, Math.min(shown, matches.length), matches.length);
       updateStatusSummary();
-    }catch{if(generation===queryGeneration){status.textContent=copy.error;moreButton.hidden=false;moreButton.textContent=copy.retry||'Retry';}}
-    finally{if(batchGeneration===generation)batchGeneration=0;moreButton.disabled=false;}
+    } catch {
+      if (generation === queryGeneration) {
+        status.textContent = copy.error;
+        moreButton.hidden = false;
+        moreButton.textContent = copy.retry || 'Retry';
+      }
+    } finally {
+      if (batchGeneration === generation) batchGeneration = 0;
+      moreButton.disabled = false;
+    }
   };
-  moreButton.addEventListener('click',showNext);
+
+  moreButton.addEventListener('click', showNext);
 
   const finishClose = () => {
     root.hidden = true;
-    if(root instanceof HTMLDialogElement&&root.open)root.close();
-    releaseScroll?.();releaseScroll=null;
+    if (root instanceof HTMLDialogElement && root.open) root.close();
+    releaseScroll?.();
+    releaseScroll = null;
     root.classList.remove('is-closing');
     document.documentElement.classList.remove('site-search-open');
+    input.setAttribute('aria-expanded', 'false');
     if (previouslyFocused instanceof HTMLElement) previouslyFocused.focus();
     previouslyFocused = null;
   };
@@ -232,6 +436,27 @@ function initializeSearch(root) {
     });
   };
 
+  const appendArticleResults = (dynamicArticles, query, generation) => {
+    if (generation !== queryGeneration || !dynamicArticles.length) return;
+    articleResults = dynamicArticles;
+
+    const bucket = document.createElement('div');
+    bucket.dataset.articleResults = '';
+    bucket.className = 'site-search__article-group';
+    dynamicArticles.forEach((record, index) => {
+      const normalizedPath = searchResultPath(record.path);
+      if (renderedUrls.has(normalizedPath)) return;
+      renderedUrls.add(normalizedPath);
+      bucket.append(
+        createResult(record, query, copy, renderedCount + index + 1000, cjkHelpers),
+      );
+    });
+    if (bucket.childElementCount > 0) {
+      resultsRoot.append(bucket);
+      updateStatusSummary();
+    }
+  };
+
   const render = async () => {
     const generation = ++queryGeneration;
     const query = input.value.trim();
@@ -239,72 +464,87 @@ function initializeSearch(root) {
     articleAbortController?.abort();
     articleAbortController = null;
     resultsRoot.replaceChildren();
-    matches=[];shown=0;articleResults=[];moreButton.hidden=true;
-    let articleLink = root.querySelector('[data-article-search-link]');
-    if (!articleLink) {
-      articleLink = document.createElement('a');
-      articleLink.dataset.articleSearchLink = '';
-      articleLink.className = 'site-search__article-link';
-      resultsRoot.after(articleLink);
-    }
+    renderedUrls.clear();
+    matches = [];
+    shown = 0;
+    renderedCount = 0;
+    articleResults = [];
+    moreButton.hidden = true;
     articleLink.hidden = !query;
-    setIconLabel(articleLink, articleCopy(locale).searchLabel + ' ↗');
+    setIconLabel(articleLink, `${articleCopy(locale).searchLabel} ↗`);
     articleLink.href = `/${locale}/articles/?q=${encodeURIComponent(query)}`;
     activeIndex = -1;
     input.removeAttribute('aria-activedescendant');
+    input.setAttribute('aria-expanded', 'false');
 
     if (!query) {
       status.textContent = copy.idle;
       return;
     }
 
-    setLoadingStatus(status,copy.loading);
+    setLoadingStatus(status, copy.loading);
     const shouldSearchArticles = !activeKind || activeKind === 'log';
     const currentArticleController = shouldSearchArticles ? new AbortController() : null;
     articleAbortController = currentArticleController;
     const articlePromise = shouldSearchArticles
-      ? searchDynamicArticles(query, locale, root.dataset.articleApi || '', currentArticleController?.signal)
+      ? searchDynamicArticles(
+          query,
+          locale,
+          root.dataset.articleApi || '',
+          currentArticleController?.signal,
+        )
       : Promise.resolve([]);
 
     let pagefindFailed = false;
     try {
-      engine ||= await loadEngine(locale);
-      queryNormalizer = await loadQueryNormalizer();
+      const [loadedEngine, loadedHelpers] = await Promise.all([
+        engine ? Promise.resolve(engine) : loadEngine(locale),
+        loadCjkHelpers(),
+      ]);
+      if (generation !== queryGeneration) return;
+      engine = loadedEngine;
+      cjkHelpers = loadedHelpers;
+
       const kinds = searchKindGroups[activeKind] || (activeKind ? [activeKind] : null);
-      const result=await searchPagefind(engine,queryNormalizer(query),kinds,locale);
-      if(generation!==queryGeneration)return;
-      matches=result;
+      const result = await searchPagefind(engine, cjkHelpers.foldText(query), kinds, locale, {
+        identityIndexUrl: identityIndexUrlFor(locale),
+      });
+      if (generation !== queryGeneration) return;
+      matches = result;
     } catch {
       if (generation !== queryGeneration) return;
       pagefindFailed = true;
     }
 
+    // Non-blocking local render: never wait up to 3.5s on remote `/api/articles`
+    // before showing instant local Wiki hits.
+    if (matches.length) {
+      await showNext();
+      articlePromise.then((dynamicArticles) => {
+        appendArticleResults(dynamicArticles, query, generation);
+      });
+      return;
+    }
+
     const dynamicArticles = await articlePromise;
     if (generation !== queryGeneration) return;
-    articleResults = dynamicArticles;
-
-    if (articleResults.length) {
-      resultsRoot.append(
-        ...articleResults.map((record, index) => createResult(record, query, copy, index)),
-      );
-    }
+    appendArticleResults(dynamicArticles, query, generation);
 
     if (pagefindFailed && !articleResults.length) {
       status.replaceChildren();
-      const message=document.createElement('span');message.textContent=copy.error;
-      const retry=document.createElement('button');retry.type='button';retry.className='site-search__retry-btn';retry.textContent=copy.retry||'Retry';retry.onclick=render;
-      status.append(message,retry);return;
+      const message = document.createElement('span');
+      message.textContent = copy.error;
+      const retry = document.createElement('button');
+      retry.type = 'button';
+      retry.className = 'site-search__retry-btn';
+      retry.textContent = copy.retry || 'Retry';
+      retry.onclick = render;
+      status.append(message, retry);
+      return;
     }
 
     if (!matches.length && !articleResults.length) {
       status.textContent = copy.empty;
-      return;
-    }
-
-    if (matches.length) {
-      await showNext();
-    } else {
-      updateStatusSummary();
     }
   };
 
@@ -316,17 +556,25 @@ function initializeSearch(root) {
     if (wasHidden) {
       previouslyFocused = document.activeElement;
       root.hidden = false;
-      releaseScroll=lockModalScroll();
-      try{if(root instanceof HTMLDialogElement)root.showModal();}catch(error){releaseScroll?.();releaseScroll=null;root.hidden=true;throw error;}
+      releaseScroll = lockModalScroll();
+      try {
+        if (root instanceof HTMLDialogElement) root.showModal();
+      } catch (error) {
+        releaseScroll?.();
+        releaseScroll = null;
+        root.hidden = true;
+        throw error;
+      }
       document.documentElement.classList.add('site-search-open');
     }
     window.requestAnimationFrame(() => input.focus());
 
     await render();
-
   };
 
   document.querySelectorAll('[data-search-open]').forEach((trigger) => {
+    if (trigger.dataset.searchBound === 'true') return;
+    trigger.dataset.searchBound = 'true';
     trigger.addEventListener('click', (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -382,10 +630,22 @@ function initializeSearch(root) {
     }
   });
 
-  input.addEventListener('input', () => {
+  input.addEventListener('compositionstart', () => {
+    isComposing = true;
+  });
+
+  input.addEventListener('compositionend', () => {
+    isComposing = false;
+    window.clearTimeout(searchTimer);
+    searchTimer = window.setTimeout(render, 50);
+  });
+
+  input.addEventListener('input', (event) => {
+    if (isComposing || event.isComposing) return;
     window.clearTimeout(searchTimer);
     searchTimer = window.setTimeout(render, 70);
   });
+
   root.querySelectorAll('[data-search-kind]').forEach((button) => {
     button.addEventListener('click', () => {
       activeKind = button.dataset.searchKind === 'all' ? '' : button.dataset.searchKind || '';
@@ -398,6 +658,7 @@ function initializeSearch(root) {
       input.focus();
     });
   });
+
   close?.addEventListener('click', closeSearch);
   form?.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -407,10 +668,21 @@ function initializeSearch(root) {
   root.addEventListener('click', (event) => {
     if (event.target === root) closeSearch();
   });
-  root.addEventListener('cancel',event=>{event.preventDefault();closeSearch();});
-  root.addEventListener('close',()=>{if(!root.hidden)finishClose();});
-  window.addEventListener('pagehide',()=>releaseScroll?.(),{once:true});
+  root.addEventListener('cancel', (event) => {
+    event.preventDefault();
+    closeSearch();
+  });
+  root.addEventListener('close', () => {
+    if (!root.hidden) finishClose();
+  });
+  window.addEventListener('pagehide', () => releaseScroll?.(), { once: true });
 }
 
-updateSearchShortcutHints();
-if (searchDialog) initializeSearch(searchDialog);
+function bootSiteSearch() {
+  updateSearchShortcutHints();
+  const dialog = document.querySelector('[data-site-search]');
+  if (dialog) initializeSearch(dialog);
+}
+
+bootSiteSearch();
+document.addEventListener('astro:page-load', bootSiteSearch);

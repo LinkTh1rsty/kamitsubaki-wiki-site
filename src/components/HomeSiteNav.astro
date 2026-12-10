@@ -52,6 +52,18 @@ const searchLabel = resolveLocaleCopy({
   ja: 'サイト内検索を開く',
   en: 'Open site search',
 }, currentLocale);
+const observerLabel = resolveLocaleCopy({
+  zh: '打开观测助手侧栏',
+  ja: '観測アシスタントを開く',
+  en: 'Toggle Observer panel',
+}, currentLocale);
+const observerShortText = currentLocale === 'ja'
+  ? 'AI 観測'
+  : currentLocale === 'en'
+    ? 'Observer'
+    : currentLocale === 'zh-tw' || currentLocale === 'zh-hk'
+      ? '觀測助手'
+      : '观测助手';
 const themeCopy = resolveLocaleCopy({
   zh: {
     groupLabel: '主题模式',
@@ -112,6 +124,10 @@ const themeCopy = resolveLocaleCopy({
     <a href={`/${currentLocale}/explore/`} class="home-chrome__labs">{labsLabel}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a>
     <WorkspaceButton class="home-chrome__search" tone="quiet" type="button" data-search-open aria-label={searchLabel} title={searchLabel}>
       <Icon name="search" />
+    </WorkspaceButton>
+    <WorkspaceButton class="home-chrome__observer" tone="quiet" type="button" data-obs-rail-open aria-controls="observer-agent-rail" aria-expanded="false" aria-label={observerLabel} title={observerLabel}>
+      <Icon name="panel-right" />
+      <span class="home-chrome__observer-label">{observerShortText}</span>
     </WorkspaceButton>
     <details class="home-chrome__menu" data-chrome-menu>
       <summary aria-label={menuCopy.menu}><span>{menuCopy.menu}</span><Icon name="menu" /></summary>

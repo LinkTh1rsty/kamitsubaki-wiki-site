@@ -1,6 +1,110 @@
 /* AI Assistant surfaces: unified Observatory language across embedded dashboard and floating drawer. */
 .ai-chat__account { flex: 1; min-width: 0; }
 
+/* Page Brief & Verified Recommendations Card inside Observer */
+.ai-brief {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-2);
+  font-family: var(--font-sans);
+}
+.ai-brief[hidden] { display: none; }
+.ai-brief__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--reader-muted);
+}
+.ai-brief__badge {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+}
+.ai-brief__highlights {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.ai-brief__highlight-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.ai-brief__jump {
+  flex: none;
+  border: 1px solid var(--obs-border);
+  border-radius: 4px;
+  background: var(--obs-surface-1);
+  color: var(--theme-fg);
+  padding: 1px 6px;
+  font: 500 11px/1.4 var(--font-mono);
+  cursor: pointer;
+}
+.ai-brief__jump:hover { border-color: var(--obs-border-strong); }
+.ai-brief__recs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 8px;
+}
+.ai-brief__rec-card {
+  display: grid;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-control);
+  background: var(--obs-surface-1);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 140ms ease, transform 140ms ease;
+}
+.ai-brief__rec-card:hover {
+  border-color: var(--obs-border-strong);
+  transform: translateY(-1px);
+}
+.ai-brief__rec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.ai-brief__rec-kind {
+  flex: none;
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--reader-muted);
+}
+.ai-brief__rec-reason {
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--reader-muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ai-brief-anchor-flash {
+  outline: 2px solid color-mix(in oklab, var(--theme-fg) 42%, transparent);
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
 /* Standalone subpage floating AI panel inherits Observatory command hub shell. */
 .ai-chat:not(.ai-chat--embedded) .ai-chat__panel {
   border: 1px solid var(--obs-border-strong);

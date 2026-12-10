@@ -1,0 +1,476 @@
+---
+import WorkspaceButton from './WorkspaceButton.astro';
+import Icon from './Icon.astro';
+import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
+import { centralAccountFrontendOrigin } from '../lib/centralAccountOrigins.mjs';
+import '../styles/observerSidebar.css';
+
+const { lang = 'zh' } = Astro.props as { lang?: string };
+const languageTag = getLanguageTag(lang);
+const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+const terminalOrigin = centralAccountFrontendOrigin(
+  apiBase,
+  import.meta.env.PUBLIC_COMPANION_SITE_URL,
+  'companion',
+);
+const companionLocale = lang.startsWith('zh') ? 'zh' : lang;
+const terminalUrl = `${terminalOrigin}/${companionLocale}/`;
+
+const copy = resolveLocaleCopy(
+  {
+    zh: {
+      title: '观测助手',
+      contextHome: '全站档案检索',
+      contextPrefix: '当前词条 · ',
+      modeAuto: '站内',
+      modeWeb: '联网',
+      history: '历史',
+      historyTitle: '历史观测记录',
+      historyEmpty: '暂无历史记录，发起一次提问后会自动归档。',
+      historyClearAll: '清空全部',
+      historyGuestHint: '当前为游客临时会话；登录账号后可跨设备永久同步。',
+      deleteThread: '删除记录',
+      newChat: '新对话',
+      companionLink: '角色终端',
+      close: '收起侧栏',
+      accountGuestQuota: '游客 · 免费余 {rem}/{limit}',
+      accountUserQuota: '{name} · 今日余 {rem}/{limit}',
+      accountSynced: '云端同步',
+      loginSyncCta: '登录同步',
+      loginPromptTitle: '登录后继续观测并永久保存历史',
+      loginPromptAction: '前往登录账号 ↗',
+      challengeTitle: '请完成安全验证后继续',
+      challengeFallback: '当前环境未启用验证组件，请稍后重试或登录后继续。',
+      archiveHeading: '本页章节与关联档案',
+      jump: '跳转',
+      thinking: '正在检索站内档案…',
+      doneSteps: (n: number) => `已查阅 ${n} 项档案步骤`,
+      fallbackSteps: '已对照站内档案',
+      relatedSection: '延伸档案',
+      sourcesSection: '参考条目',
+      followupsSection: '继续追问',
+      currentPageBadge: '当前页面',
+      moreSourcesTemplate: '+ 展开其余 {n} 条来源',
+      collapseSources: '收起来源',
+      scrollToBottom: '回到最新',
+      navSwitchedPrefix: '已切换至词条 · ',
+      navSwitchedHome: '已返回首页 · 全站档案',
+      citeOpenHint: '点击前往词条 ↗',
+      citeExternalHint: '打开外部参考 ↗',
+      copy: '复制',
+      copied: '已复制',
+      retry: '重新生成',
+      stopped: '已停止生成',
+      cancelledEmpty: '已取消本次观测检索。',
+      newContentBelow: '有新内容',
+      editPrompt: '编辑提问',
+      copyCode: '复制代码',
+      codeCopied: '已复制',
+      stopGenerating: '停止生成',
+      sendPrompt: '发送问题',
+      openFullscreen: '全屏研究台',
+      placeholder: '询问本页内容、人物关系、代表曲目或站内导览…',
+      hintLeft: 'Enter 发送 · Shift+Enter 换行',
+      hintRight: '⌘I 开关 · Esc 收起',
+      emptyWelcome: '基于站内词条、关系谱系与公开参考源，提供档案导读、站内导览与事实核验。',
+      defaultPrompts: [
+        '新手刚了解神椿，帮我规划一条站内浏览导览路线',
+        'V.W.P 五位成员各自的音乐风格与代表作是什么？',
+        '梳理「神椿市建设中。」企划的世界观脉络',
+      ],
+      errorFallback: '观测检索线路暂时繁忙，请稍后重试。',
+    },
+    ja: {
+      title: '観測アシスタント',
+      contextHome: '全アーカイブ検索',
+      contextPrefix: '閲覧中 · ',
+      modeAuto: 'サイト内',
+      modeWeb: 'ウェブ',
+      history: '履歴',
+      historyTitle: '観測履歴',
+      historyEmpty: 'まだ履歴がありません。質問すると自動で保存されます。',
+      historyClearAll: 'すべて削除',
+      historyGuestHint: 'ゲストの一時履歴です。ログインすると複数端末で同期されます。',
+      deleteThread: '履歴を削除',
+      newChat: '新規',
+      companionLink: 'キャラ端末',
+      close: 'サイドバーを閉じる',
+      accountGuestQuota: 'ゲスト · 残り {rem}/{limit}',
+      accountUserQuota: '{name} · 本日残り {rem}/{limit}',
+      accountSynced: 'クラウド同期',
+      loginSyncCta: 'ログインして同期',
+      loginPromptTitle: 'ログインして履歴同期と利用枠を拡張',
+      loginPromptAction: 'アカウントにログイン ↗',
+      challengeTitle: '続行するにはセキュリティ確認を完了してください',
+      challengeFallback: '確認モジュールを読み込めませんでした。しばらくしてから再試行してください。',
+      archiveHeading: 'ページ構成と関連資料',
+      jump: '移動',
+      thinking: 'アーカイブを検索中…',
+      doneSteps: (n: number) => `${n} 件の検索ステップを実行`,
+      fallbackSteps: 'アーカイブ照合完了',
+      relatedSection: '関連資料',
+      sourcesSection: '参照項目',
+      followupsSection: '続けて調べる',
+      currentPageBadge: '閲覧中',
+      moreSourcesTemplate: '+ 他 {n} 件の参照を表示',
+      collapseSources: '参照をたたむ',
+      scrollToBottom: '最新へ移動',
+      navSwitchedPrefix: 'ページ移動 · ',
+      navSwitchedHome: 'トップへ移動 · 全アーカイブ',
+      citeOpenHint: 'クリックで記事へ ↗',
+      citeExternalHint: '外部リンクを開く ↗',
+      copy: 'コピー',
+      copied: 'コピー済',
+      retry: '再生成',
+      stopped: '生成を停止しました',
+      cancelledEmpty: '今回の検索をキャンセルしました。',
+      newContentBelow: '新着あり',
+      editPrompt: '質問を編集',
+      copyCode: 'コピー',
+      codeCopied: 'コピー済',
+      stopGenerating: '停止',
+      sendPrompt: '送信',
+      openFullscreen: 'フルスクリーン研究台',
+      placeholder: '記事の内容、関連楽曲、ライブ記録、サイト案内を質問…',
+      hintLeft: 'Enter 送信 · Shift+Enter 改行',
+      hintRight: '⌘I 切替 · Esc 閉じる',
+      emptyWelcome: 'サイト内記事と関連グラフに基づき、要点整理やサイト案内、公開資料の確認を行います。',
+      defaultPrompts: [
+        '初めて神椿を知る人向けにサイト内の巡回ルートを案内して',
+        'V.W.P メンバーそれぞれの音楽スタイルと代表曲を教えて',
+        '「神椿市建設中。」プロジェクトの概要を整理して',
+      ],
+      errorFallback: '現在回線が混み合っています。しばらくしてから再試行してください。',
+    },
+    en: {
+      title: 'Observer',
+      contextHome: 'Full archive index',
+      contextPrefix: 'Entry · ',
+      modeAuto: 'Archive',
+      modeWeb: 'Web',
+      history: 'History',
+      historyTitle: 'Observation History',
+      historyEmpty: 'No saved threads yet. Your conversations will appear here.',
+      historyClearAll: 'Clear all',
+      historyGuestHint: 'Temporary guest session. Sign in to sync threads across devices.',
+      deleteThread: 'Delete thread',
+      newChat: 'New',
+      companionLink: 'Characters',
+      close: 'Close panel',
+      accountGuestQuota: 'Guest · {rem}/{limit} free left',
+      accountUserQuota: '{name} · {rem}/{limit} today',
+      accountSynced: 'Cloud synced',
+      loginSyncCta: 'Sign in',
+      loginPromptTitle: 'Sign in to continue and sync your history',
+      loginPromptAction: 'Sign in to Account ↗',
+      challengeTitle: 'Complete security check to continue',
+      challengeFallback: 'Security check is unavailable right now. Please retry shortly.',
+      archiveHeading: 'Entry Outline & Linked Records',
+      jump: 'Jump',
+      thinking: 'Consulting archive index…',
+      doneSteps: (n: number) => `Consulted ${n} archive steps`,
+      fallbackSteps: 'Matched from archive',
+      relatedSection: 'Linked records',
+      sourcesSection: 'References',
+      followupsSection: 'Continue exploring',
+      currentPageBadge: 'Current',
+      moreSourcesTemplate: '+ Show {n} more sources',
+      collapseSources: 'Collapse',
+      scrollToBottom: 'Latest',
+      navSwitchedPrefix: 'Viewing · ',
+      navSwitchedHome: 'Viewing · Home index',
+      citeOpenHint: 'Open entry ↗',
+      citeExternalHint: 'Open external source ↗',
+      copy: 'Copy',
+      copied: 'Copied',
+      retry: 'Regenerate',
+      stopped: 'Generation stopped',
+      cancelledEmpty: 'Observation cancelled.',
+      newContentBelow: 'New content',
+      editPrompt: 'Edit',
+      copyCode: 'Copy',
+      codeCopied: 'Copied',
+      stopGenerating: 'Stop',
+      sendPrompt: 'Send',
+      openFullscreen: 'Open full-screen studio',
+      placeholder: 'Ask about this entry, site navigation, releases, or live history…',
+      hintLeft: 'Enter send · Shift+Enter newline',
+      hintRight: '⌘I toggle · Esc close',
+      emptyWelcome: 'Editorial reading companion grounded in verified wiki entries, site navigation, and public sources.',
+      defaultPrompts: [
+        'Guide me through Kamitsubaki Observatory as a newcomer',
+        'Compare the musical styles of all five V.W.P members',
+        'Outline the worldbuilding of KAMITSUBAKI CITY UNDER CONSTRUCTION',
+      ],
+      errorFallback: 'Observer index is temporarily busy. Please try again.',
+    },
+  },
+  lang,
+);
+
+const isHant = lang === 'zh-tw' || lang === 'zh-hk';
+const floatLabel = lang === 'ja' ? 'AI' : lang === 'en' ? 'AI' : '助手';
+const floatAction =
+  lang === 'ja'
+    ? '観測アシスタントを開く (⌘I)'
+    : lang === 'en'
+      ? 'Open Observer AI (⌘I)'
+      : isHant
+        ? '打開觀測助手 (⌘I)'
+        : '打开观测助手 (⌘I)';
+
+const serializedCopy = {
+  ...copy,
+  accountUrl: `/${lang}/account/`,
+  doneSteps: undefined,
+  doneStepsTemplate:
+    lang === 'ja'
+      ? '{n} 件の検索ステップを実行'
+      : lang === 'en'
+        ? 'Consulted {n} archive steps'
+        : '已查阅 {n} 步站内档案',
+};
+---
+
+<aside class="observer-float" data-observer-float>
+  <WorkspaceButton
+    class="observer-float__toggle"
+    type="button"
+    data-obs-rail-open
+    aria-label={floatAction}
+    title={floatAction}
+    aria-controls="observer-agent-rail"
+    aria-expanded="false"
+  >
+    <Icon name="panel-right" />
+    <span class="observer-float__label">{floatLabel}</span>
+  </WorkspaceButton>
+</aside>
+
+<div class="obs-rail__scrim" data-obs-rail-scrim aria-hidden="true"></div>
+
+<aside
+  id="observer-agent-rail"
+  class="obs-rail reader-surface"
+  data-obs-rail
+  data-ui-custom
+  data-locale={lang}
+  data-api-base={apiBase}
+  data-copy={JSON.stringify(serializedCopy)}
+  lang={languageTag}
+  aria-label={copy.title}
+  aria-hidden="true"
+  inert
+>
+  <div class="obs-rail__grabber" data-obs-rail-grabber aria-hidden="true">
+    <span class="obs-rail__grabber-bar"></span>
+  </div>
+
+  <header class="obs-rail__header">
+    <div class="obs-rail__brand">
+      <span class="obs-avatar obs-avatar--agent obs-avatar--sm" data-obs-rail-avatar data-state="idle" aria-hidden="true">
+        <span class="obs-avatar__pulse"></span>
+        <span class="obs-avatar__orbit">
+          <svg viewBox="0 0 40 40" fill="none" aria-hidden="true" class="obs-avatar__orbit-svg">
+            <circle cx="20" cy="20" r="18.5" stroke="currentColor" stroke-width="1" stroke-dasharray="3.5 4.5" opacity="0.42"></circle>
+            <path d="M20 4.5 A15.5 15.5 0 0 1 35.5 20" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" opacity="0.88"></path>
+            <circle cx="20" cy="1.5" r="1.55" fill="currentColor"></circle>
+          </svg>
+        </span>
+        <span class="obs-avatar__core">
+          <img src="/brand/main-logo-dark.svg" alt="" width="20" height="20" class="obs-avatar__logo obs-avatar__logo--dark" />
+          <img src="/brand/main-logo-light.svg" alt="" width="20" height="20" class="obs-avatar__logo obs-avatar__logo--light" />
+        </span>
+      </span>
+      <h2 class="obs-rail__title">{copy.title}</h2>
+    </div>
+    <div class="obs-rail__head-actions">
+      <button
+        type="button"
+        class="obs-rail__head-btn"
+        data-obs-history-toggle
+        aria-expanded="false"
+        title={copy.historyTitle}
+      >
+        <span>{copy.history}</span>
+        <span class="obs-rail__head-count" data-obs-history-count hidden>0</span>
+      </button>
+      <button type="button" class="obs-rail__head-btn" data-obs-rail-new title={copy.newChat}>
+        <span>{copy.newChat}</span>
+      </button>
+      <a
+        class="obs-rail__head-btn obs-rail__head-btn--icon"
+        data-obs-rail-fullscreen
+        href={`/${lang}/observer/`}
+        title={copy.openFullscreen}
+        aria-label={copy.openFullscreen}
+      >
+        <Icon name="maximize" />
+      </a>
+      <a class="obs-rail__head-btn" href={terminalUrl} target="_blank" rel="noopener noreferrer" title={copy.companionLink}>
+        <span>{copy.companionLink}</span>
+        <Icon name="arrow-up-right" />
+      </a>
+      <button type="button" class="obs-rail__close-btn" data-obs-rail-close aria-label={copy.close} title={copy.close}>
+        <Icon name="x" />
+      </button>
+    </div>
+  </header>
+
+  <div class="obs-rail__subbar">
+    <div class="obs-rail__context">
+      <Icon name="file-text" />
+      <span data-obs-rail-context>{copy.contextHome}</span>
+    </div>
+    <div class="obs-rail__subbar-controls">
+      <button
+        type="button"
+        class="obs-rail__dev-toggle"
+        data-obs-dev-toggle
+        aria-expanded="false"
+        hidden
+      >
+        <span class="obs-rail__dev-dot" data-obs-dev-dot aria-hidden="true"></span>
+        <span data-obs-dev-label>API</span>
+      </button>
+      <div class="obs-rail__mode-toggle" role="radiogroup" aria-label={copy.title} data-obs-rail-mode data-value="site">
+        <span class="obs-rail__mode-thumb" aria-hidden="true"></span>
+        <button type="button" class="obs-rail__mode-btn" role="radio" data-obs-mode-opt="site" aria-checked="true">{copy.modeAuto}</button>
+        <button type="button" class="obs-rail__mode-btn" role="radio" data-obs-mode-opt="forced" aria-checked="false">{copy.modeWeb}</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="obs-rail__account-bar" data-obs-account-bar hidden>
+    <div class="obs-rail__account-info">
+      <span class="obs-rail__account-dot" data-obs-account-dot aria-hidden="true"></span>
+      <span class="obs-rail__account-text" data-obs-account-text></span>
+    </div>
+    <a class="obs-rail__account-link" data-obs-account-login href={`/${lang}/account/`} hidden>
+      {copy.loginSyncCta} ↗
+    </a>
+  </div>
+
+  <div class="obs-rail__notice" data-obs-notice role="status" hidden></div>
+
+  <div class="obs-history-panel" data-obs-history-panel hidden>
+    <div class="obs-history-panel__head">
+      <strong class="obs-history-panel__title">{copy.historyTitle}</strong>
+      <button type="button" class="obs-history-panel__clear" data-obs-history-clear hidden>{copy.historyClearAll}</button>
+    </div>
+    <div class="obs-history-panel__list" data-obs-history-list></div>
+    <p class="obs-history-panel__hint" data-obs-history-guest-hint hidden>{copy.historyGuestHint}</p>
+  </div>
+
+  <div class="obs-dev-panel" data-obs-dev-panel hidden>
+    <div class="obs-dev-panel__head">
+      <strong>本地大模型 API 调试</strong>
+      <div class="obs-dev-panel__presets">
+        <button type="button" data-obs-preset="deepseek">DeepSeek</button>
+        <button type="button" data-obs-preset="openrouter">OpenRouter</button>
+        <button type="button" data-obs-preset="gemini">Gemini</button>
+        <button type="button" data-obs-preset="siliconflow">硅基流动</button>
+        <button type="button" data-obs-preset="ollama">Ollama</button>
+      </div>
+    </div>
+    <label class="obs-dev-panel__field">
+      <span>Base URL</span>
+      <input type="url" data-obs-dev-url placeholder="https://api.deepseek.com/v1" autocomplete="off" spellcheck="false" />
+    </label>
+    <div class="obs-dev-panel__row">
+      <label class="obs-dev-panel__field">
+        <span>Model</span>
+        <input type="text" data-obs-dev-model placeholder="deepseek-chat" autocomplete="off" spellcheck="false" />
+      </label>
+      <label class="obs-dev-panel__field">
+        <span>API Key</span>
+        <input type="password" data-obs-dev-key placeholder="sk-..." autocomplete="off" spellcheck="false" />
+      </label>
+    </div>
+    <div class="obs-dev-panel__actions">
+      <span class="obs-dev-panel__note">仅保存在当前浏览器本地，驱动 Vercel AI SDK 实时工具循环</span>
+      <div class="obs-dev-panel__btns">
+        <button type="button" class="obs-dev-panel__btn" data-obs-dev-clear>离线模式</button>
+        <button type="button" class="obs-dev-panel__btn obs-dev-panel__btn--primary" data-obs-dev-save>保存启用</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="obs-rail__stream-shell">
+    <div class="obs-rail__stream" data-obs-rail-stream role="log" aria-live="polite">
+      <details class="obs-rail__archive" data-obs-rail-archive open hidden>
+        <summary class="obs-rail__archive-head">
+          <span>{copy.archiveHeading}</span>
+          <span class="obs-rail__archive-toggle" aria-hidden="true"></span>
+        </summary>
+        <div class="obs-rail__archive-body" data-obs-rail-archive-body></div>
+      </details>
+
+      <div class="obs-welcome" data-obs-rail-welcome>
+        <p class="obs-welcome__lead">{copy.emptyWelcome}</p>
+        <div class="obs-inquiries" data-obs-rail-followups></div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="obs-rail__scroll-latest"
+      data-obs-scroll-latest
+      data-visible="false"
+      aria-hidden="true"
+      aria-label={copy.scrollToBottom}
+    >
+      <span class="obs-rail__scroll-dot" aria-hidden="true"></span>
+      <span aria-hidden="true">↓</span>
+      <span data-obs-scroll-latest-label>{copy.scrollToBottom}</span>
+    </button>
+
+    <div class="obs-cite-popover" data-obs-cite-popover role="tooltip" hidden></div>
+  </div>
+
+  <footer class="obs-rail__footer">
+    <form class="obs-rail__composer" data-obs-rail-form>
+      <textarea
+        class="obs-rail__input"
+        data-obs-rail-input
+        rows="1"
+        maxlength="2000"
+        placeholder={copy.placeholder}
+        aria-label={copy.placeholder}
+      ></textarea>
+      <div class="obs-rail__action-slot">
+        <button
+          type="submit"
+          class="obs-rail__send-btn"
+          data-obs-rail-send
+          aria-label={copy.sendPrompt}
+          title={copy.sendPrompt}
+          disabled
+        >
+          <Icon name="arrow-up" />
+        </button>
+        <button
+          type="button"
+          class="obs-rail__send-btn obs-rail__send-btn--stop"
+          data-obs-rail-stop
+          hidden
+          aria-label={copy.stopGenerating}
+          title={copy.stopGenerating}
+        >
+          <span class="obs-stop-glyph" aria-hidden="true"></span>
+        </button>
+      </div>
+    </form>
+    <div class="obs-rail__hint" aria-hidden="true">
+      <span>{copy.hintLeft}</span>
+      <span class="obs-rail__hint-end">
+        <span class="obs-rail__char-count" data-obs-char-count hidden></span>
+        <span>{copy.hintRight}</span>
+      </span>
+    </div>
+  </footer>
+</aside>
+
+<script>
+  import '../scripts/observerSidebar.js';
+</script>

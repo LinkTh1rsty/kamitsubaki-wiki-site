@@ -41,6 +41,15 @@ type Props = {
 const { data, localeLinks, labels, sourceHref, homeHref, sharePath } = Astro.props as Props;
 const sectionLabel = labels.section ?? labels.artists ?? labels.songs ?? labels.albums;
 const currentLocale = localeLinks.find((item) => item.current);
+const localeCode = homeHref.split('/')[1] || currentLocale?.code || 'zh';
+const observerActionLabel =
+  localeCode === 'ja'
+    ? 'AI 観測'
+    : localeCode === 'en'
+      ? 'Ask AI'
+      : localeCode === 'zh-tw' || localeCode === 'zh-hk'
+        ? '觀測助手'
+        : '观测助手';
 const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?');
 ---
 
@@ -69,6 +78,17 @@ const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?
     <div class="wiki-article-actions">
       <Bookmark locale={homeHref.split('/')[1]} title={data.name} />
       {sharePath && <SharePopover locale={homeHref.split('/')[1]} path={sharePath} />}
+      <button
+        type="button"
+        class="wiki-observer-action"
+        data-obs-rail-open
+        data-ui-custom
+        aria-controls="observer-agent-rail"
+        aria-expanded="false"
+      >
+        <Icon name="panel-right" size={14} />
+        <span>{observerActionLabel}</span>
+      </button>
       <a href={editorHref} class="wiki-source-link"><Icon name="square-pen" size={14} /><span>{labels.source}</span></a>
     </div>
   </div>

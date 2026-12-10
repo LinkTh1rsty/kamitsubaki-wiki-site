@@ -18,7 +18,7 @@ type CompatibilityEntry = {
   locale: string;
 };
 
-const compatibilityTextLimit = 2400;
+const compatibilityTextLimit = 1600;
 
 const collectionLoaders = {
   logs: () => getCollection('logs'),

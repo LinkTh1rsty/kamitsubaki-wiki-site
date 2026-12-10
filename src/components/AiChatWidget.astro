@@ -191,6 +191,7 @@ const terminalUrl = `${terminalOrigin}/${companionLocale}/`;
 
       <main class="ai-chat__main">
         {presentation==='embedded'&&<ContentSkeleton class="ai-chat__loading" count={2}/>}
+        <section class="ai-brief" data-ai-brief hidden aria-live="polite"></section>
         <div class="ai-chat__messages" data-ai-messages role="log" aria-live="polite">
           <article class="ai-message ai-message--assistant">
             <div class="ai-message__avatar" aria-hidden="true">
