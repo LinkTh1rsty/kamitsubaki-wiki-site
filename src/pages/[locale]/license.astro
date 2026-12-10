@@ -36,8 +36,9 @@ const content = resolveLocaleCopy({
     attributionExample: '《条目标题》，KAMITSUBAKI Fan Wiki contributors，原文：https://kamitsubaki.wiki/zh/…，CC BY-NC-SA 4.0；已翻译并节选。',
     exclusionsTitle: '不属于默认 4.0 许可的内容',
     exclusions: ['图片、专辑封面、截图、插画、角色设计和摄影作品。', '歌词、音频、视频、音乐、表演和嵌入的第三方播放器内容。', 'KAMITSUBAKI、THINKR 及其他权利人的 Logo、商标和品牌标识。', '标为“原作者保留权利”或“授权使用”的内容。', '来自其他网站、出版物或作者且采用其他协议的文字。', '网站程序代码及仓库中的软件文件。'],
-    mixedTitle: '采用其他协议的第三方文字',
+    mixedTitle: '第三方文字的许可与署名',
     mixedBody: '复制、翻译或改编自第三方的文字继续采用其原有许可协议。相关条目应标明原页面、署名和本站所作修改，不会自动升级为本站的 4.0 许可。',
+    moegirlAttribution: '改编自萌娘百科并标注为 CC BY-NC-SA 4.0 的文字，按该许可提供。转载时请保留原条目链接、萌娘百科相应条目贡献者的署名和修改说明。',
     contributionsTitle: '投稿与贡献',
     contributionsBody: '本站目前不通过贡献入口取得统一的 CC 授权。其他贡献者提交的内容只有在权利人另行明确同意，或条目中已记录相应许可时，才纳入 CC BY-NC-SA 4.0；否则其权利仍由贡献者保留。贡献者不得提交自己无权许可或无权提供本站使用的材料。',
     noticesTitle: '其他说明',
@@ -59,8 +60,9 @@ const content = resolveLocaleCopy({
     attributionExample: '「記事名」KAMITSUBAKI Fan Wiki contributors、原文：https://kamitsubaki.wiki/ja/…、CC BY-NC-SA 4.0、翻訳・抜粋済み。',
     exclusionsTitle: '既定の 4.0 ライセンスに含まれないもの',
     exclusions: ['画像、ジャケット、スクリーンショット、イラスト、キャラクターデザイン、写真。', '歌詞、音声、映像、音楽、実演、埋め込まれた第三者プレイヤーの内容。', 'KAMITSUBAKI、THINKR その他の権利者のロゴ、商標、ブランド表示。', '「原著作者が権利を留保」または「許諾による使用」と表示された内容。', '別のサイト、出版物、著作者に由来し、別の条件で提供される文章。', 'サイトのプログラムコードおよびリポジトリ内のソフトウェアファイル。'],
-    mixedTitle: '別のライセンスで提供される第三者の文章',
+    mixedTitle: '第三者の文章のライセンスとクレジット',
     mixedBody: '第三者から複製、翻訳、翻案した文章には、引き続き元のライセンスが適用されます。該当記事には原ページ、表示、変更内容を記載し、本サイトの 4.0 へ自動的に更新しません。',
+    moegirlAttribution: '萌娘百科から翻案し、CC BY-NC-SA 4.0 と表示した文章には同ライセンスが適用されます。転載時は原記事へのリンク、萌娘百科の該当記事の執筆者・編集者のクレジット、変更内容を明記してください。',
     contributionsTitle: '投稿と貢献',
     contributionsBody: '現在、本サイトは投稿画面で一律の CC 許諾を取得しません。他の貢献者による内容は、権利者が別途明示的に同意した場合、または記事に対応するライセンスが記録されている場合に限り CC BY-NC-SA 4.0 の対象となります。それ以外の権利は貢献者に留保されます。',
     noticesTitle: 'その他',
@@ -82,8 +84,9 @@ const content = resolveLocaleCopy({
     attributionExample: '“Entry title,” KAMITSUBAKI Fan Wiki contributors, source: https://kamitsubaki.wiki/en/…, CC BY-NC-SA 4.0; translated and excerpted.',
     exclusionsTitle: 'Excluded from the default 4.0 license',
     exclusions: ['Images, cover art, screenshots, illustrations, character designs, and photographs.', 'Lyrics, audio, video, music, performances, and content delivered by embedded third-party players.', 'Logos, trademarks, and branding owned by KAMITSUBAKI, THINKR, or other rightsholders.', 'Material marked “rights reserved” or “used with authorization.”', 'Text from another website, publication, or author that is offered under different terms.', 'Site source code and software files in the repository.'],
-    mixedTitle: 'Third-party text under other licenses',
+    mixedTitle: 'Licensing and attribution for third-party text',
     mixedBody: 'Text copied, translated, or adapted from a third party remains under its original license. Affected entries should identify the source page, attribution, and changes; that material is not automatically upgraded to this site’s 4.0 license.',
+    moegirlAttribution: 'Text adapted from Moegirlpedia and marked CC BY-NC-SA 4.0 is available under that license. When sharing it, retain the original entry link, the credit to that entry’s Moegirlpedia contributors, and the description of changes.',
     contributionsTitle: 'Contributions',
     contributionsBody: 'The contribution interface does not currently obtain a blanket CC license. Material submitted by another contributor is covered by CC BY-NC-SA 4.0 only when the rightsholder separately gives clear permission or the relevant license is recorded on the entry. Otherwise, the contributor retains their rights.',
     noticesTitle: 'Other notices',
@@ -126,6 +129,7 @@ const metadata = {
 
         <h2>{content.mixedTitle}</h2>
         <p>{content.mixedBody}</p>
+        <p>{content.moegirlAttribution}</p>
 
         <h2>{content.contributionsTitle}</h2>
         <p>{content.contributionsBody}</p>
@@ -137,10 +141,10 @@ const metadata = {
       <aside class="lg:col-span-4">
         <div class="license-panel sticky top-28 border-t border-white/10 py-6 reveal-up">
           <p class="license-panel__label font-mono text-[9px] uppercase tracking-[0.2em]">LICENSES</p>
-          <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" class="license-panel__link license-panel__link--primary mt-5 block border-b border-white/8 pb-5 text-sm leading-6 transition-colors">
+          <a rel="license noopener noreferrer" href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" class="license-panel__link license-panel__link--primary mt-5 block border-b border-white/8 pb-5 text-sm leading-6 transition-colors">
             {content.officialDeed}
           </a>
-          <a rel="license" href="https://creativecommons.org/licenses/by-nc-sa/3.0/cn/" class="license-panel__link mt-5 block text-sm leading-6 transition-colors">
+          <a rel="license noopener noreferrer" href="https://creativecommons.org/licenses/by-nc-sa/3.0/cn/" target="_blank" class="license-panel__link mt-5 block text-sm leading-6 transition-colors">
             {content.oldDeed}
           </a>
         </div>
