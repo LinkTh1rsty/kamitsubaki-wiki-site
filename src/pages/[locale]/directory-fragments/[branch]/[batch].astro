@@ -1,0 +1,41 @@
+---
+import type { GetStaticPaths } from 'astro';
+import ClassificationRecord from '../../../../components/ClassificationRecord.astro';
+import { getEntityRegistry, type ResolvedEntity } from '../../../../lib/entityRegistry.mjs';
+import {
+  buildClassificationTree,
+  classificationBatchSize,
+  classificationPageSize,
+  classificationRecords,
+  flattenClassification,
+} from '../../../../lib/classificationTree.mjs';
+import { supportedLocales } from '../../../../lib/i18n.mjs';
+
+export const partial = true;
+
+export const getStaticPaths = (async () => {
+  const registry = await getEntityRegistry();
+  return supportedLocales.flatMap(locale => {
+    const tree = buildClassificationTree(registry, locale);
+    return flattenClassification(tree).flatMap((node: (typeof tree)[number]) => {
+      if (node.children) return [];
+      const entries = classificationRecords(registry, node, locale);
+      const paths = [];
+      for (let start = classificationPageSize; start < entries.length; start += classificationBatchSize) {
+        paths.push({
+          params: { locale, branch: node.id, batch: String((start - classificationPageSize) / classificationBatchSize) },
+          props: { entries: entries.slice(start, start + classificationBatchSize), start },
+        });
+      }
+      return paths;
+    });
+  });
+}) satisfies GetStaticPaths;
+
+interface Props { entries: ResolvedEntity[]; start: number }
+const { entries, start } = Astro.props;
+const { locale } = Astro.params;
+---
+<template data-directory-batch>
+  {entries.map((entry, index) => <ClassificationRecord entry={entry} index={start + index} locale={locale} overflow />)}
+</template>
