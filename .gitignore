@@ -11,6 +11,7 @@ dist/
 .astro/
 .cache/image-thumbnails/
 qa/cache/
+/qa/20??-??-??-*/
 public/thumbnails/
 
 # Build-generated Traditional Chinese content
