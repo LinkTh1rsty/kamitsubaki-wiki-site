@@ -1,9 +1,19 @@
 import {galleryPreviewMarkup} from './galleryPreviewImage.mjs';
 import {formatCommunityLocation} from './communityLocationFormat.mjs';
 import {iconMarkup} from './icons.mjs';
+import {communityGroupsCopy} from './communityGroupsCopy.mjs';
+import {CHINA_GROUP_REGIONS,groupSubdivisionCode} from './communityGroupsSchema.mjs';
 
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const safeHref=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?escape(u.href):'';}catch{return '';}};
+export const safeActivityUrl=value=>{try{const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
+const safeHref=value=>escape(safeActivityUrl(value));
+
+export function activityGroupMapHref(item, locale) {
+ const subdivision=groupSubdivisionCode(item.country,item.subdivisionCode);
+ if (!['offline','hybrid'].includes(item.mode) || (!subdivision && !CHINA_GROUP_REGIONS.slice(1).includes(item.country))) return '';
+ const lang=['zh','zh-tw','zh-hk','ja','en'].includes(locale)?locale:'zh';
+ return `/${lang}/nearby/?`+new URLSearchParams({mode:'groups',country:item.country,...(subdivision?{subdivision}:{})});
+}
 
 export function scheduleText(item,locale,copy,{local=false,compact=false}={}){
  const s=item.schedule;if(!s||s.kind==='undated')return copy.undated;
@@ -72,6 +82,8 @@ export function activityDetailMarkup(item,{locale='zh',copy:c={},bodyHtml='',fac
  const actionLink=(link,{isPrimary=false,tone=isPrimary?'primary':'secondary',cls=''}={})=>`<a class="context-action${isPrimary?' activity-primary':''}${cls?' '+cls:''}" data-tone="${tone}" href="${safeHref(link.url)}" target="_blank" rel="noopener noreferrer"${links.includes(link)?' data-activity-outbound':''}><span class="context-action__label">${v(link.label||c[link.role+'Link']||c.primary)}</span><span class="context-action__arrow" aria-hidden="true">${iconMarkup('arrow-up-right')}</span></a>`;
  const poster=item.poster||item.media?.find(m=>m.role==='poster')?.src,posterHref=safeHref(poster);
  const place=item.locationPrecision==='pending'?c.pending:formatCommunityLocation(item,locale,text);
+ const groupMapHref=activityGroupMapHref(item,locale);
+ const groupMapLink=groupMapHref?` <a class="activity-text-action activity-location-groups" href="${escape(groupMapHref)}">${escape(communityGroupsCopy(locale).nearbyGroups)}</a>`:'';
  const activeOtherLinks=links.filter(l=>l!==primary);
  const referenceLinks=[...(safeHref(item.sourceUrl)?[{label:c.source,url:item.sourceUrl}]:[]),...(safeHref(item.organizerUrl)?[{label:c.organizer||item.organizerUrl,url:item.organizerUrl}]:[])];
  const section=(html,pattern,id)=>{let found=false;const result=html.replace(/<h([23])([^>]*)>([\s\S]*?)<\/h\1>/gi,(match,level,attrs,title)=>{if(found||!pattern.test(title.replace(/<[^>]+>/g,'')))return match;found=true;if(new RegExp(`\\bid="${id}"`).test(attrs)||html.includes(`id="${id}"`))return match;return /\bid=/.test(attrs)?`<span id="${id}" class="activity-section-anchor" aria-hidden="true"></span>${match}`:`<h${level}${attrs} id="${id}">${title}</h${level}>`;});return {html:result,found};};
@@ -108,7 +120,7 @@ export function activityDetailMarkup(item,{locale='zh',copy:c={},bodyHtml='',fac
  ${originalHtml?`<div class="activity-original-note">${originalHtml}</div>`:''}
  </header>
  <section id="activity-schedule" class="activity-schedule-panel ui-crosshair tr" aria-label="${escape(c.activityInfo)}">
- <dl class="entity-info-facts activity-detail-essentials">${fact(c.timeline,escape(scheduleText(item,locale,c)),'activity-schedule-row--main')}${item.schedule?.kind==='timed'?fact(c.localTime,`<span data-community-local-time="${escape(item.schedule.startAt)}"></span>`,'activity-schedule-row--local'):''}${fact(c.locationShort,[c[item.mode],place].filter(Boolean).map(v).join(' · ')||escape(c.pending),'activity-schedule-row--place')}${deadlines}</dl>
+ <dl class="entity-info-facts activity-detail-essentials">${fact(c.timeline,escape(scheduleText(item,locale,c)),'activity-schedule-row--main')}${item.schedule?.kind==='timed'?fact(c.localTime,`<span data-community-local-time="${escape(item.schedule.startAt)}"></span>`,'activity-schedule-row--local'):''}${fact(c.locationShort,([c[item.mode],place].filter(Boolean).map(v).join(' · ')||escape(c.pending))+groupMapLink,'activity-schedule-row--place')}${deadlines}</dl>
  ${hasFacts?`<details class="entity-info-more"><summary>${escape(c.moreInfo)}</summary><div class="entity-info-more-body">${factsHtml}</div></details>`:factsHtml?`<div hidden>${factsHtml}</div>`:''}
  </section>
  <div id="${participation.found?'activity-entry':'activity-participation'}" class="activity-detail-participation">${primary?actionLink(primary,{isPrimary:true}):''}${activeOtherLinks.map(l=>actionLink(l,{tone:'secondary'})).join('')}${referenceLinks.map(l=>actionLink(l,{tone:'quiet',cls:'activity-reference-link'})).join('')}${item.seriesId?`<a class="context-action activity-reference-link" data-tone="quiet" href="/${locale}/community/series/${escape(item.seriesId)}/"><span class="context-action__label">${escape(c.series)}</span><span class="context-action__arrow" aria-hidden="true">${iconMarkup('arrow-right')}</span></a>`:''}</div>

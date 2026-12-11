@@ -5,6 +5,7 @@ import ObserverDashboard from '../components/ObserverDashboard.astro';
 import SupportFloat from '../components/SupportFloat.astro';
 import SupportDialog from '../components/SupportDialog.astro';
 import AccountChrome from '../components/AccountChrome.astro';
+import NearbyPresence from '../components/NearbyPresence.astro';
 
 import SiteSearch from '../components/SiteSearch.astro';
 import ObserverSidebar from '../components/ObserverSidebar.astro';
@@ -266,6 +267,7 @@ const liveEventsCopy = siteContent?.liveEvents;
 
     <slot />
     <AccountChrome locale={lang} />
+    <NearbyPresence />
     <SiteSearch lang={lang} />
     <ObserverSidebar lang={lang} />
 

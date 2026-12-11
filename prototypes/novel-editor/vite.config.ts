@@ -1,8 +1,19 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { localWikiApi } from './server/local-api';
+
+// Windows sandbox labels can prevent esbuild from deleting files in the system
+// temp directory. Keep its handoff files beside the installed toolchain instead.
+if (process.platform === 'win32') {
+  const tempDir = fileURLToPath(new URL('./node_modules/.cache/esbuild-temp/', import.meta.url));
+  mkdirSync(tempDir, { recursive: true });
+  process.env.TEMP = tempDir;
+  process.env.TMP = tempDir;
+}
+
 export default defineConfig({
   plugins: [react(), tailwindcss(), localWikiApi()],
   publicDir: fileURLToPath(new URL('../../public', import.meta.url)),

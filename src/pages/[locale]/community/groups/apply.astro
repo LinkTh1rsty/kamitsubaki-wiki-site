@@ -1,0 +1,186 @@
+---
+import WorkspaceLayout from '../../../../layouts/WorkspaceLayout.astro';
+import WorkspaceControl from '../../../../components/WorkspaceControl.astro';
+import WorkspaceButton from '../../../../components/WorkspaceButton.astro';
+import {supportedLocales} from '../../../../lib/i18n.mjs';
+import {communityCopy} from '../../../../lib/communityCopy.mjs';
+import {communityGroupsCopy} from '../../../../lib/communityGroupsCopy.mjs';
+import {GROUP_LOCALES, GROUP_PLATFORMS, groupPlatformLabel, GROUP_SCOPES, GROUP_JOIN_MODES, GROUP_TAGS, GROUP_SIZE_TIERS, GROUP_SUBMISSION_KINDS} from '../../../../lib/communityGroupsSchema.mjs';
+import '../../../../styles/community.css';
+import '../../../../styles/nearby.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map(locale => ({params: {locale}}));
+}
+
+const {locale='zh'} = Astro.params;
+const c = communityGroupsCopy(locale);
+const catalogApi = import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
+const names = new Intl.DisplayNames([locale], {type: 'language'});
+const locationCopy = {...communityCopy(locale), chooseLocation:c.chooseLocation};
+const limits = {name:60,summary:140,joinPrompt:140} as const;
+const kinds: Record<string,string> = {country:c.country,subdivision:c.subdivision,city:c.city,online:c.online};
+const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
+---
+<WorkspaceLayout locale={locale} title={c.register} intro={c.editorIntro} path="/community/groups/apply/" width="wide" noindex backHref={'/'+locale+'/nearby/?mode=groups'} backLabel={c.groups}>
+  <div class="group-editor" data-group-editor data-locale={locale} data-catalog-api={catalogApi}
+    data-groups-api-base={import.meta.env.PUBLIC_COMMUNITY_GROUPS_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki')} data-location-copy={JSON.stringify(locationCopy)}>
+    <div class="group-editor-controls group-editor-login">
+      <span data-group-editor-auth></span>
+      <WorkspaceButton href={'/'+locale+'/account/'} data-group-sign-in hidden>{c.signIn}</WorkspaceButton>
+      <WorkspaceButton href={'/'+locale+'/contribute/review/'} data-group-editor-review>{c.review}</WorkspaceButton>
+    </div>
+    <p data-group-editor-status role="status" aria-live="polite"></p>
+    <div class="group-editor-grid">
+      <form data-group-editor-form novalidate>
+        <fieldset data-editor-fields>
+          <section>
+            <h2>01 {c.sectionType}</h2>
+            <label>{c.kind}
+              <WorkspaceControl as="select" name="submissionKind">
+                {GROUP_SUBMISSION_KINDS.map(kind => <option value={kind}>{c[kind]}</option>)}
+              </WorkspaceControl>
+            </label>
+            <div data-group-target hidden>
+              <label>{c.target}<WorkspaceControl name="groupId" maxlength="100" /></label>
+              <WorkspaceButton data-group-load>{c.loadGroup}</WorkspaceButton>
+            </div>
+            <div data-group-platform-fields>
+              <label>{c.platform}
+                <WorkspaceControl as="select" name="platform">
+                  {GROUP_PLATFORMS.map(platform => <option value={platform}>{groupPlatformLabel(platform, c.other)}</option>)}
+                </WorkspaceControl>
+              </label>
+              <label>{c.groupCode}<WorkspaceControl name="groupCode" maxlength="64" aria-describedby="group-credential-status" /></label>
+              <label>{c.inviteUrl}<WorkspaceControl name="inviteUrl" type="url" maxlength="2048" aria-describedby="group-credential-status" /></label>
+              <p id="group-credential-status" data-group-credentials aria-live="polite"></p>
+            </div>
+          </section>
+          <section data-group-public-section>
+            <h2>02 {c.sectionDetails}</h2>
+            <label>{c.sourceLocale}
+              <WorkspaceControl as="select" name="sourceLocale">
+                {GROUP_LOCALES.map(language => <option value={language} selected={language===locale}>{names.of(language)}</option>)}
+              </WorkspaceControl>
+            </label>
+            <label>{c.name}<WorkspaceControl name="name" maxlength={limits.name} /></label>
+            <label>{c.summary}<WorkspaceControl as="textarea" name="summary" rows="3" maxlength={limits.summary} /></label>
+            <label>{c.joinMode}
+              <WorkspaceControl as="select" name="joinMode">
+                {GROUP_JOIN_MODES.map(value => <option value={value}>{c[value]}</option>)}
+              </WorkspaceControl>
+            </label>
+            <label>{c.joinPrompt}<WorkspaceControl as="textarea" name="joinPrompt" rows="2" maxlength={limits.joinPrompt} /></label>
+            <label>{c.avatarUrl}<WorkspaceControl name="avatarUrl" type="url" maxlength="2048" /></label>
+            <details>
+              <summary>{c.translations}</summary>
+              {GROUP_LOCALES.map(language => <fieldset class="group-editor-translation">
+                <legend>{names.of(language)}</legend>
+                {Object.entries(limits).map(([key,max]) => <label>{c[key]}<WorkspaceControl name={'translation.'+language+'.'+key} maxlength={max} /></label>)}
+              </fieldset>)}
+            </details>
+          </section>
+          <section data-group-public-section>
+            <h2>03 {c.sectionLocation}</h2>
+            <label>{c.scope}
+              <WorkspaceControl as="select" name="scope">
+                {GROUP_SCOPES.map(scope => <option value={scope}>{kinds[scope]}</option>)}
+              </WorkspaceControl>
+            </label>
+            <div data-group-location>
+              <label><span>{c.country}</span><WorkspaceControl as="select" name="country" /></label>
+              <div data-group-subdivision-fields>
+                <label><span>{c.subdivision}</span><WorkspaceControl as="select" name="subdivisionCode" /></label>
+              </div>
+              <div data-group-city-fields>
+                <label>{c.locationPrecision}
+                  <WorkspaceControl as="select" name="locationPrecision">
+                    <option value="catalog">{c.catalog}</option><option value="manual">{c.manual}</option>
+                  </WorkspaceControl>
+                </label>
+                <label><span>{c.city}</span><WorkspaceControl as="select" name="cityId" /></label>
+                <label data-manual-city hidden>{c.city}<WorkspaceControl name="city" maxlength="100" /></label>
+              </div>
+              <p data-location-status role="status"></p>
+              <WorkspaceButton data-location-retry hidden>{c.retry}</WorkspaceButton>
+            </div>
+            <label>{c.sizeTier}
+              <WorkspaceControl as="select" name="sizeTier">
+                <option value="">{c.unknown}</option>
+                {GROUP_SIZE_TIERS.map(size => <option value={size}>{sizes[size]}</option>)}
+              </WorkspaceControl>
+            </label>
+            <fieldset class="group-editor-tags">
+              <legend>{c.tags}</legend>
+              {GROUP_TAGS.map(tag => <label><WorkspaceControl name="tags" value={tag} type="checkbox" /> {c[tag]}</label>)}
+            </fieldset>
+          </section>
+          <section>
+            <h2>04 {c.sectionProof}</h2>
+            <label>{c.reviewContact}<WorkspaceControl name="reviewContact" maxlength="500" autocomplete="off" /></label>
+            <label>{c.ownershipProof}<WorkspaceControl as="textarea" name="ownershipProof" rows="3" maxlength="2048" autocomplete="off" /></label>
+            <label class="group-editor-check"><WorkspaceControl type="checkbox" name="consentConfirmed" /> {c.consent}</label>
+          </section>
+        </fieldset>
+        <div class="group-editor-controls">
+          <WorkspaceButton data-group-save disabled>{c.save}</WorkspaceButton>
+          <WorkspaceButton data-group-submit type="submit" tone="primary" disabled>{c.submit}</WorkspaceButton>
+          <WorkspaceButton data-group-withdraw hidden disabled>{c.withdraw}</WorkspaceButton>
+        </div>
+      </form>
+      <aside class="nearby-page group-editor-preview" aria-labelledby="group-editor-preview-title">
+        <h2 id="group-editor-preview-title">{c.preview}</h2>
+        <div data-group-preview></div>
+      </aside>
+    </div>
+  </div>
+</WorkspaceLayout>
+<script>
+  import '../../../../lib/communityLocationRuntime.js';
+  import '../../../../lib/communityGroupEditor.js';
+</script>
+<style>
+  .group-editor { min-width: 0; overflow-wrap: anywhere; }
+  .group-editor [hidden] { display: none !important; }
+  .group-editor-grid { display: grid; gap: 1rem; align-items: start; }
+  @media (min-width: 960px) {
+    .group-editor-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 21rem); }
+    .group-editor-preview { position: sticky; top: 5rem; }
+  }
+  form, fieldset, section, .group-editor-preview { min-width: 0; }
+  fieldset { padding: 0; margin: 0; border: 0; }
+  section, .group-editor-preview {
+    padding: 1rem;
+    margin-block-end: 1rem;
+    border: 1px solid rgb(var(--theme-fg-rgb) / .2);
+    border-radius: var(--obs-radius-card);
+  }
+  section h2, aside h2 { font-size: 1.1rem; margin: 0 0 1rem; }
+  label { display: grid; gap: .3rem; margin-block: .7rem; }
+  label :global(.workspace-control:not([type="checkbox"])) { width: 100%; min-width: 0; }
+  .group-editor-controls, .group-editor-check, .group-editor-tags {
+    display: flex; align-items: center; flex-wrap: wrap; gap: .6rem;
+  }
+  .group-editor-login { gap: .5rem; }
+  [data-group-editor-auth]:empty { display: none; }
+  [data-group-target] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .65rem; margin-block: .7rem; }
+  [data-group-target] label { flex: 1 1 16rem; min-width: 0; margin: 0; }
+  [data-group-target] :global(.workspace-button) { min-height: 40px; }
+  @media (max-width: 760px) {
+    [data-group-target] :global(.workspace-button) { min-height: 44px; }
+  }
+  .group-editor-tags label {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin: 0;
+    padding: .35rem .65rem;
+    border: 1px solid var(--obs-border);
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .group-editor-tags label:has(:checked) { background: var(--obs-surface-2); border-color: var(--obs-border-strong); }
+  .group-editor-tags label:has(:disabled) { opacity: .5; cursor: not-allowed; }
+  .group-editor-translation { border-top: 1px solid rgb(var(--theme-fg-rgb) / .2); margin-block-start: .5rem; }
+  [data-group-editor-status]:empty, [data-group-credentials]:empty, [data-location-status]:empty { display: none; }
+</style>
