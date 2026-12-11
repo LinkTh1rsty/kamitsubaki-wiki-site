@@ -230,19 +230,47 @@ export function initializeLabsPanel(root, { copy: c, loadCatalog, getURL, setURL
       const connected = neighbors(catalog, selected);
       const graph = $('[data-graph]');
       graph.replaceChildren();
+      const cx = 380, cy = 246;
+      const defs = svg('defs', {});
+      graph.append(defs);
+      const hasRealImage = (src) => Boolean(src && !/^https?:\/\/placehold\.co(?:\/|$)/i.test(src));
+      const initialChar = (str) => Array.from(String(str || '').trim())[0] || '·';
+      const appendNodeVisual = (parent, node, x, y, r, clipId, isCenter = false) => {
+        parent.append(svg('circle', { cx: x, cy: y, r, ...(isCenter ? { class: 'labs-graph-center-bg' } : {}) }));
+        const init = svg('text', { x, y, class: isCenter ? 'labs-graph-initial labs-graph-initial--center' : 'labs-graph-initial' });
+        init.textContent = initialChar(node.title);
+        parent.append(init);
+        if (hasRealImage(node.image)) {
+          const clip = svg('clipPath', { id: clipId });
+          clip.append(svg('circle', { cx: x, cy: y, r: r - 1 }));
+          defs.append(clip);
+          const img = svg('image', {
+            href: node.image,
+            x: x - r + 1,
+            y: y - r + 1,
+            width: (r - 1) * 2,
+            height: (r - 1) * 2,
+            preserveAspectRatio: 'xMidYMid slice',
+            'clip-path': `url(#${clipId})`,
+          });
+          img.addEventListener('error', () => img.remove(), { once: true });
+          parent.append(img);
+        }
+        parent.append(svg('circle', { cx: x, cy: y, r, class: isCenter ? 'labs-graph-ring labs-graph-ring--center' : 'labs-graph-ring' }));
+      };
       const visual = connected.slice(0, 10);
       visual.forEach((node, i) => {
         const angle = (i * Math.PI * 2) / visual.length - Math.PI / 2;
-        const x = 350 + 252 * Math.cos(angle),
-          y = 225 + 166 * Math.sin(angle);
-        graph.append(svg('line', { x1: 350, y1: 225, x2: x, y2: y }));
+        const x = Math.round((cx + 246 * Math.cos(angle)) * 10) / 10,
+          y = Math.round((cy + 166 * Math.sin(angle)) * 10) / 10;
+        graph.append(svg('line', { x1: cx, y1: cy, x2: x, y2: y }));
         const g = svg('g', {
           role: 'button',
           tabindex: 0,
           'aria-label': `${c.choose}: ${node.title}`,
         });
-        g.append(svg('circle', { cx: x, cy: y, r: 25 }));
-        const label = svg('text', { x, y: y + 43 });
+        appendNodeVisual(g, node, x, y, 25, `labs-clip-${i}`);
+        const label = svg('text', { x, y: y + 42 });
         label.textContent =
           node.title.length > 16 ? node.title.slice(0, 15) + '…' : node.title;
         g.append(label);
@@ -252,6 +280,7 @@ export function initializeLabsPanel(root, { copy: c, loadCatalog, getURL, setURL
         const pick = () => {
           selected = node.id;
           limit = 12;
+          picks();
           draw({ push: true });
         };
         g.addEventListener('click', pick);
@@ -263,10 +292,10 @@ export function initializeLabsPanel(root, { copy: c, loadCatalog, getURL, setURL
         });
         graph.append(g);
       });
-      graph.append(
-        svg('circle', { cx: 350, cy: 225, r: 37, class: 'labs-graph-center' }),
-      );
-      const text = svg('text', { x: 350, y: 285 });
+      const centerGroup = svg('g', { class: 'labs-graph-center-node' });
+      appendNodeVisual(centerGroup, center, cx, cy, 36, 'labs-clip-center', true);
+      graph.append(centerGroup);
+      const text = svg('text', { x: cx, y: cy + 56, class: 'labs-graph-center-label' });
       text.textContent =
         center.title.length > 22
           ? center.title.slice(0, 21) + '…'
@@ -330,18 +359,19 @@ export function initializeLabsPanel(root, { copy: c, loadCatalog, getURL, setURL
       const options = catalog.nodes
         .filter((n) => (q ? n.search.includes(q) : ['person','virtual-avatar','unit','software-voice'].includes(n.kind)))
         .sort((a,b)=>{const score=n=>{const title=foldCjkSearchText(n.title),subtitle=foldCjkSearchText(n.subtitle||'');return title===q||subtitle===q?0:title.startsWith(q)||subtitle.startsWith(q)?1:2;};return q?score(a)-score(b):0;})
-        .slice(0, 8);
+        .slice(0, 10);
       const target = $('[data-picks]');
       target.replaceChildren();
-      options.forEach((n) =>
-        target.append(
-          button(n.title, () => {
-            selected = n.id;
-            limit = 12;
-            draw({ push: true });
-          }),
-        ),
-      );
+      options.forEach((n) => {
+        const b = button(n.title, () => {
+          selected = n.id;
+          limit = 12;
+          picks();
+          draw({ push: true });
+        });
+        b.setAttribute('aria-pressed', String(n.id === selected));
+        target.append(b);
+      });
       if (!options.length) target.append(element('p', c.empty));
     }
     activate = () => {
