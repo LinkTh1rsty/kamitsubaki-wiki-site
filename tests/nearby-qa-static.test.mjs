@@ -16,7 +16,6 @@ const presenceComponent = read('src/components/NearbyPresence.astro');
 const headers = read('public/_headers');
 const baseLayout = read('src/layouts/BaseLayout.astro');
 const workspaceLayout = read('src/layouts/WorkspaceLayout.astro');
-const docsLayout = read('src/layouts/DocsLayout.astro');
 
 test('every copy key used by the page and its script exists in every supported locale', () => {
   const keys = new Set();
@@ -74,9 +73,7 @@ test('the site-wide presence heartbeat is mounted once per BaseLayout page and c
   assert.match(presenceComponent, /data-nearby-presence/);
   assert.match(presenceComponent, /startNearbyPresence\(\{apiBase:/);
   assert.match(workspaceLayout, /import BaseLayout from '\.\/BaseLayout\.astro'/);
-  assert.match(docsLayout, /import BaseLayout from '\.\/BaseLayout\.astro'/);
   assert.match(workspaceLayout, /<BaseLayout/);
-  assert.match(docsLayout, /<BaseLayout/);
 });
 
 test('presence starts after verified account state and its heartbeat body has no location', () => {

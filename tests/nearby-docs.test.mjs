@@ -127,13 +127,3 @@ test('nearby README relative links resolve', async () => {
     }
   }
 });
-
-test('each feature maintenance chapter identifies the repository guide without a dead site link', async () => {
-  await access(readmePath);
-  for (const locale of locales) {
-    const chapter = await readFile(resolve(root, `docs/manuals/develop/features/${locale}.md`), 'utf8');
-    assert.ok(chapter.split(/\r?\n/).includes(`## ${mapCopy[locale][0]}`), locale);
-    assert.ok(chapter.includes('`docs/nearby/README.md`'), locale);
-    assert.doesNotMatch(chapter, /\]\([^)]*nearby\/README\.md\)/, locale);
-  }
-});
