@@ -5,7 +5,7 @@ id: "single-rim-fukaidesu"
 entityType: "work-track"
 contentStatus: "stub"
 title: "ふかいです！"
-romanizedTitle: "ふかいです！"
+romanizedTitle: "Fukai desu!"
 releaseDate: "2026-10-21"
 officialLinks:
   - label: "公式ディスコグラフィ"

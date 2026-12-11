@@ -5,7 +5,7 @@ id: "single-asu-medley-no-kansatsu"
 entityType: "work-track"
 contentStatus: "stub"
 title: "メドレーの観察"
-romanizedTitle: "メドレーの観察"
+romanizedTitle: "Observing Medley"
 releaseDate: "2026-10-14"
 officialLinks:
   - label: "公式ディスコグラフィ"
@@ -25,7 +25,8 @@ credits:
     name: "Neuron"
   - role: "arranger"
     name: "Neuron"
-aliases: []
+aliases:
+  - "Medley no Kansatsu"
 relations: []
 ---
 

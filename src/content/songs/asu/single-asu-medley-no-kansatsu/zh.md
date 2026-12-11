@@ -5,7 +5,7 @@ id: "single-asu-medley-no-kansatsu"
 entityType: "work-track"
 contentStatus: "stub"
 title: "メドレーの観察"
-romanizedTitle: "メドレーの観察"
+romanizedTitle: "Observing Medley"
 releaseDate: "2026-10-14"
 officialLinks:
   - label: "官方作品目录"
@@ -14,7 +14,7 @@ officialLinks:
     url: "https://kamitsubaki.jp/news/2026/10/14/12178/"
   - label: "官方配信与下载页"
     url: "https://zula.link-map.jp/links/Observing_Medley"
-summary: "明透于 2026 年 10 月 14 日发行的单曲《メドレーの観察》，是《アークナイツ：エンドフィールド》角色「スー」的形象曲，词曲与编曲由 Neuron 担当。"
+summary: "明透于 2026 年 10 月 14 日发行的单曲《メドレーの観察》，是《明日方舟：终末地》角色「祀」（日文名：スー）的形象曲，词曲与编曲由 Neuron 担当。"
 performers:
   - entity: "asu"
     role: "lead-vocal"
@@ -25,13 +25,14 @@ credits:
     name: "Neuron"
   - role: "arranger"
     name: "Neuron"
-aliases: []
+aliases:
+  - "Medley no Kansatsu"
 relations: []
 ---
 
 ## 作品简介
 
-明透于 2026 年 10 月 14 日发行的单曲《メドレーの観察》，是《アークナイツ：エンドフィールド》角色「スー」的形象曲，词曲与编曲由 Neuron 担当。
+明透于 2026 年 10 月 14 日发行的单曲《メドレーの観察》，是《明日方舟：终末地》角色「祀」（日文名：スー）的形象曲，词曲与编曲由 Neuron 担当。
 
 ## 来源
 

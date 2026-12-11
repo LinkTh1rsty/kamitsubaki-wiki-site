@@ -5,7 +5,7 @@ id: "single-isekaijoucho-shinkai-no-flame"
 entityType: "work-track"
 contentStatus: "stub"
 title: "深海のフレイム"
-romanizedTitle: "深海のフレイム"
+romanizedTitle: "Deep Blue Flame"
 releaseDate: "2026-07-22"
 officialLinks:
   - label: "公式ディスコグラフィ"
@@ -25,7 +25,8 @@ credits:
     entity: "kashiimoimi"
   - role: "arranger"
     name: "朝比奈健人"
-aliases: []
+aliases:
+  - "Shinkai no Flame"
 relations: []
 ---
 

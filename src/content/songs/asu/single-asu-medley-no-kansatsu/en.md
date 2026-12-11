@@ -5,7 +5,7 @@ id: "single-asu-medley-no-kansatsu"
 entityType: "work-track"
 contentStatus: "stub"
 title: "メドレーの観察"
-romanizedTitle: "メドレーの観察"
+romanizedTitle: "Observing Medley"
 releaseDate: "2026-10-14"
 officialLinks:
   - label: "Official discography"
@@ -14,7 +14,7 @@ officialLinks:
     url: "https://kamitsubaki.jp/news/2026/10/14/12178/"
   - label: "Official streaming and download page"
     url: "https://zula.link-map.jp/links/Observing_Medley"
-summary: "A single by Asu released on 2026-10-14. It is the character image song for \"Su\" from Arknights: Endfield, with lyrics, music and arrangement by Neuron."
+summary: "A single by Asu released on 2026-10-14, officially titled \"Observing Medley\". It is the character image song for \"Si\" (JP: \"Su\") from Arknights: Endfield, with lyrics, music and arrangement by Neuron."
 performers:
   - entity: "asu"
     role: "lead-vocal"
@@ -25,13 +25,14 @@ credits:
     name: "Neuron"
   - role: "arranger"
     name: "Neuron"
-aliases: []
+aliases:
+  - "Medley no Kansatsu"
 relations: []
 ---
 
 ## Overview
 
-A single by Asu released on 2026-10-14. It is the character image song for "Su" from Arknights: Endfield, with lyrics, music and arrangement by Neuron.
+A single by Asu released on 2026-10-14, officially titled "Observing Medley". It is the character image song for "Si" (JP: "Su") from Arknights: Endfield, with lyrics, music and arrangement by Neuron.
 
 ## Sources
 

@@ -1,11 +1,11 @@
 ---
 locale: "ja"
 schemaVersion: 2
-id: "single-koko-kyousen"
+id: "single-koko-kyoukaisen"
 entityType: "work-track"
 contentStatus: "stub"
 title: "共回線"
-romanizedTitle: "共回線"
+romanizedTitle: "Kyoukaisen"
 releaseDate: "2026-09-23"
 officialLinks:
   - label: "公式リリース告知"
