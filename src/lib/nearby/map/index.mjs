@@ -603,11 +603,10 @@ export async function createMapController(options = {}) {
     });
   };
 
-  const mountProvider = async (config) => {
-    const serial = ++mountSerial;
+  const loadProviderSdk = (config) => {
     const module = PROVIDER_MODULES[config.id];
     const loadSdk = config.load || module.load;
-    const sdk = await withTimeout(
+    return withTimeout(
       Promise.resolve().then(() => loadSdk({
         key: config.key,
         timeoutMs,
@@ -620,7 +619,11 @@ export async function createMapController(options = {}) {
       config.id,
       'load',
     );
-    if (destroyed) throw new MapControllerError(MAP_ERROR_CODES.MAP_UNAVAILABLE, 'Map controller was destroyed while loading.', { provider: config.id, reason: 'destroyed' });
+  };
+
+  const mountWithSdk = (config, sdk) => {
+    const serial = ++mountSerial;
+    const module = PROVIDER_MODULES[config.id];
     return withTimeout(
       Promise.resolve().then(() => module.mount({
         sdk,
@@ -640,6 +643,12 @@ export async function createMapController(options = {}) {
       config.id,
       'mount',
     );
+  };
+
+  const mountProvider = async (config) => {
+    const sdk = await loadProviderSdk(config);
+    if (destroyed) throw new MapControllerError(MAP_ERROR_CODES.MAP_UNAVAILABLE, 'Map controller was destroyed while loading.', { provider: config.id, reason: 'destroyed' });
+    return mountWithSdk(config, sdk);
   };
 
   const applyControllerState = () => {
@@ -711,6 +720,54 @@ export async function createMapController(options = {}) {
       if (!candidates.length && reason !== 'runtime_error') {
         await tryProviders(candidates);
         return false;
+      }
+      // A manual pick while a healthy map is showing must never blank the view:
+      // preload the target SDK first, and keep (or restore) the old adapter if
+      // the chosen source cannot load or mount.
+      if (reason === 'manual' && adapter && previousId && choice !== 'auto' && candidates.length && candidates[0].id !== previousId) {
+        const config = candidates[0];
+        let sdk;
+        try {
+          sdk = await loadProviderSdk(config);
+        } catch (error) {
+          preference = previousId;
+          reportProviderFailure(toMapControllerError(error, {provider: config.id, reason: 'load_failed'}));
+          return false;
+        }
+        if (destroyed || options.signal?.aborted) return false;
+        detachAdapter();
+        controller.ready = false;
+        let next;
+        try {
+          next = await mountWithSdk(config, sdk);
+        } catch (error) {
+          const failure = toMapControllerError(error, {provider: config.id, reason: 'load_failed'});
+          preference = previousId;
+          try {
+            await tryProviders(candidatesFor(previousId));
+            controller.ready = true;
+            applyControllerState();
+            positionMarkers();
+            notifyProviderChange({id: state.provider, previousId: config.id, reason: 'restore'});
+          } catch (restoreError) {
+            if (!destroyed) {
+              reportError(toMapControllerError(restoreError, {provider: previousId, reason: 'restore_failed'}));
+              if (!adapter) notifyProviderChange({id: null, previousId, reason});
+            }
+          }
+          reportProviderFailure(failure);
+          return false;
+        }
+        if (destroyed || options.signal?.aborted) {
+          next.destroy();
+          return false;
+        }
+        activateProvider(config, next);
+        controller.ready = true;
+        applyControllerState();
+        positionMarkers();
+        notifyProviderChange({id: state.provider, previousId, reason});
+        return true;
       }
       detachAdapter();
       controller.ready = false;

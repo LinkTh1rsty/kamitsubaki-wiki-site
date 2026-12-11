@@ -58,7 +58,7 @@ export async function getActivities(base,params,{signal}={}){
   return data;
  }catch(e){if(e.name==='AbortError')throw e;const saved=readActivityCache(key,activityCacheMaxAge);if(saved)return {...saved.data,cache:{stale:true,available:true,fetchedAt:saved.at}};throw e;}
 }
-const activityMetricPlacements = new Set(['home', 'center', 'floating', 'dashboard', 'detail']);
+const activityMetricPlacements = new Set(['home', 'center', 'floating', 'dashboard', 'detail', 'map']);
 export function trackActivity(base,item,placement,event){
  if(!item.id)return;
  const metricPlacement=activityMetricPlacements.has(placement)?placement:'center';

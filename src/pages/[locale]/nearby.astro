@@ -186,6 +186,7 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
           <h2 data-map-unavailable-title>{c.mapUnavailableTitle}</h2>
           <p data-map-unavailable-note>{c.mapNoKey}</p>
           <WorkspaceButton type="button" data-map-retry-inline>{c.mapRetry}</WorkspaceButton>
+          <WorkspaceButton type="button" data-map-auto-inline hidden>{c.mapSwitchAuto}</WorkspaceButton>
         </div>
         <p class="nearby-visually-hidden" id="nearby-map-note">{c.mapFallback}</p>
       </section>

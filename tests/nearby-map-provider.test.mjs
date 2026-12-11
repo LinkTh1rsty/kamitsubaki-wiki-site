@@ -212,6 +212,7 @@ test('manual provider switching loads only the chosen SDK, preserves view and re
     const tiandituSdk = createTiandituSdk(sandbox.window);
     const loads = [];
     const switches = [];
+    const errors = [];
     let online = false;
     const controller = await createMapController(baseOptions(sandbox, {
       provider:'google',
@@ -224,13 +225,21 @@ test('manual provider switching loads only the chosen SDK, preserves view and re
         {id:'google',key:'google',load:async()=>{loads.push('google');return googleSdk.google;}},
       ],
       onProviderChange:change=>switches.push(change),
+      onMapError:error=>errors.push(error),
     }));
     assert.deepEqual(loads,['google']);
     const view={center:{lat:35,lng:139},zoom:9};
     controller.setView(view,{animate:false});
     controller.renderMarkers({points:[{id:'point',center:view.center,displayName:'Observer'}]});
     assert.equal(await controller.switchProvider('tianditu'),false);
-    assert.equal(controller.ready,false);
+    assert.equal(controller.ready,true,'a failed manual target must keep the healthy map usable');
+    assert.equal(controller.provider,'google');
+    assert.equal(googleSdk.calls.maps.length,1,'the working instance is not destroyed before the target SDK loads');
+    assert.deepEqual(controller.getView(),view);
+    assert.ok(sandbox.container.querySelector('[data-map-marker]'));
+    assert.equal(errors.length,1);
+    assert.equal(errors[0].code,'provider_failed');
+    assert.equal(errors[0].provider,'tianditu');
     online=true;
     assert.equal(await controller.switchProvider('tianditu'),true);
     assert.deepEqual(loads,['google','tianditu','tianditu']);
@@ -238,6 +247,52 @@ test('manual provider switching loads only the chosen SDK, preserves view and re
     assert.equal(controller.attribution,'© 天地图');
     assert.ok(sandbox.container.querySelector('[data-map-marker]'));
     assert.equal(switches.at(-1).id,'tianditu');
+    controller.destroy();
+  } finally {
+    sandbox.close();
+  }
+});
+
+test('a target that loads but fails to mount restores the previous map instance', async () => {
+  const sandbox = createDom();
+  try {
+    const googleSdk = createGoogleSdk(sandbox.window);
+    const tiandituSdk = createTiandituSdk(sandbox.window);
+    const loads = [];
+    const switches = [];
+    const errors = [];
+    let googleSdkReady = false;
+    const controller = await createMapController(baseOptions(sandbox, {
+      provider: 'tianditu',
+      providers: [
+        { id: 'tianditu', key: 'tdt', load: async () => { loads.push('tianditu'); return tiandituSdk.sdk; } },
+        { id: 'google', key: 'g-key', load: async () => {
+          loads.push('google');
+          // The SDK script "loads" but exposes no usable Map constructor yet.
+          return googleSdkReady ? googleSdk.google : {};
+        } },
+      ],
+      onProviderChange: change => switches.push(change),
+      onMapError: error => errors.push(error),
+    }));
+    const view = { center: { lat: 35, lng: 139 }, zoom: 9 };
+    controller.setView(view, { animate: false });
+    controller.renderMarkers({ points: [{ id: 'point', center: view.center, displayName: 'Observer' }] });
+    assert.equal(await controller.switchProvider('google'), false);
+    assert.equal(controller.ready, true, 'the previous instance is restored after a mount failure');
+    assert.equal(controller.provider, 'tianditu');
+    assert.equal(tiandituSdk.instances.length, 2, 'the old instance was torn down and the provider remounted');
+    assert.deepEqual(controller.getView(), view);
+    assert.ok(sandbox.container.querySelector('[data-map-marker]'));
+    const failure = errors.find(error => error.provider === 'google');
+    assert.ok(failure, 'the failed target is reported through onMapError');
+    assert.equal(failure.code, 'provider_failed');
+    assert.ok(switches.some(change => change.reason === 'restore' && change.id === 'tianditu'));
+    assert.ok(!errors.some(error => error.code === 'map_unavailable'), 'a recoverable switch must not look terminal');
+    googleSdkReady = true;
+    assert.equal(await controller.switchProvider('google'), true);
+    assert.equal(controller.provider, 'google');
+    assert.deepEqual(controller.getView(), view);
     controller.destroy();
   } finally {
     sandbox.close();

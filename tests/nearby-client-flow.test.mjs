@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { JSDOM } from 'jsdom';
 import { nearbyCopy } from '../src/lib/nearbyCopy.mjs';
 import { encodeGeohash } from '../src/lib/nearby/geohash.mjs';
+import { createTiandituSdk } from './nearby-map-support.mjs';
 
 const require = createRequire(import.meta.url);
 const { build } = createRequire(require.resolve('vite'))('esbuild');
@@ -53,7 +54,7 @@ function fixture() {
         <div data-map-status data-state="loading">Loading map…</div>
         <button type="button" data-map-retry hidden>Retry map</button>
         <div data-map-attribution></div>
-        <div data-map-unavailable hidden><h2>Map service unavailable</h2><p data-map-unavailable-note></p><button type="button" data-map-retry-inline>Retry</button></div>
+        <div data-map-unavailable hidden><h2>Map service unavailable</h2><p data-map-unavailable-note></p><button type="button" data-map-retry-inline>Retry</button><button type="button" data-map-auto-inline hidden>Switch back to auto</button></div>
       </section>
       <aside class="nearby-side-panel" data-expanded="false">
         <button type="button" data-panel-toggle aria-expanded="false" aria-controls="nearby-panel-body"><span data-panel-toggle-label>Expand</span></button>
@@ -92,11 +93,15 @@ function response(payload, status = 200) {
   return { ok: status >= 200 && status < 300, status, json: async () => payload };
 }
 
-function createPage({ list, deferGeolocation = false } = {}) {
+function createPage({ list, deferGeolocation = false, mapKeys = null } = {}) {
   const calls = [];
   const geoCalls = [];
   const dom = new JSDOM(fixture(), { url: 'https://kamitsubaki.wiki/en/nearby/', runScripts: 'outside-only', pretendToBeVisual: true });
   const window = dom.window;
+  if (mapKeys) {
+    const root = window.document.querySelector('[data-nearby]');
+    for (const [attr, value] of Object.entries(mapKeys)) root.dataset[attr] = value;
+  }
   window.Headers = Headers;
   window.Request = Request;
   window.Response = Response;
@@ -339,4 +344,54 @@ test('map source menu persists a manual choice and leaves the list usable when i
   assert.ok(root.querySelector('[data-radius="1000"]'));
   assert.equal(root.querySelectorAll('script[data-nearby-map-sdk]').length,0);
  } finally {dom.window.close();}
+});
+
+test('the full-screen map fallback offers a one-click return to auto when a manual source fails', async () => {
+  const {dom, window} = createPage();
+  try {
+    await tick(400);
+    const root = window.document;
+    const autoButton = root.querySelector('[data-map-auto-inline]');
+    assert.equal(autoButton.hidden, true, 'auto recovery stays hidden while auto is already selected');
+    root.querySelector('[data-provider-option="google"]').click();
+    await tick();
+    assert.equal(root.querySelector('[data-map-unavailable]').hidden, false);
+    assert.equal(autoButton.hidden, false, 'a failed manual source offers the auto recovery');
+    autoButton.click();
+    await tick();
+    assert.equal(window.localStorage.getItem('kamitsubaki.nearby.map-provider'), 'auto');
+    assert.equal(root.querySelector('[data-provider-option="auto"]').getAttribute('aria-pressed'), 'true');
+    assert.equal(autoButton.hidden, true);
+    assert.equal(root.querySelector('[data-map-unavailable]').hidden, false, 'without any key the fallback stays visible');
+  } finally {dom.window.close();}
+});
+
+test('a failed manual map source keeps the healthy map and only hints in the status bar', async () => {
+  const {dom, window} = createPage({mapKeys: {tiandituKey: 'tdt-key', googleMapsKey: 'g-key'}});
+  try {
+    const root = window.document;
+    const waitFor = async (fn, timeout = 4000) => {
+      const start = Date.now();
+      while (!fn()) {
+        if (Date.now() - start > timeout) throw new Error('condition timed out');
+        await tick(20);
+      }
+    };
+    await waitFor(() => root.querySelector('script[data-nearby-map-sdk="google"]'));
+    root.querySelector('script[data-nearby-map-sdk="google"]').onerror();
+    await waitFor(() => root.querySelector('script[data-nearby-map-sdk="tianditu"]'));
+    window.T = createTiandituSdk(window).sdk;
+    root.querySelector('script[data-nearby-map-sdk="tianditu"]').onload();
+    await waitFor(() => root.querySelector('[data-map-container]').dataset.mapProvider === 'tianditu');
+    await waitFor(() => root.querySelector('[data-map-status]').dataset.state === 'ready');
+    root.querySelector('[data-provider-option="google"]').click();
+    await waitFor(() => root.querySelector('script[data-nearby-map-sdk="google"]'));
+    root.querySelector('script[data-nearby-map-sdk="google"]').onerror();
+    await waitFor(() => root.querySelector('[data-map-status]').dataset.state === 'error');
+    assert.match(root.querySelector('[data-map-status]').textContent, /Could not load Google Maps/);
+    assert.equal(root.querySelector('[data-map-container]').dataset.mapProvider, 'tianditu', 'the healthy instance stays mounted');
+    assert.equal(root.querySelector('[data-map-unavailable]').hidden, true, 'no full-screen degradation while the map works');
+    assert.equal(window.localStorage.getItem('kamitsubaki.nearby.map-provider'), 'tianditu', 'the preference reverts to the working source');
+    assert.equal(root.querySelector('[data-provider-option="google"]').getAttribute('aria-pressed'), 'false');
+  } finally {dom.window.close();}
 });

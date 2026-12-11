@@ -58,6 +58,7 @@ function initNearbyPage(root) {
     mapStatus: $('[data-map-status]'),
     mapRetry: $('[data-map-retry]'),
     mapRetryInline: $('[data-map-retry-inline]'),
+    mapAutoInline: $('[data-map-auto-inline]'),
     mapAttribution: $('[data-map-attribution]'),
     mapSource: $('[data-map-source]'),
     mapSourceToggle: $('[data-map-source-toggle]'),
@@ -1062,6 +1063,7 @@ function initNearbyPage(root) {
     if (elements.mapUnavailableNote) elements.mapUnavailableNote.textContent = note || t('mapFallback');
     if (elements.mapRetryInline) setHidden(elements.mapRetryInline, !showRetry);
     if (elements.mapRetry) setHidden(elements.mapRetry, !showRetry);
+    if (elements.mapAutoInline) setHidden(elements.mapAutoInline, !showRetry || mapPreference === 'auto');
   }
 
   function hideMapUnavailable() {
@@ -1087,7 +1089,15 @@ function initNearbyPage(root) {
   }
 
   function handleMapError(error) {
-    if (!usersActive() || error?.code === 'provider_failed') return;
+    if (!usersActive()) return;
+    if (error?.code === 'provider_failed') {
+      // A failed manual target keeps the healthy map: hint in the status bar only.
+      if (!state.map?.ready) return;
+      const message = t('mapSourceFailed', { name: mapSources[error?.provider] || mapSources[mapPreference] });
+      setMapStatus('error', message);
+      announce(message);
+      return;
+    }
     const message = mapPreference === 'auto'
       ? t(error?.code === 'not_configured' ? 'mapNoKey' : 'mapFallback')
       : t('mapSourceFailed', { name: mapSources[mapPreference] });
@@ -1112,6 +1122,10 @@ function initNearbyPage(root) {
       if (state.map) {
         const switched = await state.map.switchProvider(mapPreference, {order});
         if (init.signal.aborted || !usersActive()) return;
+        if (!switched && mapPreference !== 'auto' && state.map.provider) {
+          mapPreference = state.map.provider;
+          try { window.localStorage.setItem(MAP_SOURCE_KEY, mapPreference); } catch { /* optional */ }
+        }
         updateMapSource();
         if (!switched) return;
       } else {
@@ -1630,6 +1644,11 @@ function initNearbyPage(root) {
     elements.shareManagerOpen?.addEventListener('click', () => openShareManager());
     elements.mapRetry?.addEventListener('click', () => retryMap());
     elements.mapRetryInline?.addEventListener('click', () => retryMap());
+    elements.mapAutoInline?.addEventListener('click', () => {
+      mapPreference = 'auto';
+      try { window.localStorage.setItem(MAP_SOURCE_KEY, mapPreference); } catch { /* optional */ }
+      retryMap();
+    });
     elements.panelToggle?.addEventListener('click', () => setPanelExpanded(!state.panelExpanded));
     elements.panelToggleMobile?.addEventListener('click', () => setPanelExpanded(!state.panelExpanded));
     elements.consentAgree?.addEventListener('click', () => void agreeConsent());

@@ -708,8 +708,8 @@ test('the sidebar expands official-only results in place and metrics accept the 
     assert.equal(list.firstElementChild, first);
     assert.equal(dom.window.location.href, url);
     trackActivity(dom.window.location.origin, items[0], 'map', 'impression');
-    trackActivity(dom.window.location.origin, items[1], 'detail', 'outbound');
-    assert.deepEqual(metrics.map(({placement, event}) => [placement, event]), [['center', 'impression'], ['detail', 'outbound']]);
+    trackActivity(dom.window.location.origin, items[1], 'map', 'outbound');
+    assert.deepEqual(metrics.map(({placement, event}) => [placement, event]), [['map', 'impression'], ['map', 'outbound']]);
     more.click();
     assert.equal(more.getAttribute('aria-expanded'), 'false');
     assert.equal(list.children.length, 8);
