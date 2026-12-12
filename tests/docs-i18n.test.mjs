@@ -14,6 +14,13 @@ const localizedDocs = [
   'docs/architecture.ja.md',
 ];
 
+const repowikiChapters = [
+  'architecture-overview',
+  'content-model-and-registry',
+  'search-and-index-shards',
+  'build-and-quality-toolchain',
+];
+
 async function fileExists(path) {
   try {
     await access(new URL(`../${path}`, import.meta.url));
@@ -26,6 +33,15 @@ async function fileExists(path) {
 test('documentation exists in Chinese, English, and Japanese', async () => {
   for (const docPath of localizedDocs) {
     assert.equal(await fileExists(docPath), true, `${docPath} should exist`);
+  }
+});
+
+test('repowiki chapters exist in Chinese, English, and Japanese', async () => {
+  for (const chapter of repowikiChapters) {
+    for (const locale of ['zh', 'en', 'ja']) {
+      const docPath = `docs/manuals/repowiki/${chapter}/${locale}.md`;
+      assert.equal(await fileExists(docPath), true, `${docPath} should exist`);
+    }
   }
 });
 
