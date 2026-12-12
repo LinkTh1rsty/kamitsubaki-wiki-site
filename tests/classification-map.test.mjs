@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';import {parse} from 'yaml';
+import {sep} from 'node:path';
 import {classificationTree,classificationEntries,flattenClassification} from '../src/lib/classificationTree.mjs';
 import {entityRoute} from '../src/lib/entityModel.mjs';
 import {createEntitySchema} from '../src/lib/entitySchema.mjs';import {z} from 'astro/zod';
@@ -7,7 +8,7 @@ for(const collection of ['people','units','isotopes','songs','releases','project
  const base=`src/content/${collection}`;
  if(!fs.existsSync(base))continue;
  for(const relative of fs.readdirSync(base,{recursive:true})) {
-  if(!relative.endsWith('/zh.md'))continue;
+  if(!relative.endsWith(sep+'zh.md'))continue;
   const data=parse(fs.readFileSync(`${base}/${relative}`,'utf8').split('---')[1]);records.set(data.id,{data});
  }
 }
