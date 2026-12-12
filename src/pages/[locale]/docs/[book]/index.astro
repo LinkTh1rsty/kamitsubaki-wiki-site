@@ -1,7 +1,42 @@
 ---
-import {supportedLocales} from '../../../../lib/i18n.mjs';
-import {manualBooks} from '../../../../lib/docsCenter.mjs';
+import Icon from '../../../../components/Icon.astro';
+import BaseLayout from '../../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../../components/SiteNav.astro';
+import SiteFooter from '../../../../components/SiteFooter.astro';
+import WorkspaceShell from '../../../../components/WorkspaceShell.astro';
+import WorkspaceHeader from '../../../../components/WorkspaceHeader.astro';
+import {buildLocaleLinks,supportedLocales} from '../../../../lib/i18n.mjs';
+import {getLocalizedSite} from '../../../../lib/homeData.mjs';
+import {getCollection} from 'astro:content';
+import {bookCopy,docsCenterCopy,getManualCatalog,manualBooks} from '../../../../lib/docsCenter.mjs';
 export function getStaticPaths(){return supportedLocales.flatMap(locale=>manualBooks.map(book=>({params:{locale,book}})));}
 const {locale='zh',book='site'}=Astro.params;
-return Astro.redirect(`/${locale}/docs/#docs-book-${book}`,301);
+if(book!=='repowiki')return Astro.redirect(`/${locale}/docs/#docs-book-${book}`,301);
+const site=getLocalizedSite(await getCollection('site'),locale);
+const copy=docsCenterCopy(locale);
+const entry=bookCopy(book,locale);
+const chapters=((await getManualCatalog(locale)).find(item=>item.id===book)?.chapters||[]) as {title:string;summary:string;href:string;slug:string}[];
 ---
+<BaseLayout lang={locale} title={entry.title} metadata={{title:entry.title,description:entry.description,canonicalPath:`/${locale}/docs/${book}/`}} alternates={supportedLocales.map(code=>({locale:code,href:`/${code}/docs/${book}/`}))}>
+ <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,`/docs/${book}/`)} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
+ <WorkspaceShell width="wide" class="docs-book-index">
+  <WorkspaceHeader title={entry.title} intro={entry.description} eyebrow={`DOCUMENTS / ${book.toUpperCase()}`} backHref={`/${locale}/docs/`} backLabel={copy.back}/>
+  <nav class="docs-book-chapters" aria-label={entry.title}>
+   {chapters.map((chapter,index)=><a href={chapter.href} class="docs-chapter"><small>{String(index+1).padStart(2,'0')}</small><span><strong>{chapter.title}</strong><em>{chapter.summary}</em></span><b aria-hidden="true"><Icon name="arrow-up-right" /></b></a>)}
+  </nav>
+ </WorkspaceShell>
+ <SiteFooter footer={site.footer}/>
+</BaseLayout>
+<style>
+ .docs-book-chapters{display:grid;margin-top:25px;border-top:1px solid var(--ui-line)}
+ .docs-chapter{display:grid;grid-template-columns:25px minmax(0,1fr) 15px;gap:13px;align-items:start;padding:14px 4px;border-bottom:1px solid var(--ui-line);color:inherit;text-decoration:none;transition:background-color var(--motion-fast,160ms) var(--motion-ease-glide,ease)}
+ .docs-chapter:hover{background:color-mix(in srgb,currentColor 4%,transparent)}
+ .docs-chapter:hover strong{color:var(--theme-accent-color)}
+ .docs-chapter small{font:11px var(--font-mono);opacity:.5}
+ .docs-chapter strong{display:block;font:500 14px/1.45 var(--font-sans);transition:color var(--motion-fast,160ms) var(--motion-ease-glide,ease)}
+ .docs-chapter em{display:block;margin-top:3px;font:12px/1.65 var(--font-sans);color:var(--workspace-muted);font-style:normal}
+ .docs-chapter b{display:inline-block;font:13px var(--font-sans);opacity:.4;transition:transform var(--motion-standard,260ms) var(--motion-ease-glide,ease),opacity var(--motion-fast,160ms) var(--motion-ease-glide,ease)}
+ .docs-chapter:hover b{transform:translate(2px,-2px);opacity:.85}
+ .docs-chapter:focus-visible{outline:2px solid var(--theme-fg);outline-offset:3px}
+ @media(prefers-reduced-motion:reduce){.docs-chapter,.docs-chapter strong,.docs-chapter b{transition:none;transform:none}}
+</style>
