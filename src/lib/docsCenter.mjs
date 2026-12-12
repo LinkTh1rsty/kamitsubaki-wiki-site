@@ -25,9 +25,9 @@ export const retiredDocTargets={
 export const retiredDocSlugs=Object.keys(retiredDocTargets);
 
 export const docsCenterCopy=locale=>resolveLocaleCopy({
- zh:{title:'文档中心',eyebrow:'DOCUMENTS',home:'返回首页',intro:'从浏览、投稿到维护开发，按你的任务找到准确的说明。',search:'搜索所有说明书',empty:'没有找到匹配的章节',back:'返回文档中心',toc:'本章目录',next:'下一章',previous:'上一章',advanced:'进阶 · 开发维护',read:'阅读章节',enter:'进入分册',chapterCount:'章'},
- en:{title:'Documents',eyebrow:'DOCUMENTS',home:'Back to home',intro:'Find the right guide for reading, contributing, or maintaining the site.',search:'Search all manuals',empty:'No matching chapters',back:'Back to documents',toc:'In this chapter',next:'Next chapter',previous:'Previous chapter',advanced:'Advanced · Development',read:'Read chapter',enter:'Open manual',chapterCount:'chapters'},
- ja:{title:'ドキュメント',eyebrow:'DOCUMENTS',home:'ホームへ',intro:'閲覧、投稿、開発・保守に必要な手順を目的別に探せます。',search:'すべての説明書を検索',empty:'一致する章はありません',back:'ドキュメントへ戻る',toc:'この章の目次',next:'次の章',previous:'前の章',advanced:'上級 · 開発と保守',read:'章を読む',enter:'冊を開く',chapterCount:'章'},
+ zh:{title:'文档中心',eyebrow:'DOCUMENTS',home:'返回首页',intro:'从浏览、投稿到维护开发，按你的任务找到准确的说明。',search:'搜索所有说明书',empty:'没有找到匹配的章节',back:'返回文档中心',toc:'本章目录',next:'下一章',previous:'上一章',advanced:'进阶 · 开发维护',read:'阅读章节',enter:'进入章节目录',chapterCount:'共 {count} 章'},
+ en:{title:'Documents',eyebrow:'DOCUMENTS',home:'Back to home',intro:'Find the right guide for reading, contributing, or maintaining the site.',search:'Search all manuals',empty:'No matching chapters',back:'Back to documents',toc:'In this chapter',next:'Next chapter',previous:'Previous chapter',advanced:'Advanced · Development',read:'Read chapter',enter:'Browse chapter directory',chapterCount:'{count} chapters'},
+ ja:{title:'ドキュメント',eyebrow:'DOCUMENTS',home:'ホームへ',intro:'閲覧、投稿、開発・保守に必要な手順を目的別に探せます。',search:'すべての説明書を検索',empty:'一致する章はありません',back:'ドキュメントへ戻る',toc:'この章の目次',next:'次の章',previous:'前の章',advanced:'上級 · 開発と保守',read:'章を読む',enter:'目次・全章一覧を開く',chapterCount:'全 {count} 章'},
 },locale);
 
 export const bookCopy=(book,locale)=>resolveLocaleCopy({
