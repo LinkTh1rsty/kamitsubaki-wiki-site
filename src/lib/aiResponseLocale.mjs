@@ -4,10 +4,11 @@ export async function loadTraditionalConverters() {
   if (traditionalConverters) {
     return traditionalConverters;
   }
-  const OpenCC = (await import('opencc-js')).default || (await import('opencc-js'));
+  const OpenCC = await import('opencc-js/cn2t');
+  const Converter = OpenCC.Converter || OpenCC.default?.Converter;
   traditionalConverters = Object.freeze({
-    'zh-tw': OpenCC.Converter({ from: 'cn', to: 'twp' }),
-    'zh-hk': OpenCC.Converter({ from: 'cn', to: 'hkp' }),
+    'zh-tw': Converter({ from: 'cn', to: 'twp' }),
+    'zh-hk': Converter({ from: 'cn', to: 'hkp' }),
   });
   return traditionalConverters;
 }

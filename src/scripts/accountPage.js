@@ -22,7 +22,7 @@ function render() {
   const recent=$('[data-account-recent]');
   if(recent){recent.replaceChildren();try{const items=readLibrary(localStorage).items.slice(-4).reverse();for(const item of items){const link=element('a',item.title);link.href=item.path;recent.append(link);void upgradeSavedEntryLink(link);}}catch{}if(!recent.children.length)recent.append(element('p',recent.dataset.emptyLabel));}
   if(profileOwner!==(state.viewer?.userId||null)){profileOwner=state.viewer?.userId||null;resetProfile(profileHost);rendered=null;}
-  root.querySelectorAll('[data-account-member]').forEach(el=>{el.hidden=!state.viewer || !state.account;});
+  root.querySelectorAll('[data-account-member]').forEach(el=>{el.hidden=!state.viewer || !state.account || (el.hasAttribute('data-account-cloudmail') && !(state.account?.cloudmailAccounts?.length));});
   if(!state.viewer){resetProfile(profileHost);loadedOwner=null;rendered=null;return;}
   if(loadedOwner!==state.viewer.userId && !loading && state.accountLoad!=='loading' && state.accountLoad!=='error'){
     loading=true;const owner=state.viewer.userId;
@@ -35,13 +35,77 @@ function render() {
     $('[data-deletion-status]').textContent=deletion?c[deletion.status]||c.pending:'';
     $('[data-deletion-cancel]').hidden=deletion?.status!=='pending';
     $('[data-deletion-form]').hidden=['pending','processing'].includes(deletion?.status);
+    const cmSection=$('[data-account-cloudmail]');
+    const cmList=$('[data-account-cloudmail-list]');
+    const cmPortal=$('[data-account-cloudmail-portal]');
+    const cmStatus=$('[data-account-cloudmail-status]');
+    const cmAccounts=Array.isArray(state.account.cloudmailAccounts)?state.account.cloudmailAccounts:[];
+    if(cmSection && cmList){
+      cmList.replaceChildren();
+      if(cmStatus)cmStatus.textContent='';
+      const copyLabel=cmList.dataset.copyLabel||'Copy';
+      const copiedLabel=cmList.dataset.copiedLabel||'Copied';
+      const noteFallback=cmList.dataset.noteFallback||'';
+      for(const mailbox of cmAccounts){
+        const li=element('li');
+        const meta=element('div');
+        meta.className='account-cloudmail-meta';
+        const addr=element('code',mailbox.email);
+        const desc=element('span',mailbox.note||noteFallback);
+        meta.append(addr,desc);
+        const btn=element('button',copyLabel);
+        btn.type='button';
+        btn.className='account-button';
+        btn.addEventListener('click',async()=>{
+          try{await navigator.clipboard.writeText(mailbox.email);if(cmStatus)cmStatus.textContent=`${copiedLabel}: ${mailbox.email}`;}
+          catch{if(cmStatus)cmStatus.textContent=mailbox.email;}
+        });
+        li.append(meta,btn);
+        cmList.append(li);
+      }
+      if(cmPortal){
+        const portalHref=typeof state.account.cloudmailPortalUrl==='string'?state.account.cloudmailPortalUrl:'';
+        cmPortal.hidden=!portalHref;
+        if(portalHref)cmPortal.href=portalHref;
+      }
+    }
   }
 }
 if(root){
   const authResult=new URL(location.href).searchParams.get('aiAuth');
   if(authResult)$('[data-account-action-status]').textContent=authResult==='success'?c.loginSuccess:new URL(location.href).searchParams.get('aiAuthCode')==='database_daily_limit'?serviceAvailabilityCopy(locale).databaseLimit:c.loginError;
+  let inviteHandled=false;
+  const maybeAcceptTeamInvite=async()=>{
+    if(inviteHandled)return;
+    const currentUrl=new URL(location.href);
+    const inviteToken=(currentUrl.searchParams.get('invite')||'').trim();
+    if(inviteToken.length<16)return;
+    const statusTarget=$('[data-account-action-status]');
+    if(!state.viewer){
+      if(statusTarget)statusTarget.textContent=locale==='en'?'Sign in to activate your team invite link.':locale==='ja'?'チーム招待リンクを有効にするにはログインしてください。':'检测到团队权限邀请链接，请先登录您的观测站账号以激活。';
+      return;
+    }
+    inviteHandled=true;
+    const promptText=locale==='en'?'Activate this team role invite for your signed-in account?':locale==='ja'?'現在のアカウントにこのチーム権限招待を適用しますか？':'确定使用当前登录账号激活这条一次性管理团队权限邀请吗？';
+    const accepted=await confirmAccount(promptText,c);
+    if(!accepted){
+      currentUrl.searchParams.delete('invite');
+      history.replaceState(history.state,'',currentUrl.pathname+currentUrl.search+currentUrl.hash);
+      return;
+    }
+    try{
+      const res=await api('/api/account/invites/accept',{method:'POST',body:{token:inviteToken}});
+      currentUrl.searchParams.delete('invite');
+      history.replaceState(history.state,'',currentUrl.pathname+currentUrl.search+currentUrl.hash);
+      await refreshAuth();
+      const granted=[...(res.grantedRoles||[]),...(res.grantedCustomRoles||[])].join(', ');
+      if(statusTarget)statusTarget.textContent=locale==='en'?`Team invite activated${granted?`: ${granted}`:''}.`:locale==='ja'?`チーム招待を有効化しました${granted?`（${granted}）`:''}。`:`团队权限邀请已激活${granted?`（已授予：${granted}）`:''}，刷新或前往管理台即可生效。`;
+    }catch(error){
+      if(statusTarget)statusTarget.textContent=error?.message||c.error;
+    }
+  };
   initializeLibrary($('[data-account-library]'),JSON.parse($('[data-account-library]').dataset.copy));
-  window.addEventListener('kamitsubaki-account-state',render);window.addEventListener('kamitsubaki-library-change',render);window.addEventListener('storage',event=>{if(event.key===libraryStorageKey())render();});render();
+  window.addEventListener('kamitsubaki-account-state',()=>{render();void maybeAcceptTeamInvite();});window.addEventListener('kamitsubaki-library-change',render);window.addEventListener('storage',event=>{if(event.key===libraryStorageKey())render();});render();void maybeAcceptTeamInvite();
   window.addEventListener('beforeunload',event=>{if(isProfileDirty(profileHost)){event.preventDefault();event.returnValue='';}});
   $('[data-account-reload]').addEventListener('click',event=>void action(event.currentTarget,'[data-account-action-status]',async()=>{if(isProfileDirty(profileHost) && !await confirmAccount(c.confirmDiscard,c))return;resetProfile(profileHost);await ensureProfile();await loadAccount();loadedOwner=state.viewer?.userId;$('[data-account-action-status]').textContent='';$('[data-profile-status]').textContent='';}));
   $('[data-guest-preview]').addEventListener('click',event=>void action(event.currentTarget,'[data-account-action-status]',async()=>{

@@ -450,6 +450,48 @@ h2.account-overview-identity {
 .account-benefit-application { padding: 12px 0 20px; border-bottom: 1px solid var(--obs-border, var(--workspace-line)); margin-bottom: 16px; }
 .account-benefit-application p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Official CloudMail domain mailboxes */
+.account-cloudmail-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 16px;
+  display: grid;
+  gap: 10px;
+  max-width: 720px;
+}
+.account-cloudmail-list > li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 16px;
+  border: 1px solid var(--obs-border, var(--workspace-line));
+  border-left: 3px solid var(--ui-accent-color);
+  border-radius: var(--obs-radius-control, 8px);
+  background: var(--obs-surface-2);
+}
+.account-cloudmail-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+.account-cloudmail-meta code {
+  font: 600 14px/1.4 var(--font-mono);
+  color: var(--theme-fg);
+  overflow-wrap: anywhere;
+}
+.account-cloudmail-meta span {
+  font-size: 12px;
+  color: var(--workspace-muted);
+  line-height: 1.5;
+}
+[data-account-cloudmail-status] {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--workspace-muted);
+}
+
 /* Responsive */
 @media (max-width: 1200px) {
   .account-shell .personal-tools.library-workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -508,6 +550,7 @@ h2.account-overview-identity {
   .account-home-settings nav { grid-template-columns: 1fr; }
   .account-benefit-items > li { align-items: flex-start; gap: 12px; }
   .account-benefit-items .account-button { min-height: 44px; }
+  .account-cloudmail-list > li { flex-direction: column; align-items: flex-start; }
 }
 @media (max-width: 420px) {
   .account-home-header-actions { grid-template-columns: 1fr; }

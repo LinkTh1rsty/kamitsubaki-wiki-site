@@ -2,35 +2,48 @@
 import WorkspaceButton from './WorkspaceButton.astro';
 import type {EntityRegistry,ResolvedEntity} from '../lib/entityRegistry.mjs';
 interface BranchNode {id:string;ids?:string[];overviewIds?:string[];children?:BranchNode[];[key:string]:unknown}
-interface Props {node:BranchNode;registry:EntityRegistry;locale:string;ancestors?:string[]}
+interface Props {node:BranchNode;registry:EntityRegistry;locale:string;rootId:string;active?:boolean;activeIds?:Set<string>;ancestors?:string[]}
 import SelectionGroup from './SelectionGroup.astro';
 import ClassificationRecord from './ClassificationRecord.astro';
 import ExpandControl from './ExpandControl.astro';
 import {classificationEntries,classificationLabel,classificationCopy} from '../lib/classificationTree.mjs';
-const {node,registry,locale,ancestors=[]}=Astro.props;const copy=classificationCopy(locale);const label=classificationLabel(node,locale);const path=[...ancestors,label];const entries=(classificationEntries(registry,node,locale) as ResolvedEntity[]).filter(e=>!node.overviewIds?.includes(e.data.id));const own=(node.overviewIds||node.ids||[]).map(id=>registry.resolveEntity(id,locale)).filter((e):e is ResolvedEntity=>Boolean(e));if(node.children){const nested=new Set(node.children.flatMap(child=>classificationEntries(registry,child,locale).map((e:ResolvedEntity)=>e.data.id)));for(const entry of entries)if(!nested.has(entry.data.id)&&!own.some(e=>e.data.id===entry.data.id))own.push(entry);}
+import {resolveBranchData} from '../lib/classificationDirectoryBuild.mjs';
+const {node,registry,locale,rootId,active=false,activeIds,ancestors=[]}=Astro.props;
+const copy=classificationCopy(locale);
+const label=classificationLabel(node,locale);
+const path=[...ancestors,label];
+const {entries,own}=resolveBranchData(registry,node,locale) as {entries:ResolvedEntity[];own:ResolvedEntity[]};
 const pending=entries.filter(e=>e.data.contentStatus==='stub').length;
 const PAGE_SIZE=8;
+const dataUrl=`/${locale}/directory-data/${rootId}.json`;
 const overviewHeading=node.id.startsWith('group-')
   ? (locale==='en'?'Group entry':locale==='ja'?'グループ項目':'团体词条')
   : (locale==='en'?'Overview entry':locale==='ja'?'代表項目':'总览词条');
+const selectedChildIndex=node.children
+  ? Math.max(0,node.children.findIndex(child=>activeIds?.has(child.id)))
+  : 0;
 ---
 <div class="classification-branch" data-branch={node.id}>
  {own.length>0&&(node.children||node.overviewIds)&&(
   <div class="classification-overview">
    <div class="classification-results classification-results--overview"><span>{overviewHeading}</span><span>{own.length} {copy.records}</span></div>
-   <div class="directory-records">{own.map((entry,index)=><ClassificationRecord entry={entry} index={index} locale={locale}/>)}</div>
+   {active
+    ? <div class="directory-records">{own.map((entry,index)=><ClassificationRecord entry={entry} index={index} locale={locale}/>)}</div>
+    : <div class="directory-records" data-lazy-own={node.id} data-lazy-src={dataUrl}></div>}
   </div>
  )}
  {node.children?<>
  <SelectionGroup class="classification-children" role="tablist" aria-label={label} style={`--classification-columns:${node.children.length>5?3:node.children.length}`}>
- {node.children.map((child,i)=><WorkspaceButton type="button" role="tab" id={`choose-${child.id}`} aria-controls={`branch-${child.id}`} aria-selected={i===0} tabindex={i===0?0:-1} data-choose={child.id}><strong>{classificationLabel(child,locale)}</strong><small>{child.id==='groups'?child.children?.length||0:child.overviewIds?child.ids?.length||0:classificationEntries(registry,child,locale).length}</small></WorkspaceButton>)}
+ {node.children.map((child,i)=><WorkspaceButton type="button" role="tab" id={`choose-${child.id}`} aria-controls={`branch-${child.id}`} aria-selected={i===selectedChildIndex} tabindex={i===selectedChildIndex?0:-1} data-choose={child.id}><strong>{classificationLabel(child,locale)}</strong><small>{child.id==='groups'?child.children?.length||0:child.overviewIds?child.ids?.length||0:classificationEntries(registry,child,locale).length}</small></WorkspaceButton>)}
  </SelectionGroup>
- {node.children.map((child,i)=><section id={`branch-${child.id}`} role="tabpanel" aria-labelledby={`choose-${child.id}`} data-branch-panel={child.id} hidden={i!==0}><Astro.self node={child} registry={registry} locale={locale} ancestors={path}/></section>)}
+ {node.children.map((child,i)=><section id={`branch-${child.id}`} role="tabpanel" aria-labelledby={`choose-${child.id}`} data-branch-panel={child.id} hidden={i!==selectedChildIndex}><Astro.self node={child} registry={registry} locale={locale} rootId={rootId} active={active&&i===selectedChildIndex} activeIds={activeIds} ancestors={path}/></section>)}
  </>:<>
  <div class="classification-breadcrumb" aria-label={copy.path}>{path.map(part=><span>{part}</span>)}</div>
   <div class="classification-results"><span>{entries.length} {copy.records}</span><span>{pending>0?`${copy.pending} ${pending}`:copy.included}</span></div>
-  <div class="directory-records">{entries.slice(0,PAGE_SIZE).map((entry,index)=><ClassificationRecord entry={entry} index={index} locale={locale}/>)}</div>
-  {entries.length>PAGE_SIZE&&<><div id={`directory-more-${node.id}`} class="artist-collapsible" data-artist-collapsible data-page-size={PAGE_SIZE} data-total={entries.length-PAGE_SIZE} data-expanded="false" aria-hidden="true" inert><div class="artist-collapsible__inner"></div><template data-directory-overflow>{entries.slice(PAGE_SIZE).map((entry,index)=><ClassificationRecord entry={entry} index={index+PAGE_SIZE} locale={locale} overflow/>)}</template></div><ExpandControl controls={`directory-more-${node.id}`} expandLabel={copy.more} collapseLabel={copy.collapse} count={Math.min(PAGE_SIZE,entries.length-PAGE_SIZE)} withCollapse /></>}
+  {active
+   ? <div class="directory-records">{entries.slice(0,PAGE_SIZE).map((entry,index)=><ClassificationRecord entry={entry} index={index} locale={locale}/>)}</div>
+   : <div class="directory-records" data-lazy-branch={node.id} data-lazy-src={dataUrl} data-lazy-page-size={PAGE_SIZE}></div>}
+  {entries.length>PAGE_SIZE&&<><div id={`directory-more-${node.id}`} class="artist-collapsible" data-artist-collapsible data-page-size={PAGE_SIZE} data-total={entries.length-PAGE_SIZE} data-overflow-src={dataUrl} data-overflow-branch={node.id} data-overflow-offset={PAGE_SIZE} data-expanded="false" aria-hidden="true" inert><div class="artist-collapsible__inner"></div></div><ExpandControl controls={`directory-more-${node.id}`} expandLabel={copy.more} collapseLabel={copy.collapse} count={Math.min(PAGE_SIZE,entries.length-PAGE_SIZE)} withCollapse /></>}
   {!entries.length&&<p class="classification-empty">{copy.empty}</p>}
  </>}
 </div>

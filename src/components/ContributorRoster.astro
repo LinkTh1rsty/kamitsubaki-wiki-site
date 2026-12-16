@@ -4,7 +4,7 @@ import ManualContributors from './ManualContributors.astro';
 import { getEditableLocale, resolveLocaleCopy } from '../lib/i18n.mjs';
 
 interface Props {
-  mode: 'summary' | 'entry';
+  mode: 'summary' | 'full' | 'entry';
   locale?: 'zh' | 'ja' | 'en' | string;
   collection?: string;
   entryId?: string;
@@ -13,7 +13,9 @@ interface Props {
 
 const { mode, locale = 'zh', collection = '', entryId = '', sourcePath = '' } = Astro.props as Props;
 const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+const githubRepo = import.meta.env.PUBLIC_GITHUB_REPO || 'LinkTh1rsty/kamitsubaki-wiki-site';
 const guideHref = `/${locale}/contribute/`;
+const fullHref = `/${locale}/contributors/`;
 const syntaxHref = `/${locale}/docs/contribute/syntax/`;
 const formatHref = `/${locale}/docs/contribute/format/`;
 const ownerLogin = import.meta.env.PUBLIC_SITE_OWNER_GITHUB || 'LinkTh1rsty';
@@ -26,33 +28,63 @@ const resolvedCopy = resolveLocaleCopy({
   zh: {
     kicker: mode === 'entry' ? 'ENTRY KEEPERS' : 'COMMUNITY ARCHIVE',
     title: mode === 'entry' ? '守护这个条目的贡献者' : '一起建设这座观测站',
-    subtitle: mode === 'entry' ? '每一次校正、补充和翻译，都让这份记录更完整。' : '词条、翻译、功能、设计与基础设施都属于贡献。排行榜按去重提交统计，不以改动文件数量刷榜。',
-    loading: '正在连接贡献记录…',
+    subtitle: mode === 'entry' ? '每一次校正、补充和翻译，都让这份记录更完整。' : '接入 GitHub 官方 API 实时同步，记录每一次词条校对、功能开发与社区共建。',
+    loading: '正在同步 GitHub 官方贡献数据…',
     empty: '这里还没有公开维护记录。你可以成为第一位贡献者。',
     error: '贡献记录暂时无法读取，请稍后重试。',
     retry: '重新读取',
-    cached: '暂时显示已保存的贡献记录，可稍后重新读取。',
-    recentUnavailable: '最近贡献记录暂时无法更新。',
+    refresh: '刷新数据',
+    cached: '当前显示已缓存的贡献快照，可点击重新同步。',
+    recentUnavailable: '最近提交记录暂时无法更新。',
+    sourceOfficial: 'GitHub 官方 API',
+    sourceCached: '缓存快照',
     ownerKicker: 'SITE STEWARD',
     ownerTitle: '站长与主理人',
     ownerRole: '负责产品方向、功能开发、基础设施与社区维护。',
     ownerBadge: '站长',
-    topTitle: '总贡献排行',
-    recentTitle: '最近贡献',
-    contributors: '贡献者',
+    topPodiumBadge: '核心贡献',
+    topTitle: '全部贡献者',
+    podiumTitle: '领衔贡献者',
+    recentTitle: 'GitHub 最近提交',
+    contributors: '开源贡献者',
     contributions: '次有效提交',
+    commitsShort: '次提交',
     entries: '个内容条目',
     contentContributions: '内容贡献',
     functionalContributions: '功能贡献',
+    repoStars: '仓库星标',
+    repoForks: '分支派生',
     areas: '个功能领域',
     rankLabel: '荣誉序号',
+    shareLabel: '贡献占比',
+    searchPlaceholder: '搜索 GitHub 用户名或昵称…',
+    sortTotal: '总提交',
+    sortContent: '内容贡献',
+    sortFunctional: '功能贡献',
+    noFilterMatch: '没有找到匹配的贡献者。',
+    viewFullBoard: '查看完整贡献榜',
+    viewGithubRepo: '前往 GitHub 仓库',
     guideAction: '贡献中心',
     syntaxAction: '语法属性指南',
     formatAction: '统一格式指南',
     joinAction: mode === 'entry' ? '维护这个条目' : '打开编辑器',
-    commit: '查看修改',
+    commit: '查看提交',
     unknownSummary: '完善条目资料',
     maintainedEntry: '维护了',
+    othersLabel: '其他贡献者',
+    heatmapTitle: '近一年提交热力图',
+    heatmapSummary: '近 52 周共 {total} 次提交 · 活跃 {days} 天 · 最长连击 {streak} 天',
+    heatmapLess: '少',
+    heatmapMore: '多',
+    heatmapZero: '无提交',
+    heatmapDayCount: '{count} 次提交',
+    heatmapDayLoading: '正在同步当天提交记录与贡献者…',
+    heatmapDayEmpty: '未能拉取到当天明细，可前往 GitHub 查看。',
+    heatmapDayMore: '在 GitHub 查看当日全部提交',
+    heatmapDayRest: '其余 {n} 条提交',
+    heatmapWeekdays: ['', '一', '', '三', '', '五', ''],
+    heatmapMonths: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    commitKinds: { feat: '新功能', fix: '修复', content: '词条', docs: '文档', design: '视觉', refactor: '重构', perf: '性能', test: '测试', ci: '工程', chore: '维护', commit: '提交' },
     collectionLabels: { development: '功能开发', documentation: '项目文档', design: '视觉与资产' },
     areaLabels: { automation: '自动化与 CI', quality: '测试与质量', 'wiki-docs': 'Wiki 文档', 'backend-docs': '后端文档', 'site-assets': '站点视觉资产', 'data-platform': '数据平台', 'backend-services': '后端服务', 'backend-tooling': '后端工程', 'site-experience': '站点体验', 'content-platform': '内容平台', 'contributor-tooling': '贡献工具链', 'site-tooling': '前端工程' },
     localeLabels: { zh: '中文', ja: '日本語', en: 'English' },
@@ -60,26 +92,42 @@ const resolvedCopy = resolveLocaleCopy({
   ja: {
     kicker: mode === 'entry' ? 'ENTRY KEEPERS' : 'COMMUNITY ARCHIVE',
     title: mode === 'entry' ? 'この記事を守る貢献者' : 'この観測拠点を一緒に築く',
-    subtitle: mode === 'entry' ? '修正、追記、翻訳の一つひとつが記録をより確かなものにします。' : '記事、翻訳、機能、デザイン、基盤整備をすべて貢献として記録し、重複しないコミット単位で集計します。',
-    loading: '貢献記録に接続しています…',
+    subtitle: mode === 'entry' ? '修正、追記、翻訳の一つひとつが記録をより確かなものにします。' : 'GitHub 公式 API とリアルタイム連携し、記事の校訂・機能開発・基盤整備を記録します。',
+    loading: 'GitHub 公式貢献データを同期しています…',
     empty: '公開メンテナンス記録はまだありません。最初の貢献者になれます。',
     error: '貢献記録を読み込めませんでした。もう一度お試しください。',
     retry: '再読み込み',
-    cached: '保存済みの貢献記録を表示しています。後でもう一度読み込めます。',
-    recentUnavailable: '最近の貢献記録は一時的に更新できません。',
+    refresh: '最新化',
+    cached: 'キャッシュ済みの貢献スナップショットを表示しています。',
+    recentUnavailable: '最近のコミット履歴は一時的に更新できません。',
+    sourceOfficial: 'GitHub 公式 API',
+    sourceCached: 'キャッシュ',
     ownerKicker: 'SITE STEWARD',
     ownerTitle: 'サイトオーナー',
     ownerRole: 'プロダクト方針、機能開発、基盤、コミュニティ運営を担当。',
     ownerBadge: 'サイトオーナー',
-    topTitle: '総合貢献ランキング',
-    recentTitle: '最近の貢献',
+    topPodiumBadge: '主要貢献者',
+    topTitle: 'すべての貢献者',
+    podiumTitle: 'トップ貢献者',
+    recentTitle: 'GitHub 最近のコミット',
     contributors: '貢献者',
     contributions: '件の有効コミット',
+    commitsShort: 'コミット',
     entries: '件の記事',
     contentContributions: 'コンテンツ貢献',
     functionalContributions: '機能貢献',
+    repoStars: 'スター',
+    repoForks: 'フォーク',
     areas: '機能領域',
     rankLabel: 'オナー番号',
+    shareLabel: '貢献比率',
+    searchPlaceholder: 'GitHub ID や名前で検索…',
+    sortTotal: '総コミット',
+    sortContent: 'コンテンツ',
+    sortFunctional: '機能開発',
+    noFilterMatch: '一致する貢献者が見つかりません。',
+    viewFullBoard: '完全な貢献ランキングを見る',
+    viewGithubRepo: 'GitHub リポジトリ',
     guideAction: '貢献センター',
     syntaxAction: '構文属性ガイド',
     formatAction: '統一スタイルガイド',
@@ -87,6 +135,20 @@ const resolvedCopy = resolveLocaleCopy({
     commit: '変更を見る',
     unknownSummary: '記事資料を更新',
     maintainedEntry: 'メンテナンス',
+    othersLabel: 'その他の貢献者',
+    heatmapTitle: '過去1年間のコミット活動',
+    heatmapSummary: '52週間で {total} 件のコミット · {days} 日活動 · 最長連続 {streak} 日',
+    heatmapLess: '少',
+    heatmapMore: '多',
+    heatmapZero: 'コミットなし',
+    heatmapDayCount: '{count} 件のコミット',
+    heatmapDayLoading: '当日のコミットと貢献者を読み込み中…',
+    heatmapDayEmpty: '詳細を取得できませんでした。GitHub で確認できます。',
+    heatmapDayMore: 'GitHub で当日の全コミットを見る',
+    heatmapDayRest: 'ほか {n} 件',
+    heatmapWeekdays: ['', '月', '', '水', '', '金', ''],
+    heatmapMonths: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+    commitKinds: { feat: '機能', fix: '修正', content: '記事', docs: '文書', design: 'デザイン', refactor: '整理', perf: '最適化', test: 'テスト', ci: 'CI', chore: '保守', commit: '更新' },
     collectionLabels: { development: '機能開発', documentation: 'プロジェクト文書', design: 'デザイン・素材' },
     areaLabels: { automation: '自動化・CI', quality: 'テスト・品質', 'wiki-docs': 'Wiki 文書', 'backend-docs': 'バックエンド文書', 'site-assets': 'サイト素材', 'data-platform': 'データ基盤', 'backend-services': 'バックエンド', 'backend-tooling': 'バックエンド基盤', 'site-experience': 'サイト体験', 'content-platform': 'コンテンツ基盤', 'contributor-tooling': '貢献ツール', 'site-tooling': 'フロントエンド基盤' },
     localeLabels: { zh: '中文', ja: '日本語', en: 'English' },
@@ -94,33 +156,63 @@ const resolvedCopy = resolveLocaleCopy({
   en: {
     kicker: mode === 'entry' ? 'ENTRY KEEPERS' : 'COMMUNITY ARCHIVE',
     title: mode === 'entry' ? 'Contributors keeping this entry accurate' : 'Build this observatory together',
-    subtitle: mode === 'entry' ? 'Every correction, source, and translation makes this record stronger.' : 'Entries, translations, features, design, and infrastructure all count. Rankings use unique commits rather than changed-file volume.',
-    loading: 'Connecting to contribution records…',
+    subtitle: mode === 'entry' ? 'Every correction, source, and translation makes this record stronger.' : 'Synced with the official GitHub API to recognize every entry update, feature, and infrastructure improvement.',
+    loading: 'Syncing official GitHub contribution records…',
     empty: 'No public maintenance record yet. You can be the first contributor.',
     error: 'Contribution records are temporarily unavailable. Please try again.',
     retry: 'Try again',
-    cached: 'Showing saved contribution records while updates are unavailable.',
-    recentUnavailable: 'Recent contribution activity is temporarily unavailable.',
+    refresh: 'Refresh',
+    cached: 'Showing cached contribution records while live updates are unavailable.',
+    recentUnavailable: 'Recent commit activity is temporarily unavailable.',
+    sourceOfficial: 'Official GitHub API',
+    sourceCached: 'Cached snapshot',
     ownerKicker: 'SITE STEWARD',
     ownerTitle: 'Site owner and steward',
     ownerRole: 'Leads product direction, feature development, infrastructure, and community maintenance.',
     ownerBadge: 'Site owner',
-    topTitle: 'Overall contribution ranking',
-    recentTitle: 'Recent contributions',
+    topPodiumBadge: 'Top contributor',
+    topTitle: 'All contributors',
+    podiumTitle: 'Leading contributors',
+    recentTitle: 'Recent GitHub commits',
     contributors: 'Contributors',
     contributions: 'verified commits',
+    commitsShort: 'commits',
     entries: 'content entries',
     contentContributions: 'Content contributions',
     functionalContributions: 'Feature contributions',
+    repoStars: 'GitHub Stars',
+    repoForks: 'Forks',
     areas: 'functional areas',
     rankLabel: 'Honor number',
+    shareLabel: 'Share',
+    searchPlaceholder: 'Filter by GitHub handle or name…',
+    sortTotal: 'Total',
+    sortContent: 'Content',
+    sortFunctional: 'Features',
+    noFilterMatch: 'No matching contributors found.',
+    viewFullBoard: 'Open full leaderboard',
+    viewGithubRepo: 'View on GitHub',
     guideAction: 'Contribution hub',
     syntaxAction: 'Read the syntax guide',
     formatAction: 'Unified style guide',
     joinAction: mode === 'entry' ? 'Improve this entry' : 'Open editor',
-    commit: 'View change',
+    commit: 'View commit',
     unknownSummary: 'Improved entry information',
     maintainedEntry: 'Maintained',
+    othersLabel: 'Other contributors',
+    heatmapTitle: 'Commit activity · Past 52 weeks',
+    heatmapSummary: '{total} commits · {days} active days · {streak}-day longest streak',
+    heatmapLess: 'Less',
+    heatmapMore: 'More',
+    heatmapZero: 'No commits',
+    heatmapDayCount: '{count} commits',
+    heatmapDayLoading: 'Loading commits and contributors for this day…',
+    heatmapDayEmpty: 'Commit details unavailable. View full history on GitHub.',
+    heatmapDayMore: 'View all commits on GitHub',
+    heatmapDayRest: '+{n} more commits',
+    heatmapWeekdays: ['', 'Mon', '', 'Wed', '', 'Fri', ''],
+    heatmapMonths: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'],
+    commitKinds: { feat: 'Feature', fix: 'Fix', content: 'Entry', docs: 'Docs', design: 'Design', refactor: 'Refactor', perf: 'Perf', test: 'Test', ci: 'CI', chore: 'Chore', commit: 'Commit' },
     collectionLabels: { development: 'Feature development', documentation: 'Project documentation', design: 'Design and assets' },
     areaLabels: { automation: 'Automation and CI', quality: 'Testing and quality', 'wiki-docs': 'Wiki documentation', 'backend-docs': 'Backend documentation', 'site-assets': 'Site visual assets', 'data-platform': 'Data platform', 'backend-services': 'Backend services', 'backend-tooling': 'Backend engineering', 'site-experience': 'Site experience', 'content-platform': 'Content platform', 'contributor-tooling': 'Contributor tooling', 'site-tooling': 'Frontend engineering' },
     localeLabels: { zh: '中文', ja: '日本語', en: 'English' },
@@ -137,14 +229,21 @@ const copy = {
 ---
 
 <section
-  class:list={['contributor-roster', 'reveal-up', mode === 'summary' ? 'contributor-roster--summary' : 'contributor-roster--entry']}
-  id={mode === 'summary' ? 'contributors' : undefined}
+  class:list={[
+    'contributor-roster',
+    'reveal-up',
+    mode === 'entry' ? 'contributor-roster--entry' : 'contributor-roster--summary',
+    mode === 'full' && 'contributor-roster--full',
+  ]}
+  id={mode === 'summary' || mode === 'full' ? 'contributors' : undefined}
   data-contributor-roster
   data-mode={mode}
   data-api-base={apiBase}
+  data-github-repo={githubRepo}
   data-locale={locale}
   data-collection={collection}
   data-entry-id={entryId}
+  data-full-href={fullHref}
   data-guide-href={guideHref}
   data-syntax-href={syntaxHref}
   data-format-href={formatHref}
@@ -152,17 +251,22 @@ const copy = {
   data-owner-login={ownerLogin}
   data-copy={JSON.stringify(copy)}
 >
-  <header class="contributor-roster__header">
-    <div>
-      <p class="contributor-roster__kicker">{copy.kicker}</p>
-      <h2>{copy.title}</h2>
-    </div>
-    <p>{copy.subtitle}</p>
-  </header>
+  {mode !== 'full' && (
+    <header class="contributor-roster__header">
+      <div class="contributor-roster__header-copy">
+        <p class="contributor-roster__kicker">{copy.kicker}</p>
+        <h2>{copy.title}</h2>
+        <p class="contributor-roster__subtitle">{copy.subtitle}</p>
+      </div>
+      {mode === 'summary' && <div class="contributor-roster__repo-slot" data-contributor-repo></div>}
+    </header>
+  )}
+  {mode === 'full' && <div class="contributor-roster__repo-bar" data-contributor-repo></div>}
 
   <div class="contributor-roster__state" role="status" data-contributor-state><LoadingStatus label={copy.loading}/></div>
   <div class="contributor-roster__content" data-contributor-content hidden></div>
   {mode === 'summary' && <ManualContributors locale={locale} />}
+  {mode === 'full' && <ManualContributors locale={locale} />}
 </section>
 
 <script>

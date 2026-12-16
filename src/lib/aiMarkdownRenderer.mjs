@@ -20,14 +20,12 @@ export async function loadAiMarkdownRenderer() {
     ensureKatexStylesheet();
     rendererPromise = Promise.all([
       import('dompurify'),
-      import('katex'),
       import('micromark'),
       import('micromark-extension-gfm'),
       import('micromark-extension-math'),
     ])
-      .then(([purifyMod, katexMod, micromarkMod, gfmMod, mathMod]) => {
+      .then(([purifyMod, micromarkMod, gfmMod, mathMod]) => {
         const DOMPurify = purifyMod.default || purifyMod;
-        const katex = katexMod.default || katexMod;
         const { micromark } = micromarkMod;
         const { gfm, gfmHtml } = gfmMod;
         const { math, mathHtml } = mathMod;
@@ -38,13 +36,8 @@ export async function loadAiMarkdownRenderer() {
             htmlExtensions: [
               gfmHtml(),
               mathHtml({
-                displayMode: false,
-                renderToString: (value, options) =>
-                  katex.renderToString(value, {
-                    displayMode: Boolean(options?.displayMode),
-                    throwOnError: false,
-                    strict: 'ignore',
-                  }),
+                throwOnError: false,
+                strict: 'ignore',
               }),
             ],
           });

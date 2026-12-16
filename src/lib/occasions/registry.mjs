@@ -37,7 +37,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'albemuth-1728182964',
     thumb: '/thumbnails/71a076304b3ac41bc9c9-192.webp',
-    hd: '/thumbnails/71a076304b3ac41bc9c9-480.webp',
+    hd: '/thumbnails/71a076304b3ac41bc9c9-960.webp',
     image: '/images/albums/albemuth/Happy-Merry-Xmath-feat.-存流-&-明透-1728182964.jpg',
     title: "Happy Merry X'math",
     artist: { zh: 'Albemuth', ja: 'Albemuth', en: 'Albemuth' },
@@ -46,7 +46,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-kansoku',
     thumb: '/thumbnails/5b64eb9d421616f1ae09-192.webp',
-    hd: '/thumbnails/5b64eb9d421616f1ae09-480.webp',
+    hd: '/thumbnails/5b64eb9d421616f1ae09-960.webp',
     image: '/images/albums/kaf/kansoku.jpg',
     title: '観測',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -55,7 +55,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'vwp-album-fate',
     thumb: '/thumbnails/f190e0a32de831630e79-192.webp',
-    hd: '/thumbnails/f190e0a32de831630e79-480.webp',
+    hd: '/thumbnails/f190e0a32de831630e79-960.webp',
     image: '/images/albums/vwp/fate.jpg',
     title: '運命',
     artist: { zh: 'V.W.P', ja: 'V.W.P', en: 'V.W.P' },
@@ -64,7 +64,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'rim-album-new-romancer',
     thumb: '/thumbnails/9d4cd98e26506e0e4473-192.webp',
-    hd: '/thumbnails/9d4cd98e26506e0e4473-480.webp',
+    hd: '/thumbnails/9d4cd98e26506e0e4473-960.webp',
     image: '/images/albums/rim/new-romancer.jpg',
     title: 'NEW ROMANCER',
     artist: { zh: '理芽', ja: '理芽', en: 'RIM' },
@@ -73,7 +73,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'isekaijoucho-album-sousei',
     thumb: '/thumbnails/9e40d77226fd96219bd7-192.webp',
-    hd: '/thumbnails/9e40d77226fd96219bd7-480.webp',
+    hd: '/thumbnails/9e40d77226fd96219bd7-960.webp',
     image: '/images/albums/isekaijoucho/sousei.jpg',
     title: '創生',
     artist: { zh: 'ヰ世界情绪', ja: 'ヰ世界情緒', en: 'Isekaijoucho' },
@@ -82,7 +82,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'harusaruhi-album-shinju',
     thumb: '/thumbnails/5f686cb948bc6e25f0ca-192.webp',
-    hd: '/thumbnails/5f686cb948bc6e25f0ca-480.webp',
+    hd: '/thumbnails/5f686cb948bc6e25f0ca-960.webp',
     image: '/images/albums/harusaruhi/shinju.jpg',
     title: '心獣',
     artist: { zh: '春猿火', ja: '春猿火', en: 'Harusaruhi' },
@@ -91,7 +91,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'koko-album-prayer',
     thumb: '/thumbnails/aeb2448830f2b02d41c2-192.webp',
-    hd: '/thumbnails/aeb2448830f2b02d41c2-480.webp',
+    hd: '/thumbnails/aeb2448830f2b02d41c2-960.webp',
     image: '/images/albums/koko/prayer.jpg',
     title: 'prayer',
     artist: { zh: '幸祜', ja: '幸祜', en: 'KOKO' },
@@ -100,7 +100,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-maho',
     thumb: '/thumbnails/c04dea4caaede42c86af-192.webp',
-    hd: '/thumbnails/c04dea4caaede42c86af-480.webp',
+    hd: '/thumbnails/c04dea4caaede42c86af-960.webp',
     image: '/images/albums/kaf/maho.jpg',
     title: '魔法',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -109,7 +109,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'vwp-album-awakening',
     thumb: '/thumbnails/999836c13c255f4581fd-192.webp',
-    hd: '/thumbnails/999836c13c255f4581fd-480.webp',
+    hd: '/thumbnails/999836c13c255f4581fd-960.webp',
     image: '/images/albums/vwp/awakening.jpg',
     title: '覚醒',
     artist: { zh: 'V.W.P', ja: 'V.W.P', en: 'V.W.P' },
@@ -118,7 +118,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'ciel-1718887889',
     thumb: '/thumbnails/0c33509eba4ec86eb18d-192.webp',
-    hd: '/thumbnails/0c33509eba4ec86eb18d-480.webp',
+    hd: '/thumbnails/0c33509eba4ec86eb18d-960.webp',
     image: '/images/albums/ciel/空想少女-1718887889.jpg',
     title: '空想少女',
     artist: { zh: 'CIEL', ja: 'CIEL', en: 'CIEL' },
@@ -127,7 +127,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-kyoso',
     thumb: '/thumbnails/f2161b612557359a7098-192.webp',
-    hd: '/thumbnails/f2161b612557359a7098-480.webp',
+    hd: '/thumbnails/f2161b612557359a7098-960.webp',
     image: '/images/albums/kaf/kyoso.jpg',
     title: '狂想',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -136,7 +136,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'rim-album-imagine',
     thumb: '/thumbnails/a83801fc516ca2087270-192.webp',
-    hd: '/thumbnails/a83801fc516ca2087270-480.webp',
+    hd: '/thumbnails/a83801fc516ca2087270-960.webp',
     image: '/images/albums/rim/imagine.jpg',
     title: 'imagine',
     artist: { zh: '理芽', ja: '理芽', en: 'RIM' },
@@ -145,7 +145,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'isekaijoucho-album-shikisai',
     thumb: '/thumbnails/39092ce47b3637796b21-192.webp',
-    hd: '/thumbnails/39092ce47b3637796b21-480.webp',
+    hd: '/thumbnails/39092ce47b3637796b21-960.webp',
     image: '/images/albums/isekaijoucho/shikisai.jpg',
     title: '色彩',
     artist: { zh: 'ヰ世界情绪', ja: 'ヰ世界情緒', en: 'Isekaijoucho' },
@@ -154,7 +154,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'harusaruhi-album-shingan',
     thumb: '/thumbnails/dbc3b69288fa9d162e72-192.webp',
-    hd: '/thumbnails/dbc3b69288fa9d162e72-480.webp',
+    hd: '/thumbnails/dbc3b69288fa9d162e72-960.webp',
     image: '/images/albums/harusaruhi/shingan.jpg',
     title: '心眼',
     artist: { zh: '春猿火', ja: '春猿火', en: 'Harusaruhi' },
@@ -163,7 +163,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-guwa',
     thumb: '/thumbnails/ad784a4ad97b29637379-192.webp',
-    hd: '/thumbnails/ad784a4ad97b29637379-480.webp',
+    hd: '/thumbnails/ad784a4ad97b29637379-960.webp',
     image: '/images/albums/kaf/guwa.jpg',
     title: '寓話',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -172,7 +172,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'vwp-album-city-regenerate',
     thumb: '/thumbnails/4e4bbdc8be3013d5f64f-192.webp',
-    hd: '/thumbnails/4e4bbdc8be3013d5f64f-480.webp',
+    hd: '/thumbnails/4e4bbdc8be3013d5f64f-960.webp',
     image: '/images/albums/vwp/city-regenerate.jpg',
     title: '神椿市建設中。',
     artist: { zh: 'V.W.P', ja: 'V.W.P', en: 'V.W.P' },
@@ -181,7 +181,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'albemuth-1715604776',
     thumb: '/thumbnails/a32dae2e7a15d6bc83af-192.webp',
-    hd: '/thumbnails/a32dae2e7a15d6bc83af-480.webp',
+    hd: '/thumbnails/a32dae2e7a15d6bc83af-960.webp',
     image: '/images/albums/albemuth/ADAM-feat.-存流-&-明透-1715604776.jpg',
     title: 'ADAM',
     artist: { zh: 'Albemuth', ja: 'Albemuth', en: 'Albemuth' },
@@ -190,7 +190,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'albemuth-1715607878',
     thumb: '/thumbnails/78b6e7d520b41379e519-192.webp',
-    hd: '/thumbnails/78b6e7d520b41379e519-480.webp',
+    hd: '/thumbnails/78b6e7d520b41379e519-960.webp',
     image: '/images/albums/albemuth/eve-feat.-存流-&-明透-1715607878.jpg',
     title: 'eve',
     artist: { zh: 'Albemuth', ja: 'Albemuth', en: 'Albemuth' },
@@ -199,7 +199,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-yoru-ga-furiyamu-mae-ni',
     thumb: '/thumbnails/0fe00b2e726c5d301d28-192.webp',
-    hd: '/thumbnails/0fe00b2e726c5d301d28-480.webp',
+    hd: '/thumbnails/0fe00b2e726c5d301d28-960.webp',
     image: '/images/albums/kaf/yoru-ga-furiyamu-mae-ni.jpg',
     title: '夜が降り止む前に',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -208,7 +208,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'asu-1712470891',
     thumb: '/thumbnails/8138edb5403dfb6320b9-192.webp',
-    hd: '/thumbnails/8138edb5403dfb6320b9-480.webp',
+    hd: '/thumbnails/8138edb5403dfb6320b9-960.webp',
     image: '/images/albums/asu/サンライトLIVE-1712470891.jpg',
     title: 'サンライトLIVE',
     artist: { zh: '明透', ja: '明透', en: 'ASU' },
@@ -217,7 +217,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'ciel-1875196168',
     thumb: '/thumbnails/b99eda2411652174a157-192.webp',
-    hd: '/thumbnails/b99eda2411652174a157-480.webp',
+    hd: '/thumbnails/b99eda2411652174a157-960.webp',
     image: '/images/albums/ciel/再晴-1875196168.jpg',
     title: '再晴',
     artist: { zh: 'CIEL', ja: 'CIEL', en: 'CIEL' },
@@ -226,7 +226,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'vwp-album-songstress',
     thumb: '/thumbnails/ed5ad6c27e9c5f71d75a-192.webp',
-    hd: '/thumbnails/ed5ad6c27e9c5f71d75a-480.webp',
+    hd: '/thumbnails/ed5ad6c27e9c5f71d75a-960.webp',
     image: '/images/albums/vwp/songstress.jpg',
     title: '歌姫',
     artist: { zh: 'V.W.P', ja: 'V.W.P', en: 'V.W.P' },
@@ -235,7 +235,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'vwp-album-inversion',
     thumb: '/thumbnails/de87089af3b761bc73c3-192.webp',
-    hd: '/thumbnails/de87089af3b761bc73c3-480.webp',
+    hd: '/thumbnails/de87089af3b761bc73c3-960.webp',
     image: '/images/albums/vwp/inversion.jpg',
     title: '反転',
     artist: { zh: 'V.W.P', ja: 'V.W.P', en: 'V.W.P' },
@@ -244,7 +244,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-love-and-flower',
     thumb: '/thumbnails/222946a24cd6ba541e08-192.webp',
-    hd: '/thumbnails/222946a24cd6ba541e08-480.webp',
+    hd: '/thumbnails/222946a24cd6ba541e08-960.webp',
     image: '/images/albums/kaf/love-and-flower.jpg',
     title: '愛と花',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -253,7 +253,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kaf-flower-and-heart',
     thumb: '/thumbnails/6daca99e9b1a0236c323-192.webp',
-    hd: '/thumbnails/6daca99e9b1a0236c323-480.webp',
+    hd: '/thumbnails/6daca99e9b1a0236c323-960.webp',
     image: '/images/albums/kaf/flower-and-heart.jpg',
     title: '花と心臓',
     artist: { zh: '花谱', ja: '花譜', en: 'KAF' },
@@ -262,7 +262,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'rim-album-singularity-live',
     thumb: '/thumbnails/19b09362b4acdba8f8f3-192.webp',
-    hd: '/thumbnails/19b09362b4acdba8f8f3-480.webp',
+    hd: '/thumbnails/19b09362b4acdba8f8f3-960.webp',
     image: '/images/albums/rim/singularity-live.jpg',
     title: 'Singularity Live',
     artist: { zh: '理芽', ja: '理芽', en: 'RIM' },
@@ -271,7 +271,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'rim-album-chocolate-live',
     thumb: '/thumbnails/7287dea127d8a7f66cf9-192.webp',
-    hd: '/thumbnails/7287dea127d8a7f66cf9-480.webp',
+    hd: '/thumbnails/7287dea127d8a7f66cf9-960.webp',
     image: '/images/albums/rim/chocolate-live.jpg',
     title: 'CHOCOLATE LIVE',
     artist: { zh: '理芽', ja: '理芽', en: 'RIM' },
@@ -280,7 +280,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'harusaruhi-album-spice-of-life',
     thumb: '/thumbnails/964bc0c3fcc878d135ad-192.webp',
-    hd: '/thumbnails/964bc0c3fcc878d135ad-480.webp',
+    hd: '/thumbnails/964bc0c3fcc878d135ad-960.webp',
     image: '/images/albums/harusaruhi/spice-of-life.jpg',
     title: 'SPICE OF LIFE',
     artist: { zh: '春猿火', ja: '春猿火', en: 'Harusaruhi' },
@@ -289,7 +289,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'harusaruhi-album-glitch-stage',
     thumb: '/thumbnails/82340d15fe0fbc31dbc3-192.webp',
-    hd: '/thumbnails/82340d15fe0fbc31dbc3-480.webp',
+    hd: '/thumbnails/82340d15fe0fbc31dbc3-960.webp',
     image: '/images/albums/harusaruhi/glitch-stage.jpg',
     title: 'GLITCH STAGE',
     artist: { zh: '春猿火', ja: '春猿火', en: 'Harusaruhi' },
@@ -298,7 +298,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'isekaijoucho-album-virtual-ties',
     thumb: '/thumbnails/d6e5bffcb697bf07719f-192.webp',
-    hd: '/thumbnails/d6e5bffcb697bf07719f-480.webp',
+    hd: '/thumbnails/d6e5bffcb697bf07719f-960.webp',
     image: '/images/albums/isekaijoucho/virtual-ties.jpg',
     title: 'Virtual Ties',
     artist: { zh: 'ヰ世界情绪', ja: 'ヰ世界情緒', en: 'Isekaijoucho' },
@@ -307,7 +307,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'isekaijoucho-album-candy-live',
     thumb: '/thumbnails/adadadf3f6b22d4cdfc6-192.webp',
-    hd: '/thumbnails/adadadf3f6b22d4cdfc6-480.webp',
+    hd: '/thumbnails/adadadf3f6b22d4cdfc6-960.webp',
     image: '/images/albums/isekaijoucho/candy-live.jpg',
     title: 'CANDY LIVE',
     artist: { zh: 'ヰ世界情绪', ja: 'ヰ世界情緒', en: 'Isekaijoucho' },
@@ -316,7 +316,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'koko-album-arare-live',
     thumb: '/thumbnails/f0655503b395c6784499-192.webp',
-    hd: '/thumbnails/f0655503b395c6784499-480.webp',
+    hd: '/thumbnails/f0655503b395c6784499-960.webp',
     image: '/images/albums/koko/arare-live.jpg',
     title: 'ARARE LIVE',
     artist: { zh: '幸祜', ja: '幸祜', en: 'KOKO' },
@@ -325,7 +325,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'kanzaki-iori-1688672421',
     thumb: '/thumbnails/7bd7b995a1fa6dbc1525-192.webp',
-    hd: '/thumbnails/7bd7b995a1fa6dbc1525-480.webp',
+    hd: '/thumbnails/7bd7b995a1fa6dbc1525-960.webp',
     image: '/images/albums/kanzaki-iori/人生はコメディ-1688672421.jpg',
     title: '人生はコメディ',
     artist: { zh: '神崎一织', ja: 'カンザキイオリ', en: 'Kanzaki Iori' },
@@ -334,7 +334,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'guiano-1688523952',
     thumb: '/thumbnails/23476e223ccc2e9fea92-192.webp',
-    hd: '/thumbnails/23476e223ccc2e9fea92-480.webp',
+    hd: '/thumbnails/23476e223ccc2e9fea92-960.webp',
     image: '/images/albums/guiano/あの夏の記憶だけ-1688523952.jpg',
     title: 'あの夏の記憶だけ',
     artist: { zh: 'Guiano', ja: 'Guiano', en: 'Guiano' },
@@ -343,7 +343,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'empty-old-city-1840911030',
     thumb: '/thumbnails/270ae147addec848ff57-192.webp',
-    hd: '/thumbnails/270ae147addec848ff57-480.webp',
+    hd: '/thumbnails/270ae147addec848ff57-960.webp',
     image: '/images/albums/empty-old-city/From-Noir-into-Clair-1840911030.jpg',
     title: 'From Noir into Clair',
     artist: { zh: 'Empty old City', ja: 'Empty old City', en: 'Empty old City' },
@@ -352,7 +352,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
   Object.freeze({
     id: 'sekai-1727860949',
     thumb: '/thumbnails/36e4d534ca56f75b1ea3-192.webp',
-    hd: '/thumbnails/36e4d534ca56f75b1ea3-480.webp',
+    hd: '/thumbnails/36e4d534ca56f75b1ea3-960.webp',
     image: '/images/albums/sekai/Yumemigokochi-1727860949.jpg',
     title: 'Yumemigokochi',
     artist: { zh: '星界', ja: '星界', en: 'SEKAI' },

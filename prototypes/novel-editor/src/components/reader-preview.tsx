@@ -22,11 +22,12 @@ export function PreviewPane({ source, title, compact = false }: { source: string
     const root = previewRoot.current; let active = true;
     document.documentElement.classList.add('has-js');
     enhanceReader(root, rendered.metadata.locale || 'zh');
+    const siteOrigin = (editorHost()?.siteOrigin || 'https://kamitsubaki.wiki').replace(/\/$/, '');
     root.querySelectorAll<HTMLAnchorElement>('a[href]').forEach(link => {
-      if (!link.getAttribute('href')?.startsWith('#')) { link.target = '_blank'; link.rel = 'noopener'; if (link.getAttribute('href')?.startsWith('/')) link.href = 'https://kamitsubaki.wiki' + link.getAttribute('href'); }
+      if (!link.getAttribute('href')?.startsWith('#')) { link.target = '_blank'; link.rel = 'noopener'; if (link.getAttribute('href')?.startsWith('/')) link.href = siteOrigin + link.getAttribute('href'); }
     });
     const stopInteractions = initializeReaderInteractions(root);
-    const previews = Object.fromEntries(Object.entries(rendered.previews).map(([id, preview]) => [id, { ...preview, url: preview.url?.startsWith('/') ? 'https://kamitsubaki.wiki' + preview.url : preview.url }]));
+    const previews = Object.fromEntries(Object.entries(rendered.previews).map(([id, preview]) => [id, { ...preview, url: preview.url?.startsWith('/') ? siteOrigin + preview.url : preview.url }]));
     const stopPreviews = initWikiPreviews(root, previews);
     import('../../../../src/scripts/mediaSwitcher.js').then(module => { if (active) (module.initializeMediaSwitchers as (root: ParentNode) => void)(root); });
     return () => { active = false; stopInteractions(); stopPreviews(); };

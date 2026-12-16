@@ -96,7 +96,9 @@
 .creator-workflow .creator-heading h2 { font-size: 19px; }
 .creator-workflow .creator-heading a { font-size: 12.5px; color: var(--ui-color-muted); }
 .creator-workflow > p { font-size: 12.5px; color: var(--ui-color-muted); line-height: 1.7; margin: 0 0 14px; }
-.creator-workflow-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.creator-workflow-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.creator-metrics--inline { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+@media (max-width: 640px) { .creator-metrics--inline { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .creator-workflow-actions a {
   display: grid;
   gap: 6px;
@@ -118,6 +120,9 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
+}
+.creator-secondary-grid:not(:has(> :not([hidden]) ~ :not([hidden]))) {
+  grid-template-columns: minmax(0, 1fr);
 }
 .creator-page .creator-section,
 .creator-page .creator-records-section {

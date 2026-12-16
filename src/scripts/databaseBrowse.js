@@ -58,7 +58,22 @@ export function initDatabaseBrowse(scope=document) {
     const form=root.querySelector('[data-database-form]');
     const data=root.querySelector('[data-database-record-data]');
     if(!form||!data)return;
-    const {records,facets,copy}=JSON.parse(data.textContent);
+    const parsed=JSON.parse(data.textContent);
+    let records=parsed.records||[];
+    const {facets,copy,recordsUrl}=parsed;
+    const totalCount=Number(parsed.total||records.length);
+    let fullLoaded=!recordsUrl||records.length>=totalCount;
+    let loadingFull=null;
+    const ensureFullRecords=()=>{
+      if(fullLoaded||!recordsUrl)return Promise.resolve(records);
+      if(loadingFull)return loadingFull;
+      loadingFull=fetch(recordsUrl,{headers:{Accept:'application/json'}})
+        .then(res=>{if(!res.ok)throw new Error(`HTTP ${res.status}`);return res.json();})
+        .then(payload=>{if(Array.isArray(payload?.records)){records=payload.records;fullLoaded=true;}return records;})
+        .catch(()=>records)
+        .finally(()=>{loadingFull=null;});
+      return loadingFull;
+    };
     const list=root.querySelector('[data-database-records]');
     const count=root.querySelector('[data-database-count]');
     const more=root.querySelector('[data-database-more]');
@@ -105,12 +120,17 @@ export function initDatabaseBrowse(scope=document) {
       history.replaceState(null,'',url);
     };
     const updateCount=()=>{
-      count.textContent=`${copy.shown} ${Math.min(limit,matched.length).toLocaleString(root.dataset.locale)} / ${matched.length.toLocaleString(root.dataset.locale)} ${copy.records}`;
-      more.hidden=matched.length<=limit;
+      const visibleTotal=fullLoaded?matched.length:Math.max(matched.length,totalCount);
+      count.textContent=`${copy.shown} ${Math.min(limit,matched.length).toLocaleString(root.dataset.locale)} / ${visibleTotal.toLocaleString(root.dataset.locale)} ${copy.records}`;
+      more.hidden=fullLoaded?matched.length<=limit:limit>=totalCount;
       empty.hidden=matched.length>0;
       clear.hidden=!['q','type','artist','year','genre','project','collection'].some(key=>state[key]);
     };
+    const hasActiveFilter=()=>['q','type','artist','year','genre','project','collection'].some(key=>state[key]);
     const apply=(save=false)=>{
+      if(!fullLoaded&&hasActiveFilter()){
+        void ensureFullRecords().then(()=>apply(save));
+      }
       matched=filterDatabaseRecords(records,state);
       list.replaceChildren(...matched.slice(0,limit).map(record=>renderRecord(record,state.view,copy.imagePending)));
       syncControls();updateCount();
@@ -151,7 +171,11 @@ export function initDatabaseBrowse(scope=document) {
     form.addEventListener('submit',event=>event.preventDefault());
     form.addEventListener('reset',event=>{event.preventDefault();clearFilters();});
     root.querySelector('[data-database-empty-clear]').addEventListener('click',clearFilters);
-    more.addEventListener('click',()=>{
+    more.addEventListener('click',async()=>{
+      if(!fullLoaded){
+        await ensureFullRecords();
+        matched=filterDatabaseRecords(records,state);
+      }
       const start=limit;limit+=PAGE_SIZE;
       const additions=matched.slice(start,limit).map(record=>renderRecord(record,state.view,copy.imagePending));
       list.append(...additions);updateCount();

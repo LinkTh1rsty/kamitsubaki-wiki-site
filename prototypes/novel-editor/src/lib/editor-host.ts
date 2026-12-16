@@ -1,5 +1,5 @@
 import {attachmentFile} from '../../../../src/lib/editorAttachments.mjs';
-export type EditorHost = {locale:string; contentLocale:string; apiBase:string; mode:'entry'|'article'; transport:'local'|'production'; ownerId?:string; accountName?:string; backHref?:string; backLabel?:string; initialTarget?:string; admin?:boolean; initialDocument?:any; loginHref:string};
+export type EditorHost = {locale:string; contentLocale:string; apiBase:string; siteOrigin?:string; catalogOrigin?:string; embedded?:boolean; mode:'entry'|'article'; transport:'local'|'production'; ownerId?:string; accountName?:string; backHref?:string; backLabel?:string; initialTarget?:string; admin?:boolean; initialDocument?:any; loginHref:string};
 declare global {interface Window {__WIKI_EDITOR_HOST__?:EditorHost}}
 export const editorHost=()=>typeof window==='undefined'?undefined:window.__WIKI_EDITOR_HOST__;
 export const localEditorHost=()=>!editorHost()||editorHost()!.transport==='local';
@@ -9,13 +9,16 @@ const stagedImages=new Set<string>();
 export const registerStagedImage=(id:string)=>stagedImages.add(id);
 export function registerStagedImages(assets:{url:string;staged?:{id:string}}[]=[]){stagedImages.clear();for(const asset of assets)if(asset.staged)stagedImages.add(asset.staged.id);}
 export function previewAssetUrl(url:string){
- if(!editorHost())return url;
+ const host=editorHost();
+ if(!host)return url;
  if(localImages.has(url))return localImages.get(url)!;
  const privateArticle=url.match(/^\/_private\/article-assets\/([a-f0-9]{64})/);
- if(privateArticle)return editorApiUrl('/api/articles/assets/'+privateArticle[1]+'/image');
+ if(privateArticle)return editorApiUrl((host.admin?'/api/admin/articles/assets/':'/api/articles/assets/')+privateArticle[1]+'/image');
  if(url.startsWith('/gallery/article-assets/'))return editorApiUrl(url);
  const entry=url.match(/^\/images\/contributions\/([a-f0-9]{64})\./);
- return entry&&stagedImages.has(entry[1])?editorApiUrl('/api/editor/assets/'+entry[1]):url;
+ if(entry&&stagedImages.has(entry[1]))return editorApiUrl('/api/editor/assets/'+entry[1]);
+ if(host.siteOrigin&&url.startsWith('/images/')&&!url.startsWith('/images/novel-prototype/'))return host.siteOrigin.replace(/\/$/,'')+url;
+ return url;
 }
 export async function restoreBrowserImages(source:string){
  if(!editorHost())return;
@@ -41,7 +44,8 @@ export async function editorFetch(input:RequestInfo|URL,options?:RequestInit):Pr
  if(url.startsWith('/images/novel-prototype/')){await restoreBrowserImages(url);const source=localImages.get(url);return source?fetch(source,options):new Response('图片原图暂未恢复，请重新选择原图。',{status:404});}
  if(url.startsWith('/__local')&&!localEditorHost())throw Error('本地测试操作不能在正式网站执行。');
  if(url==='/__novel/catalog'){
-  const values=await Promise.all(['zh','ja','en'].map(async locale=>{const r=await fetch('/'+locale+'/editor-catalog.json',options);if(!r.ok)throw Error('词条目录读取失败。');return (await r.json()).map((entry:any)=>({...entry,locale:entry.sourceLocale||locale,collection:entry.kind,image:entry.image,romanized:entry.romanized||''}));}));
+  const catalogBase=(host.catalogOrigin||host.siteOrigin||'').replace(/\/$/,'');
+  const values=await Promise.all(['zh','ja','en'].map(async locale=>{const r=await fetch(catalogBase+'/'+locale+'/editor-catalog.json',options);if(!r.ok)throw Error('词条目录读取失败。');return (await r.json()).map((entry:any)=>({...entry,locale:entry.sourceLocale||locale,collection:entry.kind,image:entry.image,romanized:entry.romanized||''}));}));
   const unique=new Map(values.flat().map((entry:any)=>[entry.path,entry]));return Response.json({entries:[...unique.values()]});
  }
  if(url.startsWith('/__novel/source')){const query=new URL(url,'https://wiki.invalid').search;const r=await fetch(editorApiUrl('/api/editor/source'+query),{...options,credentials:'include'});const value=await r.json();return Response.json(r.ok?{source:value.content}:value,{status:r.status});}

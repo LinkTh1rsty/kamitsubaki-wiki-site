@@ -520,6 +520,11 @@ function initializeSearch(root) {
     // before showing instant local Wiki hits.
     if (matches.length) {
       await showNext();
+      window.dispatchEvent(
+        new CustomEvent('wiki:analytics-event', {
+          detail: { name: 'site_search', query, resultCount: matches.length, kind: activeKind || 'all' },
+        }),
+      );
       articlePromise.then((dynamicArticles) => {
         appendArticleResults(dynamicArticles, query, generation);
       });
@@ -545,6 +550,17 @@ function initializeSearch(root) {
 
     if (!matches.length && !articleResults.length) {
       status.textContent = copy.empty;
+      window.dispatchEvent(
+        new CustomEvent('wiki:analytics-event', {
+          detail: { name: 'site_search', query, resultCount: 0, kind: activeKind || 'all' },
+        }),
+      );
+    } else if (articleResults.length) {
+      window.dispatchEvent(
+        new CustomEvent('wiki:analytics-event', {
+          detail: { name: 'site_search', query, resultCount: articleResults.length, kind: activeKind || 'all' },
+        }),
+      );
     }
   };
 

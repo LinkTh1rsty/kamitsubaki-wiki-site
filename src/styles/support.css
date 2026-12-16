@@ -4,8 +4,9 @@
   --support-soft: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / .028));
   color: var(--theme-fg);
   overflow-wrap: anywhere;
+  padding-bottom: 84px;
 }
-.support-shell [id] { scroll-margin-top: 108px; }
+.support-shell [id] { scroll-margin-top: 132px; }
 .support-shell :is(a, button, summary, [tabindex]):focus-visible { outline: 2px solid var(--theme-accent-color); outline-offset: 5px; }
 .support-shell [hidden] { display: none; }
 .support-eyebrow { font: 10px/1.8 var(--font-mono); letter-spacing: .16em; color: var(--theme-accent-color); }
@@ -195,11 +196,14 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .support-wall li:hover { border-color: var(--obs-border-strong); background: var(--obs-surface-hover); }
-.support-wall li > div { min-width: 0; overflow-wrap: anywhere; }
+.support-wall li > div { min-width: 0; overflow-wrap: break-word; }
+.support-wall li > div > :first-child { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .support-wall__avatar { position: relative; overflow: hidden; display: grid; place-items: center; width: 42px; height: 42px; flex: none; border-radius: 50%; background: rgb(var(--theme-accent-rgb) / .1); color: var(--theme-accent-color); font: 20px var(--font-serif); }
 .supporter-avatar { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 50%; }
 .support-wall__tier { display: block; color: var(--support-muted); font-size: 11px; margin-top: 4px; }
 .support-wall-help { max-width: 720px; font: 13px/1.9 var(--font-sans); margin: 24px 0 10px; color: var(--support-muted); }
+.support-wall-help a { color: var(--theme-accent-color); text-decoration: underline; text-underline-offset: 4px; font-weight: 500; }
+.support-wall-help a:hover { opacity: .85; }
 .support-wall-note { margin-top: 20px; text-align: center; font-size: 11px; }
 
 .support-disclaimer { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.7fr); gap: 64px; padding-top: 26px; border-top: 1px solid var(--obs-border); }

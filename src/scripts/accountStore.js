@@ -109,8 +109,12 @@ export async function logout() {
   const client=await centralClient;
   if(client)await client.logout();else await api('/api/account-auth/sign-out',{method:'POST',body:{locale},owner:null});
   generation++;state.viewer=null;state.account=null;state.accountLoad='idle';state.auth='guest';state.sync='guest';
-  setLibraryOwner(null);notify();channel?.postMessage('auth-changed');
-  window.dispatchEvent(new Event('kamitsubaki-auth-changed'));
+  setLibraryOwner(null);notify();
+  // centralClient.logout() already broadcasts on the shared BroadcastChannel and dispatches kamitsubaki-auth-changed.
+  if(!client){
+    channel?.postMessage('auth-changed');
+    window.dispatchEvent(new Event('kamitsubaki-auth-changed'));
+  }
 }
 export function loginUrl(provider,link=false) {
   const url=new URL(`${centralAccountUIOrigin(apiBase)}/auth/${link?'security':'sign-in'}`);

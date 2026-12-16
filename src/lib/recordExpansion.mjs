@@ -1,3 +1,5 @@
+import { createDirectoryRecordElement, fetchDirectoryRoot } from './classificationDirectoryClient.mjs';
+
 // Shared by homepage directories and reader record lists.
 const panelObservers = new WeakMap();
 function observePanelSize(collapsible) {
@@ -29,21 +31,7 @@ export function setExpandablePanel(collapsible, button, expanded, updateLabel = 
   }
 }
 
-export function expandRecordBatch(collapsible, button) {
-  observePanelSize(collapsible);
-  const panel = collapsible.parentElement;
-  const more = panel.querySelector('.artist-expand-btn');
-  const collapse = panel.querySelector('[data-artist-collapse]');
-  const inner = collapsible.querySelector('.artist-collapsible__inner');
-  const pending = collapsible.querySelector('template[data-directory-overflow]');
-  const total = Number(collapsible.dataset.total);
-  const closing = button.hasAttribute('data-artist-collapse');
-  const shown = Number(collapsible.dataset.shown || 0);
-  const next = closing ? 0 : Math.min(total, shown + Number(collapsible.dataset.pageSize));
-  // Materialize only the requested batch; untouched records stay inert.
-  while (inner.children.length < next && pending?.content.firstElementChild) {
-    inner.append(pending.content.firstElementChild);
-  }
+function applyBatchState(collapsible, inner, more, collapse, closing, shown, next, total) {
   const rows = [...inner.children];
   clearTimeout(collapsible._collapseTimer);
   collapsible.dataset.shown = String(next);
@@ -77,6 +65,58 @@ export function expandRecordBatch(collapsible, button) {
   more.querySelector('[data-artist-expand-count]').textContent = `＋${nextCount}`;
   more.setAttribute('aria-label', `${more.dataset.expandLabel} · ${nextCount}`);
   collapse.hidden = next === 0;
-  if (closing) more.focus({preventScroll: false});
-  else if (more.hidden) collapse.focus({preventScroll: true});
+  if (closing) more.focus({ preventScroll: false });
+  else if (more.hidden) collapse.focus({ preventScroll: true });
+}
+
+export function expandRecordBatch(collapsible, button, fetchImpl = globalThis.fetch) {
+  observePanelSize(collapsible);
+  const panel = collapsible.parentElement;
+  const more = panel.querySelector('.artist-expand-btn');
+  const collapse = panel.querySelector('[data-artist-collapse]');
+  const inner = collapsible.querySelector('.artist-collapsible__inner');
+  const pending = collapsible.querySelector('template[data-directory-overflow]');
+  const total = Number(collapsible.dataset.total);
+  const closing = button.hasAttribute('data-artist-collapse');
+  const shown = Number(collapsible.dataset.shown || 0);
+  const next = closing ? 0 : Math.min(total, shown + Number(collapsible.dataset.pageSize));
+
+  if (!closing && inner.children.length < next) {
+    if (pending) {
+      // Materialize only the requested batch; untouched records stay inert.
+      while (inner.children.length < next && pending.content.firstElementChild) {
+        inner.append(pending.content.firstElementChild);
+      }
+    } else if (collapsible.dataset.overflowSrc && collapsible.dataset.overflowBranch) {
+      if (collapsible.dataset.loadingOverflow === 'true') return;
+      const src = collapsible.dataset.overflowSrc;
+      const branchId = collapsible.dataset.overflowBranch;
+      const offset = Number(collapsible.dataset.overflowOffset || collapsible.dataset.pageSize || 8);
+      collapsible.dataset.loadingOverflow = 'true';
+      more.disabled = true;
+      return fetchDirectoryRoot(src, fetchImpl)
+        .then((payload) => {
+          const allOverflow = (payload?.branches?.[branchId]?.entries || []).slice(offset);
+          const effectiveTotal = Math.min(total, allOverflow.length);
+          const effectiveNext = Math.min(effectiveTotal, next);
+          const fragment = collapsible.ownerDocument.createDocumentFragment();
+          for (let index = inner.children.length; index < effectiveNext; index += 1) {
+            fragment.append(
+              createDirectoryRecordElement(allOverflow[index], index + offset, payload?.copy, {
+                document: collapsible.ownerDocument,
+                overflow: true,
+              }),
+            );
+          }
+          inner.append(fragment);
+          applyBatchState(collapsible, inner, more, collapse, false, shown, effectiveNext, effectiveTotal);
+        })
+        .finally(() => {
+          delete collapsible.dataset.loadingOverflow;
+          more.disabled = false;
+        });
+    }
+  }
+
+  applyBatchState(collapsible, inner, more, collapse, closing, shown, next, total);
 }

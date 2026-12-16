@@ -111,7 +111,7 @@ test('all 36 Polaroid gallery thumbnails and HD derivatives exist and resolve to
   for (const photo of CHRISTMAS_TREE_PHOTOS) {
     assert.ok(existsSync(resolve('public', photo.image.replace(/^\//, ''))), `missing source artwork: ${photo.image}`);
     assert.match(photo.thumb, /^\/thumbnails\/[a-f0-9]+-192\.webp$/);
-    assert.match(photo.hd, /^\/thumbnails\/[a-f0-9]+-480\.webp$/);
+    assert.match(photo.hd, /^\/thumbnails\/[a-f0-9]+-960\.webp$/);
     if (hasGeneratedThumbnails) {
       assert.ok(existsSync(resolve('public', photo.thumb.replace(/^\//, ''))), `missing thumb: ${photo.thumb}`);
       assert.ok(existsSync(resolve('public', photo.hd.replace(/^\//, ''))), `missing hd: ${photo.hd}`);

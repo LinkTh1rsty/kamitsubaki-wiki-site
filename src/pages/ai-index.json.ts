@@ -1,50 +1,17 @@
 import type { APIRoute } from 'astro';
-import { getBuildCollection as getCollection } from '../lib/contentAuditContext';
 import {
   aiIndexCollections,
-  buildAiIndexEntries,
   buildAiIndexShardDescriptors,
 } from '../lib/aiIndex.mjs';
 import { supportedLocales } from '../lib/i18n.mjs';
 
 export const prerender = true;
 
-type AiIndexCollection = 'logs' | 'entities';
-
-type CompatibilityEntry = {
-  title: string;
-  text: string;
-  url: string;
-  locale: string;
-};
-
-const compatibilityTextLimit = 1600;
-
-const collectionLoaders = {
-  logs: () => getCollection('logs'),
-  entities: async () => [],
-} satisfies Record<AiIndexCollection, () => Promise<unknown[]>>;
-
-export const GET: APIRoute = async ({ site }) => {
+// v3 lightweight manifest: all full-text AI retrieval payloads live in
+// locale/collection shards (/ai-index/{locale}/{collection}.json), keeping
+// this root index under a few KiB well below the Cloudflare Pages 25 MiB cap.
+export const GET: APIRoute = async () => {
   const shards = buildAiIndexShardDescriptors(supportedLocales);
-  const origin = (import.meta.env.PUBLIC_SITE_URL || site?.origin || 'https://kamitsubaki.wiki').replace(/\/$/u, '');
-  const entries: CompatibilityEntry[] = [];
-
-  // Keep only the fields consumed by the deployed v2 reader. Full metadata
-  // remains available in shards without pushing this compatibility asset over
-  // the Cloudflare Pages per-file limit.
-  for (const collection of ['entities','logs'] as readonly AiIndexCollection[]) {
-    const group = await collectionLoaders[collection]();
-    for (const locale of supportedLocales) {
-      const shardEntries = await buildAiIndexEntries(group, { collection, locale, origin });
-      entries.push(...shardEntries.map(({ title, text, url, locale: entryLocale }) => ({
-        title,
-        text: text.slice(0, compatibilityTextLimit),
-        url,
-        locale: entryLocale,
-      })));
-    }
-  }
 
   return new Response(JSON.stringify({
     version: 3,
@@ -55,8 +22,8 @@ export const GET: APIRoute = async ({ site }) => {
     locales: supportedLocales,
     collections: aiIndexCollections,
     shards,
-    compatibility: 'v2-compact-entries',
-    entries,
+    compatibility: 'v3-sharded-manifest',
+    entries: [],
   }), {
     headers: {
       'Content-Type': 'application/json; charset=utf-8',

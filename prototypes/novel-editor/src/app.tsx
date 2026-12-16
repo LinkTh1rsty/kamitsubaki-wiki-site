@@ -104,7 +104,7 @@ export default function App() {
   const [loadError, setLoadError] = useState('');
   const [opening, setOpening] = useState(false);
   const [showProperties, setShowProperties] = useState(true);
-  const propertiesWidth = useRef((() => { try { const value = Number(localStorage.getItem('kamitsubaki-novel-local-prototype:properties-width')); return value >= 320 && value <= 560 ? value : 420; } catch { return 420; } })());
+  const propertiesWidth = useRef((() => { const fallback = editorHost()?.embedded ? 340 : 400; try { const value = Number(localStorage.getItem('kamitsubaki-novel-local-prototype:properties-width')); return value >= 280 && value <= 560 ? value : fallback; } catch { return fallback; } })());
   const [mobileLibrary, setMobileLibrary] = useState(false);
   const [mobileProperties, setMobileProperties] = useState(false);
   const [compactLayout, setCompactLayout] = useState(() => window.matchMedia('(max-width: 1180px)').matches);
@@ -117,6 +117,19 @@ export default function App() {
     document.documentElement.dataset.themePreference = dark ? 'dark' : 'light';
     try { localStorage.setItem(editorHost()?'kamitsubaki-theme':'kamitsubaki-novel-local-prototype:theme', dark ? 'dark' : 'light'); } catch { /* Theme changes still work without storage. */ }
   }, [dark]);
+  useEffect(() => {
+    if (!editorHost()?.embedded) return;
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      if (event.data?.type === 'wiki-editor:theme' && typeof event.data.dark === 'boolean') {
+        themeTouched.current = false;
+        document.documentElement.dataset.theme = event.data.dark ? 'dark' : 'light';
+        setDark(event.data.dark);
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
   const [target, setTarget] = useState<NodeEditTarget | null>(null);
   const pendingNode = useRef(record.pendingNode);
   const scheduleSave = useRef<() => void>(() => {});
@@ -374,7 +387,7 @@ export default function App() {
     lookup: url => { const attachment = recordRef.current.attachments?.find(asset => asset.url === url || asset.originalUrl === url); return { attachment, image: attachment?.staged?.image || metadataRef.current.articleMediaRefs?.find((image: any) => (image.src || '/_private/article-assets/' + image.assetId) === url) }; },
     remember: attachment => { if (recordRef.current.key !== record.key) return; recordRef.current = { ...recordRef.current, attachments: [...(recordRef.current.attachments || []).filter(asset => asset.url !== attachment.url), attachment] }; setRecord(recordRef.current); changed(); },
   }), [record.key, revision, metadata.entityType, changed]);
-  return <CatalogContext.Provider value={catalogContext}><ImageUploadContext.Provider value={imageScope}><TooltipProvider delayDuration={350}><div className="wiki-workbench" data-properties={showProperties} data-view={view}>
+  return <CatalogContext.Provider value={catalogContext}><ImageUploadContext.Provider value={imageScope}><TooltipProvider delayDuration={350}><div className="wiki-workbench" data-properties={showProperties} data-view={view} data-embedded={editorHost()?.embedded ? 'true' : undefined}>
     <div className="wiki-desktop-library">{navigator}</div>
     <div className="wiki-workbench-main"><header ref={headerSize.ref} className="wiki-workbench-header">
       <Button variant="ghost" size="icon" className="wiki-mobile-menu" aria-label={t("打开写作导航")} onClick={() => setNavigationOpen(true)}><Menu /></Button>
@@ -418,7 +431,7 @@ export default function App() {
         {view === 'preview' ? <PreviewPane source={liveSource()} title={title} /> : null}
         {view === 'review' && articleReview ? <Suspense fallback={<p role="status">{t("正在打开文章检查…")}</p>}><ArticleReviewPane key={articleReview.recordKey} snapshot={articleReview.snapshot} onBack={() => setView('edit')} onAccepted={acceptArticle} onOpen={openArticle} /></Suspense> : null}
         {view === 'review' && review ? <Suspense fallback={<p role="status">{t("正在打开修改检查…")}</p>}><ReviewPane key={review.recordKey} snapshot={review.snapshot} onBack={() => setView('edit')} onRestore={restoreReviewDraft} onSubmitted={acceptSubmission} onReconcile={reconcileReview} /></Suspense> : null}
-      </main></ResizablePanel>{['edit', 'source'].includes(view) && !compactLayout && (showProperties || editingDock) ? <><ResizableHandle withHandle className="wiki-properties-resizer" aria-label={t("调整词条属性栏宽度")} /><ResizablePanel id="properties" elementRef={propertiesScroll} defaultSize={propertiesWidth.current} minSize={320} maxSize={560} groupResizeBehavior="preserve-pixel-size" onResize={(size, _id, previous) => { if (previous && size.inPixels >= 320) { propertiesWidth.current = size.inPixels; try { localStorage.setItem('kamitsubaki-novel-local-prototype:properties-width', String(size.inPixels)); } catch { /* Width still works without storage. */ } } }} className="wiki-desktop-properties" style={{ overflow: "auto" }}>{editingDock ? nodeEditor : properties}</ResizablePanel></> : null}
+      </main></ResizablePanel>{['edit', 'source'].includes(view) && !compactLayout && (showProperties || editingDock) ? <><ResizableHandle withHandle className="wiki-properties-resizer" aria-label={t("调整词条属性栏宽度")} /><ResizablePanel id="properties" elementRef={propertiesScroll} defaultSize={propertiesWidth.current} minSize={280} maxSize={560} groupResizeBehavior="preserve-pixel-size" onResize={(size, _id, previous) => { if (previous && size.inPixels >= 280) { propertiesWidth.current = size.inPixels; try { localStorage.setItem('kamitsubaki-novel-local-prototype:properties-width', String(size.inPixels)); } catch { /* Width still works without storage. */ } } }} className="wiki-desktop-properties" style={{ overflow: "auto" }}>{editingDock ? nodeEditor : properties}</ResizablePanel></> : null}
     </ResizablePanelGroup></div>
     <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}><SheetContent side="left" className="wiki-library-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("写作导航")}</SheetTitle></SheetHeader>{navigator}</SheetContent></Sheet>
     <Sheet open={mobileLibrary} onOpenChange={setMobileLibrary}><SheetContent side="left" className="wiki-library-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("词条库")}</SheetTitle></SheetHeader>{sidebar}</SheetContent></Sheet>

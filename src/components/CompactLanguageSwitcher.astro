@@ -26,7 +26,7 @@ const chineseMenuLabel = currentLocale === 'ja' ? '中国語：簡体字と繁�
       <WorkspaceButton type="button" class="site-nav__language-trigger" data-language-menu-trigger
         data-current-language={chineseIsCurrent ? 'true' : undefined}
         aria-haspopup="menu" aria-expanded="false" aria-label={chineseMenuLabel} title={chineseMenuLabel}>
-        <span>中</span><Icon name="chevron-down" class="site-nav__language-chevron" size={10} />
+        <span>中文</span><Icon name="chevron-down" class="site-nav__language-chevron" size={11} />
       </WorkspaceButton>
       <div class="site-nav__language-menu" role="menu" aria-label="中文" aria-hidden="true" data-language-menu>
         {chineseLinks.map(item => <a href={item.href} hreflang={item.code} lang={item.code} role="menuitem" aria-current={item.current ? 'page' : undefined} class={item.current ? 'is-current' : undefined}>{item.dropdownLabel ?? item.shortLabel}</a>)}

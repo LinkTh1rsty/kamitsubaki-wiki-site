@@ -1,13 +1,18 @@
 import {applyGalleryPreview} from './galleryPreviewImage.mjs';
 import {micromark} from 'micromark';
 import {gfm,gfmHtml} from 'micromark-extension-gfm';
-import {convertChineseValue,isTraditionalChineseLocale} from './traditionalChinese.mjs';
+import {
+ convertCommunityTraditional,
+ isTraditionalChineseLocale,
+ preloadCommunityTraditional,
+} from './communityTraditional.mjs';
 export const communityApi=base=>String(base||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 export const renderCommunityMarkdownHtml=body=>micromark(String(body||''),{allowDangerousHtml:false,allowDangerousProtocol:false,extensions:[gfm()],htmlExtensions:[gfmHtml()]});
-export async function communityRequest(base,path,{method='GET',body,signal}={}){
- const response=await fetch(communityApi(base)+'/api/community-activities'+path,{method,credentials:body?'include':'omit',signal:signal||AbortSignal.timeout(body?15000:8000),headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});let data;try{data=await response.json();}catch{throw Object.assign(Error('Service unavailable'),{status:response.status});}if(!response.ok)throw Object.assign(Error(data.error?.message||'Service unavailable'),{status:response.status});return data;
+export async function communityRequest(base,path,{method='GET',body,signal,locale}={}){
+ const preload=isTraditionalChineseLocale(locale)?preloadCommunityTraditional(locale):Promise.resolve();
+ const [response]=await Promise.all([fetch(communityApi(base)+'/api/community-activities'+path,{method,credentials:body?'include':'omit',signal:signal||AbortSignal.timeout(body?15000:8000),headers:{Accept:'application/json',...(body?{'Content-Type':'application/json'}:{})},body:body?JSON.stringify(body):undefined}),preload]);let data;try{data=await response.json();}catch{throw Object.assign(Error('Service unavailable'),{status:response.status});}if(!response.ok)throw Object.assign(Error(data.error?.message||'Service unavailable'),{status:response.status});return data;
 }
-export function contentText(value,activity,locale){return typeof value==='string'&&activity?.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertChineseValue(value,locale):String(value||'');}
+export function contentText(value,activity,locale){return typeof value==='string'&&activity?.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertCommunityTraditional(value,locale):String(value||'');}
 export function renderCommunityMarkdown(target,body,media=[],options={}){const template=document.createElement('template');template.innerHTML=renderCommunityMarkdownHtml(body);for(const link of template.content.querySelectorAll('a')){link.target='_blank';link.rel='noopener noreferrer';}for(const img of template.content.querySelectorAll('img')){if(!media.some(ref=>ref.src===img.getAttribute('src'))){const label=document.createElement('span');label.textContent=img.alt||'';img.replaceWith(label);}else {applyGalleryPreview(img,media.find(ref=>ref.src===img.getAttribute('src')),options);img.loading='lazy';}}target.replaceChildren(template.content);}
 export function communityCard(activity,{locale='zh',copy,api}){
  const a=document.createElement('a');a.className='community-card';a.href=`/${locale}/community/activities/${encodeURIComponent(activity.id)}/`;

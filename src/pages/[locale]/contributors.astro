@@ -1,0 +1,50 @@
+---
+import WorkspaceLayout from '../../layouts/WorkspaceLayout.astro';
+import WorkspaceButton from '../../components/WorkspaceButton.astro';
+import ContributorRoster from '../../components/ContributorRoster.astro';
+import { supportedLocales, resolveLocaleCopy } from '../../lib/i18n.mjs';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const githubRepo = import.meta.env.PUBLIC_GITHUB_REPO || 'LinkTh1rsty/kamitsubaki-wiki-site';
+const copy = resolveLocaleCopy({
+  zh: {
+    title: 'GitHub 贡献榜与社区致谢',
+    intro: '实时同步 GitHub 官方仓库 API，记录每一位为神椿观测站校对词条、编写功能与维护基础设施的贡献者，以及一路同行的特别协力者。',
+    home: '首页',
+    contribute: '参与共建',
+    github: '打开 GitHub 仓库',
+  },
+  ja: {
+    title: 'GitHub 貢献ランキング・スペシャルサポーター',
+    intro: 'GitHub 公式リポジトリ API とリアルタイム連携し、記事の校訂・機能開発・基盤整備を支える貢献者と特別協力者を記録しています。',
+    home: 'ホーム',
+    contribute: '貢献する',
+    github: 'GitHub リポジトリ',
+  },
+  en: {
+    title: 'GitHub Contributors & Community Credits',
+    intro: 'Synced live with the official GitHub API to celebrate everyone improving entries, features, infrastructure, and community outreach for KAMITSUBAKI Fan Wiki.',
+    home: 'Home',
+    contribute: 'Contribute',
+    github: 'Open on GitHub',
+  },
+}, locale);
+---
+<WorkspaceLayout
+  locale={locale}
+  title={copy.title}
+  intro={copy.intro}
+  path="/contributors/"
+  eyebrow="GITHUB CONTRIBUTORS"
+  width="wide"
+  backHref={`/${locale}/`}
+  backLabel={copy.home}
+>
+  <WorkspaceButton slot="actions" tone="primary" href={`/${locale}/contribute/`}>{copy.contribute}</WorkspaceButton>
+  <WorkspaceButton slot="actions" tone="quiet" href={`https://github.com/${githubRepo}`} target="_blank" rel="noopener noreferrer">{copy.github} ↗</WorkspaceButton>
+  <ContributorRoster mode="full" locale={locale} />
+</WorkspaceLayout>

@@ -2,11 +2,17 @@ import {
   OCCASION_DATE_STORAGE_KEY,
   OCCASION_PREVIEW_STORAGE_KEY,
   OCCASION_STORAGE_KEY,
-} from '../lib/occasions/registry.mjs';
+} from '../lib/occasions/schedule.mjs';
 import { resolveActiveOccasion } from '../lib/occasions/resolver.mjs';
 
 const OCCASION_LOADERS = {
-  christmas: () => import('./occasions/christmas.js').then((mod) => mod.mountChristmasOccasion),
+  christmas: () =>
+    Promise.all([import('./occasions/christmas.js'), import('../lib/occasions/registry.mjs')]).then(
+      ([mod, reg]) => ({
+        mount: mod.mountChristmasOccasion,
+        resolveFullOccasion: (id) => reg.findOccasionById(id),
+      }),
+    ),
 };
 
 let activeUnmount = null;
@@ -147,13 +153,18 @@ async function syncOccasionRuntime() {
   unmountActive();
 
   try {
-    const mount = await loader();
+    const loaded = await loader();
     if (currentToken !== mountToken) return;
+    const mount = typeof loaded === 'function' ? loaded : loaded?.mount;
     if (typeof mount !== 'function') return;
+    const fullOccasion =
+      typeof loaded?.resolveFullOccasion === 'function'
+        ? loaded.resolveFullOccasion(nextId) || resolved.occasion
+        : resolved.occasion;
     activeId = nextId;
     activePreview = resolved.isPreview;
     activeUnmount = mount({
-      occasion: resolved.occasion,
+      occasion: fullOccasion,
       locale: resolvePageLocale(),
       isPreview: resolved.isPreview,
       disableOccasion,

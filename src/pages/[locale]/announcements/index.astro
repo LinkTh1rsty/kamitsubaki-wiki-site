@@ -45,10 +45,16 @@ const announcements=(await Promise.all(entries.map(renderAnnouncement))).filter(
 <script>
   const reader=document.querySelector('[data-announcement-reader]');
   if(reader){
-    const articles=[...reader.querySelectorAll<HTMLElement>('[data-announcement-article]')];
-    const links=[...reader.querySelectorAll<HTMLAnchorElement>('[data-announcement-link]')];
-    let activeId=articles[0]?.dataset.announcementArticle||'';
+    const archiveNav=reader.querySelector('.announcement-reader__archive nav');
+    const archiveCount=reader.querySelector('.announcement-reader__archive-head span');
+    const pagesWrap=reader.querySelector('.announcement-reader__pages');
+    const getArticles=()=>[...reader.querySelectorAll<HTMLElement>('[data-announcement-article]')];
+    const getLinks=()=>[...reader.querySelectorAll<HTMLAnchorElement>('[data-announcement-link]')];
+    let activeId=getArticles()[0]?.dataset.announcementArticle||'';
     const show=(focus=false)=>{
+      const articles=getArticles();
+      const links=getLinks();
+      if(!articles.length)return;
       let id='';try{id=decodeURIComponent(location.hash.slice(1));}catch{}
       const active=articles.find(article=>id===article.dataset.announcementArticle||id.startsWith(`${article.dataset.announcementArticle}--`))
         ||articles.find(article=>article.dataset.announcementArticle===activeId)||articles[0];
@@ -59,15 +65,84 @@ const announcements=(await Promise.all(entries.map(renderAnnouncement))).filter(
       else if(id&&id===activeId)requestAnimationFrame(()=>active.scrollIntoView({block:'start',behavior:'instant'}));
       else if(id.startsWith(`${activeId}--`))requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'instant'}));
     };
+    const mergeDynamicAnnouncements=async(apiOrigin:string)=>{
+      if(!apiOrigin||!archiveNav||!pagesWrap)return;
+      const locale=document.body?.dataset?.locale||'zh';
+      try{
+        const res=await fetch(`${apiOrigin.replace(/\/+$/,'')}/api/public/v1/announcements?locale=${encodeURIComponent(locale)}&status=published&pageSize=20`,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(4500)});
+        if(!res.ok)return;
+        const env=await res.json();
+        const remoteItems=Array.isArray(env?.data?.items)?env.data.items:[];
+        const existingIds=new Set(getArticles().map(a=>a.dataset.announcementArticle||''));
+        const missing=remoteItems.filter((item:any)=>item?.id&&!existingIds.has(String(item.id))&&!existingIds.has(String(item.slug||'')));
+        if(!missing.length)return;
+        const details=await Promise.all(missing.slice(0,10).map(async(item:any)=>{
+          try{
+            const d=await fetch(`${apiOrigin.replace(/\/+$/,'')}/api/public/v1/announcements/${encodeURIComponent(item.id)}?locale=${encodeURIComponent(locale)}`,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(4500)});
+            if(!d.ok)return null;
+            const detailEnv=await d.json();
+            return detailEnv?.data||null;
+          }catch{return null;}
+        }));
+        const valid=details.filter(Boolean);
+        if(!valid.length)return;
+        const existingTotal=getArticles().length;
+        const total=existingTotal+valid.length;
+        valid.reverse().forEach((item:any,idx:number)=>{
+          const id=String(item.slug||item.id);
+          if(existingIds.has(id))return;
+          existingIds.add(id);
+          const link=document.createElement('a');
+          link.href=`#${encodeURIComponent(id)}`;
+          link.dataset.announcementLink=id;
+          const timeEl=document.createElement('time');timeEl.textContent=String(item.date||'');
+          const titleEl=document.createElement('span');titleEl.textContent=String(item.title||'');
+          const tagEl=document.createElement('small');tagEl.textContent=String(item.type||'notice');
+          link.append(timeEl,titleEl,tagEl);
+          archiveNav.prepend(link);
+          const article=document.createElement('article');
+          article.id=id;
+          article.className='announcement-reader__article';
+          article.dataset.announcementArticle=id;
+          article.hidden=true;
+          article.tabIndex=-1;
+          const meta=document.createElement('div');
+          meta.className='announcement-reader__meta';
+          const typeSpan=document.createElement('span');typeSpan.textContent=String(item.type||'notice');
+          const dateSpan=document.createElement('span');dateSpan.textContent=String(item.date||'');
+          meta.append(typeSpan,dateSpan);
+          const header=document.createElement('header');
+          const numP=document.createElement('p');numP.textContent=`NO. ${String(existingTotal+idx+1).padStart(2,'0')}`;
+          const h2=document.createElement('h2');h2.textContent=String(item.title||'');
+          const sumP=document.createElement('p');sumP.textContent=String(item.summary||'');
+          header.append(numP,h2,sumP);
+          const bodyDiv=document.createElement('div');
+          bodyDiv.className='announcement-reader__body wiki-reader wiki-prose prose prose-invert max-w-none';
+          bodyDiv.innerHTML=String(item.bodyHtml||'');
+          article.append(meta,header,bodyDiv);
+          pagesWrap.prepend(article);
+        });
+        if(archiveCount)archiveCount.textContent=`INDEX / ${String(total).padStart(2,'0')}`;
+        if(!location.hash)activeId=getArticles()[0]?.dataset.announcementArticle||activeId;
+        show(false);
+      }catch{}
+    };
     reader.addEventListener('click',event=>{
       const link=(event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
       if(!link||event instanceof MouseEvent&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
       let targetId='';try{targetId=decodeURIComponent(link.hash.slice(1));}catch{return;}
-      if(!articles.some(article=>article.dataset.announcementArticle===targetId))return;
+      if(!getArticles().some(article=>article.dataset.announcementArticle===targetId))return;
       event.preventDefault();history.pushState(null,'',link.hash);show(true);
     });
     window.addEventListener('hashchange',()=>show());
     window.addEventListener('popstate',()=>show());
+    const boot=(window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
+    const fallbackOrigin=boot?.apiOrigin||(window as any).__KAMITSUBAKI_API_ORIGIN__||document.body?.dataset?.publicApi||'';
+    if(fallbackOrigin)void mergeDynamicAnnouncements(fallbackOrigin);
+    window.addEventListener('wiki-public-bootstrap-ready',(e:any)=>{
+      const origin=e?.detail?.apiOrigin;
+      if(origin&&origin!==fallbackOrigin)void mergeDynamicAnnouncements(origin);
+    },{once:true});
     show();
   }
 </script>

@@ -6,11 +6,11 @@ interface Props {locale:string;kind?:'entry'|'image'|'article'|'timeline'|'activ
 const {locale,kind}=Astro.props,c=contributionFlowCopy(locale);
 const kinds=kind?[kind]:['entry','image','article','timeline','activity'] as const;
 ---
-<details class="contribution-flow" open={!kind}>
+<details class="contribution-flow">
  <summary>{kind?`${c[kind].title} · ${c.title}`:c.title}</summary>
- <div class="contribution-flow-grid">{kinds.map(key=><section><h3>{c[key].title}<HelpTip label={c[key].title} text={c[key].note}/></h3><p class="contribution-flow-route">{c[key].route}</p></section>)}</div>
+ <div class="contribution-flow-grid">{kinds.map(key=><section><h3><span>{c[key].title}</span><HelpTip label={c[key].title} text={c[key].note}/></h3><p class="contribution-flow-route">{c[key].route}</p></section>)}</div>
  <ContextAction href={`/${locale}/account/creator/`} tone="quiet">{c.track}</ContextAction>
 </details>
 <style>
-.contribution-flow{margin:12px 0 20px;border-block:1px solid rgb(var(--theme-fg-rgb)/.15);padding:12px 0;font-size:12px;line-height:1.7}.contribution-flow summary{cursor:pointer;font-weight:600}.contribution-flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:14px 24px;margin:12px 0}.contribution-flow h3{margin:0;font-size:13px}.contribution-flow p{margin:5px 0;opacity:.72}.contribution-flow .contribution-flow-route{opacity:1}.contribution-flow a{text-decoration:underline;text-underline-offset:3px}.contribution-flow section{min-width:0}.contribution-flow:not([open]){margin-bottom:12px}
+.contribution-flow{margin:16px 0 20px;padding:12px 16px;border:1px solid rgb(var(--theme-fg-rgb)/.14);border-radius:10px;background:rgb(var(--theme-fg-rgb)/.02);font-size:12.5px;line-height:1.7}.contribution-flow summary{cursor:pointer;font-weight:600;list-style-position:outside}.contribution-flow-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:14px 24px;margin:14px 0}.contribution-flow h3{display:inline-flex;align-items:center;margin:0;font-size:13.5px;font-weight:600;line-height:1.4}.contribution-flow p{margin:5px 0;opacity:.72}.contribution-flow .contribution-flow-route{opacity:.9}.contribution-flow a{text-decoration:underline;text-underline-offset:3px}.contribution-flow section{min-width:0}
 </style>

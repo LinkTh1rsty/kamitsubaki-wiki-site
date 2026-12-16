@@ -1139,6 +1139,7 @@ function initObserverStudio(root) {
       const res = await fetch(`${apiBase}/api/ai/v2/observer/threads?limit=40`, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12_000) : undefined,
       });
       if (!res.ok) return;
       const data = await res.json();
@@ -1158,6 +1159,7 @@ function initObserverStudio(root) {
       const res = await fetch(`${apiBase}/api/ai/v2/observer/bootstrap`, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12_000) : undefined,
       });
       if (!res.ok) return bootstrapState;
       const data = await res.json();
@@ -2612,6 +2614,27 @@ function initObserverStudio(root) {
     if (window.innerWidth >= 768 && input instanceof HTMLTextAreaElement) {
       input.focus({ preventScroll: true });
     }
+  };
+
+  const syncStudioAuthChange = () => {
+    bootstrapLoadedAt = 0;
+    historyDirty = true;
+    bootstrapState.recentThreads = [];
+    renderThreadList([]);
+    void hydrateBootstrap({ force: true });
+  };
+  if (typeof window.__obsStudioAuthCleanup === 'function') {
+    window.__obsStudioAuthCleanup();
+  }
+  const onStudioAccountState = (event) => {
+    const nextSignedIn = Boolean(event?.detail?.viewer);
+    if (nextSignedIn !== bootstrapState.isLoggedIn) syncStudioAuthChange();
+  };
+  window.addEventListener('kamitsubaki-auth-changed', syncStudioAuthChange);
+  window.addEventListener('kamitsubaki-account-state', onStudioAccountState);
+  window.__obsStudioAuthCleanup = () => {
+    window.removeEventListener('kamitsubaki-auth-changed', syncStudioAuthChange);
+    window.removeEventListener('kamitsubaki-account-state', onStudioAccountState);
   };
 
   void bootStudio();

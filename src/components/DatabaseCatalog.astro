@@ -8,44 +8,23 @@ import SiteNav from './SiteNav.astro';
 import SiteFooter from './SiteFooter.astro';
 import WorkspaceShell from './WorkspaceShell.astro';
 import WorkspaceHeader from './WorkspaceHeader.astro';
-import ContextAction from './ContextAction.astro';
 import ClassificationDirectory from './ClassificationDirectory.astro';
 import DatabaseRecord from './DatabaseRecord.astro';
 import {getLocalizedSite} from '../lib/homeData.mjs';
 import {buildLocaleLinks} from '../lib/i18n.mjs';
 import {getEntityRegistry} from '../lib/entityRegistry.mjs';
 import {entityLabel} from '../lib/entityLabels.mjs';
-import {imageAttributes} from '../lib/imageAssets.mjs';
-import {DATABASE_ARTWORK_FALLBACKS} from '../lib/databaseArtwork.mjs';
-import {toDatabaseRecord,collectDatabaseFacets} from '../lib/databaseBrowse.mjs';
-import {databaseBrowseCopy} from '../lib/databaseBrowseCopy.mjs';
-import {foldCjkSearchText} from '../lib/cjkSearch.mjs';
+import {buildDatabaseCatalogData} from '../lib/databaseCatalogData.mjs';
 import '../styles/databaseBrowse.css';
 import '../styles/uiKit.css';
 
 const {locale='zh'}=Astro.props;
 const registry=await getEntityRegistry();
 const site=getLocalizedSite(await getCollection('site'),locale);
-const copy=databaseBrowseCopy(locale);
-const entities=registry.list(locale).filter(e=>e.data.entityType!=='editorial-article');
-const peopleById=new Map(entities.filter(e=>['person','virtual-avatar','unit','software-voice'].includes(e.data.entityType)).map(e=>[e.data.id,e.data]));
-const projectsById=new Map(entities.filter(e=>e.data.entityType==='project').map(e=>[e.data.id,e.data]));
-const collectionOrder=['people','music','projects','lives','organizations','lore','isotopes'];
-const records=entities.flatMap(entity=>{
-  const relatedProjectIds=registry.getRelations(entity.data.id).filter(edge=>projectsById.has(edge.target)).map(edge=>edge.target);
-  const record=toDatabaseRecord(entity,locale,{peopleById,projectsById,relatedProjectIds});
-  if(!record)return [];
-  const typeLabel=entityLabel(record.type,locale);
-  const searchText=foldCjkSearchText([record.searchText,typeLabel,copy.collections[record.collection],...record.genres.map(genre=>entityLabel(genre,locale))].join(' '));
-  // Remote temporary nameplates use the same local fallback as missing artwork.
-  const artwork=record.image&&!/^https?:\/\/placehold\.co(?:\/|$)/i.test(record.image)?record.image:DATABASE_ARTWORK_FALLBACKS[record.id];
-  const imageProps=artwork?imageAttributes(artwork,{widths:[192,480,960],sizes:'(max-width:760px) 50vw, (max-width:1050px) 46vw, (max-width:1440px) 30vw, 450px'}):null;
-  return [{...record,searchText,typeLabel,imageProps,sortOrder:entity.data.presentation?.sortOrder??999}];
-}).sort((a,b)=>collectionOrder.indexOf(a.collection)-collectionOrder.indexOf(b.collection)||a.sortOrder-b.sortOrder||a.title.localeCompare(b.title,locale));
-const facets=collectDatabaseFacets(records);
-const collections=collectionOrder.filter(id=>records.some(record=>record.collection===id)).map(id=>({id,label:copy.collections[id],count:records.filter(record=>record.collection===id).length}));
-const initial=records.slice(0,24);
-const payload=JSON.stringify({records,facets,copy}).replace(/</g,'\\u003c');
+const {records,facets,collections,copy}=buildDatabaseCatalogData(registry,locale);
+const initial: any[] = records.slice(0, 24);
+// Ship only the first 24 SSR records + facets inline (~25 KB); load full catalog JSON on demand.
+const payload=JSON.stringify({records:initial,total:records.length,recordsUrl:`/${locale}/database-records.json`,facets,copy}).replace(/</g,'\\u003c');
 ---
 <BaseLayout title={`${copy.title} · Kamitsubaki Studio Fan Wiki`} lang={locale}>
   <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,'/database/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>

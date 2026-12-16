@@ -3,13 +3,13 @@ interface Props {label:string;text:string;}
 const {label,text}=Astro.props;
 const id='help-'+crypto.randomUUID();
 ---
-<span class="wiki-help"><button type="button" class="wiki-help-trigger" aria-label={`${label} — ?`} aria-expanded="false" popovertarget={id} title={text}>?</button><span id={id} class="wiki-help-content" popover="auto" role="note"><strong>{label}</strong><span>{text}</span></span></span>
+<span class="wiki-help" data-ui-custom><button type="button" class="wiki-help-trigger" data-ui-custom aria-label={`${label} — ?`} aria-expanded="false" popovertarget={id} title={label}><span aria-hidden="true">?</span></button><span id={id} class="wiki-help-content" popover="auto" role="note"><span class="wiki-help-head"><i aria-hidden="true"></i><strong>{label}</strong></span><span class="wiki-help-text">{text}</span></span></span>
 <script>
  document.querySelectorAll<HTMLElement>('.wiki-help').forEach(host=>{
   const button=host.querySelector<HTMLButtonElement>('button')!,content=host.querySelector<HTMLElement>('[popover]')!;
   let listeners:AbortController|undefined;
   const position=()=>{
-   const rect=button.getBoundingClientRect(),width=Math.min(320,window.innerWidth-32);
+   const rect=button.getBoundingClientRect(),width=Math.min(312,window.innerWidth-32);
    content.style.width=width+'px';
    content.style.maxHeight=Math.max(80,window.innerHeight-32)+'px';
    content.style.overflowY='auto';
@@ -34,5 +34,16 @@ const id='help-'+crypto.randomUUID();
  });
 </script>
 <style>
-.wiki-help{display:inline-flex;vertical-align:middle;margin-inline-start:6px;font:14px var(--font-sans)}.wiki-help-trigger{display:inline-grid;place-items:center;width:28px;height:28px;padding:0;border:1px solid rgb(var(--theme-fg-rgb)/.25);border-radius:50%;background:transparent;color:inherit;cursor:pointer;font:600 14px var(--font-sans)}.wiki-help-trigger:focus-visible{outline:2px solid currentColor;outline-offset:3px}.wiki-help-content{position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 32px);padding:14px 16px;border:1px solid rgb(var(--theme-fg-rgb)/.2);border-radius:8px;background:var(--theme-panel-solid,#fff);color:var(--theme-fg,#16191b);box-shadow:0 8px 30px #0002;font:14px/1.7 var(--font-sans);overflow-wrap:anywhere}.wiki-help-content strong,.wiki-help-content span{display:block}.wiki-help-content strong{margin-bottom:6px}@media(pointer:coarse){.wiki-help-trigger{width:36px;height:36px}}
+.wiki-help{display:inline-flex;align-items:center;vertical-align:middle;margin-inline-start:6px}
+.wiki-help-trigger{position:relative;display:inline-flex;align-items:center;justify-content:center;flex:0 0 17px;width:17px;height:17px;min-width:17px;min-height:17px;max-width:17px;max-height:17px;box-sizing:border-box;padding:0;margin:0;border:1px solid rgb(var(--theme-fg-rgb)/.22);border-radius:999px;background:rgb(var(--theme-fg-rgb)/.04);color:rgb(var(--theme-fg-rgb)/.65);cursor:pointer;appearance:none;-webkit-appearance:none;font:700 10.5px/1 var(--font-sans);transition:border-color 140ms ease,background-color 140ms ease,color 140ms ease,transform 120ms ease}
+.wiki-help-trigger::after{content:'';position:absolute;inset:-7px;border-radius:999px}
+.wiki-help-trigger:hover{border-color:var(--ui-accent-color,var(--theme-accent-color));background:rgb(var(--theme-fg-rgb)/.08);color:var(--theme-fg)}
+.wiki-help-trigger:active{transform:scale(.92)}
+.wiki-help-trigger:focus-visible{outline:2px solid var(--ui-accent-color,currentColor);outline-offset:2px}
+.wiki-help-content{position:fixed;inset:auto;margin:0;box-sizing:border-box;max-width:calc(100vw - 32px);padding:12px 14px;border:1px solid rgb(var(--theme-fg-rgb)/.18);border-radius:10px;background:var(--theme-panel-solid,#fff);color:var(--theme-fg,#16191b);box-shadow:0 12px 32px rgb(0 0 0/.18);font:12.5px/1.68 var(--font-sans);overflow-wrap:anywhere}
+.wiki-help-head{display:flex;align-items:center;gap:7px;padding-bottom:6px;margin-bottom:6px;border-bottom:1px solid rgb(var(--theme-fg-rgb)/.12)}
+.wiki-help-head i{width:6px;height:6px;border-radius:999px;background:var(--ui-accent-color,var(--theme-accent-color,#0969da));flex-shrink:0}
+.wiki-help-head strong{font-size:12.5px;font-weight:650}
+.wiki-help-text{display:block;opacity:.82}
+@media(pointer:coarse){.wiki-help-trigger{width:20px;height:20px;min-width:20px;min-height:20px}}
 </style>

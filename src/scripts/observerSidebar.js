@@ -730,6 +730,7 @@ function initObserverSidebar(rail) {
       const res = await fetch(`${apiBase}/api/ai/v2/observer/bootstrap`, {
         credentials: 'include',
         headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal?.timeout === 'function' ? AbortSignal.timeout(12_000) : undefined,
       });
       if (!res.ok) return bootstrapState;
       const data = await res.json();
@@ -2864,6 +2865,29 @@ function initObserverSidebar(rail) {
       persistSession({ keepOpenOnNav: false });
     }
   }
+  const syncAuthChange = () => {
+    bootstrapLoadedAt = 0;
+    historyDirty = true;
+    bootstrapState.recentThreads = [];
+    updateHistoryBadge([]);
+    if (historyPanel instanceof HTMLElement && !historyPanel.hidden) {
+      renderHistoryList([]);
+    }
+    void hydrateBootstrap({ force: true });
+  };
+  if (typeof window.__obsSidebarAuthCleanup === 'function') {
+    window.__obsSidebarAuthCleanup();
+  }
+  const onAccountState = (event) => {
+    const nextSignedIn = Boolean(event?.detail?.viewer);
+    if (nextSignedIn !== bootstrapState.isLoggedIn) syncAuthChange();
+  };
+  window.addEventListener('kamitsubaki-auth-changed', syncAuthChange);
+  window.addEventListener('kamitsubaki-account-state', onAccountState);
+  window.__obsSidebarAuthCleanup = () => {
+    window.removeEventListener('kamitsubaki-auth-changed', syncAuthChange);
+    window.removeEventListener('kamitsubaki-account-state', onAccountState);
+  };
 }
 
 function bootObserverSidebar() {

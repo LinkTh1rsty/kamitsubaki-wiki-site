@@ -1,5 +1,5 @@
 const selectors='button,input,select,textarea,progress,a:is(.button,.account-button,.cg-button,.sponsor-button,.workspace-button)';
-const excludedAncestors='.uppy-Root,.pswp,.cm-editor,.tiptap,.ts-wrapper,[data-slot],[data-site-account-component],.mature-chat-composer,[data-ui-custom],[data-home-command-bar],[data-home-ai-stage],.gallery-role-list,.artist-expand-btn,.manual-contributors__grid,.reader-toc-orb,.dashboard-notice-preview,.dashboard-notice-index,.dashboard-quick-chip';
+const excludedAncestors='.uppy-Root,.pswp,.cm-editor,.tiptap,.ts-wrapper,[data-slot],[data-site-account-component],.mature-chat-composer,[data-ui-custom],[data-home-command-bar],[data-home-ai-stage],.gallery-role-list,.artist-expand-btn,.manual-contributors__grid,.reader-toc-orb,.dashboard-notice-preview,.dashboard-notice-index,.dashboard-quick-chip,.wiki-help';
 export function applyWorkspaceControls(root){
  if(!(root instanceof Element))return;
  for(const control of [root,...root.querySelectorAll(selectors)]){

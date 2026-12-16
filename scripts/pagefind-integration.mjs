@@ -135,7 +135,20 @@ export async function generatePagefind(directory) {
             readFile(join(directory, locale, name), 'utf8').then(JSON.parse),
           ),
         );
-        return [locale, { entries: metadata.entries, bodies: body.bodies }];
+        return [
+          locale,
+          {
+            entries: metadata.entries,
+            bodies: body.bodies,
+            probe: {
+              version: metadata.version ?? 1,
+              schema: metadata.schema ?? 'kamitsubaki-wiki-search-index',
+              generatedAt: metadata.generatedAt || new Date().toISOString(),
+              stats: metadata.stats || { total: metadata.entries?.length || 0 },
+              entries: [],
+            },
+          },
+        ];
       }),
     ),
   );
@@ -207,6 +220,17 @@ export async function generatePagefind(directory) {
 
       counts[locale] = entries.length;
       await index.deleteIndex();
+
+      // Remove intermediate full-text search-body.json (~25-30 MB across locales) and
+      // compact search-index.json into a ~200 B metadata/ETag probe so iOS
+      // StaticSiteSyncService (`generatedAt` probe) stays 100% compatible without
+      // shipping redundant megabytes to Cloudflare Pages.
+      await rm(join(directory, locale, 'search-body.json'), { force: true });
+      await writeFile(
+        join(directory, locale, 'search-index.json'),
+        JSON.stringify(datasets.get(locale).probe),
+        'utf8',
+      );
     }
   } finally {
     await close();

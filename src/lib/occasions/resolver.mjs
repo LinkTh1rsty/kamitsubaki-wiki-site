@@ -1,4 +1,4 @@
-import { findOccasionById, occasionRegistry } from './registry.mjs';
+import { findOccasionScheduleById, occasionScheduleRegistry } from './schedule.mjs';
 
 export const occasionPreferenceValues = Object.freeze(['on', 'off']);
 
@@ -64,7 +64,7 @@ export function readOccasionQueryParams(search = '') {
 }
 
 export function resolveActiveOccasion({
-  registry = occasionRegistry,
+  registry = occasionScheduleRegistry,
   now = new Date(),
   preference = 'on',
   search = '',
@@ -85,7 +85,7 @@ export function resolveActiveOccasion({
   }
 
   if (occasionParam) {
-    const forced = findOccasionById(occasionParam, registry);
+    const forced = findOccasionScheduleById(occasionParam, registry);
     if (forced) {
       return {
         occasion: forced,
@@ -104,7 +104,7 @@ export function resolveActiveOccasion({
   const isDatePreview = Boolean(parsedQueryDate || parsedStoredDate);
 
   if (storedPreviewId && !parsedQueryDate) {
-    const forcedStored = findOccasionById(storedPreviewId, registry);
+    const forcedStored = findOccasionScheduleById(storedPreviewId, registry);
     if (forcedStored) {
       return {
         occasion: forcedStored,
