@@ -60,9 +60,11 @@ const cloudmailUi = locale === 'ja'
 <BaseLayout lang={locale} title={`${c.title} · KAMITSUBAKI Wiki`} metadata={{noindex:true}}>
   <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,'/account/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
   <WorkspaceShell width="wide" class="account-shell" data-account-page data-summary-error={ui.summaryError}>
-    <WorkspaceHeader title={c.title} intro={ui.intro} eyebrow="MY OBSERVATORY" backHref={`/${locale}/`} backLabel={pageLabels(locale).home}><Fragment slot="status"><p data-account-action-status role="status"></p><WorkspaceButton type="submit" class="account-button" data-account-reload hidden>{c.reloadAccount}</WorkspaceButton></Fragment></WorkspaceHeader>
+    <WorkspaceHeader title={c.title} intro={ui.intro} eyebrow="MY OBSERVATORY" backHref={`/${locale}/`} backLabel={pageLabels(locale).home}>
+      <WorkspaceButton tone="quiet" href={`/${locale}/labs/passport/`}>{resolveLocaleCopy(passportFeatureTitle,locale)} <Icon name="arrow-right" /></WorkspaceButton>
+      <Fragment slot="status"><p data-account-action-status role="status"></p><WorkspaceButton type="submit" class="account-button" data-account-reload hidden>{c.reloadAccount}</WorkspaceButton></Fragment>
+    </WorkspaceHeader>
     <noscript>{c.javascript}</noscript>
-    <p><a class="workspace-text-link" href={`/${locale}/labs/passport/`}>{resolveLocaleCopy(passportFeatureTitle,locale)} <Icon name="arrow-right" /></a></p>
     <section class="account-gate account-surface" data-account-gate><header class="account-panel-heading"><span class="account-kicker">ACCOUNT / ACCESS</span><h2 data-account-gate-title>{c.loginTitle}</h2><p>{c.loginNote}</p></header><WorkspaceButton type="submit" tone="primary" class="account-button account-primary" data-account-login>{c.login}</WorkspaceButton><WorkspaceButton data-account-retry hidden>{ui.retry}</WorkspaceButton></section>
     <div class="account-workspace" data-account-workspace hidden><AccountSections locale={locale}/><div class="account-panels">
     <section data-account-panel="overview" class="account-section account-overview">

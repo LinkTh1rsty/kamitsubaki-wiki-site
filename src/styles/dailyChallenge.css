@@ -2,16 +2,16 @@
   --daily-line: var(--obs-border-strong);
   --daily-surface: var(--obs-surface-2);
   --daily-muted: rgb(var(--theme-fg-rgb) / .76);
-  --daily-match: #236449;
-  --daily-partial: #795000;
-  --daily-miss: #575d69;
-  color: var(--theme-fg);
-  line-height: 1.6;
-}
-:root[data-theme='dark'] .daily-challenge {
   --daily-match: #8addb4;
   --daily-partial: #f2c571;
   --daily-miss: #c4cad4;
+  color: var(--theme-fg);
+  line-height: 1.6;
+}
+:root[data-theme='light'] .daily-challenge {
+  --daily-match: #236449;
+  --daily-partial: #795000;
+  --daily-miss: #575d69;
 }
 .daily-challenge [hidden] { display: none !important; }
 .daily-challenge :focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
