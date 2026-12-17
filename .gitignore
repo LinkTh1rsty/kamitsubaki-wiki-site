@@ -44,6 +44,7 @@ Thumbs.db
 .reasonix/
 reasonix.toml
 .workbuddy/
+.qoder/
 
 # Logs
 *.log

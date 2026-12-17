@@ -5,7 +5,7 @@ locale: "zh-tw"
 order: 5
 title: "功能維護"
 summary: "按當前實現檢查活動中心、觀測面板、文章閱讀器和共用編輯器。"
-generatedFromHash: "f5c0f551c8682d79ef05"
+generatedFromHash: "e06b6194f82c5f6ba0ff"
 generated: true
 generatedFrom: "zh"
 ---
