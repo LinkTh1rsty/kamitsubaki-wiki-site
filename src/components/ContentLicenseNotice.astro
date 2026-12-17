@@ -34,6 +34,7 @@ const copy = resolveLocaleCopy({
     source: '原始来源',
     attribution: '署名',
     modifications: '修改说明',
+    adapted4: '条目中注明来源的改编文字采用 CC BY-NC-SA 4.0 国际许可协议。',
     media: '本页图片、封面、歌词、音视频、角色设计、Logo、商标及其他第三方素材不适用上述文字许可；其权利归原权利人所有。',
     licenses: {
       'CC-BY-NC-SA-4.0': {
@@ -60,6 +61,7 @@ const copy = resolveLocaleCopy({
     source: '原典',
     attribution: '表示',
     modifications: '変更内容',
+    adapted4: '出典を示した翻案テキストは、CC BY-NC-SA 4.0 国際ライセンスで提供されます。',
     media: '本ページの画像、ジャケット、歌詞、音声・映像、キャラクターデザイン、ロゴ、商標、その他の第三者素材には上記の文章ライセンスは適用されず、権利は各権利者に帰属します。',
     licenses: {
       'CC-BY-NC-SA-4.0': {
@@ -86,6 +88,7 @@ const copy = resolveLocaleCopy({
     source: 'Original source',
     attribution: 'Attribution',
     modifications: 'Changes',
+    adapted4: 'Text adapted from the credited source is available under CC BY-NC-SA 4.0 International.',
     media: 'Images, cover art, lyrics, audio, video, character designs, logos, trademarks, and other third-party material on this page are excluded from the text license above; rights remain with their respective owners.',
     licenses: {
       'CC-BY-NC-SA-4.0': {
@@ -115,6 +118,9 @@ const licenseUrls: Partial<Record<LicenseCode, string>> = {
 
 const licenseCopy = copy.licenses[resolvedLicense.code];
 const licenseUrl = licenseUrls[resolvedLicense.code];
+const description = resolvedLicense.code === 'CC-BY-NC-SA-4.0' && resolvedLicense.sourceUrl && resolvedLicense.attribution
+  ? copy.adapted4
+  : licenseCopy.description;
 ---
 
 <aside
@@ -134,7 +140,7 @@ const licenseUrl = licenseUrls[resolvedLicense.code];
     )}
   </div>
 
-  <p class="mt-3 text-xs leading-6 text-white/58 sm:text-[13px]">{licenseCopy.description}</p>
+  <p class="mt-3 text-xs leading-6 text-white/58 sm:text-[13px]">{description}</p>
 
   {(resolvedLicense.sourceUrl || resolvedLicense.attribution || resolvedLicense.modifications) && (
     <dl class="mt-4 grid gap-3 border-t border-white/8 pt-4 text-xs leading-5 text-white/52 sm:grid-cols-3">
