@@ -1,0 +1,125 @@
+---
+import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
+import WorkspaceToolbar from '../../../components/WorkspaceToolbar.astro';
+import WorkspaceButton from '../../../components/WorkspaceButton.astro';
+import WorkspaceControl from '../../../components/WorkspaceControl.astro';
+import LoadingStatus from '../../../components/LoadingStatus.astro';
+import { supportedLocales } from '../../../lib/i18n.mjs';
+import { dailyChallengeCopy } from '../../../lib/dailyChallengeCopy.mjs';
+import { productionOrigin } from '../../../lib/searchMetadata.mjs';
+import '../../../styles/dailyChallenge.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+const { locale = 'zh' } = Astro.params;
+const c = dailyChallengeCopy(locale);
+const modes = ['chain', 'dle'] as const;
+---
+
+<WorkspaceLayout locale={locale} width="wide" path="/labs/daily/" title={c.title} intro={c.summary}
+  backHref={`/${locale}/labs/`} backLabel="LABs">
+  <noscript><p>{c.noscript}</p></noscript>
+  <div class="daily-challenge" data-daily data-copy={JSON.stringify(c)} data-locale={locale}
+    data-index={`/${locale}/labs/challenge-index.json`} data-share-origin={productionOrigin}>
+    <div data-loading hidden><LoadingStatus label={c.loading}/><span aria-hidden="true">{c.loading}</span></div>
+    <div data-error hidden>
+      <p role="alert">{c.loadError}</p>
+      <WorkspaceButton data-retry>{c.retry}</WorkspaceButton>
+    </div>
+    <div data-ready hidden>
+      <div class="daily-tabs ui-workspace-tabs" role="tablist" aria-label={c.title}>
+        {modes.map((mode, index) => (
+          <WorkspaceButton type="button" id={`daily-tab-${mode}`} role="tab" aria-controls={`daily-panel-${mode}`}
+            aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} data-mode={mode}>{c[mode]}</WorkspaceButton>
+        ))}
+      </div>
+      <div class="daily-layout">
+        <div class="daily-game">
+          <header class="daily-round-header">
+            <div><p data-round-label></p><small data-clock>{c.time}</small></div>
+            <div class="daily-round-actions">
+              <WorkspaceButton data-practice aria-pressed="false">{c.practice}</WorkspaceButton>
+              <WorkspaceButton data-new-practice hidden>{c.newPractice}</WorkspaceButton>
+            </div>
+          </header>
+          {modes.map((mode) => (
+            <section id={`daily-panel-${mode}`} role="tabpanel" aria-labelledby={`daily-tab-${mode}`} data-panel={mode} hidden>
+              <p class="daily-rules">{mode === 'chain' ? c.chainRules : c.dleRules}</p>
+              {mode === 'chain' ? <>
+                <dl class="daily-endpoints">
+                  <div><dt>{c.start}</dt><dd data-start></dd></div>
+                  <div><dt>{c.end}</dt><dd data-end></dd></div>
+                </dl>
+                <h2 data-path-label>{c.path}</h2>
+                <ol class="daily-path" data-path></ol>
+                <WorkspaceToolbar>
+                  <WorkspaceButton data-undo>{c.undo}</WorkspaceButton>
+                  <WorkspaceButton data-hint>{c.hint}</WorkspaceButton>
+                </WorkspaceToolbar>
+                <p class="daily-clue" data-hint-text role="status" hidden></p>
+              </> : <>
+                <div class="daily-pool">
+                  <label for="daily-pool">{c.category}</label>
+                  <WorkspaceControl as="select" id="daily-pool" data-pool>
+                    <option value="songs">{c.songs}</option><option value="people">{c.people}</option>
+                  </WorkspaceControl>
+                  <p data-remaining role="status"></p>
+                </div>
+              </>}
+              <div class="daily-picker" data-picker>
+                <label for={`daily-search-${mode}`} id={`daily-label-${mode}`} data-label>{mode === 'chain' ? c.neighbors : c.guessSong}</label>
+                <WorkspaceControl id={`daily-search-${mode}`} type="search" autocomplete="off" role="combobox"
+                  aria-autocomplete="list" aria-expanded="false" aria-controls={`daily-options-${mode}`}
+                  aria-describedby={`daily-results-${mode}`} data-search/>
+                <p id={`daily-results-${mode}`} data-option-count role="status"></p>
+                <ul id={`daily-options-${mode}`} class="daily-options" data-options role="listbox"
+                  aria-labelledby={`daily-label-${mode}`} hidden></ul>
+              </div>
+              {mode === 'dle' && <section data-history hidden><h2>{c.observation}</h2><ol class="daily-guesses" data-guesses></ol></section>}
+              <section class="daily-result" data-result hidden>
+                <h2 data-outcome tabindex="-1"></h2>
+                <div data-reveal></div>
+              </section>
+            </section>
+          ))}
+        </div>
+        <aside class="daily-sidebar">
+          <section aria-labelledby="daily-stats-title">
+            <h2 id="daily-stats-title">{c.stats}</h2>
+            <dl class="daily-stats">
+              <div><dt>{c.played}</dt><dd data-stat="days">0</dd></div>
+              <div><dt>{c.streak}</dt><dd data-stat="current">0</dd></div>
+              <div><dt>{c.best}</dt><dd data-stat="best">0</dd></div>
+            </dl>
+            <p data-storage role="status" hidden></p>
+            <details class="daily-backup">
+              <summary>{c.backup}</summary>
+              <p>{c.backupHint}</p>
+              <WorkspaceToolbar>
+                <WorkspaceButton data-export>{c.export}</WorkspaceButton>
+                <WorkspaceButton data-import>{c.import}</WorkspaceButton>
+              </WorkspaceToolbar>
+              <WorkspaceControl type="file" accept=".json,application/json" data-file hidden/>
+              <p data-backup-status role="status"></p>
+            </details>
+          </section>
+          <section class="daily-report" aria-labelledby="daily-report-title" data-report hidden>
+            <h2 id="daily-report-title">{c.report}</h2>
+            <canvas width="960" height="720" role="img" aria-label={c.report} data-canvas></canvas>
+            <WorkspaceToolbar>
+              <WorkspaceButton data-copy-report>{c.copy}</WorkspaceButton>
+              <WorkspaceButton data-download>{c.download}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <p data-share-status role="status"></p>
+            <WorkspaceControl as="textarea" data-share-text rows="6" readonly aria-label={c.report} hidden></WorkspaceControl>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </div>
+</WorkspaceLayout>
+
+<script>
+  import '../../../scripts/dailyChallenge.js';
+</script>

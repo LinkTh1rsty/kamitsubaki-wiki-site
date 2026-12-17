@@ -41,6 +41,9 @@ if(backendCharacters){
  targets.set(resolve(backend,'entities.json'),JSON.stringify(backendEntities,null,2)+'\n');
 }
 if(check){
- for(const [target,expected] of targets)if(await readFile(target,'utf8').catch(()=>null)!==expected)throw Error(`图库词条目录需要同步：${target}`);
+ for (const [target, expected] of targets) {
+   const current = await readFile(target, 'utf8').catch(() => null);
+   if (current?.replace(/\r\n/g, '\n') !== expected) throw Error(`图库词条目录需要同步：${target}`);
+ }
 }else for(const [target,expected] of targets)await writeFile(target,expected);
 console.log(`图库词条目录：${entities.length} 个对象`);

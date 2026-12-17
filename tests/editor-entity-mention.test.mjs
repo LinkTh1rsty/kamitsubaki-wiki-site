@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFile } from 'node:fs/promises';
-import { parse } from 'yaml';
+import { parseDocument } from '../scripts/v3/io.mjs';
 import { entityRoute } from '../src/lib/entityModel.mjs';
 import { entityLabel } from '../src/lib/entityLabels.mjs';
 import { buildEditorEntityMention, normalizeEditorEntityRecord, safeEditorEntityUrl, searchEditorEntityCatalog } from '../src/lib/editorEntityMention.mjs';
@@ -11,7 +11,7 @@ const entity = { kind:'people', id:'observer', entityType:'virtual-avatar', titl
 
 test('mention links accept the same canonical route shape as published V3 entities', async () => {
   const source = await readFile(new URL('../src/content/people/solo/kaf/zh.md',import.meta.url),'utf8');
-  const data = parse(source.match(/^---\s*\n([\s\S]*?)\n---/)[1]);
+  const { data } = parseDocument(source);
   const url = `/zh${entityRoute(data)}`;
   assert.equal(url,'/zh/database/artists/solo/kaf/');
   assert.equal(safeEditorEntityUrl(url,'zh','kaf'),url);

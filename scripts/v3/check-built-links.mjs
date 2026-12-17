@@ -7,7 +7,7 @@ function record(href,source){
  try{const url=new URL(href,origin+source);if(url.origin!==origin||!localized.test(url.pathname)||/^\/(zh|ja|en|zh-tw|zh-hk)\/404\/?$/.test(url.pathname))return;urls.add(url.pathname);if(retired.test(url.pathname)&&!retiredLinks.has(url.pathname))retiredLinks.set(url.pathname,source);}catch{}
 }
 function visit(value){if(Array.isArray(value))return value.forEach(visit);if(value&&typeof value==='object')for(const [key,item]of Object.entries(value)){if(['path','href','url'].includes(key)&&typeof item==='string'&&localized.test(item))record(item,'/');else visit(item);}}
-for(const locale of ['zh','ja','en','zh-tw','zh-hk'])for(const endpoint of ['search-index','home-catalog','catalog-index','labs-catalog','game-index'])visit(JSON.parse(await readFile(`${root}/${locale}/${endpoint}.json`,'utf8')));
+for(const locale of ['zh','ja','en','zh-tw','zh-hk'])for(const endpoint of ['search-index','home-catalog','catalog-index','labs-catalog','game-index','labs/challenge-index','labs/passport-catalog','music-atlas','contribute/radar-index'])visit(JSON.parse(await readFile(`${root}/${locale}/${endpoint}.json`,'utf8')));
 async function walk(dir){const files=[];for(const entry of await readdir(dir,{withFileTypes:true})){const path=join(dir,entry.name);if(entry.isDirectory())files.push(...await walk(path));else if(entry.name.endsWith('.html'))files.push(path);}return files;}
 const files=await walk(root);let unresolvedReferences=0;
 for(let start=0;start<files.length;start+=16)await Promise.all(files.slice(start,start+16).map(async file=>{

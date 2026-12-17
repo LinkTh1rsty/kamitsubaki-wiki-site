@@ -1,0 +1,128 @@
+---
+import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
+import WorkspaceToolbar from '../../../components/WorkspaceToolbar.astro';
+import WorkspaceControl from '../../../components/WorkspaceControl.astro';
+import WorkspaceButton from '../../../components/WorkspaceButton.astro';
+import Icon from '../../../components/Icon.astro';
+import LoadingStatus from '../../../components/LoadingStatus.astro';
+import { radarHeadlineIssues, radarIssues, radarTiers, radarSorts, radarQueryLimit } from '../../../lib/completionRadar.mjs';
+import { completionRadarCopy } from '../../../lib/completionRadarCopy.mjs';
+import { entityTypes } from '../../../lib/entityContract.mjs';
+import { entityLabel } from '../../../lib/entityLabels.mjs';
+import { supportedLocales } from '../../../lib/i18n.mjs';
+import '../../../styles/completionRadar.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map(locale => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const c = completionRadarCopy(locale);
+const types = Object.fromEntries(entityTypes.map(type => [type, entityLabel(type, locale)]));
+const filters = [
+  { name: 'type', label: c.type, options: entityTypes.map(key => [key, types[key]]) },
+  { name: 'issue', label: c.issue, options: radarIssues.map(key => [key, c.issues[key][0]]) },
+  { name: 'tier', label: c.tier, options: radarTiers.map(key => [key, c.tiers[key]]) },
+  { name: 'sort', label: c.sort, options: radarSorts.map(key => [key, c.sorts[key]]) },
+];
+---
+
+<WorkspaceLayout locale={locale} title={c.title} intro={c.intro} path="/contribute/radar/" width="wide" backHref={`/${locale}/contribute/`} backLabel={c.back}>
+  <noscript><p>{c.noscript} <a href={`/${locale}/contribute/`}>{c.back}</a></p></noscript>
+  <div class="completion-radar" data-radar data-locale={locale} data-copy={JSON.stringify({ ...c, types })}>
+    <div data-radar-loading hidden><LoadingStatus label={c.loading}/></div>
+    <div class="radar-state" data-radar-error hidden>
+      <p role="alert">{c.error}</p>
+      <WorkspaceButton data-radar-retry>{c.retry}</WorkspaceButton>
+    </div>
+    <div data-radar-content hidden>
+      <div class="radar-overview">
+        <section class="radar-health" aria-labelledby="radar-health">
+          <div class="radar-section-heading">
+            <h2 id="radar-health" tabindex="-1">{c.health}</h2>
+            <span data-radar-total></span>
+          </div>
+          <div class="radar-health-track" aria-hidden="true">
+            {radarTiers.map(tier => <span data-radar-segment={tier} data-tier={tier}></span>)}
+          </div>
+          <dl class="radar-tiers">
+            {radarTiers.map(tier => <div data-tier={tier}><dt>{c.tiers[tier]}</dt><dd data-radar-tier={tier}></dd></div>)}
+          </dl>
+          <div class="radar-issue-chips" role="group" aria-label={c.otherIssues}>
+            {radarHeadlineIssues.map(issue => (
+              <WorkspaceButton tone="quiet" data-radar-chip={issue} aria-pressed="false" aria-controls="radar-tasks">
+                {c.issues[issue][0]} <span data-radar-chip-count></span>
+              </WorkspaceButton>
+            ))}
+          </div>
+        </section>
+        <section class="radar-quick" aria-labelledby="radar-quick">
+          <div class="radar-section-heading">
+            <h2 id="radar-quick">{c.quick}</h2><Icon name="sparkles"/>
+          </div>
+          <p class="radar-quick-intro" data-radar-quick-intro>{c.quickIntro}</p>
+          <div aria-live="polite" aria-atomic="true" data-radar-announcement class="sr-only"></div>
+          <div data-radar-drawn hidden>
+            <h3 data-radar-task-title></h3>
+            <ul class="radar-task-hints" data-radar-hints></ul>
+            <div class="radar-actions">
+              <WorkspaceButton href="#radar-tasks" tone="primary" data-radar-quick-edit>{c.editQuick}</WorkspaceButton>
+              <WorkspaceButton href="#radar-tasks" tone="quiet" data-radar-quick-read>{c.readQuick}</WorkspaceButton>
+            </div>
+          </div>
+          <WorkspaceButton class="radar-draw" data-radar-draw>
+            <span data-radar-first-draw>{c.draw}</span><span data-radar-redraw hidden>{c.redraw}</span>
+          </WorkspaceButton>
+        </section>
+      </div>
+
+      <section class="radar-tasks" aria-labelledby="radar-tasks">
+        <h2 id="radar-tasks" tabindex="-1">{c.tasks}</h2>
+        <details class="radar-filter-panel" data-radar-filter-panel open>
+          <summary>{c.filters}</summary>
+          <form data-radar-filters role="search" aria-label={c.filters}>
+            <WorkspaceToolbar>
+              <label><span>{c.query}</span><WorkspaceControl type="search" name="q" maxlength={radarQueryLimit} placeholder={c.placeholder}/></label>
+              {filters.map(({ name, label, options }) => (
+                <label><span>{label}</span><WorkspaceControl as="select" name={name}>
+                  {name !== 'sort' && <option value="">{c.any}</option>}
+                  {options.map(([value, label]) => <option value={value}>{label}</option>)}
+                </WorkspaceControl></label>
+              ))}
+              <div class="radar-filter-actions">
+                <label class="radar-stubs"><WorkspaceControl type="checkbox" name="stubs" value="1"/> <span>{c.stubs}</span></label>
+                <WorkspaceButton type="reset" tone="quiet">{c.clear}</WorkspaceButton>
+              </div>
+            </WorkspaceToolbar>
+          </form>
+        </details>
+        <p class="radar-result-count" data-radar-count role="status"></p>
+        <div class="radar-state" data-radar-empty hidden>
+          <p data-radar-empty-message></p>
+          <WorkspaceButton data-radar-clear>{c.clear}</WorkspaceButton>
+        </div>
+        <ul class="radar-results" data-radar-list></ul>
+        <WorkspaceButton class="radar-more" data-radar-more hidden>{c.loadMore}</WorkspaceButton>
+      </section>
+    </div>
+    <template data-radar-row>
+      <li class="radar-record">
+        <div class="radar-record-heading">
+          <div>
+            <p class="radar-record-type" data-radar-type></p>
+            <h3 data-radar-title></h3>
+            <p class="radar-romanized" data-radar-romanized></p>
+          </div>
+          <div class="radar-record-score" data-radar-score><strong></strong><small></small></div>
+        </div>
+        <ul class="radar-missing" data-radar-missing></ul>
+        <div class="radar-actions">
+          <WorkspaceButton href="#radar-tasks" tone="quiet" data-radar-read>{c.read}</WorkspaceButton>
+          <WorkspaceButton href="#radar-tasks" tone="secondary" data-radar-edit>{c.edit}</WorkspaceButton>
+        </div>
+      </li>
+    </template>
+  </div>
+</WorkspaceLayout>
+
+<script>import '../../../scripts/completionRadar.js';</script>

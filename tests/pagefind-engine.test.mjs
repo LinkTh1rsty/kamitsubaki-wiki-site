@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdir,mkdtemp,readFile,rm,writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
-import {join} from 'node:path';
+import {dirname,join,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {createIndex,close} from 'pagefind';
 import {pagefindRecord} from '../scripts/pagefind-integration.mjs';
@@ -20,9 +20,18 @@ test('real Pagefind WASM preserves artist aliases, CJK folding, body phrases and
    {id:'song',title:'魔女',aliases:['花譜 KAF'],kind:'work-track',text:'V.W.P 的代表歌曲'},
   ];
   for(const entry of records){const result=await index.addHTMLFile(pagefindRecord({...entry,locale:'zh',path:'/zh/database/'+entry.id+'/'},foldCjkSearchText(entry.text)));assert.deepEqual(result.errors,[]);}
-  await index.writeFiles({outputPath:directory});await close();
-  globalThis.fetch=async url=>{const path=new URL(url,'file://'+directory+'/');return new Response(await readFile(path),{headers:{'Content-Type':path.pathname.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});};
-  const engine=await import(pathToFileURL(join(directory,'pagefind.js')));await engine.options({basePath:'file://'+directory+'/',language:'zh'});
+  // Read the real bundle from the API and let Node materialize this fixture on Windows as well.
+  const {files,errors}=await index.getFiles();
+  assert.deepEqual(errors,[]);
+  for(const file of files){
+   const target=join(directory,file.path);
+   await mkdir(dirname(target),{recursive:true});
+   await writeFile(target,file.content);
+  }
+  await close();
+  const base=pathToFileURL(directory+sep).href;
+  globalThis.fetch=async url=>{const path=new URL(url,base);return new Response(await readFile(path),{headers:{'Content-Type':path.pathname.endsWith('.wasm')?'application/wasm':'application/octet-stream'}});};
+  const engine=await import(new URL('pagefind.js',base));await engine.options({basePath:base,language:'zh'});
   const search=async(query,filters)=>{const result=await searchPagefind(engine,foldCjkSearchText(query),filters?.kind);return Promise.all(result.map(item=>item.data()));};
   for(const query of ['花譜','花谱','KAF','かふ','KAFf','花普'])assert.equal((await search(query))[0].meta.id,'kaf',query);
   for(const query of ['V.W.P','VWP','Virtual Witch Phenomenon'])assert.equal((await search(query))[0].meta.id,'vwp',query);

@@ -1,0 +1,201 @@
+---
+import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
+import WorkspaceToolbar from '../../../components/WorkspaceToolbar.astro';
+import WorkspaceControl from '../../../components/WorkspaceControl.astro';
+import WorkspaceButton from '../../../components/WorkspaceButton.astro';
+import Icon from '../../../components/Icon.astro';
+import LoadingStatus from '../../../components/LoadingStatus.astro';
+import { resolveLocaleCopy, supportedLocales } from '../../../lib/i18n.mjs';
+import {
+  PASSPORT_DIM_RANGE, PASSPORT_GALLERY_API, PASSPORT_LIMITS, PASSPORT_PANEL_OPACITY_RANGE,
+  PASSPORT_SONG_LIMIT, PASSPORT_ZOOM_RANGE, emptySideBackground,
+} from '../../../lib/observerPassport.mjs';
+import { observerPassportCopy, passportFeatureSummary, passportFeatureTitle } from '../../../lib/observerPassportCopy.mjs';
+import '../../../styles/observerPassport.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+const { locale = 'zh' } = Astro.params;
+const c = observerPassportCopy(locale);
+const tabs = ['profile', 'background', 'releases', 'lives', 'preview'] as const;
+const sides = ['front', 'back', 'both'] as const;
+const shortFields = ['pronounsOrTag', 'ageGroup', 'region', 'faction', 'hobbies'] as const;
+const longFields = ['originStory', 'aboutMe', 'note'] as const;
+const sliders = [{ key: 'dim', ...PASSPORT_DIM_RANGE }, { key: 'zoom', ...PASSPORT_ZOOM_RANGE },
+  { key: 'focusX', min: 0, max: 100 }, { key: 'focusY', min: 0, max: 100 }] as const;
+const initialBackground = emptySideBackground();
+---
+<WorkspaceLayout locale={locale} width="wide" path="/labs/passport/"
+  title={resolveLocaleCopy(passportFeatureTitle, locale)} intro={resolveLocaleCopy(passportFeatureSummary, locale)}
+  eyebrow="KAMITSUBAKI OBSERVER CARD" backHref={`/${locale}/labs/`} backLabel="LABs">
+  <noscript><p>{c.noscript}</p></noscript>
+  <div class="passport" data-passport data-copy={JSON.stringify(c)} data-locale={locale}
+    data-catalog={`/${locale}/labs/passport-catalog.json`} data-gallery-api={import.meta.env.PUBLIC_GALLERY_API_URL || PASSPORT_GALLERY_API}>
+    <div data-passport-loading hidden><LoadingStatus label={c.loading} /> <span aria-hidden="true">{c.loading}</span></div>
+    <div data-passport-load-error hidden>
+      <p role="alert">{c.loadError}</p>
+      <WorkspaceButton data-passport-retry>{c.retry}</WorkspaceButton>
+    </div>
+    <div data-passport-ready hidden>
+      <div class="passport-tabs ui-workspace-tabs" role="tablist" aria-label={resolveLocaleCopy(passportFeatureTitle, locale)}>
+        {tabs.map((key, index) => <WorkspaceButton type="button" role="tab" id={`passport-tab-${key}`}
+          aria-selected={index === 0 ? 'true' : 'false'} aria-controls={`passport-panel-${key}`}
+          tabindex={index === 0 ? 0 : -1} data-tab={key}>{c[key]}</WorkspaceButton>)}
+      </div>
+      <div class="passport-grid">
+        <div class="passport-editor">
+          <p class="passport-hint" data-storage-status role="status"></p>
+          <section id="passport-panel-profile" role="tabpanel" aria-labelledby="passport-tab-profile" data-panel="profile">
+            <div class="passport-fields">
+              <label>{c.nickname}<WorkspaceControl data-field="nickname" maxlength={PASSPORT_LIMITS.nickname} autocomplete="off" /></label>
+              <label>{c.since}<WorkspaceControl data-field="sinceDate" placeholder="YYYY-MM" maxlength={10}
+                autocomplete="off" aria-describedby="passport-date-hint" /></label>
+              <div class="passport-wide">
+                <p class="passport-hint" id="passport-date-hint">{c.sinceHint}</p>
+                <p class="passport-hint" id="passport-date-error" data-date-error hidden>{c.invalidDate}</p>
+              </div>
+              {shortFields.map(key => <label>{c[key]}<WorkspaceControl data-field={key} maxlength={PASSPORT_LIMITS[key]} autocomplete="off" /></label>)}
+              <label>{c.favoriteProject}<WorkspaceControl data-field="favoriteProject" maxlength={PASSPORT_LIMITS.favoriteProject} autocomplete="off" /></label>
+              <label class="passport-wide">{c.chooseProject}<WorkspaceControl as="select" data-project>
+                <option value="">{locale === 'en' ? 'Select a project to fill…' : locale === 'ja' ? '企画を選択して入力…' : locale.startsWith('zh-') ? '選擇企劃填入…' : '选择企划填入…'}</option>
+              </WorkspaceControl></label>
+            </div>
+            <div class="passport-oshi">
+              <label>{c.oshi}<WorkspaceControl as="select" data-oshi aria-describedby="passport-oshi-hint">
+                <option value="">{c.chooseOshi}</option>
+              </WorkspaceControl></label>
+              <p class="passport-hint" id="passport-oshi-hint">{c.oshiHint}</p>
+              <ol data-oshi-list class="passport-oshi-list"></ol>
+            </div>
+            <div class="passport-song-picker">
+              <label for="passport-song">{c.signature}</label>
+              <WorkspaceControl id="passport-song" data-song-query maxlength={PASSPORT_SONG_LIMIT} autocomplete="off"
+                role="combobox" aria-autocomplete="list" aria-haspopup="listbox" aria-expanded="false"
+                aria-controls="passport-song-options" aria-describedby="passport-song-hint" />
+              <ul class="passport-song-options" id="passport-song-options" role="listbox" aria-label={c.signature} hidden></ul>
+              <p class="passport-hint" id="passport-song-hint" data-song-hint>{c.songHint}</p>
+              <ol class="passport-oshi-list" data-songs></ol>
+            </div>
+            <div class="passport-fields">
+              {longFields.map(key => <label class="passport-wide">{c[key]}
+                <WorkspaceControl data-field={key} maxlength={PASSPORT_LIMITS[key]} autocomplete="off" />
+              </label>)}
+            </div>
+            <details class="passport-backup">
+              <summary>{c.backup}</summary>
+              <p class="passport-hint">{c.importing}</p>
+              <WorkspaceToolbar>
+                <WorkspaceButton data-export-backup>{c.export}</WorkspaceButton>
+                <WorkspaceButton data-import-backup>{c.import}</WorkspaceButton>
+                <WorkspaceButton data-reset>{c.reset}</WorkspaceButton>
+                <WorkspaceButton data-undo hidden>{c.undo}</WorkspaceButton>
+              </WorkspaceToolbar>
+              <WorkspaceControl type="file" accept=".json,application/json" data-backup-file hidden />
+              <p class="passport-hint" data-backup-status role="status"></p>
+            </details>
+          </section>
+          <section id="passport-panel-background" role="tabpanel" aria-labelledby="passport-tab-background" data-panel="background" hidden>
+            <div class="passport-fields passport-appearance">
+              <label>{c.style}<WorkspaceControl as="select" data-field="themeStyle">
+                <option value="obsidian">{c.obsidian}</option><option value="paper">{c.paper}</option>
+              </WorkspaceControl></label>
+              <div class="passport-range">
+                <label for="passport-panel-opacity">{c.panelOpacity}</label>
+                <output class="ui-terminal" for="passport-panel-opacity" data-panel-opacity-value>{PASSPORT_PANEL_OPACITY_RANGE.default}%</output>
+                <WorkspaceControl id="passport-panel-opacity" type="range" min={PASSPORT_PANEL_OPACITY_RANGE.min}
+                  max={PASSPORT_PANEL_OPACITY_RANGE.max} value={PASSPORT_PANEL_OPACITY_RANGE.default} data-panel-opacity />
+              </div>
+            </div>
+            <WorkspaceToolbar class="passport-background-actions">
+              <div class="passport-background-tabs ui-workspace-tabs" role="group" aria-label={c.backgroundSide}>
+                {(['front', 'back'] as const).map((side, index) => <WorkspaceButton data-bg-side={side}
+                  aria-pressed={index === 0 ? 'true' : 'false'} aria-current={index === 0 ? 'true' : 'false'}>
+                  {side === 'front' ? c.backgroundFront : c.backgroundBack}
+                </WorkspaceButton>)}
+              </div>
+              <WorkspaceButton data-bg-copy-other>{c.copyBackground}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <WorkspaceToolbar class="passport-background-actions">
+              <WorkspaceButton data-local-image-trigger aria-describedby="passport-local-image-hint">{c.localImage}</WorkspaceButton>
+              <WorkspaceButton data-image-clear aria-pressed="true">{c.grid}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <WorkspaceControl type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" data-local-image-file hidden />
+            <p class="passport-hint" id="passport-local-image-hint">{c.localImageHint}</p>
+            <WorkspaceToolbar class="passport-local-image" data-local-image-selection hidden>
+              <span data-local-image-name></span>
+              <WorkspaceButton data-local-image-remove>{c.localImageRemove}</WorkspaceButton>
+            </WorkspaceToolbar>
+            <p class="passport-hint" data-local-image-status role="status"></p>
+            <div class="passport-fields passport-sliders" data-image-adjust hidden>
+              {sliders.map(({ key, min, max }) => <div class="passport-range">
+                <label for={`passport-bg-${key}`}>{c[key]}</label>
+                <output class="ui-terminal" for={`passport-bg-${key}`} data-range-value={key}>{initialBackground[key]}%</output>
+                <WorkspaceControl id={`passport-bg-${key}`} type="range" min={min} max={max} value={initialBackground[key]} data-background-field={key} />
+              </div>)}
+            </div>
+            <WorkspaceToolbar class="passport-filters">
+              <label class="passport-search">{c.imageSearch}<WorkspaceControl type="search" maxlength={120} data-image-search /></label>
+              <label>{c.artist}<WorkspaceControl as="select" data-image-artist><option value="">{c.all}</option></WorkspaceControl></label>
+              <label>{c.imageType}<WorkspaceControl as="select" data-image-type><option value="">{c.all}</option>
+                {Object.entries(c.imageTypes).map(([key, title]) => <option value={key}>{String(title)}</option>)}
+              </WorkspaceControl></label>
+              <label class="passport-inline"><WorkspaceControl type="checkbox" data-image-oshi />{c.oshiOnly}</label>
+            </WorkspaceToolbar>
+            <p class="passport-hint" data-gallery-status role="status"></p>
+            <div class="passport-backgrounds" data-backgrounds></div>
+            <WorkspaceButton class="passport-background-more" data-image-more hidden>{c.moreBackgrounds}</WorkspaceButton>
+          </section>
+          <section id="passport-panel-releases" role="tabpanel" aria-labelledby="passport-tab-releases" data-panel="releases" hidden>
+            <WorkspaceToolbar class="passport-filters">
+              <label class="passport-search">{c.filterRelease}<WorkspaceControl type="search" data-release-search /></label>
+              <label>{c.artist}<WorkspaceControl as="select" data-release-artist><option value="">{c.all}</option></WorkspaceControl></label>
+              <label>{c.releaseType}<WorkspaceControl as="select" data-release-type><option value="">{c.all}</option>
+                {Object.entries(c.releaseTypes).map(([key, label]) => <option value={key}>{String(label)}</option>)}
+              </WorkspaceControl></label>
+              <label class="passport-inline"><WorkspaceControl type="checkbox" data-release-checked />{c.checked}</label>
+            </WorkspaceToolbar>
+            <p class="passport-hint" data-release-results role="status"></p>
+            <ul class="passport-catalog" data-release-list></ul>
+          </section>
+          <section id="passport-panel-lives" role="tabpanel" aria-labelledby="passport-tab-lives" data-panel="lives" hidden>
+            <WorkspaceToolbar class="passport-filters">
+              <label class="passport-search">{c.filterLive}<WorkspaceControl type="search" data-live-search /></label>
+              <label class="passport-inline"><WorkspaceControl type="checkbox" data-live-checked />{c.checked}</label>
+            </WorkspaceToolbar>
+            <p class="passport-hint" data-live-results role="status"></p>
+            <ul class="passport-catalog" data-live-list></ul>
+          </section>
+          <p class="passport-hint passport-local">{c.local}</p>
+        </div>
+        <section class="passport-preview" id="passport-panel-preview" aria-labelledby="passport-preview-title" data-panel="preview">
+          <h2 id="passport-preview-title">{c.preview}</h2>
+          <div class="passport-preview-tabs ui-workspace-tabs" role="tablist" aria-label={c.preview}>
+            {sides.map((key, index) => <WorkspaceButton role="tab" id={`passport-side-${key}`} aria-controls="passport-canvases"
+              aria-selected={index === 0 ? 'true' : 'false'} tabindex={index === 0 ? 0 : -1} data-side={key}>{c[key]}</WorkspaceButton>)}
+          </div>
+          <div id="passport-canvases" class="passport-canvases" role="tabpanel" aria-labelledby="passport-side-front">
+            <canvas class="passport-canvas" width="1600" height="900" role="img" aria-label={c.front} data-poster="front"></canvas>
+            <canvas class="passport-canvas" width="1600" height="900" role="img" aria-label={c.back} data-poster="back" hidden></canvas>
+          </div>
+          <p class="passport-hint" data-background-status role="status"></p>
+          <WorkspaceToolbar class="passport-share">
+            <WorkspaceButton tone="primary" data-download="both"><Icon name="download" />{c.downloadBoth}</WorkspaceButton>
+            <WorkspaceButton data-download="front">{c.downloadFront}</WorkspaceButton>
+            <WorkspaceButton data-download="back">{c.downloadBack}</WorkspaceButton>
+            <WorkspaceButton data-copy-card><Icon name="copy" />{c.copy}</WorkspaceButton>
+          </WorkspaceToolbar>
+          <p class="passport-hint" data-share-status role="status"></p>
+          <details class="passport-transcript" data-transcript>
+            <summary>{c.transcript}</summary>
+            <pre data-text-card tabindex="0"></pre>
+          </details>
+        </section>
+      </div>
+    </div>
+  </div>
+</WorkspaceLayout>
+
+<script>
+  import '../../../scripts/observerPassport.js';
+</script>
