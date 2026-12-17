@@ -5,7 +5,7 @@ locale: "zh-hk"
 order: 2
 title: "編輯與新建百科詞條"
 summary: "從閲讀器進入編輯器，補全屬性與來源，核對差異後提交 GitHub PR。"
-generatedFromHash: "af1efbf8df39b1fdaf28"
+generatedFromHash: "c0902b1ec44e1b4db55a"
 generated: true
 generatedFrom: "zh"
 ---

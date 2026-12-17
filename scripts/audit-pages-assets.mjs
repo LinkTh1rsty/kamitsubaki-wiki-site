@@ -28,13 +28,20 @@ export async function auditPagesAssets(outputDirectory, options = {}) {
     path: relative(root, path).replaceAll('\\', '/'),
     size,
   });
+  const counts = new Map();
+  for (const file of files) {
+    const { path } = toAsset(file);
+    const slash = path.indexOf('/');
+    const group = slash < 0 ? '(root)' : path.slice(0, slash);
+    counts.set(group, (counts.get(group) || 0) + 1);
+  }
 
   return {
     root,
     maxBytes,
     filesScanned: files.length,
     nearFileLimit: files.length >= Math.min(18000, Math.floor(maxFiles * .9)),
-    byDirectory: Object.fromEntries([...files.reduce((counts,{path})=>{const key=relative(root,path).split(/[\\/]/)[0];const group=relative(root,path).includes('/')?key:'(root)';counts.set(group,(counts.get(group)||0)+1);return counts;},new Map())].sort(([a],[b])=>a.localeCompare(b))),
+    byDirectory: Object.fromEntries([...counts].sort(([a], [b]) => a.localeCompare(b))),
     maxFiles,
     tooManyFiles: files.length > maxFiles,
     largest: bySizeDescending[0] ? toAsset(bySizeDescending[0]) : null,
