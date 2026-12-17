@@ -4,7 +4,7 @@ import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import WorkspaceShell from '../components/WorkspaceShell.astro';
 import DocsSearch from '../components/DocsSearch.astro';
-import {getCollection} from 'astro:content';
+import {getBuildCollection as getCollection} from '../lib/contentAuditContext';
 import {getLocalizedSite} from '../lib/homeData.mjs';
 import {getManualCatalog} from '../lib/docsCenter.mjs';
 import {docsCopy} from '../lib/docsCopy.mjs';
