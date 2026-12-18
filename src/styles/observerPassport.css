@@ -210,6 +210,7 @@ html body .passport .passport-record > select { width: clamp(110px, 28%, 150px);
 }
 
 @media (max-width: 520px) {
+  .passport .passport-tabs { flex-wrap: wrap; overflow-x: visible; gap: 6px; }
   html body .passport :is(.passport-tabs, .passport-preview-tabs, .passport-background-tabs) > button { font-size: 12px; }
   .passport-fields:not(.passport-sliders) { grid-template-columns: minmax(0, 1fr); }
   .passport :is(.passport-oshi-list li, .passport-record) { gap: 8px; }

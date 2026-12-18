@@ -286,9 +286,21 @@ function mountPassport(root, catalog, copy) {
     });
   }
   const project = $('[data-project]');
-  const projects = catalog.projects.map(({ id, title }) => ({
-    id, label: title, title: title.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').slice(0, PASSPORT_LIMITS.favoriteProject),
-  }));
+  const projectTitleCounts = new Map();
+  for (const { title } of catalog.projects) {
+    projectTitleCounts.set(title, (projectTitleCounts.get(title) || 0) + 1);
+  }
+  const animeTag = locale === 'en' ? 'Anime' : locale === 'ja' ? 'アニメ' : locale.startsWith('zh-') ? '動畫' : '动画';
+  const projects = catalog.projects.map(({ id, title }) => {
+    const duplicate = (projectTitleCounts.get(title) || 0) > 1;
+    const suffix = duplicate ? (id.endsWith('-anime') ? animeTag : id) : '';
+    const label = suffix ? `${title} (${suffix})` : title;
+    return {
+      id,
+      label,
+      title: title.replace(/[\u0000-\u001f\u007f-\u009f]/gu, ' ').slice(0, PASSPORT_LIMITS.favoriteProject),
+    };
+  });
   for (const { id, label } of projects) project.append(option(id, label));
   project.addEventListener('change', () => {
     const choice = projects.find(({ id }) => id === project.value);
@@ -301,7 +313,9 @@ function mountPassport(root, catalog, copy) {
     const group = element('optgroup');
     group.label = label;
     for (const artist of catalog.artists.filter(({ entityType }) => entityType === type)) {
-      const name = artist.romanized && artist.romanized !== artist.name ? `${artist.name} / ${artist.romanized}` : artist.name;
+      const romanized = String(artist.romanized || '').trim();
+      const duplicateRomanized = !romanized || artist.name.toLowerCase().includes(romanized.toLowerCase());
+      const name = duplicateRomanized ? artist.name : `${artist.name} / ${romanized}`;
       group.append(option(artist.id, name));
     }
     if (group.children.length) oshiSelect.append(group);
