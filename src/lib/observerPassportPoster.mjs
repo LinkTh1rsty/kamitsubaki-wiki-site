@@ -225,7 +225,7 @@ export function renderPassportPoster(canvas, passport, stats, copy, side = 'fron
 
   function identity() {
     text(copy.identity, 52, 57, 1030, { family: serif, size: 28 });
-    label('SYS.VER_3.4 // FRONT', 1548, 38, 450, 'right');
+    label('SYS.VER_3.6 // FRONT', 1548, 38, 450, 'right');
     label(observationId(passport), 1548, 63, 450, 'right');
 
     function field(x, y, w, h, title, value, style) {

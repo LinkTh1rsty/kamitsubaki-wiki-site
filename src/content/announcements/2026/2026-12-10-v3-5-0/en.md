@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.5.0: Meet the Rebuilt KAMITSUBAKI Observer Assistant — Fullscreen Studio, Reading Rail, Visual Archive Cards & Open Web Search"
 summary: "Rebuilt the Observer Assistant from the ground up with seamless fullscreen Studio and reading-rail handoff, automatic KAMITSUBAKI Image Archive visual cards, open real-time web search and page reading, wiki navigation guides, durable conversation history, and upgraded site-wide search."
 order: -15
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

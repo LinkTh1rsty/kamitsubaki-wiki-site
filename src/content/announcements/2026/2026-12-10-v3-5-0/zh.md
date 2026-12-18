@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.5.0：全新「神椿观测助手」正式上线——全屏观测室、词条伴读侧栏、视觉档案配图与开放式全网检索"
 summary: "彻底重构站内 AI 观测助手，推出全屏观测室与词条伴读侧栏无缝续聊、神椿图片档案自动配图、开放式全网实时检索与网页正文精读、百科关联导览及会话持久化，并同步升级全站搜索架构。"
 order: -15
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---
