@@ -10,7 +10,7 @@ import '../lib/communityLocationRuntime.js';
 import {createCommunityLocationPicker} from '../lib/communityLocationPicker.js';
 import {mountFilterPopover} from '../lib/filterPopover.js';
 import {readActivityState,activityRange,transitionActivity,pastActivities,addDays} from '../lib/activityCenterState.mjs';
-import {activityBase,activityCard,activityHref,getActivities,cachedActivities,element,observeActivities,trackActivity} from '../lib/activityClient.js';
+import {activityBase,activityCard,activityHref,activityLocationParams,getActivities,cachedActivities,element,observeActivities,trackActivity} from '../lib/activityClient.js';
 
 export function initActivityCenter(root){
  if(!root||root.dataset.mounted)return;root.dataset.mounted='true';
@@ -38,13 +38,16 @@ export function initActivityCenter(root){
  const monthly=()=>state.view==='calendar'&&state.range==='month'&&!searching();
  const points=()=>data.points.filter(p=>(state.deadlines||p.type==='main')&&(state.range!=='deadline'||p.type!=='main'));
  const readCached=async(params,signal,force=false)=>{const key=JSON.stringify(params),entry=queryCache.get(key),saved=entry&&Date.now()-entry.at<300000?entry.data:cachedActivities(base,params);if(!force&&saved&&!saved.cache?.stale)return saved;const result=await getActivities(base,params,{signal});queryCache.set(key,{data:result,at:Date.now()});return result;};
+ const syncMonthLabel=()=>{const label=$('[data-activity-month-label]'),val=form.elements.month.value||state?.month;if(!label||!val)return;try{label.textContent=new Intl.DateTimeFormat(locale,{year:'numeric',month:'short',timeZone:'UTC'}).format(new Date(val+'-01T12:00Z'));}catch{label.textContent=val;}};
+ form.elements.month.addEventListener('click',()=>{try{form.elements.month.showPicker?.();}catch{}});
  function controls(){
+  syncMonthLabel();
   root.dataset.activeSource=state.source;root.dataset.view=monthly()?'calendar':'agenda';
   root.querySelectorAll('[data-official-only]').forEach(n=>n.hidden=state.source!=='official');root.querySelectorAll('[data-community-only]').forEach(n=>n.hidden=state.source!=='community');
   root.querySelectorAll('[data-activity-tab]').forEach(a=>{if(a.dataset.activityTab===state.source)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   root.querySelectorAll('[data-activity-view]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.activityView===(monthly()?'calendar':'agenda'))));root.querySelectorAll('[data-activity-range]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.activityRange===state.range)));
   const hasFilters=Object.values(filters()).some(Boolean)||!state.deadlines;$('[data-activity-clear]').hidden=!hasFilters;$('[data-activity-filter-details]').dataset.active=String(hasFilters);$('[data-activity-calendar-panel]').hidden=!monthly();$('[data-activity-agenda]').hidden=monthly();$('[data-activity-agenda-loading]').hidden=state.requestState!=='loading';$('[data-activity-past-archive]').hidden=state.range==='past';
-  const params=new URLSearchParams({...filters(),locale}),path=state.source==='official'?'/api/activity-center/official/calendar.ics':'/api/community-activities/calendar.ics',url=activityBase(base)+path+'?'+params;$('[data-activity-subscribe]').href=url.replace(/^https?:/,'webcal:');$('[data-activity-subscribe]').dataset.url=url;
+  const params=new URLSearchParams(activityLocationParams({...filters(),locale})),path=state.source==='official'?'/api/activity-center/official/calendar.ics':'/api/community-activities/calendar.ics',url=activityBase(base)+path+'?'+params;$('[data-activity-subscribe]').href=url.replace(/^https?:/,'webcal:');$('[data-activity-subscribe]').dataset.url=url;
  }
  const card=(item,options={})=>activityCard(item,{locale,copy:c,base,...options});
  function jump(item){const s=item.schedule;let day=s.startDate;if(s.kind==='timed')day=new Intl.DateTimeFormat('en-CA',{timeZone:s.timeZone,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(s.startAt));if(!day)return;state={...state,month:day.slice(0,7),date:day,range:'month',view:'calendar'};form.elements.month.value=state.month;form.elements.q.value='';sync();void load();$('[data-activity-calendar-panel]').scrollIntoView({block:'start'});}

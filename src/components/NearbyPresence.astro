@@ -1,0 +1,13 @@
+---
+// Whole-site presence heartbeat. It never reads or reports a location; it only
+// keeps the signed-in account's session alive so "site-wide online" is measured
+// across every page, not just the nearby page.
+const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki');
+---
+<div data-nearby-presence data-api-base={apiBase} hidden aria-hidden="true"></div>
+<script>
+  import {state} from '../scripts/accountStore.js';
+  import {startNearbyPresence} from '../scripts/nearbyPresence.js';
+  const root = document.querySelector<HTMLElement>('[data-nearby-presence]');
+  if (root) startNearbyPresence({apiBase: root.dataset.apiBase || '', getViewer: () => state.viewer});
+</script>

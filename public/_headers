@@ -16,3 +16,37 @@
 /_editor/*
   Access-Control-Allow-Origin: https://admin.kamitsubaki.wiki
   Vary: Origin
+
+/zh/nearby
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/zh/nearby/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/zh-tw/nearby
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/zh-tw/nearby/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/zh-hk/nearby
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/zh-hk/nearby/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/ja/nearby
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/ja/nearby/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/en/nearby
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+/en/nearby/*
+  ! Permissions-Policy
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self), payment=(), usb=()
+
+/maps/community-groups/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=86400

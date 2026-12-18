@@ -21,5 +21,5 @@ export const creatorCenterCopy=locale=>{
   ja:{deleting:'クローズ・削除中',syncing:'GitHub と同期中',publish_failed:'マージ済み・公開失敗',refreshStatus:'状態を更新',retrySync:'同期を再試行'},
   en:{deleting:'Closing and deleting',syncing:'Syncing with GitHub',publish_failed:'Merged · publication failed',refreshStatus:'Refresh status',retrySync:'Retry sync'}
  },locale);
- return {...base,...timeline,...controls,...gallery,...flow,community:resolveLocaleCopy({zh:'观测者企划',ja:'観測者企画',en:'Observer Projects'},locale),phase:{...base.phase,...flow,withdrawn:controls.withdrawn},status:{...base.status,withdrawn:controls.withdrawn},imageStatus:{...base.imageStatus,withdrawn:controls.withdrawn}};
+ return {...base,...timeline,...controls,...gallery,...flow,community:resolveLocaleCopy({zh:'观测者企划',ja:'観測者企画',en:'Observer Projects'},locale),community_group:resolveLocaleCopy({zh:'地区同好群',ja:'地域ファングループ',en:'Regional Fan Groups'},locale),phase:{...base.phase,...flow,withdrawn:controls.withdrawn},status:{...base.status,withdrawn:controls.withdrawn},imageStatus:{...base.imageStatus,withdrawn:controls.withdrawn}};
 };

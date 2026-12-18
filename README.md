@@ -7,6 +7,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
+安装前请先切换到 `.node-version` 指定的 Node.js 版本。开发服务器会跳过本机快照、依赖仓库和构建产物的文件监听，避免 Windows 下扫描这些目录时触发 SSR 模块加载超时。
+
 常用命令：`pnpm test`、`pnpm check`、`pnpm docs:check`、`pnpm build`。其余命令见 package.json，CI 配置见 .github/workflows。
 
 `prototypes/novel-editor` 是正式编辑器源码，主站的 build:editor 会安装并构建它。`prototypes/chronoframe-explore` 是独立影像馆服务源码，两者仍由现有入口使用。

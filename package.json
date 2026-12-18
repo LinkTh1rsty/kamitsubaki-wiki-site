@@ -48,7 +48,9 @@
     "build:editor": "node scripts/build-editor-workbench.mjs",
     "build:site-components": "node scripts/build-site-components.mjs",
     "check:mature-components": "node scripts/build-site-components.mjs --check && node scripts/sync-companion-ui.mjs --check && node scripts/complete-ui-controls.mjs --check && node scripts/build-game-ui.mjs --check && node scripts/sync-traditional-definition.mjs --check && node scripts/sync-support-catalog.mjs --check && node scripts/generate-support-qr.mjs --check",
-    "node:check": "node scripts/check-node-version.mjs"
+    "node:check": "node scripts/check-node-version.mjs",
+    "nearby:dev": "node scripts/nearby-dev-server.mjs",
+    "nearby:dev:seed": "node scripts/nearby-dev-server.mjs --seed"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",

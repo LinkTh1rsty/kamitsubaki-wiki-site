@@ -28,6 +28,7 @@ if(root){
  const stateName=row=>c.phase?.[row.phase]||c.status[row.state]||row.raw_status;
  const nextTarget=row=>{
   if(row.type==='community')return `/${row.locale||locale}/community/activities/apply/?revision=${encodeURIComponent(row.id)}`;
+  if(row.type==='community_group')return (row.state==='draft'||row.state==='attention')?`/${row.locale||locale}/community/groups/apply/?revision=${encodeURIComponent(row.id)}`:`/${row.locale||locale}/contribute/review/?kind=groups&id=${encodeURIComponent(row.id)}`;
   if(row.state==='draft'){
    if(row.type==='entry'&&row.kind==='draft')return `/${row.locale||locale}/contribute/editor/?draftPath=${encodeURIComponent(row.id)}`;
    if(row.type==='timeline')return `/${locale}/chronicle/submit/?draft=${encodeURIComponent(row.id)}`;

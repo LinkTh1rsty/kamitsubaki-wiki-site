@@ -13,6 +13,7 @@ import {formatCommunityLocation} from '../src/lib/communityLocationFormat.mjs';
 import {createCommunityLocationPicker} from '../src/lib/communityLocationPicker.js';
 import {initCommunityCalendar} from '../src/scripts/communityCalendar.js';
 import {renderCommunityPage} from '../functions/_shared/communityPage.mjs';
+import {initCommunityDocument} from '../src/scripts/communityDocument.js';
 
 function editor(locale='en'){const dom=new JSDOM(communityEditorMarkup(communityCopy(locale)),{url:'https://wiki.example/en/community/activities/apply/?draft=local',runScripts:'outside-only'}),w=dom.window;w.setLoadingStatus=setLoadingStatus;w.Intl=Intl;w.CommunityDateTime=DateTime;w.structuredClone=structuredClone;w.AbortSignal=AbortSignal;w.HTMLElement.prototype.scrollIntoView=()=>{};w.fetch=async url=>({ok:true,json:async()=>url.endsWith('/session')?{accountId:'bob',administrator:false}:{items:[]}});w.eval('window.initEditor='+initCommunityEditor.toString());const root=w.document.querySelector('form'),e=w.initEditor(root,{locale,copy:communityCopy(locale),operationId:'local'});return {dom,w,root,e};}
 test('editing preserves each original language and deadline labels remain distinct from categories',async()=>{
@@ -85,4 +86,49 @@ test('public activity and series HTML start with bounded images and keep origina
   assert.ok(!dom.window.document.body.innerHTML.includes('evil.example'));dom.window.close();
  }}finally{globalThis.fetch=original;}
 
+});
+
+test('public community links and image credits only link to HTTP(S) destinations', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const document = {
+    title: 'Public series', sourceLocale: 'en', body: 'Details',
+    links: [{ label: 'Public website', url: 'https://series.example/' }, { label: 'Email', url: 'mailto:info@example.org' }],
+    media: [{ author: 'Artist', sourceUrl: 'ftp://media.example/source' }],
+  };
+  const template = '<html><head><title>Template</title></head><body><main data-community-document="series"><section data-community-content></section></main></body></html>';
+  globalThis.fetch = async () => Response.json({ series: document, activities: [] });
+  const response = await renderCommunityPage({
+    request: new Request('https://wiki.example/en/community/series/public/'),
+    params: { locale: 'en', id: 'public' },
+    env: { ASSETS: { fetch: async () => new Response(template) } },
+  }, 'series');
+  const dom = new JSDOM(await response.text());
+  t.after(() => dom.window.close());
+  assert.deepEqual([...dom.window.document.querySelectorAll('a[href]')].map(({ href }) => href), ['https://series.example/']);
+  assert.match(dom.window.document.querySelector('.community-image-credit').textContent, /Artist/);
+
+  const fallback = new JSDOM(template.replace('data-community-document="series"',
+    'data-community-document="series" data-community-id="public" data-locale="en" data-copy="{}"'));
+  const previous = globalThis.document;
+  globalThis.document = fallback.window.document;
+  try {
+    await initCommunityDocument(fallback.window.document.querySelector('main'));
+    assert.deepEqual([...fallback.window.document.querySelectorAll('.community-actions a[href]')].map(({ href }) => href),
+      ['https://series.example/']);
+  } finally {
+    globalThis.document = previous;
+    fallback.window.close();
+  }
+});
+
+test('a response without the requested public document uses the upstream error page', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ activity: { title: 'Other type', sourceLocale: 'en' } }));
+  const response = await renderCommunityPage({
+    request: new Request('https://wiki.example/en/community/series/missing/'),
+    params: { locale: 'en', id: 'missing' },
+    env: { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } },
+  }, 'series');
+  assert.equal(response.status, 503);
+  assert.match(response.headers.get('cache-control'), /no-store/);
 });

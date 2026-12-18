@@ -4,6 +4,7 @@ import { loadEnv } from 'vite';
 import searchIndex from './scripts/search-index-integration.mjs';
 import pagefind from './scripts/pagefind-integration.mjs';
 import localPagefind from './scripts/local-pagefind-plugin.mjs';
+import localObserverMap from './scripts/local-observer-map-plugin.mjs';
 import {visualExplorerProxy} from './scripts/visual-explorer-proxy.mjs';
 import { productionOrigin } from './src/lib/searchMetadata.mjs';
 
@@ -13,6 +14,24 @@ import { siteMarkdownOptions } from './src/lib/markdown.mjs';
 import thumbnails from './scripts/thumbnail-integration.mjs';
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
+const nearbyDevProxy = process.env.NEARBY_DEV_SERVER === '1'
+  ? {
+      '/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
+      '/api/community-groups': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
+      '/_AMapService': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
+    }
+  : {};
+const excludeLegacyMapSecret = {
+  name: 'wiki-exclude-legacy-map-secret',
+  config(_config, { command }) {
+    // The build transform snapshots public variables before configResolved.
+    if (command === 'build') return { define: { 'import.meta.env.PUBLIC_AMAP_SECURITY_CODE': 'undefined' } };
+  },
+  configResolved({ env }) {
+    // Vite's dev server serializes the public environment for browser modules.
+    delete env.PUBLIC_AMAP_SECURITY_CODE;
+  },
+};
 // Use font-display: fallback (100ms short block period) so cached/fast fonts paint with zero FOUT jump,
 // while slow networks still fall back quickly without multi-second invisible text.
 const fallbackFontDisplay = () => ({
@@ -42,9 +61,12 @@ export default defineConfig({
     server: {
       strictPort: process.env.ONLINE_INTEGRATION === 'true',
       allowedHosts: ['dev.kamitsubaki.wiki'],
-      proxy: visualExplorerProxy(),
+      // Local snapshots, package stores and build output can contain entire
+      // project copies. Watching them delays SSR module loads on Windows.
+      watch: { ignored: ['**/.local/**', '**/.pnpm-store/**', '**/.wrangler/**', '**/dist/**'] },
+      proxy: {...visualExplorerProxy(), ...nearbyDevProxy},
     },
-    plugins: [workspaceBoundary(), localPagefind(), fallbackFontDisplay(), tailwindcss()],
+    plugins: [excludeLegacyMapSecret, workspaceBoundary(), localPagefind(), localObserverMap(), fallbackFontDisplay(), tailwindcss()],
   },
   markdown: {
     syntaxHighlight: false,

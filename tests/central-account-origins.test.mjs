@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
+import { build } from 'vite';
 import {centralAccountProductionOrigins,centralAccountReturnOrigins,centralAccountFrontendOrigin,centralAccountReturnTo} from '../src/lib/centralAccountOrigins.mjs';
 const production=['https://kamitsubaki.wiki','https://chat.kamitsubaki.wiki','https://dev.kamitsubaki.wiki','https://dev-chat.kamitsubaki.wiki','https://kamitsubaki-companion.pages.dev','https://kamitsubaki-companion-site.pages.dev','https://zh.kamitsubaki.wiki','https://en.kamitsubaki.wiki','https://ja.kamitsubaki.wiki','https://kamitsubaki.wiki.linkth1rsty.cc'];
 test('central account client uses the exact production return registry',()=>{
@@ -61,4 +63,26 @@ test('workspace configuration fails closed instead of navigating to production',
   assert.throws(()=>centralAccountReturnOrigins(workspace.PUBLIC_WORKSPACE_API_ORIGIN,{...workspace,PUBLIC_WORKSPACE_WIKI_ORIGIN:value}),/workspace/i);
  const off={...workspace,PUBLIC_WORKSPACE_ISOLATED:'false'};
  assert.deepEqual(centralAccountReturnOrigins('https://api.kamitsubaki.wiki',off),production);
+});
+
+test('the client account bundle exposes only the required workspace environment',async()=>{
+ const unrelatedValue='legacy-nearby-value-must-stay-out-of-account-bundle';
+ const config={...workspace,PUBLIC_AMAP_SECURITY_CODE:unrelatedValue};
+ const bundle=await build({
+  configFile:false,
+  envDir:false,
+  logLevel:'silent',
+  define:Object.fromEntries(Object.entries(config).map(([key,value])=>[`import.meta.env.${key}`,JSON.stringify(value)])),
+  build:{
+   lib:{entry:fileURLToPath(new URL('../src/lib/centralAccountOrigins.mjs',import.meta.url)),formats:['es']},
+   write:false,
+  },
+ });
+ const [{output}]=bundle;
+ const [{code}]=output;
+ assert.equal(code.includes(unrelatedValue),false);
+ const client=await import(`data:text/javascript,${encodeURIComponent(code)}`);
+ assert.deepEqual(client.centralAccountReturnOrigins(workspace.PUBLIC_WORKSPACE_API_ORIGIN),[
+  workspace.PUBLIC_WORKSPACE_WIKI_ORIGIN,workspace.PUBLIC_WORKSPACE_COMPANION_ORIGIN,
+ ]);
 });

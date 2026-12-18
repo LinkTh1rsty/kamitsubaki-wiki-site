@@ -12,17 +12,40 @@ const bundle=await build({entryPoints:[resolve('src/scripts/ownReview.js')],bund
 }}]});
 const pause=()=>new Promise(resolve=>setTimeout(resolve,10));
 async function until(fn){for(let i=0;i<100;i++){if(fn())return;await pause();}assert.ok(fn(),'state did not settle');}
-function setup(handler=()=>null){
- const dom=new JSDOM('<main data-own-review data-api="https://api.example" data-locale="zh"><button data-review-reload>重新读取</button><p data-review-status></p><div data-review-content></div></main>',{url:'https://wiki.example/zh/contribute/review/?id=articles:test',runScripts:'outside-only'});
+function setup(handler=()=>null, search='?id=articles:test'){
+ const dom=new JSDOM(`<main data-own-review data-api="https://api.example" data-groups-api-base="https://groups.example/" data-locale="zh">
+  <a data-review-view="content" class="dui-btn-primary" data-tone="primary" aria-pressed="true"></a>
+  <a data-review-view="groups" class="dui-btn-ghost" data-tone="secondary" aria-pressed="false"></a>
+  <button data-review-reload>重新读取</button><p data-review-status></p><div data-review-content></div></main>`,
+ {url:'https://wiki.example/zh/contribute/review/'+search,runScripts:'outside-only'});
  const w=dom.window,copy=reviewCopy('zh'),calls=[];
  w.document.querySelector('main').dataset.copy=JSON.stringify(copy);w.account={viewer:{userId:'alice'}};w.AbortSignal=AbortSignal;
  const data={request:{id:'articles:test',kind:'articles',title:'Article',status:'pending'},editor:{resourceId:'test'},events:[],revisions:[],threads:['one','two'].map(id=>({id,messages:[{actor_name:'Reviewer',body:id}]}))};
- w.fetch=async(url,options={})=>{const path=new URL(url).pathname,body=options.body&&JSON.parse(options.body);calls.push({path,body});return await handler({path,body,data})||Response.json({data:path.endsWith('/seen')||path.endsWith('/messages')?{}:data});};
+ w.fetch=async(url,options={})=>{const target=new URL(url,w.location.href),path=target.pathname,body=options.body&&JSON.parse(options.body);calls.push({path,body,origin:target.origin,credentials:options.credentials,headers:options.headers});return await handler({path,body,data})||Response.json({data:path.endsWith('/seen')||path.endsWith('/messages')?{}:data});};
  const start=()=>w.eval(bundle.outputFiles[0].text);
  const type=(index,value)=>{const input=w.document.querySelectorAll('textarea')[index];input.value=value;input.dispatchEvent(new w.Event('input',{bubbles:true}));};
  const send=index=>w.document.querySelectorAll('form')[index].dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
  return {w,copy,calls,start,type,send,close:()=>w.close()};
 }
+test('review toolbar matches the URL and group reviews use the configured API with account credentials',async()=>{
+ const q=setup(()=>Response.json({data:{items:[]}}),'?kind=groups');
+ try{
+  q.start();
+  await until(()=>q.calls.length);
+  for(const [kind,active] of [['content',false],['groups',true]]){
+   const tab=q.w.document.querySelector(`[data-review-view="${kind}"]`);
+   assert.equal(tab.getAttribute('aria-pressed'),String(active));
+   assert.equal(tab.dataset.tone,active?'primary':'secondary');
+   assert.equal(tab.classList.contains('dui-btn-primary'),active);
+   assert.equal(tab.classList.contains('dui-btn-ghost'),!active);
+  }
+  const [call]=q.calls;
+  assert.equal(call.path,'/api/community-groups/reviews');
+  assert.equal(call.origin,'https://groups.example');
+  assert.equal(call.credentials,'include');
+  assert.equal(call.headers['x-community-group-account'],'alice');
+ }finally{q.close();}
+});
 test('sending one reply preserves drafts in other threads and typing during the request',async()=>{
  let resolveWrite;
  const q=setup(({path})=>path.endsWith('/messages')?new Promise(r=>{resolveWrite=r;}):null);
