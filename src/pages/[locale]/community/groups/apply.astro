@@ -28,7 +28,7 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
     <div class="group-editor-controls group-editor-login">
       <span data-group-editor-auth></span>
       <WorkspaceButton href={'/'+locale+'/account/'} data-group-sign-in hidden>{c.signIn}</WorkspaceButton>
-      <WorkspaceButton href={'/'+locale+'/contribute/review/'} data-group-editor-review>{c.review}</WorkspaceButton>
+      <WorkspaceButton href={'/'+locale+'/contribute/review/?kind=groups'} data-group-editor-review>{c.review}</WorkspaceButton>
     </div>
     <p data-group-editor-status role="status" aria-live="polite"></p>
     <div class="group-editor-grid">

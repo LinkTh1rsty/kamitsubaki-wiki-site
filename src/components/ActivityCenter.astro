@@ -4,9 +4,10 @@ import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from './Icon.astro';
 import ContentSkeleton from './ContentSkeleton.astro';
 import {activityCopy} from '../lib/activityCopy.mjs';
+import {communityGroupsCopy} from '../lib/communityGroupsCopy.mjs';
 import '../styles/community.css';
 import '../styles/activityCenter.css';
-const {locale='zh',source='community'}=Astro.props,c=activityCopy(locale);
+const {locale='zh',source='community'}=Astro.props,c=activityCopy(locale),g=communityGroupsCopy(locale);
 const api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
 ---
 <section class="activity-center" data-ui-kit data-activity-center data-source={source} data-locale={locale} data-api={api} data-copy={JSON.stringify(c)}>
@@ -14,7 +15,7 @@ const api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLE
  <header class="activity-head"><div class="activity-heading"><h1>{c.title}</h1><p>{c.intro}</p></div><div class="activity-head-navigation"><nav class="activity-tabs dui-tabs dui-tabs-box" aria-label={c.title}>
   <a class="dui-tab" href={`/${locale}/community/activities/`} aria-current={source==='community'?'page':undefined} data-activity-tab="community" aria-label={c.communityTab}><span class="activity-label-full">{c.communityTab}</span><span class="activity-label-short" aria-hidden="true">{c.communityTabShort}</span></a>
   <a class="dui-tab" href={`/${locale}/events/?source=official`} aria-current={source==='official'?'page':undefined} data-activity-tab="official" aria-label={c.officialTab}><span class="activity-label-full">{c.officialTab}</span><span class="activity-label-short" aria-hidden="true">{c.officialTabShort}</span></a>
- </nav><a class="activity-text-action activity-apply" href={`/${locale}/community/activities/apply/?kind=promotion`} aria-label={c.publishProject}><span class="activity-label-full">{c.publishProject}</span><span class="activity-label-short" aria-hidden="true">{c.publishProjectShort}</span><Icon name="arrow-up-right"/></a></div></header>
+ </nav><a class="activity-text-action" href={`/${locale}/nearby/`} aria-label={g.title}><span>{g.title}</span><Icon name="arrow-up-right"/></a><a class="activity-text-action activity-apply" href={`/${locale}/community/activities/apply/?kind=promotion`} aria-label={c.publishProject}><span class="activity-label-full">{c.publishProject}</span><span class="activity-label-short" aria-hidden="true">{c.publishProjectShort}</span><Icon name="arrow-up-right"/></a></div></header>
  <form data-activity-filters class="activity-filters activity-bar">
   <div class="activity-month-step"><WorkspaceButton tone="quiet" data-activity-prev aria-label={c.previous}><Icon name="chevron-left"/></WorkspaceButton><label class="activity-month-picker"><span class="sr-only">{c.month}</span><span class="activity-month-display" data-activity-month-label aria-hidden="true"></span><Icon name="calendar-days"/><WorkspaceControl name="month" type="month" aria-label={c.month}/></label><WorkspaceButton tone="quiet" data-activity-next aria-label={c.next}><Icon name="chevron-right"/></WorkspaceButton><WorkspaceButton tone="quiet" data-activity-today>{c.today}</WorkspaceButton></div>
   <div data-activity-range-slot><div class="activity-ranges"><WorkspaceButton tone="quiet" data-activity-range="next">{c.nearby}</WorkspaceButton><WorkspaceButton tone="quiet" data-activity-range="deadline" data-community-only>{c.deadlineView}</WorkspaceButton><WorkspaceButton tone="quiet" data-activity-range="past">{c.past}</WorkspaceButton></div></div>
