@@ -1,8 +1,9 @@
 .music-atlas {
-  --atlas-line: var(--obs-border-strong);
-  --atlas-surface: var(--obs-surface-2);
-  --atlas-muted: color-mix(in srgb, var(--theme-fg) 80%, var(--theme-bg));
-  --atlas-control-line: color-mix(in srgb, var(--theme-fg) 57%, var(--theme-bg));
+  --atlas-line: var(--obs-border);
+  --atlas-surface: var(--obs-surface-1);
+  --atlas-surface-alt: var(--obs-surface-2);
+  --atlas-muted: var(--ui-color-muted);
+  --atlas-control-line: var(--obs-border-strong);
   min-width: 0;
   font: .9rem/1.55 var(--font-sans);
   color: var(--theme-fg);
@@ -18,14 +19,43 @@
 }
 .atlas-quick { margin-block: 0 .75rem }
 .atlas-quick strong { margin-inline-end: .25rem; font-size: .8rem }
-.atlas-view-bar { justify-content: space-between; gap: .75rem; margin-block: 1.25rem 0; padding-block: .55rem; border-block: 1px solid var(--atlas-line) }
+.atlas-view-bar { justify-content: space-between; gap: .75rem; margin-block: 1.25rem 0; padding-block: .65rem; border-block: 1px solid var(--atlas-line) }
+.atlas-view-switch {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-control);
+  background: var(--obs-surface-2);
+}
+.atlas-view-switch .workspace-button.dui-btn {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  min-height: 32px;
+  padding: 5px 13px;
+  border-radius: calc(var(--obs-radius-control) - 1px);
+  color: var(--ui-color-muted);
+}
+.atlas-view-switch .workspace-button.dui-btn:hover { color: var(--theme-fg); background: var(--obs-surface-1); }
+.atlas-view-switch .workspace-button.dui-btn[aria-pressed='true'] {
+  color: var(--theme-fg);
+  background: var(--obs-indicator-bg);
+  border: 0;
+  box-shadow: var(--obs-indicator-shadow);
+}
 .atlas-actions { gap: .75rem }
 .atlas-actions > a { min-height: 44px; align-content: center }
-.atlas-view-switch [aria-pressed='true'], .atlas-button[aria-pressed='true'] { color: var(--theme-bg); background: var(--theme-fg); border-color: var(--theme-fg) }
+.atlas-button[aria-pressed='true'] {
+  color: var(--theme-fg);
+  background: var(--obs-indicator-bg);
+  border-color: var(--obs-border-strong);
+  box-shadow: var(--obs-indicator-shadow);
+}
 .atlas-filters { border-block-end: 1px solid var(--atlas-line); padding-block-end: .75rem }
 .music-atlas summary { cursor: pointer }
 .atlas-filters > summary { min-height: 44px; padding: .55rem 0; font-weight: 600 }
-.atlas-filters > summary span:not(:empty) { margin-inline-start: .65rem; font: .8rem var(--font-mono); border: 1px solid var(--atlas-line); border-radius: 4px; padding: .15rem .35rem }
+.atlas-filters > summary span:not(:empty) { margin-inline-start: .65rem; font: .8rem var(--font-mono); border: 1px solid var(--atlas-line); border-radius: var(--obs-radius-item, 6px); background: var(--obs-surface-2); padding: .15rem .45rem }
 html body .music-atlas .atlas-filter-fields[data-workspace-toolbar] { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-block: 0 .65rem; border-block: 0; padding-block: .45rem }
 .music-atlas .workspace-control { max-width: 100%; width: 100% }
 html body .music-atlas :is(.workspace-control, .workspace-button:not([data-tone='quiet']):not([aria-pressed='true'])) {
@@ -39,7 +69,13 @@ html body .music-atlas :is(.workspace-control, .workspace-button):focus-visible 
 .atlas-count, .atlas-romanized, .atlas-track-meta time, .atlas-bar-count, .atlas-cell { font-family: var(--font-mono) }
 .atlas-coverage, .atlas-count, .atlas-romanized, .atlas-credit-label, .atlas-tag small, #atlas-matrix-hint { color: var(--atlas-muted) }
 .atlas-coverage, .atlas-count { margin-block: .6rem }
-.atlas-empty, .music-atlas [data-atlas-error], .music-atlas [data-atlas-loading] { border: 1px solid var(--atlas-line); padding: 1rem; margin-block: .75rem }
+.atlas-empty, .music-atlas [data-atlas-error], .music-atlas [data-atlas-loading] {
+  border: 1px dashed var(--obs-border-strong);
+  border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-1);
+  padding: 1.25rem;
+  margin-block: .75rem;
+}
 .atlas-share { display: grid; gap: .35rem; margin-block: .75rem }
 .atlas-track { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 26%); gap: .7rem 1rem; border-block-end: 1px solid var(--atlas-line); padding-block: .9rem }
 .atlas-track-main, .atlas-track-meta { min-width: 0; overflow-wrap: anywhere }
@@ -48,17 +84,17 @@ html body .music-atlas :is(.workspace-control, .workspace-button):focus-visible 
 .atlas-romanized { margin: 0 0 .5rem; font-size: .76rem }
 .atlas-track-meta { display: flex; flex-wrap: wrap; justify-content: flex-end; align-content: start; align-items: center; gap: .4rem }
 .atlas-track-meta time, .atlas-live, .atlas-tag, .atlas-credit-label { font-size: .77rem }
-.atlas-tag { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; border: 1px solid var(--atlas-line); border-inline-start: 2px solid var(--atlas-tag-accent, var(--atlas-line)); border-radius: 3px; padding: .18rem .4rem; background: var(--atlas-surface) }
+.atlas-tag { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: .35rem; border: 1px solid var(--atlas-line); border-inline-start: 2px solid var(--atlas-tag-accent, var(--obs-border-strong)); border-radius: var(--obs-radius-item, 6px); padding: .2rem .48rem; background: var(--atlas-surface-alt) }
 .atlas-tag small { font-size: .72rem }
 .atlas-credits { margin-top: .45rem }
-.atlas-live { padding: .25rem .45rem; border: 1px solid var(--atlas-line) }
+.atlas-live { padding: .35rem .55rem; border: 1px solid var(--atlas-line); border-radius: var(--obs-radius-control); background: var(--atlas-surface) }
 .atlas-live li { padding-inline-start: .45rem; margin-block-start: .3rem }
-.atlas-button, .atlas-cell { color: var(--theme-fg); background: var(--theme-bg); border: 1px solid var(--atlas-control-line); border-radius: 4px; cursor: pointer }
+.atlas-button, .atlas-cell { color: var(--theme-fg); background: var(--obs-surface-1); border: 1px solid var(--obs-border); border-radius: var(--obs-radius-control); cursor: pointer; transition: background-color 140ms ease, border-color 140ms ease }
 .atlas-button { min-height: 36px; padding: .25rem .65rem }
-.atlas-button:hover, .atlas-cell:hover { border-color: var(--theme-fg); text-decoration: underline }
+.atlas-button:hover, .atlas-cell:hover { background: var(--obs-surface-hover); border-color: var(--obs-border-strong); text-decoration: none }
 .music-atlas [data-atlas-more] { margin-block: .9rem }
 .atlas-radar-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr); gap: 1rem; margin-block: 0 1.5rem }
-.atlas-radar-summary > section { min-width: 0; padding: .9rem; border: 1px solid var(--atlas-line); border-radius: var(--obs-radius-card); background: var(--atlas-surface) }
+.atlas-radar-summary > section { min-width: 0; padding: 1rem 1.1rem; border: 1px solid var(--obs-border); border-radius: var(--obs-radius-card); background: var(--obs-surface-1); box-shadow: var(--obs-card-shadow) }
 .atlas-bars .atlas-button { width: 100%; display: grid; align-items: center; gap: .4rem; text-align: start }
 .atlas-ranking li + li { margin-top: .35rem }
 .atlas-ranking .atlas-button { grid-template-columns: minmax(4rem, 1fr) minmax(2rem, .7fr) auto; overflow-wrap: anywhere }

@@ -1,7 +1,7 @@
 .daily-challenge {
-  --daily-line: var(--obs-border-strong);
+  --daily-line: var(--obs-border);
   --daily-surface: var(--obs-surface-2);
-  --daily-muted: rgb(var(--theme-fg-rgb) / .76);
+  --daily-muted: var(--ui-color-muted);
   --daily-match: #8addb4;
   --daily-partial: #f2c571;
   --daily-miss: #c4cad4;
@@ -25,15 +25,17 @@
 .daily-game, .daily-sidebar > section {
   min-width: 0; padding: clamp(1rem, 2vw, 1.6rem); border: 1px solid var(--daily-line);
   border-radius: var(--obs-radius-card);
+  background: var(--obs-surface-1);
+  box-shadow: var(--obs-card-shadow);
 }
 .daily-round-header, .daily-round-actions, .daily-pool { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
 .daily-round-header { justify-content: space-between; padding-bottom: 1rem; border-bottom: 1px solid var(--daily-line); }
 .daily-round-header p, .daily-pool p { margin: 0; font-family: var(--font-mono); }
 .daily-round-header small, .daily-rules, .daily-clue, .daily-picker p, .daily-backup p, [data-storage] { color: var(--daily-muted); }
-.daily-round-header [aria-pressed='true'] { box-shadow: inset 0 -2px currentColor; }
+.daily-round-header [aria-pressed='true'] { background: var(--obs-indicator-bg); border-color: var(--obs-border-strong); box-shadow: var(--obs-indicator-shadow); color: var(--theme-fg); }
 .daily-rules { margin: 1rem 0; }
 .daily-endpoints { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .75rem; margin-bottom: 1.25rem !important; }
-.daily-endpoints div, .daily-guesses li, .daily-answer { background: var(--daily-surface); padding: .85rem; overflow-wrap: anywhere; }
+.daily-endpoints div, .daily-guesses li, .daily-answer { background: var(--daily-surface); border: 1px solid var(--daily-line); border-radius: var(--obs-radius-control); padding: .85rem; overflow-wrap: anywhere; }
 .daily-endpoints dt, .daily-stats dt, .daily-feedback dt { font-size: .8rem; color: var(--daily-muted); }
 .daily-endpoints dd, .daily-answer a { font-size: 1.1rem; font-weight: 600; }
 .daily-path, .daily-options, .daily-guesses { margin: 0 0 1rem; padding: 0; list-style: none; }

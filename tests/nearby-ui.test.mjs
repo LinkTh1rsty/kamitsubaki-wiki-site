@@ -130,7 +130,7 @@ test('vector regions show polygon focus and selection without a rectangular outl
 test('hover, active and disabled states match the workspace control language', () => {
   assert.match(tight, /:hover\{border-color:var\(--nearby-line-strong\);background:var\(--nearby-surface-strong\)/, 'hover uses surface + border lift');
   assert.match(tight, /opacity:\.45;cursor:not-allowed;pointer-events:none/, 'disabled controls dim and stop');
-  assert.match(tight, /\[aria-pressed='true'\]\{border-color:var\(--theme-fg\);background:var\(--theme-fg\);color:var\(--theme-bg\)/, 'pressed radius segment inverts');
+  assert.match(tight, /\[aria-pressed='true'\]\{border-color:var\(--obs-border-strong,var\(--nearby-line-strong\)\);background:var\(--obs-indicator-bg,var\(--nearby-surface-strong\)\)/, 'pressed radius segment uses Observatory indicator surface');
 });
 
 test('offline users get grayscale avatars plus a literal text badge', () => {
