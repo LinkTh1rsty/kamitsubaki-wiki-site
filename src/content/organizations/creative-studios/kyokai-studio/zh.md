@@ -5,16 +5,23 @@ id: "kyokai-studio"
 aliases: []
 presentation:
   sortOrder: 4
+  image: /images/contributions/dfb09ba38ffc29b713368b5ad281758c568e9f15086f4f63041f1282e4d85c5b.png
 relations: []
 entityType: "organization"
 orgType: "creative-studio"
 name: "KYOKAI STUDIO"
 summary: "与探求自身边界的艺术家合作，追求坚实而自由的音乐。"
+officialLinks:
+  - platform: official-site
+    label: 官方网站
+    url: https://kyokaistudio.jp/
 ---
 
 ## 简介
 
 「KYOKAI STUDIO」是 THINKR 旗下的音乐工作室，在 2026年9月5日的工作室重组公告中，以从「[KAMITSUBAKI STUDIO](/zh/projects/labels/kamitsubaki-studio)」分拆的形式正式设立。工作室与「持续探求自身边界的艺术家」协作，追求**坚实而自由的音乐**（日语原文：堅実で自由な音楽）。
+
+<img src="/images/contributions/dfb09ba38ffc29b713368b5ad281758c568e9f15086f4f63041f1282e4d85c5b.png" alt="KYOKAI STUDIO 的图标" width="168" height="168">
 
 按照 THINKR 公布的新架构，KAMITSUBAKI STUDIO 今后将专注于虚拟领域，而原神椿体系中以网络为活动据点的真人艺人与创作者阵容，则主要由 KYOKAI STUDIO 承接。在 THINKR 的「MUSIC & EXPERIENCE」板块下，KYOKAI STUDIO 与 KAMITSUBAKI STUDIO、[ALLT STUDIO](/zh/projects/labels/allt-studio) 并列。
 
