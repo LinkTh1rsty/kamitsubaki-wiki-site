@@ -142,7 +142,7 @@ test('V2.4.0 renders its navigation and account links in every locale',async()=>
   }
 });
 
-test('V3.1.1 through V3.6.0 announcements render localized routes and pin only V3.6.0', async () => {
+test('V3.1.1 through V3.6.1 announcements render localized routes and pin only V3.6.1', async () => {
   for (const archivedId of [
     '2026-09-30-v3-0-0',
     '2026-10-15-v3-1-0',
@@ -152,6 +152,7 @@ test('V3.1.1 through V3.6.0 announcements render localized routes and pin only V
     '2026-11-05-v3-3-0',
     '2026-11-30-v3-4-0',
     '2026-12-10-v3-5-0',
+    '2026-12-19-v3-6-0',
   ]) {
     const items = await Promise.all(locales.map((locale) => readAnnouncement(archivedId, locale)));
     assert.equal(items.every((item) => item.pinned === false && item.draft === false), true, archivedId);
@@ -162,7 +163,7 @@ test('V3.1.1 through V3.6.0 announcements render localized routes and pin only V
     assert.equal(items.every((item) => item.autoOpen === false), true, backfillId);
   }
 
-  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-12-19-v3-6-0', locale)));
+  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-12-21-v3-6-1', locale)));
   assert.equal(
     latestItems.every((item) => item.pinned === true && item.autoOpen === true && item.draft === false),
     true,
@@ -183,9 +184,10 @@ test('V3.1.1 through V3.6.0 announcements render localized routes and pin only V
       '2026-11-30-v3-4-0',
       '2026-12-10-v3-5-0',
       '2026-12-19-v3-6-0',
+      '2026-12-21-v3-6-1',
     ].map((id) => entryFor(id, 'zh')),
   );
-  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-12-19-v3-6-0/zh');
+  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-12-21-v3-6-1/zh');
 
   const routeExpectations = [
     ['2026-10-20-v3-1-1', ['account/', 'support/', 'contribute/review/', 'database/isotopes/kafu/']],
@@ -237,6 +239,24 @@ test('V3.1.1 through V3.6.0 announcements render localized routes and pin only V
         'contribute/',
         'account/creator/',
         'contribute/review/?kind=groups',
+      ],
+    ],
+    [
+      '2026-12-21-v3-6-1',
+      [
+        'account/',
+        'account/#security',
+        'account/#creator',
+        'contribute/radar/',
+        'contribute/',
+        'contribute/review/',
+        'database/music/',
+        'labs/',
+        'database/',
+        'chronicle/',
+        'announcements/',
+        'nearby/',
+        'labs/passport/',
       ],
     ],
   ];
