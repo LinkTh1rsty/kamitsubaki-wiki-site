@@ -144,6 +144,7 @@ if(root){
     const label=el('label',g.reviewNote,panel),input=el('textarea',undefined,label);
     const key=id+':decision';input.maxLength=5000;input.value=drafts.get(key)||'';
     input.addEventListener('input',()=>{drafts.set(key,input.value);updateDirty();});
+    const actions=el('div',undefined,panel);actions.className='own-review-decision-actions';
     for(const decision of ['changes','approved','rejected'])action(g[decision],()=>void perform(async()=>{
      if(decision!=='approved'&&!input.value.trim())return g.requireNote;
      const epoch=generation;
@@ -154,7 +155,7 @@ if(root){
      if(!accepted||epoch!==generation)return '';
      await call('/'+encodeURIComponent(id)+'/decision',{version:data.moderation.version,status:decision,note:input.value});
      drafts.delete(key);updateDirty();await open(id);return g[decision];
-    }),panel);
+    }),actions);
    }
   }
   el('h3',c.discussion);
@@ -205,7 +206,7 @@ if(root){
   el('h3',c.versions);
   for(const revision of data.revisions||[]){const details=el('details',undefined);details.className='own-review-version';el('summary',`第 ${revision.round} 轮 · ${revision.snapshot.title} · ${formatTime(revision.snapshot.sourceCreatedAt)||c.unrecorded}`,details);const body=revision.snapshot.content;el('pre',body.body||body.content||JSON.stringify(body,null,2),details);}
  }
- reload.addEventListener('click',()=>{if(!dirty||window.confirm(c.discard)){drafts.clear();operations.clear();dirty=false;void load();}});
+ reload.addEventListener('click',async()=>{if(!dirty||await confirmDialog(c.discard,{title:c.retry,accept:c.retry,cancel:g.reviewCancel})){drafts.clear();operations.clear();dirty=false;void load();}});
  window.addEventListener('kamitsubaki-account-state',()=>{
   const next=state.viewer?.userId||null;
   if(initialized&&next!==owner){generation++;owner=next;dirty=false;busy=false;reload.disabled=false;drafts.clear();operations.clear();view.replaceChildren();status.textContent=c.change;}

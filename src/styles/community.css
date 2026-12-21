@@ -307,8 +307,7 @@
 .community-editor [data-editor-status]:empty { display: none; }
 .community-editor [data-editor-status]:not(:empty) { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin: 0; border: 1px solid var(--obs-border); border-radius: var(--obs-radius-control); background: var(--obs-surface-1); font: 13px/1.7 var(--font-sans); color: var(--ui-color-muted); }
 .community-error-summary {
-  border: 1px solid color-mix(in oklab, var(--ui-color-error) 35%, var(--obs-border));
-  border-left: 3px solid var(--ui-color-error);
+  border: 1px solid color-mix(in oklab, var(--ui-color-error) 38%, var(--obs-border));
   border-radius: var(--obs-radius-control);
   padding: 12px 16px;
   background: color-mix(in oklab, var(--ui-color-error) 7%, var(--obs-surface-1));

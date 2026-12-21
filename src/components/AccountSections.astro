@@ -1,19 +1,30 @@
 ---
+import Icon from './Icon.astro';
 import {accountWorkspaceCopy} from '../lib/accountWorkspaceCopy.mjs';
 import {accountCopy} from '../lib/accountCopy.mjs';
 interface Props {locale:string; active?:'account'|'creator';}
 const {locale,active='account'}=Astro.props;
 const ui=accountWorkspaceCopy(locale),c=accountCopy(locale),base=`/${locale}/account/`;
 const creatorNavLabel=locale==='en'?'Submissions & reviews':locale==='ja'?'投稿・審査':'投稿与审稿';
-const profileNavLabel=locale==='en'?'Profile & security':locale==='ja'?'プロフィール・設定':'资料、安全与权益';
+const profileNavLabel=locale==='en'?'Profile & benefits':locale==='ja'?'プロフィール・特典':'个人资料与权益';
+const dataNavLabel=locale==='en'?'Data & privacy':locale==='ja'?'データ・プライバシー':'数据与隐私';
 const groups=[
-  {label:locale==='en'?'SPACE':locale==='ja'?'スペース':'我的空间',items:[['overview',ui.overview],['creator',creatorNavLabel],['library',c.library]]},
-  {label:locale==='en'?'SETTINGS':locale==='ja'?'設定':'账号与偏好',items:[['profile',profileNavLabel],['appearance',ui.appearance]]},
+  {label:locale==='en'?'SPACE':locale==='ja'?'スペース':'我的空间',items:[
+    ['overview',ui.overview,'layout-grid'],
+    ['creator',creatorNavLabel,'square-pen'],
+    ['library',c.library,'heart'],
+  ]},
+  {label:locale==='en'?'SETTINGS':locale==='ja'?'設定':'账号与偏好',items:[
+    ['profile',profileNavLabel,'user-round'],
+    ['security',ui.security,'link'],
+    ['data',dataNavLabel,'download'],
+    ['appearance',ui.appearance,'sliders-horizontal'],
+  ]},
 ] as const;
 ---
 <nav class="account-sections" aria-label={c.title}>
-  {groups.map(group=><div class="account-sections-group"><span class="account-sections-heading">{group.label}</span>{group.items.map(([key,label])=>{
-    const href=key==='creator'?`${base}creator/`:active==='creator'?`${base}#${key}`:`#${key}`;
-    return <a href={href} data-account-label={label} aria-current={key==='creator'&&active==='creator'?'page':key==='overview'&&active==='account'?'location':undefined}>{label}{key==='creator'&&<b data-creator-unread hidden></b>}</a>;
+  {groups.map(group=><div class="account-sections-group"><span class="account-sections-heading">{group.label}</span>{group.items.map(([key,label,icon])=>{
+    const href=active==='creator'?`${base}#${key}`:`#${key}`;
+    return <a href={href} data-account-label={label} aria-current={key==='creator'&&active==='creator'?'page':key==='overview'&&active==='account'?'location':undefined}><Icon name={icon} size={15} class="account-sections-icon"/><span>{label}</span>{key==='creator'&&<b data-creator-unread hidden></b>}</a>;
   })}</div>)}
 </nav>

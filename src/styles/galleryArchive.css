@@ -66,6 +66,7 @@
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .gallery-role-sort:hover { border-color: var(--obs-border-strong); background: var(--obs-surface-1); }
+.gallery-role-sort:focus-within { border-color: var(--ui-accent-color); background: var(--obs-surface-1); outline: 2px solid var(--ui-accent-color); outline-offset: 2px; }
 .gallery-role-sort > span {
   flex: none;
   font: 500 12px/1 var(--font-sans);
@@ -388,6 +389,7 @@ html[data-theme='light'] .gallery-role-card:not(.gallery-role-card--all):hover {
   transition: border-color 150ms ease, background-color 150ms ease;
 }
 .gallery-tag-chip:hover { border-color: var(--obs-border-strong); background: var(--obs-surface-1); }
+.gallery-tag-chip:focus-within { border-color: var(--ui-accent-color); background: var(--obs-surface-1); outline: 2px solid var(--ui-accent-color); outline-offset: 2px; }
 .gallery-archive .gallery-tag-chip > select.workspace-control.dui-select {
   appearance: none;
   -webkit-appearance: none;

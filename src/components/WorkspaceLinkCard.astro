@@ -32,6 +32,9 @@ html[data-theme='light'] .workspace-link-card:focus-visible{
   box-shadow:inset 0 1px 0 rgb(255 255 255/.9),0 6px 18px rgb(15 23 42/.06);
 }
 .workspace-link-card:active{transform:scale(.988)}
+.workspace-link-card:not(:has(small)){align-items:center;min-height:64px;padding:15px 20px}
+.workspace-link-card:not(:has(small)) .workspace-link-card-index{padding-top:0}
+.workspace-link-card:not(:has(small)) .workspace-link-card-arrow{margin-top:0}
 .workspace-link-card-index{
   display:inline-flex;
   align-items:center;

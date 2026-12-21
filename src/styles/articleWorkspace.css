@@ -130,10 +130,9 @@
   gap: 10px;
   margin: 12px 0;
   padding: 14px 16px;
-  border: 1px solid var(--obs-border);
-  border-left: 3px solid var(--ui-color-error);
+  border: 1px solid color-mix(in oklab, var(--ui-color-error) 38%, var(--obs-border));
   border-radius: var(--obs-radius-card, 12px);
-  background: var(--obs-surface-1);
+  background: color-mix(in oklab, var(--ui-color-error) 6%, var(--obs-surface-1));
 }
 .ve-article-save-conflict h3,
 .ve-article-save-conflict p { margin: 0; }

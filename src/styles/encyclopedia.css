@@ -6,7 +6,7 @@
 .wiki-v3 .intro { max-width: 70ch; line-height: 1.9; color: var(--ui-color-body); }
 .wiki-v3 a { text-underline-offset: 4px; }
 .wiki-v3 .toolbar, .wiki-v3 .morphs { display: flex; flex-wrap: wrap; gap: 10px; margin: 22px 0; }
-.wiki-v3 :is(input, select, button, .chip) {
+.wiki-v3 :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select, button, .chip) {
   border: 1px solid var(--obs-border-strong);
   background: var(--obs-surface-1);
   color: inherit;
@@ -44,8 +44,7 @@
 .wiki-v3 .related-list li { padding: 10px 0; border-bottom: 1px solid var(--obs-border); }
 .wiki-v3 .related-list small { color: var(--ui-color-muted); margin-left: 8px; }
 .wiki-v3 .archive-notice {
-  border: 1px solid var(--obs-border);
-  border-left: 3px solid var(--theme-accent-color);
+  border: 1px solid var(--obs-border-strong);
   border-radius: var(--obs-radius-card);
   padding: 16px 20px;
   background: var(--obs-surface-1);

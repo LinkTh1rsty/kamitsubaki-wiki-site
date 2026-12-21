@@ -9,7 +9,7 @@
 .ve-heading a { color: var(--ui-color-muted); font-size: 12px; }
 .ve-heading-actions, .ve-row-tools { display: flex; flex-wrap: wrap; gap: 8px; }
 
-.visual-editor button, .visual-editor select, .visual-editor input, .visual-editor textarea {
+.visual-editor button, .visual-editor select, .visual-editor input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), .visual-editor textarea {
   font: inherit;
   color: inherit;
   border: 1px solid var(--obs-border, var(--ui-line));
@@ -29,8 +29,8 @@
 .visual-editor button:disabled { opacity: .35; cursor: not-allowed; }
 .visual-editor button.ve-primary { background: var(--theme-fg); color: var(--theme-bg); border-color: var(--theme-fg); }
 .visual-editor label { display: grid; gap: 7px; margin-bottom: 15px; font-size: 12px; color: rgb(var(--theme-fg-rgb) / .75); }
-.visual-editor input, .visual-editor select, .visual-editor textarea { width: 100%; padding: 9px 10px; font-size: 13px; }
-.visual-editor input, .visual-editor select { min-height: 40px; }
+.visual-editor input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), .visual-editor select, .visual-editor textarea { width: 100%; padding: 9px 10px; font-size: 13px; }
+.visual-editor input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), .visual-editor select { min-height: 40px; }
 .visual-editor textarea { resize: vertical; }
 .visual-editor label > span { display: none; }
 .visual-editor h2 { font: 500 15px var(--font-sans); margin: 0 0 18px; }

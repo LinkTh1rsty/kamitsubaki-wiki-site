@@ -132,6 +132,7 @@
   color: var(--theme-accent-color);
   font-variant-numeric: tabular-nums;
 }
+.chronicle-editor [data-playhead-time]:empty { display: none; }
 .chronicle-editor [data-window] { margin-left: auto; color: var(--workspace-muted); }
 
 .chronicle-editor .timeline-editor-body { display: grid; grid-template-columns: 154px minmax(0, 1fr); }

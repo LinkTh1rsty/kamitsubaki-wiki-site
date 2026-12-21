@@ -23,7 +23,7 @@ const roles = Object.fromEntries([...atlas.creditRoles, ...atlas.performerRoles]
 const directory = `/${locale}/database/music/`;
 ---
 
-<WorkspaceLayout locale={locale} title={resolveLocaleCopy(musicAtlasTitle, locale)} intro={resolveLocaleCopy(musicAtlasSummary, locale)} path={musicAtlasPath} width="wide" backHref={directory} backLabel={c.back}>
+<WorkspaceLayout locale={locale} title={resolveLocaleCopy(musicAtlasTitle, locale)} intro={resolveLocaleCopy(musicAtlasSummary, locale)} eyebrow="DATABASE / MUSIC LINEAGE" path={musicAtlasPath} width="wide" backHref={directory} backLabel={c.back}>
   <noscript><p>{c.noscript} <a href={directory}>{c.back}</a></p></noscript>
   <div class="music-atlas" data-music-atlas data-index={`/${locale}/music-atlas.json`} data-copy={JSON.stringify({ ...c, roles })}>
     <div data-atlas-loading tabindex="-1"><LoadingStatus label={c.loading}/></div>

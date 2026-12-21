@@ -65,7 +65,7 @@
 .feature-workspace .feature-filters:not([data-workspace-toolbar]) > label:has(input[type='search']) {
   flex-basis: 100%;
 }
-.feature-workspace .feature-filters:not([data-workspace-toolbar]) :is(input, select) {
+.feature-workspace .feature-filters:not([data-workspace-toolbar]) :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select) {
   min-height: 40px;
   padding: 8px 12px;
   border: 1px solid var(--obs-border-strong);
@@ -379,7 +379,7 @@
   background: transparent;
   box-shadow: none;
 }
-.labs-shell .labs-toolbar:not([data-workspace-toolbar]) :is(input, select) {
+.labs-shell .labs-toolbar:not([data-workspace-toolbar]) :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select) {
   border: 1px solid var(--obs-border);
   border-radius: var(--obs-radius-control);
   background: var(--obs-surface-input);

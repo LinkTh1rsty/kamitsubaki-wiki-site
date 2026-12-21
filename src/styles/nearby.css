@@ -10,12 +10,12 @@ html body .nearby-page {
   --nearby-side-width: 360px;
   --nearby-panel-collapsed: 35vh;
   --nearby-panel-expanded: 75vh;
-  --nearby-line: rgb(var(--theme-fg-rgb) / .16);
-  --nearby-line-strong: rgb(var(--theme-fg-rgb) / .34);
-  --nearby-surface: rgb(var(--theme-fg-rgb) / .03);
-  --nearby-surface-strong: rgb(var(--theme-fg-rgb) / .065);
+  --nearby-line: var(--obs-border, rgb(var(--theme-fg-rgb) / .16));
+  --nearby-line-strong: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / .34));
+  --nearby-surface: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / .03));
+  --nearby-surface-strong: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / .065));
   --nearby-muted: var(--ui-color-muted);
-  --nearby-radius: var(--ui-radius-panel);
+  --nearby-radius: var(--obs-radius-card, var(--ui-radius-panel));
   --nearby-duration: var(--ui-duration-panel);
   position: relative;
   display: block;
@@ -259,9 +259,9 @@ html body .nearby-page :is([data-global-online], [data-scope-online]) {
   max-width: 100%;
   min-height: 40px;
   box-sizing: border-box;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border: 1px solid var(--nearby-line);
-  border-radius: 999px;
+  border-radius: var(--obs-radius-control, var(--ui-radius-control));
   background: var(--nearby-surface);
   color: var(--nearby-muted);
   font: 11px/1.5 var(--font-mono);
@@ -298,6 +298,7 @@ html body .nearby-page .nearby-map-panel {
   border: 1px solid var(--nearby-line);
   border-radius: var(--nearby-radius);
   background: var(--theme-panel-solid);
+  box-shadow: var(--obs-card-shadow);
 }
 
 html body .nearby-page [data-map-container] {
@@ -327,15 +328,15 @@ html body .nearby-page [data-map-status] {
   box-sizing: border-box;
   padding: 4px 10px;
   border: 1px solid var(--nearby-line);
-  border-radius: 999px;
-  background: rgb(var(--theme-bg-rgb) / .82);
+  border-radius: var(--obs-radius-control, var(--ui-radius-control));
+  background: rgb(var(--theme-bg-rgb) / .84);
   color: var(--theme-fg);
   font: 11px/1.5 var(--font-mono);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   pointer-events: none;
-  backdrop-filter: blur(4px);
+  backdrop-filter: blur(8px);
 }
 
 html body .nearby-page [data-map-status]::before {
@@ -500,7 +501,8 @@ html body .nearby-page .nearby-side-panel {
   overflow: hidden;
   border: 1px solid var(--nearby-line);
   border-radius: var(--nearby-radius);
-  background: var(--theme-panel-solid);
+  background: var(--obs-surface-1, var(--theme-panel-solid));
+  box-shadow: var(--obs-card-shadow);
 }
 
 html body .nearby-page [data-panel-body] {
@@ -554,8 +556,8 @@ html body .nearby-page [data-online-count] {
   min-width: 0;
   min-height: 26px;
   padding: 3px 9px;
-  border: 1px solid color-mix(in srgb, var(--ui-color-success) 42%, transparent);
-  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--ui-color-success) 38%, transparent);
+  border-radius: var(--obs-radius-item, 6px);
   background: color-mix(in srgb, var(--ui-color-success) 10%, transparent);
   color: var(--ui-color-success);
   font: 11px/1.5 var(--font-mono);
@@ -712,7 +714,8 @@ html body .nearby-page :is([data-offline-label], .nearby-offline-label, .nearby-
   min-height: 20px;
   padding: 1px 7px;
   border: 1px solid var(--nearby-line-strong);
-  border-radius: 999px;
+  border-radius: var(--obs-radius-item, 6px);
+  background: var(--obs-surface-2, transparent);
   color: var(--nearby-muted);
   font: 10px/1.5 var(--font-mono);
   letter-spacing: .04em;
@@ -1040,9 +1043,9 @@ html body .nearby-page dialog.nearby-dialog {
   padding: clamp(20px, 4vw, 32px);
   border: 1px solid var(--nearby-line-strong);
   border-radius: var(--nearby-radius);
-  background: var(--theme-bg);
+  background: var(--obs-shell-bg, var(--theme-bg));
   color: var(--theme-fg);
-  box-shadow: var(--ui-shadow-panel);
+  box-shadow: var(--obs-popover-shadow, var(--ui-shadow-panel));
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
@@ -1775,36 +1778,48 @@ html body .nearby-page .nearby-groups-vector :is([data-subdivision], [data-subdi
   vector-effect: non-scaling-stroke;
 }
 .nearby-page .nearby-group-source { justify-self: start; }
-.nearby-page .nearby-group-legend { display: flex; gap: .55rem; align-items: center; flex-wrap: wrap; }
-.nearby-page .nearby-group-legend span { display: inline-flex; align-items: center; gap: .22rem; padding: .18rem; }
+.nearby-page .nearby-group-legend {
+  display: flex;
+  gap: 8px 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--obs-border);
+  font: 11.5px/1.5 var(--font-mono);
+  color: var(--ui-color-muted);
+}
+.nearby-page .nearby-group-legend span { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; }
 .nearby-page .nearby-group-legend i {
   display: inline-block;
-  width: 1rem;
-  height: .65rem;
-  border: 1px solid rgb(var(--theme-fg-rgb) / .26);
+  width: 14px;
+  height: 10px;
+  border: 1px solid var(--obs-border-strong);
+  border-radius: 3px;
   background: rgb(var(--theme-fg-rgb) / var(--nearby-region-fill, .08));
 }
-.nearby-page .nearby-group-legend [data-current] { outline: 1px solid var(--theme-fg); border-radius: .25rem; }
+.nearby-page .nearby-group-legend [data-current] { outline: 1px solid var(--theme-fg); border-radius: var(--obs-radius-item, 6px); }
 .nearby-page .nearby-group-legend [data-event-legend] i {
-  width: .65rem;
-  height: .65rem;
-  border-radius: 999px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
   border-color: var(--theme-bg);
   background: var(--ui-color-accent);
 }
 .nearby-page .nearby-group-map-stage { position: relative; min-width: 0; }
 .nearby-page [data-group-region-hint] {
   position: absolute;
-  inset-block-start: .3rem;
-  inset-inline-start: .3rem;
+  inset-block-start: 6px;
+  inset-inline-start: 6px;
   z-index: 1;
-  max-width: calc(100% - .6rem);
+  max-width: calc(100% - 12px);
   margin: 0;
-  padding: .3rem .6rem;
-  border: 1px solid rgb(var(--theme-fg-rgb) / .25);
-  border-radius: .4rem;
+  padding: 5px 10px;
+  border: 1px solid var(--obs-border-strong);
+  border-radius: var(--obs-radius-control, var(--ui-radius-control));
   color: var(--theme-fg);
-  background: var(--theme-bg);
+  background: var(--obs-shell-bg, var(--theme-bg));
+  box-shadow: var(--obs-popover-shadow);
+  font-size: 12px;
   pointer-events: none;
 }
 .nearby-page [data-group-region-hint]:empty { visibility: hidden; }

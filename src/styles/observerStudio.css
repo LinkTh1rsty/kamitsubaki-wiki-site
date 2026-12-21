@@ -508,7 +508,8 @@ html[data-theme='light'] .obs-studio {
   font-variant-numeric: tabular-nums;
 }
 
-.obs-studio__count-pill[hidden] {
+.obs-studio__count-pill[hidden],
+.obs-studio__count-pill:empty {
   display: none !important;
 }
 

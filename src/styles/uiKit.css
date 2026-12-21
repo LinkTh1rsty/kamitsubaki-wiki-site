@@ -109,17 +109,6 @@
   background: color-mix(in oklab, var(--theme-fg) 88%, var(--theme-bg));
   border-color: transparent;
 }
-.workspace-button.dui-btn[aria-pressed='true'] {
-  background: var(--obs-surface-2);
-  border-color: var(--obs-border-strong);
-  color: var(--theme-fg);
-  box-shadow: none;
-}
-.workspace-button.dui-btn[data-tone='primary'][aria-pressed='true'] {
-  background: var(--theme-fg);
-  border-color: var(--theme-fg);
-  color: var(--theme-bg);
-}
 .workspace-button.dui-btn[data-tone='quiet'] {
   border-color: transparent;
   background: transparent;
@@ -130,6 +119,38 @@
   border-color: transparent;
   color: var(--theme-fg);
   background: var(--obs-surface-2);
+}
+.workspace-button.dui-btn[aria-pressed='true'] {
+  background: var(--obs-indicator-bg, var(--obs-surface-2));
+  border-color: var(--obs-border-strong);
+  color: var(--theme-fg);
+  box-shadow: var(--obs-indicator-shadow, none);
+}
+.workspace-button.dui-btn[data-tone='primary'][aria-pressed='true'] {
+  background: var(--theme-fg);
+  border-color: var(--theme-fg);
+  color: var(--theme-bg);
+}
+/* Let shared segmented tab strips own their button chrome over default workspace-button styles. */
+.ui-workspace-tabs > .workspace-button.dui-btn {
+  min-height: 34px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-color-muted);
+  box-shadow: none;
+}
+.ui-workspace-tabs > .workspace-button.dui-btn:hover {
+  border: 0;
+  color: var(--theme-fg);
+  background: var(--obs-surface-1);
+}
+.ui-workspace-tabs > .workspace-button.dui-btn:is([aria-selected='true'], [aria-pressed='true'], [aria-current='page'], [aria-current='true']) {
+  border: 0;
+  background: var(--obs-indicator-bg);
+  color: var(--theme-fg);
+  box-shadow: var(--obs-indicator-shadow);
 }
 .workspace-button.dui-btn:is(:disabled, [aria-disabled='true']) {
   opacity: .45;

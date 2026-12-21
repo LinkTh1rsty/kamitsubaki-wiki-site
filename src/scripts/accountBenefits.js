@@ -13,7 +13,7 @@ function init(){
  async function perform(task,feedback=c.success){if(busy)return;busy=true;setLoadingStatus(status,c.loading);try{await task();status.textContent=feedback;}catch(e){status.textContent=e.data?.error?.message||c.failure;}finally{busy=false;if(reloadAfterSwitch){reloadAfterSwitch=false;if(state.viewer&&isBenefitsVisible())queueMicrotask(()=>void load());}}}
  async function load(){if(!state.viewer){owner=null;loaded=false;view.replaceChildren();status.textContent='';return;}if(busy)return;owner=state.viewer.userId;await perform(async()=>{const data=await call('/');view.replaceChildren();renderList(data);loaded=true;},'');}
  function renderList(data){
-  const e=data.eligibility;el('p',c.rank+'：'+c.rankLabels[e.rank]+' · '+(e.validUntil?c.until+' '+date(e.validUntil):c.expired));if(e.tiers.length)el('p',c.groups+'：'+e.tiers.map(t=>c.tierLabels[t]||t).join('、'));el('p',c.retained);
+  const e=data.eligibility;el('p',c.rank+'：'+(c.rankLabels[e.rank]??c.rankLabels[0])+' · '+(e.validUntil?c.until+' '+date(e.validUntil):c.expired));if(e.tiers.length)el('p',c.groups+'：'+e.tiers.map(t=>c.tierLabels[t]||t).join('、'));el('p',c.retained);
   if(!data.items.length)el('p',c.empty);
   const items=el('ul');items.className='account-benefit-items';const appendItems=records=>{for(const item of records){const li=el('li',undefined,items);el('span',item.title+' · '+date(item.published_at)+' ',li);button(c.open,()=>void open(item.id),li);}};appendItems(data.items);
   if(data.hasMore){const more=button(c.more,()=>void perform(async()=>{const next=await call('/?page='+(data.page+1));appendItems(next.items);data.page=next.page;more.disabled=!next.hasMore;}));}

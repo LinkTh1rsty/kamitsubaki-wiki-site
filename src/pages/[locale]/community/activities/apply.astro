@@ -16,7 +16,7 @@ export function getStaticPaths(){return supportedLocales.map(locale=>({params:{l
 const locale=Astro.params.locale||'zh',c={...activityCopy(locale),...communityCopy(locale)},api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
 ---
 <WorkspaceLayout locale={locale} title={c.apply} intro={c.applyIntro} path="/community/activities/apply/" eyebrow="CONTRIBUTE / ACTIVITY" backHref={`/${locale}/community/activities/`} backLabel={c.back} width="wide" noindex mainAttributes={{class:'community-page','data-community-apply':'','data-locale':locale,'data-api':api,'data-copy':JSON.stringify(c)}}>
- <Fragment slot="actions"><WorkspaceButton data-toggle-split-preview aria-pressed="false">{c.splitPreview}</WorkspaceButton><WorkspaceButton href={`/${locale}/account/creator/?type=community`}>{c.creator}</WorkspaceButton></Fragment>
+ <Fragment slot="actions"><WorkspaceButton data-toggle-split-preview aria-pressed="false">{c.splitPreview}</WorkspaceButton><WorkspaceButton href={`/${locale}/account/?type=community#creator`}>{c.creator}</WorkspaceButton></Fragment>
  <ContributionFlow locale={locale} kind="activity"/>
  <div class="community-apply-banner">
   <label class="community-submission-kind"><span>{c.submissionType}</span><WorkspaceControl as="select" data-community-kind><option value="information">{c.information}</option><option value="promotion">{c.promotion}</option></WorkspaceControl></label>

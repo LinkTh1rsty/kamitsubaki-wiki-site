@@ -8,11 +8,30 @@ const accents=[['mono','#999999'],['blue','#416ecb'],['violet','#816494'],['ambe
 const accentShort=resolveLocaleCopy({zh:{mono:'黑白',blue:'冷蓝',violet:'灰紫',amber:'琥珀'},ja:{mono:'白黒',blue:'青',violet:'紫',amber:'琥珀'},en:{mono:'Mono',blue:'Blue',violet:'Violet',amber:'Amber'}},locale);
 ---
 <div class:list={['appearance-controls',{'appearance-controls--compact':compact}]}>
- {!accentOnly&&<div class="appearance-row"><span>{c.mode}</span><div role="radiogroup" aria-label={c.mode}>{['system','dark','light'].map(value=><WorkspaceButton type="button" data-theme-toggle data-theme-value={value} role="radio" aria-checked="false">{c[value]}</WorkspaceButton>)}</div></div>}
- <div class="appearance-row"><span>{c.accent}</span><div role="radiogroup" aria-label={c.accent}>{accents.map(([value,color])=><WorkspaceButton type="button" data-accent-toggle data-accent-value={value} role="radio" aria-checked="false" aria-label={c[value]} title={c[value]}><i aria-hidden="true" style={`--swatch:${color}`}></i>{compact?accentShort[value]:c[value]}</WorkspaceButton>)}</div></div>
- {!accentOnly&&!compact&&<div class="appearance-row"><span>{c.occasion}</span><div role="radiogroup" aria-label={c.occasion}>{[['on',c.occasionOn],['off',c.occasionOff]].map(([value,label])=><WorkspaceButton type="button" data-occasion-toggle data-occasion-value={value} role="radio" aria-checked="false">{label}</WorkspaceButton>)}</div></div>}
- {!compact&&<p>{c.note}</p>}
+ {!accentOnly&&<div class="appearance-row"><span>{c.mode}</span><div class="appearance-segmented" role="radiogroup" aria-label={c.mode}>{['system','dark','light'].map(value=><WorkspaceButton type="button" data-theme-toggle data-theme-value={value} role="radio" aria-checked="false">{c[value]}</WorkspaceButton>)}</div></div>}
+ <div class="appearance-row"><span>{c.accent}</span><div class="appearance-swatches" role="radiogroup" aria-label={c.accent}>{accents.map(([value,color])=><WorkspaceButton type="button" data-accent-toggle data-accent-value={value} role="radio" aria-checked="false" aria-label={c[value]} title={c[value]}><i aria-hidden="true" style={`--swatch:${color}`}></i><span>{compact?accentShort[value]:c[value]}</span></WorkspaceButton>)}</div></div>
+ {!accentOnly&&!compact&&<div class="appearance-row"><span>{c.occasion}</span><div class="appearance-segmented" role="radiogroup" aria-label={c.occasion}>{[['on',c.occasionOn],['off',c.occasionOff]].map(([value,label])=><WorkspaceButton type="button" data-occasion-toggle data-occasion-value={value} role="radio" aria-checked="false">{label}</WorkspaceButton>)}</div></div>}
+ {!compact&&<p class="appearance-note">{c.note}</p>}
 </div>
 <style is:global>
-.appearance-controls{display:grid;gap:20px;max-width:640px}.appearance-row{display:grid;gap:9px}.appearance-row>span{font-size:12px;color:rgb(var(--theme-fg-rgb)/.65)}.appearance-row>[role=radiogroup]{display:flex;flex-wrap:wrap;gap:6px}.appearance-row button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:38px;padding:8px 12px;border:1px solid rgb(var(--theme-fg-rgb)/.16);border-radius:4px;color:var(--theme-fg);background:none;font:12px/1.5 var(--font-sans);cursor:pointer;transition:background 180ms,border-color 180ms}.appearance-row button[aria-checked=true]{border-color:var(--theme-fg);background:rgb(var(--theme-fg-rgb)/.065)}.appearance-row button:hover{background:rgb(var(--theme-fg-rgb)/.05)}.appearance-row button:focus-visible{outline:2px solid var(--ui-accent-color);outline-offset:3px}.appearance-row i{width:9px;height:9px;border-radius:50%;background:var(--swatch);border:1px solid rgb(var(--theme-fg-rgb)/.2)}.appearance-controls>p{font-size:12px;line-height:1.8;color:rgb(var(--theme-fg-rgb)/.65);margin:0}.appearance-controls--compact{gap:12px}.appearance-controls--compact .appearance-row button{padding:6px 9px;font-size:11px}.appearance-controls--compact .appearance-row>[role=radiogroup]{gap:4px}@media(max-width:760px),(pointer:coarse){.appearance-row button{min-height:44px}}@media(prefers-reduced-motion:reduce){.appearance-row button{transition:none}}
+.appearance-controls{display:grid;gap:22px;max-width:640px}
+.appearance-row{display:grid;gap:9px;justify-items:start}
+.appearance-row>span{font:500 12.5px/1.4 var(--font-sans);color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.65))}
+.appearance-segmented{display:inline-flex;flex-wrap:wrap;align-items:center;gap:3px;padding:3px;border-radius:10px;background:var(--obs-surface-2,rgb(var(--theme-fg-rgb)/.06))}
+.appearance-segmented button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:36px;padding:6px 14px;border:0;border-radius:7px;color:var(--ui-color-muted);background:transparent;font:500 13px/1.4 var(--font-sans);cursor:pointer;transition:background-color 140ms var(--ui-ease,ease),color 140ms var(--ui-ease,ease),box-shadow 140ms var(--ui-ease,ease)}
+.appearance-segmented button:hover{color:var(--theme-fg);background:var(--obs-surface-1)}
+.appearance-segmented button[aria-checked=true]{color:var(--theme-fg);background:var(--obs-indicator-bg,var(--theme-panel-solid));box-shadow:var(--obs-indicator-shadow);font-weight:600}
+.appearance-swatches{display:flex;flex-wrap:wrap;gap:8px}
+.appearance-swatches button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:8px 14px;border:1px solid var(--obs-border,rgb(var(--theme-fg-rgb)/.12));border-radius:var(--obs-radius-control,8px);color:var(--ui-color-muted);background:var(--obs-surface-1);font:500 13px/1.4 var(--font-sans);cursor:pointer;transition:background-color 140ms var(--ui-ease,ease),border-color 140ms var(--ui-ease,ease),color 140ms var(--ui-ease,ease)}
+.appearance-swatches button:hover{color:var(--theme-fg);background:var(--obs-surface-hover);border-color:var(--obs-border-strong)}
+.appearance-swatches button[aria-checked=true]{color:var(--theme-fg);border-color:var(--theme-fg);background:var(--obs-surface-2);font-weight:600}
+.appearance-row button:focus-visible{outline:2px solid var(--ui-accent-color);outline-offset:3px}
+.appearance-row i{width:11px;height:11px;border-radius:50%;background:var(--swatch);box-shadow:inset 0 0 0 1px rgb(var(--theme-fg-rgb)/.2)}
+.appearance-note{font-size:12.5px;line-height:1.75;color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.65));margin:0;padding-top:12px;border-top:1px solid var(--obs-border)}
+.appearance-controls--compact{gap:12px}
+.appearance-controls--compact .appearance-swatches{gap:5px}
+.appearance-controls--compact .appearance-swatches button{min-height:32px;padding:5px 9px;font-size:11.5px;gap:6px;border-radius:6px}
+.appearance-controls--compact .appearance-row i{width:9px;height:9px}
+@media(max-width:760px),(pointer:coarse){.appearance-segmented button,.appearance-swatches button{min-height:42px}.appearance-controls--compact .appearance-swatches button{min-height:36px}}
+@media(prefers-reduced-motion:reduce){.appearance-row button{transition:none}}
 </style>

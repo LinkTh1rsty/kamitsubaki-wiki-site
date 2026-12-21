@@ -39,8 +39,7 @@
 .cg-scope {
   padding: 14px 18px;
   margin-bottom: 24px;
-  border: 1px solid var(--obs-border);
-  border-inline-start: 3px solid var(--theme-accent-color);
+  border: 1px solid var(--obs-border-strong);
   border-radius: var(--obs-radius-card, 12px);
   background: var(--obs-surface-1);
 }
@@ -192,7 +191,8 @@
   resize: vertical;
   min-height: 260px;
 }
-.cg-copy-status { font-size: 12px; color: var(--theme-accent-color); }
+.cg-copy-status { margin: 8px 0 0; font-size: 12px; color: var(--theme-accent-color); }
+.cg-copy-status:empty { display: none; }
 .cg-faq details { padding: 16px 0; border-top: 1px solid var(--obs-border); }
 .cg-faq summary { font-size: 14px; cursor: pointer; line-height: 1.8; }
 .cg-faq details p { font-size: 13px; line-height: 1.9; color: var(--ui-color-muted); margin-top: 12px; }

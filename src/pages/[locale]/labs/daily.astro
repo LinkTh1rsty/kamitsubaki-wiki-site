@@ -17,7 +17,7 @@ const c = dailyChallengeCopy(locale);
 const modes = ['chain', 'dle'] as const;
 ---
 
-<WorkspaceLayout locale={locale} width="wide" path="/labs/daily/" title={c.title} intro={c.summary}
+<WorkspaceLayout locale={locale} width="wide" path="/labs/daily/" title={c.title} intro={c.summary} eyebrow="LABS / DAILY OBSERVATION"
   backHref={`/${locale}/labs/`} backLabel="LABs">
   <noscript><p>{c.noscript}</p></noscript>
   <div class="daily-challenge" data-daily data-copy={JSON.stringify(c)} data-locale={locale}

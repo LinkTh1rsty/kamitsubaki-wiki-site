@@ -40,7 +40,7 @@ import {localEditor} from '../../lib/editorConfig.mjs';
     <label>{t('关联已提交版本的行号')}<WorkspaceControl data-pr-line type="number" min="1" value="1"/></label>
     <div class="ve-pr-sim-actions"><WorkspaceButton type="submit" data-pr-event="comment">{t('发表评论')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="changes">{t('要求修改')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="pass">{t('检查通过')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="fail">{t('检查失败')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="approve">{t('批准')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="merge">{t('合并 PR')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="publish">{t('部署成功')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="deploy-fail">{t('部署失败')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-event="close">{t('关闭 PR')}</WorkspaceButton></div>
   </section>
-  <WorkspaceButton type="submit" data-pr-withdraw hidden>{t('撤回投稿')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-resolve hidden>{t('核对原文冲突')}</WorkspaceButton>
+  <div class="ve-pr-sim-actions"><WorkspaceButton type="submit" data-pr-withdraw hidden>{t('撤回投稿')}</WorkspaceButton><WorkspaceButton type="submit" data-pr-resolve hidden>{t('核对原文冲突')}</WorkspaceButton></div>
   <p data-pr-sync-error role="status" hidden></p><WorkspaceButton type="submit" data-pr-retry hidden>{t('立即重试')}</WorkspaceButton>
   <p class="ve-pr-feedback" data-pr-feedback role="status" aria-live="polite"></p>
 </dialog>

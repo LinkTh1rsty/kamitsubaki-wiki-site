@@ -12,32 +12,168 @@ const signIn=new URL('/auth/sign-in',centralAccountUIOrigin(apiBase));signIn.sea
 ---
 <div data-account-config data-security-label={ui.security} data-api-base={apiBase} data-locale={locale} data-copy={JSON.stringify(c)}></div>
 <dialog class="account-dialog" data-account-dialog aria-labelledby="account-login-title" aria-describedby="account-login-note">
-  <WorkspaceButton class="account-close" type="button" data-account-close aria-label={c.close}><Icon name="x" /></WorkspaceButton>
+  <WorkspaceButton class="account-close" type="button" data-account-close aria-label={c.close}><Icon name="x" size={18} /></WorkspaceButton>
   <div data-account-guest-menu>
-  <p class="account-eyebrow">KAMITSUBAKI WIKI</p><h2 id="account-login-title">{c.loginTitle}</h2><p id="account-login-note">{c.loginNote}</p>
-  <div class="account-actions"><WorkspaceButton tone="primary" class="account-button account-primary" data-account-sign-in href={signIn.toString()}><span>{c.login} / {locale==='en'?'Create account':locale==='ja'?'登録':'注册'}</span><span aria-hidden="true"><Icon name="arrow-right" /></span></WorkspaceButton></div>
+    <p class="account-eyebrow">KAMITSUBAKI OBSERVATORY</p>
+    <h2 id="account-login-title">{c.loginTitle}</h2>
+    <p id="account-login-note">{c.loginNote}</p>
+    <div class="account-actions">
+      <WorkspaceButton tone="primary" class="account-button account-primary" data-account-sign-in href={signIn.toString()}>
+        <span>{c.login} / {locale==='en'?'Create account':locale==='ja'?'登録':'注册'}</span>
+        <span aria-hidden="true"><Icon name="arrow-right" size={16} /></span>
+      </WorkspaceButton>
+    </div>
   </div>
-  <a class="account-link" data-account-guest-menu href={`/${locale}/account/`}>{c.title} <Icon name="arrow-right" /></a>
+  <a class="account-link" data-account-guest-menu href={`/${locale}/account/`}><span>{c.title}</span><Icon name="arrow-right" size={15} /></a>
 </dialog>
 <script>import '../scripts/accountStore.js';</script>
 <style is:global>
-.account-identity-avatar{display:inline-grid;place-items:center;width:32px;height:32px;flex:0 0 32px;border-radius:50%;object-fit:cover;background:rgb(var(--theme-fg-rgb) / .12)}.account-nav{gap:9px}.account-identity-name{display:block;min-width:0;font:500 13px/1.4 var(--font-sans);letter-spacing:normal;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.account-nav .account-identity-avatar{width:28px;height:28px;flex-basis:28px}
-  .account-button[hidden],.account-sync [hidden]{display:none!important}
-  .account-dialog{width:min(460px,calc(100vw - 32px));margin:auto;padding:2rem;border:1px solid color-mix(in srgb,var(--theme-fg) 20%,transparent);border-radius:8px;background:var(--theme-bg);color:var(--theme-fg)}
-  .account-dialog::backdrop{background:#0008}.account-dialog h2{font-size:1.6rem;margin:1rem 0}.account-dialog p{line-height:1.8}.account-close{position:relative;z-index:1;float:right;min-width:36px}.account-eyebrow{font:11px monospace;letter-spacing:.15em;opacity:.65}.account-actions{display:flex;flex-wrap:wrap;gap:.7rem;margin:1rem 0}.account-button{gap:8px}.account-link{text-decoration:underline;text-underline-offset:4px}.account-nav{display:inline-flex;align-items:center;max-width:8rem;font-size:11px;white-space:nowrap;padding:.5rem}
+  /* Topbar account trigger — keeps identical geometry before & after React menu hydration */
+  .account-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    max-width: 10rem;
+    height: 42px;
+    min-height: 42px;
+    padding: 0 13px;
+    overflow: hidden;
+    border-radius: var(--ui-radius-item, 6px);
+    font: 500 13px/1.4 var(--font-sans);
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 140ms var(--ui-ease, ease), color 140ms var(--ui-ease, ease);
+  }
+  .account-nav:hover { background: var(--obs-surface-hover); }
+  @media (max-width: 640px) {
+    .home-chrome__actions > .account-nav,
+    .home-chrome__actions > .account-menu-host > .account-nav {
+      min-width: 40px;
+      max-width: 44px;
+      padding: 0 8px;
+      gap: 0;
+      justify-content: center;
+    }
+    .home-chrome__actions > .account-nav .account-identity-name,
+    .home-chrome__actions > .account-menu-host > .account-nav .account-identity-name {
+      display: none;
+    }
+  }
+  .account-identity-avatar {
+    display: block;
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    object-fit: cover;
+    overflow: hidden;
+    text-align: center;
+    font: 600 13px/32px var(--font-sans);
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / .1));
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / .14));
+  }
+  span.account-identity-avatar { display: grid; place-items: center; line-height: 1; }
+  .account-nav .account-identity-avatar { width: 26px; height: 26px; flex-basis: 26px; font-size: 12px; }
+  .account-identity-name {
+    display: block;
+    min-width: 0;
+    font: 500 13px/1.4 var(--font-sans);
+    letter-spacing: normal;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .home-chrome__links [data-account-nav] { display: flex; align-items: center; justify-content: flex-start; gap: 10px; max-width: none; }
+  .home-chrome__links [data-account-nav] .account-identity-name { font-size: 14px; }
 
-  html.account-modal-open{overflow:hidden;overscroll-behavior:none}
-  html.account-modal-open body{overscroll-behavior:none}
-  .account-dialog{position:fixed;padding:32px;border-radius:var(--ui-radius-panel,12px);max-height:calc(100dvh - 32px);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;box-sizing:border-box;scrollbar-width:thin;box-shadow:0 20px 80px #0003}
-  .account-dialog .account-close{position:absolute;right:12px;top:12px;float:none;width:44px;height:44px;border-radius:var(--ui-radius-control,8px)}
-  .account-dialog .account-close:hover{background:rgb(var(--theme-fg-rgb) / .08)}
-  .account-dialog .account-eyebrow{padding-right:32px}.account-dialog h2{font-size:1.65rem;margin:20px 0 12px}.account-dialog p{font-size:.95rem;line-height:1.75}
-  .account-dialog .account-actions{display:grid;gap:12px;margin:24px 0 20px}.account-dialog .account-button{gap:8px}.account-dialog .account-link{display:inline-flex;align-items:center;min-height:44px;font-size:.9rem}
-  /* Identity sizing is scoped to each surface; navigation must remain a flex row. */
-  .account-identity-avatar{display:block;aspect-ratio:1;overflow:hidden;line-height:32px;text-align:center;font:500 14px/32px var(--font-sans)}
-  span.account-identity-avatar{display:grid;place-items:center}
-  .home-chrome__links [data-account-nav]{display:flex;align-items:center;justify-content:flex-start;gap:12px}
-  .home-chrome__links [data-account-nav] .account-identity-name{font-size:14px}
-  .account-dialog [hidden]{display:none!important}
-  @media(max-width:480px){.account-dialog{padding:28px 24px}.account-dialog h2{font-size:1.45rem}}
+  .account-button[hidden],
+  .account-sync [hidden],
+  .account-dialog [hidden] { display: none !important; }
+
+  /* Fallback sign-in dialog — Observatory Shell */
+  html.account-modal-open { overflow: hidden; overscroll-behavior: none; }
+  html.account-modal-open body { overscroll-behavior: none; }
+  .account-dialog {
+    position: fixed;
+    margin: auto;
+    width: min(448px, calc(100vw - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 28px;
+    border: 1px solid var(--obs-border-strong);
+    border-radius: var(--obs-radius-shell, 16px);
+    background: var(--obs-shell-bg, var(--theme-bg));
+    color: var(--theme-fg);
+    box-shadow: var(--obs-shell-shadow, 0 24px 72px rgb(0 0 0 / .42));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+  }
+  .account-dialog::backdrop {
+    background: var(--obs-backdrop, rgb(4 6 10 / .58));
+    backdrop-filter: blur(10px);
+  }
+  .account-dialog .account-close {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 40px;
+    height: 40px;
+    min-width: 40px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--obs-radius-control, 8px);
+    background: transparent;
+    color: var(--ui-color-muted);
+  }
+  .account-dialog .account-close:hover { background: var(--obs-surface-hover); color: var(--theme-fg); }
+  .account-dialog .account-eyebrow {
+    margin: 0;
+    padding-right: 40px;
+    font: 500 10.5px/1.5 var(--ui-font-terminal, var(--font-mono));
+    letter-spacing: .16em;
+    color: var(--ui-color-muted);
+  }
+  .account-dialog h2 {
+    margin: 12px 0 8px;
+    font: 600 22px/1.3 var(--font-sans);
+    letter-spacing: -.02em;
+  }
+  .account-dialog p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: var(--ui-color-muted);
+  }
+  .account-dialog .account-actions {
+    display: grid;
+    gap: 10px;
+    margin: 22px 0 14px;
+  }
+  .account-dialog .account-button {
+    width: 100%;
+    justify-content: space-between;
+    min-height: 44px;
+    gap: 8px;
+  }
+  .account-dialog .account-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 40px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ui-color-muted);
+    text-decoration: none;
+    transition: color 140ms ease;
+  }
+  .account-dialog .account-link:hover { color: var(--theme-fg); }
+  @media (max-width: 480px) {
+    .account-dialog { padding: 24px 20px; border-radius: 14px; }
+    .account-dialog h2 { font-size: 20px; }
+  }
 </style>

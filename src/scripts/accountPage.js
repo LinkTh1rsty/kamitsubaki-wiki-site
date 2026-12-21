@@ -1,4 +1,4 @@
-import {mountProfile,profileDirty as isProfileDirty,resetProfile} from './accountComponentBridge.js';
+import {mountProfile,mountSecurity,profileDirty as isProfileDirty,resetProfile,resetSecurity} from './accountComponentBridge.js';
 import {upgradeSavedEntryLink} from '../lib/savedEntryLink.mjs';
 import {serviceAvailabilityCopy} from '../lib/serviceAvailabilityCopy.mjs';
 import {confirmAccount} from './accountConfirm.js';
@@ -11,8 +11,21 @@ const $=selector=>root?.querySelector(selector);
 const element=(tag,text)=>{const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;};
 let rendered=null,loadedOwner=null,loading=false,profileOwner=null;
 const profileHost=$('[data-profile-component]');
-let profileMounted=false;
+const securityHost=$('[data-security-component]');
+let profileMounted=false,securityMounted=false,activePanel='overview';
 const ensureProfile=()=>profileMounted?Promise.resolve():mountProfile(profileHost).then(()=>{profileMounted=true;});
+const ensureSecurity=()=>{
+  if(!securityHost||!state.viewer||!state.account)return Promise.resolve();
+  if(securityMounted)return Promise.resolve();
+  securityMounted=true;
+  return mountSecurity(securityHost).catch(error=>{
+    securityMounted=false;
+    console.error('Security component load failed',error);
+    const status=$('[data-security-status]');
+    if(status)status.textContent=c.loadFailed;
+    $('[data-account-reload]').hidden=false;
+  });
+};
 void ensureProfile().catch(error=>{console.error('Profile component load failed',error);$('[data-profile-status]').textContent=c.loadFailed;$('[data-account-reload]').hidden=false;});
 const date=value=>{if(!value)return '';const iso=value.includes('T')?value:value.replace(' ','T')+'Z';const d=new Date(iso);return Number.isNaN(d.getTime())?'':d.toLocaleString(locale);};
 const message=(target,error)=>{const code=error?.message;$(target).textContent=code==='account_changed'?c.accountChanged:code==='login_with_other_provider'?c.loginWithOther:code==='identity_changed'?c.identityChanged:error?.status===401?c.sessionExpired:c.error;};
@@ -21,9 +34,10 @@ function render() {
   if(!root)return;
   const recent=$('[data-account-recent]');
   if(recent){recent.replaceChildren();try{const items=readLibrary(localStorage).items.slice(-4).reverse();for(const item of items){const link=element('a',item.title);link.href=item.path;recent.append(link);void upgradeSavedEntryLink(link);}}catch{}if(!recent.children.length)recent.append(element('p',recent.dataset.emptyLabel));}
-  if(profileOwner!==(state.viewer?.userId||null)){profileOwner=state.viewer?.userId||null;resetProfile(profileHost);rendered=null;}
+  if(profileOwner!==(state.viewer?.userId||null)){profileOwner=state.viewer?.userId||null;resetProfile(profileHost);resetSecurity(securityHost);securityMounted=false;rendered=null;}
   root.querySelectorAll('[data-account-member]').forEach(el=>{el.hidden=!state.viewer || !state.account || (el.hasAttribute('data-account-cloudmail') && !(state.account?.cloudmailAccounts?.length));});
-  if(!state.viewer){resetProfile(profileHost);loadedOwner=null;rendered=null;return;}
+  if(!state.viewer){resetProfile(profileHost);resetSecurity(securityHost);securityMounted=false;loadedOwner=null;rendered=null;return;}
+  if(activePanel==='security' && state.account)void ensureSecurity();
   if(loadedOwner!==state.viewer.userId && !loading && state.accountLoad!=='loading' && state.accountLoad!=='error'){
     loading=true;const owner=state.viewer.userId;
     loadAccount().then(()=>{if(state.viewer?.userId===owner){loadedOwner=owner;}}).catch(()=>{$('[data-account-action-status]').textContent=c.loadFailed;$('[data-account-reload]').hidden=false;}).finally(()=>{loading=false;if(state.viewer?.userId && state.viewer.userId!==owner)render();});
@@ -105,6 +119,10 @@ if(root){
     }
   };
   initializeLibrary($('[data-account-library]'),JSON.parse($('[data-account-library]').dataset.copy));
+  window.addEventListener('kamitsubaki-account-panel-change',event=>{
+    activePanel=event.detail?.panel||'overview';
+    if(activePanel==='security')void ensureSecurity();
+  });
   window.addEventListener('kamitsubaki-account-state',()=>{render();void maybeAcceptTeamInvite();});window.addEventListener('kamitsubaki-library-change',render);window.addEventListener('storage',event=>{if(event.key===libraryStorageKey())render();});render();void maybeAcceptTeamInvite();
   window.addEventListener('beforeunload',event=>{if(isProfileDirty(profileHost)){event.preventDefault();event.returnValue='';}});
   $('[data-account-reload]').addEventListener('click',event=>void action(event.currentTarget,'[data-account-action-status]',async()=>{if(isProfileDirty(profileHost) && !await confirmAccount(c.confirmDiscard,c))return;resetProfile(profileHost);await ensureProfile();await loadAccount();loadedOwner=state.viewer?.userId;$('[data-account-action-status]').textContent='';$('[data-profile-status]').textContent='';}));

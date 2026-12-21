@@ -1,0 +1,228 @@
+---
+import HelpTip from './HelpTip.astro';
+import LoadingStatus from './LoadingStatus.astro';
+import WorkspaceButton from './WorkspaceButton.astro';
+import WorkspaceControl from './WorkspaceControl.astro';
+import Icon from './Icon.astro';
+import ContributionFlow from './ContributionFlow.astro';
+import WorkspaceFilters from './WorkspaceFilters.astro';
+import {imageLibraryCopy} from '../lib/imageLibraryCopy.mjs';
+import {editorApiBase} from '../lib/editorConfig.mjs';
+import {creatorCenterCopy} from '../lib/creatorCenterCopy.mjs';
+
+interface Props {
+  locale: string;
+  embedded?: boolean;
+}
+
+const {locale, embedded = false} = Astro.props;
+const c = creatorCenterCopy(locale);
+const api = import.meta.env.PUBLIC_ARTICLE_API_URL || import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kamitsubaki.wiki';
+const create = [
+  ['entry', c.newEntry, `/${locale}/contribute/editor/`, 'square-pen'],
+  ['article', c.newArticle, `/${locale}/articles/submit/`, 'file-text'],
+  ['gallery', c.newGallery, `/${locale}/media/`, 'images'],
+  ['timeline', c.newTimeline, `/${locale}/chronicle/submit/`, 'history'],
+  ['community', c.community, `/${locale}/community/activities/apply/`, 'calendar-days'],
+  ['community_group', c.newCommunityGroup, `/${locale}/community/groups/apply/`, 'users'],
+] as const;
+
+const recordsHelpLabel = locale === 'en'
+  ? 'Withdraw & delete rules'
+  : locale === 'ja'
+    ? '取り下げ・削除のルール'
+    : '撤回与删除规则';
+const recordsHelpText = locale === 'en'
+  ? `${c.withdraw}: ${c.withdrawHelp}\n\n${c.deleteSubmission}: ${c.deleteHelp}`
+  : locale === 'ja'
+    ? `${c.withdraw}：${c.withdrawHelp}\n\n${c.deleteSubmission}：${c.deleteHelp}`
+    : `${c.withdraw}：${c.withdrawHelp}\n\n${c.deleteSubmission}：${c.deleteHelp}`;
+
+const returnTarget = embedded ? `/${locale}/account/#creator` : `/${locale}/account/creator/`;
+const Wrapper = embedded ? 'div' : Fragment;
+const wrapperProps = embedded
+  ? {
+      class: 'creator-embedded-root',
+      'data-creator-center': '',
+      'data-embedded': 'true',
+      'data-locale': locale,
+      'data-api': api,
+      'data-editor-api': editorApiBase,
+      'data-copy': JSON.stringify(c),
+    }
+  : {};
+---
+<Wrapper {...wrapperProps}>
+  {embedded && (
+    <header class="account-panel-heading account-creator-heading">
+      <div class="account-creator-heading-top">
+        <div>
+          <span class="account-kicker">CREATOR SPACE</span>
+          <h2>{c.title}</h2>
+          <p>{c.intro}</p>
+        </div>
+        <div class="account-creator-heading-actions">
+          <WorkspaceButton tone="quiet" href={`/${locale}/docs/contribute/`}><Icon name="info" size={14} /> {c.guideLink}</WorkspaceButton>
+          <WorkspaceButton tone="quiet" href={`/${locale}/media/`}><Icon name="images" size={14} /> {imageLibraryCopy(locale).title}</WorkspaceButton>
+          <a class="creator-create-link" href={`/${locale}/contribute/`}>{c.create} <Icon name="arrow-up-right" size={15} /></a>
+        </div>
+      </div>
+      <ol class="creator-journey" aria-label={c.flowHeading}>
+        {c.flowSteps.map((item: {step: string; icon: string; title: string; desc: string}) => (
+          <li class="creator-journey-step">
+            <span class="creator-journey-num">{item.step}</span>
+            <div class="creator-journey-copy">
+              <strong>{item.title}</strong>
+              <span>{item.desc}</span>
+            </div>
+          </li>
+        ))}
+      </ol>
+    </header>
+  )}
+  <div class:list={[!embedded && 'account-panels', 'creator-content']}>
+    <div class="creator-main">
+      {!embedded && (
+        <section class="creator-journey-standalone" aria-label={c.flowHeading}>
+          <ol class="creator-journey">
+            {c.flowSteps.map((item: {step: string; icon: string; title: string; desc: string}) => (
+              <li class="creator-journey-step">
+                <span class="creator-journey-num">{item.step}</span>
+                <div class="creator-journey-copy">
+                  <strong>{item.title}</strong>
+                  <span>{item.desc}</span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <p data-creator-status role="status" class="creator-status"><LoadingStatus label={c.loading}/></p>
+      <section class="creator-guest" data-creator-guest hidden>
+        <div class="creator-guest-intro">
+          <p>START / 01</p>
+          <h2>{c.guestStart}</h2>
+          <p>{c.loginHint}</p>
+          <div>
+            <a class="creator-login" data-creator-login href={`/${locale}/account/?returnTo=${encodeURIComponent(returnTarget)}`}>{c.signIn} <Icon name="arrow-right" /></a>
+            <a href={`/${locale}/contribute/`}>{c.guestGuide} <Icon name="arrow-up-right" /></a>
+          </div>
+        </div>
+        <div class="creator-guest-options">
+          {create.map(([type, label, href, icon], index) => {
+            const card = c.taskCards?.[type];
+            return (
+              <a href={href}>
+                <span>0{index + 1} / {c[type]} · {card?.channel}</span>
+                <strong>{label}</strong>
+                {card?.summary && <small>{card.summary}</small>}
+                <b aria-hidden="true"><Icon name="arrow-up-right" /></b>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      <div class="creator-start-grid" data-creator-start-grid>
+        <section class="creator-section creator-todo" aria-labelledby="creator-todo-title" hidden>
+          <div class="creator-heading"><div><span>01 / ACTION</span><h2 id="creator-todo-title">{c.todo}</h2></div><span data-todo-count></span></div>
+          <div data-creator-todo><p><LoadingStatus label={c.loading}/></p></div>
+        </section>
+        <section class="creator-section creator-notifications" aria-labelledby="creator-notifications-title" hidden>
+          <div class="creator-heading"><div><span>02 / UPDATES</span><h2 id="creator-notifications-title">{c.notifications}</h2></div><span data-notification-count></span></div>
+          <div data-creator-notifications><p><LoadingStatus label={c.loading}/></p></div>
+        </section>
+      </div>
+
+      <section class="creator-section creator-records-section" aria-labelledby="creator-records-title" hidden>
+        <div class="creator-heading creator-heading--records">
+          <div>
+            <span>03 / SUBMISSIONS</span>
+            <h2 id="creator-records-title">{c.records}<HelpTip label={recordsHelpLabel} text={recordsHelpText}/></h2>
+          </div>
+          <div class="creator-active-filter" data-active-filter hidden>
+            <span data-active-filter-text></span>
+            <button type="button" class="creator-clear-filter" data-clear-filters><Icon name="x" size={13} /> {c.clearFilter}</button>
+          </div>
+        </div>
+        <div class="creator-metrics creator-metrics--inline">
+          {(['attention', 'draft', 'review', 'published'] as const).map(key => (
+            <WorkspaceButton type="button" data-metric={key} aria-pressed="false">
+              <span class="creator-metric-label"><i class="creator-metric-dot" data-metric-dot={key} aria-hidden="true"></i>{c[key]}</span>
+              <strong data-metric-count={key}>—</strong>
+            </WorkspaceButton>
+          ))}
+        </div>
+        <WorkspaceFilters collapsible data-creator-filters class="creator-filters" role="search">
+          <label>{c.search}<WorkspaceControl name="q" type="search" autocomplete="off"/></label>
+          <label>{c.type}<WorkspaceControl as="select" name="type"><option value="">{c.all}</option>{(['entry', 'article', 'gallery', 'timeline', 'community', 'community_group'] as const).map(key => <option value={key}>{c[key]}</option>)}</WorkspaceControl></label>
+          <label>{c.state}<WorkspaceControl as="select" name="state"><option value="">{c.all}</option>{(['attention', 'review', 'published', 'draft', 'withdrawn'] as const).map(key => <option value={key}>{c[key]}</option>)}</WorkspaceControl></label>
+          <WorkspaceButton type="button" data-creator-refresh>{c.refresh}</WorkspaceButton>
+        </WorkspaceFilters>
+        <div class="creator-record-list" data-creator-rows></div>
+        <div class="creator-pagination">
+          <span data-records-status role="status"></span>
+          <div>
+            <WorkspaceButton type="button" data-page-previous>{c.previous}</WorkspaceButton>
+            <WorkspaceButton type="button" data-page-next>{c.next}</WorkspaceButton>
+          </div>
+        </div>
+      </section>
+
+      <section class="creator-workflow" aria-labelledby="creator-create-title">
+        <div class="creator-heading">
+          <div>
+            <span>START CONTRIBUTING</span>
+            <h2 id="creator-create-title">{c.createHeading}</h2>
+          </div>
+        </div>
+        <p class="creator-section-intro">{c.createIntro}</p>
+        <div class="creator-task-grid">
+          {create.map(([type, label, href, icon]) => {
+            const card = c.taskCards?.[type];
+            return (
+              <a class="creator-task-card" href={href}>
+                <div class="creator-task-top">
+                  <span class="creator-task-icon" aria-hidden="true"><Icon name={icon} size={16} /></span>
+                  <span class="creator-task-channel">{card?.channel || c[type]}</span>
+                  <span class="creator-task-arrow" aria-hidden="true"><Icon name="arrow-up-right" size={14} /></span>
+                </div>
+                <strong class="creator-task-title">{label}</strong>
+                {card?.summary && <p class="creator-task-summary">{card.summary}</p>}
+                {card?.route && <span class="creator-task-route">{card.route}</span>}
+              </a>
+            );
+          })}
+        </div>
+        <div class="creator-helper-strip">
+          <div class="creator-tip-box">
+            <Icon name="info" size={15} class="creator-tip-icon" />
+            <p>{c.imageFirstTip}</p>
+          </div>
+          <div class="creator-radar-box">
+            <div class="creator-radar-copy">
+              <strong><Icon name="radio" size={15} /> {c.radarTitle}</strong>
+              <p>{c.radarHint}</p>
+            </div>
+            <div class="creator-radar-actions">
+              <a class="creator-radar-btn" href={`/${locale}/contribute/radar/`}>{c.radarLink} <Icon name="arrow-up-right" size={14} /></a>
+              <a class="creator-guide-btn" href={`/${locale}/docs/contribute/`}>{c.guideLink} <Icon name="arrow-up-right" size={14} /></a>
+            </div>
+          </div>
+        </div>
+        <ContributionFlow locale={locale} hideTrackLink/>
+      </section>
+
+      <section class="creator-section creator-local" aria-labelledby="creator-local-title" hidden>
+        <div class="creator-heading"><div><span>LOCAL DRAFTS</span><h2 id="creator-local-title">{c.local}<HelpTip label={c.local} text={c.localNote}/></h2></div></div>
+        <div data-creator-drafts></div>
+      </section>
+    </div>
+    <aside class="creator-detail" data-creator-detail hidden role="dialog" aria-labelledby="creator-detail-title">
+      <div class="creator-detail-head"><span>{c.records}</span><WorkspaceButton type="button" data-detail-close>{c.close}</WorkspaceButton></div>
+      <div data-detail-content></div>
+      <footer class="creator-detail-footer" data-detail-footer></footer>
+    </aside>
+  </div>
+  <div class="creator-detail-backdrop" data-detail-backdrop hidden></div>
+</Wrapper>

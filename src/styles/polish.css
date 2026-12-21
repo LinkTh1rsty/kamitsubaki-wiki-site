@@ -21,7 +21,7 @@ body:not(.site-home) :is(input:not([type='checkbox'], [type='radio'], [type='ran
 
 /* Footer keeps generous breathing room above floating controls and clear hierarchy. */
 .site-footer {
-  padding-bottom: calc(48px + var(--floating-action-size) + env(safe-area-inset-bottom));
+  padding-bottom: calc(64px + var(--floating-action-size, 48px) + env(safe-area-inset-bottom));
 }
 .site-footer__nav { align-items: center; gap: 8px 24px; }
 .site-footer__nav a {

@@ -112,8 +112,21 @@ html[data-theme='light'] .classification-directory .selection-group > [data-work
 .classification-directory .classification-children > button.workspace-button.dui-btn:hover { color: var(--theme-fg); }
 .classification-directory .classification-roots > button.workspace-button.dui-btn[aria-pressed='true'],
 .classification-directory .classification-children > button.workspace-button.dui-btn[aria-selected='true'] {
+  background: rgb(var(--theme-fg-rgb) / .085);
+  border: 1px solid rgb(var(--theme-fg-rgb) / .13);
+  color: var(--theme-fg);
+}
+html[data-theme='light'] .classification-directory .classification-roots > button.workspace-button.dui-btn[aria-pressed='true'],
+html[data-theme='light'] .classification-directory .classification-children > button.workspace-button.dui-btn[aria-selected='true'] {
+  background: #ffffff;
+  border-color: rgb(15 23 42 / .1);
+  box-shadow: 0 1px 3px rgb(15 23 42 / .07), 0 4px 12px rgb(15 23 42 / .04);
+}
+.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-pressed='true'],
+.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-selected='true'] {
   background: transparent;
   border-color: transparent;
+  box-shadow: none;
   color: var(--theme-fg);
 }
 .classification-directory .classification-roots > button.workspace-button.dui-btn[aria-pressed='true'] strong,

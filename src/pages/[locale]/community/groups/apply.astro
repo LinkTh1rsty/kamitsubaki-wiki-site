@@ -22,7 +22,7 @@ const limits = {name:60,summary:140,joinPrompt:140} as const;
 const kinds: Record<string,string> = {country:c.country,subdivision:c.subdivision,city:c.city,online:c.online};
 const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
 ---
-<WorkspaceLayout locale={locale} title={c.register} intro={c.editorIntro} path="/community/groups/apply/" width="wide" noindex backHref={'/'+locale+'/nearby/?mode=groups'} backLabel={c.groups}>
+<WorkspaceLayout locale={locale} title={c.register} intro={c.editorIntro} eyebrow="COMMUNITY / GROUP DIRECTORY" path="/community/groups/apply/" width="wide" noindex backHref={'/'+locale+'/nearby/?mode=groups'} backLabel={c.groups}>
   <div class="group-editor" data-group-editor data-locale={locale} data-catalog-api={catalogApi}
     data-groups-api-base={import.meta.env.PUBLIC_COMMUNITY_GROUPS_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki')} data-location-copy={JSON.stringify(locationCopy)}>
     <div class="group-editor-controls group-editor-login">

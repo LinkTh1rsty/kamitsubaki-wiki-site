@@ -1,14 +1,17 @@
 import {loadSiteComponents} from '../lib/siteComponentRuntime.mjs';
-import {state,copy,locale,api,loadAccount,refreshAuth,logout,securityUrl} from './accountStore.js';
+import {state,copy,locale,api,apiBase,loadAccount,refreshAuth,logout,securityUrl} from './accountStore.js';
 
 let reset=0,snapshot,listeners=new Set();
 const dirtyByHost=new WeakMap();
+const securityByHost=new WeakMap();
 function update(){snapshot={viewer:state.viewer,profile:state.account?.profile||null,reset};for(const listener of listeners)listener();}
 window.addEventListener('kamitsubaki-account-state',update);update();
 const subscribe=listener=>{listeners.add(listener);return()=>listeners.delete(listener);};
 export function profileDirty(host){return dirtyByHost.get(host)||false;}
 export function resetProfile(host){dirtyByHost.set(host,false);reset++;update();}
-function port(host){return {locale,copy,getSnapshot:()=>snapshot,subscribe,setDirty:dirty=>{dirtyByHost.set(host,dirty);const status=document.querySelector('[data-profile-status]');if(dirty&&status)status.textContent=copy.unsaved;},logout,links:[{label:copy.title,href:`/${locale}/account/`},{label:copy.profile,href:`/${locale}/account/#profile`},{label:document.querySelector('[data-account-config]')?.dataset.securityLabel||copy.linked,href:securityUrl()},{label:copy.data,href:`/${locale}/account/#data`}],save:async value=>{
+function port(host){
+ const creatorLabel=locale==='en'?'Submissions & reviews':locale==='ja'?'投稿・審査':'投稿与审稿';
+ return {locale,copy,getSnapshot:()=>snapshot,subscribe,setDirty:dirty=>{dirtyByHost.set(host,dirty);const status=document.querySelector('[data-profile-status]');if(dirty&&status)status.textContent=copy.unsaved;},logout,links:[{label:copy.title,href:`/${locale}/account/#overview`},{label:creatorLabel,href:`/${locale}/account/#creator`},{label:copy.library,href:`/${locale}/account/#library`},{label:copy.profile,href:`/${locale}/account/#profile`},{label:document.querySelector('[data-account-config]')?.dataset.securityLabel||copy.linked,href:`/${locale}/account/#security`},{label:copy.data,href:`/${locale}/account/#data`}],save:async value=>{
  const owner=state.viewer?.userId;
  if(!owner||!state.account)throw Error('account_changed');
  if(value.avatar==='upload'){if(!host.dataset.avatarData||host.dataset.avatarOwner!==owner)throw Error(copy.imageError);value={...value,avatarData:host.dataset.avatarData};}
@@ -16,6 +19,28 @@ function port(host){return {locale,copy,getSnapshot:()=>snapshot,subscribe,setDi
  catch(error){if(error.message==='account_changed'||error.status===401){await refreshAuth(true);throw Error(copy.accountChanged);}if(error.message==='profile_conflict'){await loadAccount();const reload=document.querySelector('[data-account-reload]');if(reload)reload.hidden=false;throw Error(copy.profileConflict);}throw error;}
  }};}
 export async function mountProfile(host){const runtime=await loadSiteComponents();if(!host.isConnected)return;host.dataset.siteAccountComponent='';const mounted=await runtime.mountAccountProfile(host,port(host));window.addEventListener('pagehide',mounted.destroy,{once:true});return mounted;}
+export async function mountSecurity(host){
+ if(!host||!host.isConnected)return;
+ const existing=securityByHost.get(host);
+ if(existing)return existing;
+ const runtime=await loadSiteComponents();
+ if(!host.isConnected||securityByHost.has(host))return securityByHost.get(host);
+ host.dataset.siteAccountComponent='';
+ const mounted=await runtime.mountAccountSecurity(host,{
+  apiBase,
+  locale,
+  securityUrl,
+  onSignOut:async()=>{await logout();},
+  onSessionInvalidated:async()=>{await refreshAuth(true);},
+ });
+ securityByHost.set(host,mounted);
+ window.addEventListener('pagehide',()=>{mounted.destroy();securityByHost.delete(host);},{once:true});
+ return mounted;
+}
+export function resetSecurity(host){
+ const mounted=securityByHost.get(host);
+ if(mounted){mounted.destroy();securityByHost.delete(host);}
+}
 const menus=new WeakMap();
 export async function openAccountComponentMenu(trigger){
  const existing=menus.get(trigger);if(existing){existing.open();return;}

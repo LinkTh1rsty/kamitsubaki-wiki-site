@@ -803,7 +803,8 @@ html[data-theme='light'] .obs-rail__mode-thumb {
   font-variant-numeric: tabular-nums;
 }
 
-.obs-rail__head-count[hidden] {
+.obs-rail__head-count[hidden],
+.obs-rail__head-count:empty {
   display: none !important;
 }
 
