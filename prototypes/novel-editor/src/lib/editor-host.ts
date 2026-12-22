@@ -1,4 +1,5 @@
 import {attachmentFile} from '../../../../src/lib/editorAttachments.mjs';
+import {sourceRequest} from '../../../../src/lib/editorSource.mjs';
 export type EditorHost = {locale:string; contentLocale:string; apiBase:string; siteOrigin?:string; catalogOrigin?:string; embedded?:boolean; mode:'entry'|'article'; transport:'local'|'production'; ownerId?:string; accountName?:string; backHref?:string; backLabel?:string; initialTarget?:string; admin?:boolean; initialDocument?:any; loginHref:string};
 declare global {interface Window {__WIKI_EDITOR_HOST__?:EditorHost}}
 export const editorHost=()=>typeof window==='undefined'?undefined:window.__WIKI_EDITOR_HOST__;
@@ -6,6 +7,7 @@ export const localEditorHost=()=>!editorHost()||editorHost()!.transport==='local
 export const editorApiUrl=(path:string)=>editorHost()?editorHost()!.apiBase.replace(/\/$/,'')+path:path;
 const localImages=new Map<string,string>();
 const stagedImages=new Set<string>();
+const staticSourceBuckets=new Map<string,Promise<Record<string,string>|null>>();
 export const registerStagedImage=(id:string)=>stagedImages.add(id);
 export function registerStagedImages(assets:{url:string;staged?:{id:string}}[]=[]){stagedImages.clear();for(const asset of assets)if(asset.staged)stagedImages.add(asset.staged.id);}
 export function previewAssetUrl(url:string){
@@ -38,6 +40,36 @@ export async function retainBrowserImage(file:File){
  const url='/images/novel-prototype/'+hash+'.'+ext;
  await attachmentFile('novel:'+editorHost()!.ownerId+':'+url,file);localImages.set(url,URL.createObjectURL(file));return url;
 }
+async function readJsonSafe(response:Response){
+ const text=await response.text();
+ try{return text?JSON.parse(text):{};}catch{return null;}
+}
+async function readStaticSource(host:EditorHost,path:string,options?:RequestInit):Promise<string|null>{
+ const bucketPath=sourceRequest(path);
+ if(!bucketPath)return null;
+ const catalogBase=(host.catalogOrigin||host.siteOrigin||'').replace(/\/$/,'');
+ const bucketUrl=catalogBase+bucketPath;
+ let loader=staticSourceBuckets.get(bucketUrl);
+ if(!loader){
+  loader=(async()=>{
+   try{
+    const response=await fetch(bucketUrl,options);
+    if(!response.ok)return null;
+    const payload=await readJsonSafe(response);
+    return payload&&typeof payload.files==='object'&&payload.files?payload.files as Record<string,string>:null;
+   }catch{
+    return null;
+   }
+  })();
+  staticSourceBuckets.set(bucketUrl,loader);
+ }
+ const files=await loader;
+ if(!files){
+  staticSourceBuckets.delete(bucketUrl);
+  return null;
+ }
+ return typeof files[path]==='string'?files[path]:null;
+}
 export async function editorFetch(input:RequestInfo|URL,options?:RequestInit):Promise<Response>{
  const host=editorHost();if(!host)return fetch(input,options);
  const url=String(input);
@@ -45,10 +77,54 @@ export async function editorFetch(input:RequestInfo|URL,options?:RequestInit):Pr
  if(url.startsWith('/__local')&&!localEditorHost())throw Error('本地测试操作不能在正式网站执行。');
  if(url==='/__novel/catalog'){
   const catalogBase=(host.catalogOrigin||host.siteOrigin||'').replace(/\/$/,'');
-  const values=await Promise.all(['zh','ja','en'].map(async locale=>{const r=await fetch(catalogBase+'/'+locale+'/editor-catalog.json',options);if(!r.ok)throw Error('词条目录读取失败。');return (await r.json()).map((entry:any)=>({...entry,locale:entry.sourceLocale||locale,collection:entry.kind,image:entry.image,romanized:entry.romanized||''}));}));
-  const unique=new Map(values.flat().map((entry:any)=>[entry.path,entry]));return Response.json({entries:[...unique.values()]});
+  const settled=await Promise.allSettled(['zh','ja','en'].map(async locale=>{
+   const r=await fetch(catalogBase+'/'+locale+'/editor-catalog.json',options);
+   if(!r.ok)throw Error('词条目录读取失败。');
+   const list=await readJsonSafe(r);
+   if(!Array.isArray(list))throw Error('词条目录格式异常。');
+   return {locale,entries:list.map((entry:any)=>({...entry,locale:entry.sourceLocale||locale,collection:entry.kind,image:entry.image,romanized:entry.romanized||'',_native:!entry.sourceLocale||entry.sourceLocale===locale}))};
+  }));
+  const loaded=settled.filter((item):item is PromiseFulfilledResult<{locale:string;entries:any[]}>=>item.status==='fulfilled').map(item=>item.value);
+  if(!loaded.length)throw Error('词条目录读取失败，请刷新重试。');
+  const unique=new Map<string,any>();
+  for(const group of loaded){
+   for(const entry of group.entries){
+    const existing=unique.get(entry.path);
+    if(!existing||(entry._native&&!existing._native))unique.set(entry.path,entry);
+   }
+  }
+  return Response.json({entries:[...unique.values()].map(({_native,...entry})=>entry)});
  }
- if(url.startsWith('/__novel/source')){const query=new URL(url,'https://wiki.invalid').search;const r=await fetch(editorApiUrl('/api/editor/source'+query),{...options,credentials:'include'});const value=await r.json();return Response.json(r.ok?{source:value.content}:value,{status:r.status});}
+ if(url.startsWith('/__novel/source')){
+  const parsed=new URL(url,'https://wiki.invalid');
+  const targetPath=parsed.searchParams.get('path')||'';
+  const createCheck=parsed.searchParams.get('create')==='1';
+  const isLoggedIn=Boolean(host.ownerId&&!['guest','unverified'].includes(host.ownerId));
+  // Unauthenticated readers can still open and edit published entries locally via static source buckets;
+  // authenticated sessions prefer live main-branch source and gracefully fall back if GitHub/API is unavailable.
+  if(!createCheck&&!isLoggedIn){
+   const staticContent=await readStaticSource(host,targetPath,options);
+   if(staticContent!==null)return Response.json({source:staticContent,fallback:'static'});
+  }
+  let apiStatus=0;
+  let apiValue:any=null;
+  try{
+   const r=await fetch(editorApiUrl('/api/editor/source'+parsed.search),{...options,credentials:'include'});
+   apiStatus=r.status;
+   apiValue=await readJsonSafe(r);
+   if(r.ok&&apiValue&&typeof apiValue.content==='string'){
+    return Response.json({source:apiValue.content});
+   }
+  }catch{
+   apiStatus=0;
+  }
+  if(!createCheck&&(apiStatus===0||apiStatus===401||apiStatus===403||apiStatus>=500||apiValue===null)){
+   const staticContent=await readStaticSource(host,targetPath,options);
+   if(staticContent!==null)return Response.json({source:staticContent,fallback:'static'});
+  }
+  const message=typeof apiValue?.error==='string'?apiValue.error:apiValue?.error?.message||(apiStatus===404?'词条源文件不存在或已迁移。':apiStatus===401?'请先登录后读取最新词条源文。':'词条源文件暂时无法读取，请稍后重试。');
+  return Response.json({error:message},{status:apiStatus||502});
+ }
  let target=url==='/__novel/preview'?'/api/editor/preview':previewAssetUrl(url);
  if(host.admin&&target.startsWith('/api/articles'))target=target.replace('/api/articles','/api/admin/articles');
  const relativeApi=target.startsWith('/api/')||target.startsWith('/__local');

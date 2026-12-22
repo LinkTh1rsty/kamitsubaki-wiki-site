@@ -25,7 +25,15 @@ if(root){
  const statusLabel=q=>groupsView?(q.status==='submitted'?g.moderation:['changes','approved','rejected'].includes(q.status)?g[q.status]:c.states[q.status]||q.status):c.states[q.status]||q.status;
  const kindLabel=kind=>c.kinds?.[kind]||kind;
  const fmt=(template,vars={})=>String(template||'').replace(/\{(\w+)\}/g,(_,k)=>String(vars[k]??''));
- const safeHttpsUrl=value=>typeof value==='string'&&/^https:\/\//.test(value)?value:'';
+ const safeHttpsUrl=value=>{if(typeof value!=='string'||!/^https:\/\//.test(value))return '';try{const parsed=new URL(value);if(parsed.protocol!=='https:'||parsed.hostname.toLowerCase()==='dash.cloudflare.com')return '';return parsed.href;}catch{return '';}};
+ const isDeploymentBotComment=comment=>{
+  if(!comment||typeof comment!=='object')return false;
+  const author=String(comment.author||comment.user?.login||'').trim().toLowerCase();
+  const body=String(comment.body||comment.text||'');
+  if(['cloudflare-workers-and-pages[bot]','cloudflare-pages[bot]','cloudflare-workers[bot]','vercel[bot]','netlify[bot]'].includes(author))return true;
+  if(author==='github-actions[bot]'&&body.includes('<!-- wiki-cf-preview -->'))return true;
+  return author.endsWith('[bot]')&&(/dash\.cloudflare\.com\//i.test(body)||(/deploying\b/i.test(body)&&/cloudflare\s*pages/i.test(body))||body.includes('<!-- wiki-cf-preview -->'));
+ };
  let owner=null,initialized=false,busy=false,generation=0,dirty=false,lastLoadedAt=0;
  const drafts=new Map(),operations=new Map();
  const updateDirty=()=>{dirty=[...drafts.values()].some(value=>value.trim());};
@@ -579,7 +587,7 @@ if(root){
   for(const event of data.events||[]){
    timelineItems.push({type:'event',ts:parseTime(event.created_at||event.data?.reviewedAt),order:orderCounter++,event});
   }
-  for(const comment of data.githubComments||[]){
+  for(const comment of (data.githubComments||[]).filter(item=>!isDeploymentBotComment(item))){
    timelineItems.push({type:'github',ts:parseTime(comment.createdAt||comment.created_at),order:orderCounter++,comment});
   }
   (data.threads||[]).forEach((thread,idx)=>{

@@ -151,7 +151,7 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
                         <span>{run.name}</span>
                         {run.summary ? <span className="text-muted-foreground">— {run.summary}</span> : null}
                       </span>
-                      {run.url ? <a className="inline-flex items-center gap-1 underline" href={run.url} target="_blank" rel="noopener noreferrer">{t("日志")}<ExternalLink className="size-3" /></a> : null}
+                      {run.url && !/^https:\/\/dash\.cloudflare\.com(?:\/|$)/i.test(run.url) ? <a className="inline-flex items-center gap-1 underline" href={run.url} target="_blank" rel="noopener noreferrer">{t("日志")}<ExternalLink className="size-3" /></a> : null}
                     </li>
                   );
                 })}
@@ -160,7 +160,15 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
           ) : null}
           <div className="wiki-review-actions"><Button variant="outline" disabled={busy} onClick={() => action(async () => { const fresh = await service.refresh(state.account, current.id); updateRecord(fresh); })}>{t("查看最新结果")}</Button>{current.sync === 'pending' || current.sync === 'paused' ? <Button variant="outline" disabled={busy} onClick={() => action(async () => { await service.retry(state.account, current); setMessage('已请求重试同步，稍后可查看最新结果。'); })}>{t("重试同步")}</Button> : null}{['open', 'changes'].includes(current.status) ? <Button variant="ghost" disabled={busy || current.sync === 'pending'} onClick={() => setWithdrawConfirm(true)}>{t("撤回投稿")}</Button> : null}</div>
           {withdrawConfirm ? <div className="wiki-review-confirm"><p>{t("撤回后会关闭这份投稿，正文和记录会保留。")}</p><Button variant="destructive" disabled={busy} onClick={() => action(async () => { const result = await service.withdraw(state.account, current); if (mounted.current) { updateRecord(result); setWithdrawConfirm(false); setMessage('已请求撤回，正文和记录仍保留。'); } })}>{t("确认撤回")}</Button><Button variant="ghost" onClick={() => setWithdrawConfirm(false)}>{t("保留投稿")}</Button></div> : null}
-          {current.comments?.length ? <section><h4>{t("维护者反馈")}</h4>{current.comments.map((comment, index) => <article className="wiki-review-comment" key={comment.id || index}><small>{comment.author || '维护者'}{comment.url ? <> · <a className="underline" href={comment.url} target="_blank" rel="noopener noreferrer">GitHub</a></> : null}</small><p>{comment.body}</p></article>)}</section> : null}
+          {(() => {
+            const visibleComments = (current.comments || []).filter(comment => {
+              const author = String(comment.author || '').trim().toLowerCase();
+              const body = String(comment.body || '');
+              return !['cloudflare-workers-and-pages[bot]', 'cloudflare-pages[bot]', 'cloudflare-workers[bot]', 'vercel[bot]', 'netlify[bot]'].includes(author)
+                && !(author.endsWith('[bot]') && (/dash\.cloudflare\.com\//i.test(body) || /cloudflare\s*pages/i.test(body) || body.includes('<!-- wiki-cf-preview -->')));
+            });
+            return visibleComments.length ? <section><h4>{t("维护者反馈")}</h4>{visibleComments.map((comment, index) => <article className="wiki-review-comment" key={comment.id || index}><small>{comment.author || '维护者'}{comment.url ? <> · <a className="underline" href={comment.url} target="_blank" rel="noopener noreferrer">GitHub</a></> : null}</small><p>{comment.body}</p></article>)}</section> : null;
+          })()}
         </section> : null}
       </TabsContent>
     </Tabs>{localEditorHost()?<details className="wiki-review-testing"><summary>{t("本地账号测试")}</summary><p>{t("切换测试作者可检查草稿和投稿隔离，当前正文会保留。")}</p><Button variant="outline" disabled={busy} onClick={() => action(async () => { await service.switchAccount(state.account); const next = await service.load(snapshot); if (mounted.current) { setState(next); setItem(null); setRestoreConfirm(false); setWithdrawConfirm(false); setMessage('已切换测试账号，请检查该账号的草稿和投稿。'); } })}>{t("切换为")}{state.account.id === 'alice' ? t("作者 Bob") : t("作者 Alice")}</Button></details>:null}</> : null}

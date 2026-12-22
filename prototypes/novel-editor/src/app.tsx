@@ -44,8 +44,19 @@ const ReviewPane = lazy(() => import('@/components/review-pane'));
 type DocumentRecord = { key: string; path: string; source: string; baseSource?: string; create?: boolean; attachments?: ReviewAttachment[]; resolution?: ReviewResolution; article?: ArticleBinding; pendingSource?: string; pendingNode?: StoredNodeEdit; articleBase?: {articleId:string;version:number} };
 type View = 'edit' | 'source' | 'preview' | 'review';
 async function jsonRequest(url: string, options?: RequestInit) {
-  const response = await fetch(url, options); const body = await response.json();
-  if (!response.ok) throw new Error(typeof body.error==='string'?body.error:body.error?.message||'请求失败'); return body;
+  const response = await fetch(url, options);
+  const raw = await response.text();
+  let body: any = null;
+  try { body = raw ? JSON.parse(raw) : {}; } catch { body = null; }
+  if (!response.ok) {
+    const message = typeof body?.error === 'string' ? body.error : body?.error?.message;
+    throw new Error(message || (response.status === 401 ? '请先登录' : response.status === 404 ? '词条文件不存在或已迁移' : `请求失败（HTTP ${response.status}）`));
+  }
+  if (!body || typeof body !== 'object') throw new Error('服务返回的数据格式异常，请稍后重试。');
+  return body;
+}
+function normalizeTargetPath(raw: string): string {
+  return String(raw || '').trim().replace(/^\/+/, '').replace(/\/(zh-tw|zh-hk)\.md$/, '/zh.md');
 }
 function initialDocument(): DocumentRecord {
   if(editorHost()?.initialDocument)return editorHost()!.initialDocument;
@@ -212,11 +223,27 @@ export default function App() {
     setOutline(previous => JSON.stringify(previous) === JSON.stringify(next) ? previous : next);
   }, []);
   const documentUpdated = useCallback(() => { changed(); setContentVersion(value => value + 1); }, [changed]);
+  const hasUnsavedChanges = useCallback(() => {
+    if (pendingRef.current || pendingNode.current) return true;
+    const current = recordRef.current;
+    if (Array.isArray(current.attachments) && current.attachments.length > 0) return true;
+    const source = liveSource();
+    if (current.path && current.baseSource !== undefined) return source !== current.baseSource;
+    if (contextRef.current && source !== contextRef.current.source) return true;
+    return false;
+  }, [liveSource]);
   const ready = useCallback((instance: Editor, loaded: LoadedWikiDocument) => {
     editorRef.current = instance; contextRef.current = loaded.context; metadataRef.current = loaded.metadata;
     setEditor(instance); setMetadata(loaded.metadata); refreshOutline(instance); setLoadError('');
     if (!pendingRef.current) setSourceValue(loaded.context.source);
-    persist();
+    const current = recordRef.current;
+    const unmodifiedPublished = Boolean(current.path && current.baseSource !== undefined && current.source === current.baseSource && !pendingRef.current && !pendingNode.current && !(current.attachments?.length));
+    if (unmodifiedPublished && !readLocalDraft(current.key)) {
+      setStorageError('');
+      setStatus(t("已打开词条"));
+    } else {
+      persist();
+    }
     if (pendingNode.current) requestAnimationFrame(() => {
       if (editorRef.current !== instance || !pendingNode.current || restoredEditors.current.has(instance)) return;
       restoredEditors.current.add(instance);
@@ -228,31 +255,59 @@ export default function App() {
   }, [persist, refreshOutline]);
   const replaceDocument = useCallback((next: DocumentRecord) => {
     if (targetDirty.current) { toast.info('请先完成或取消当前内容编辑，再切换文档。'); return false; }
-    if (contextRef.current && !persist()) { toast.error('当前草稿尚未保存，请先导出备份再切换。'); return false; }
+    if (contextRef.current && hasUnsavedChanges() && !persist()) { toast.error('当前草稿尚未保存，请先导出备份再切换。'); return false; }
     if (window.location.hash) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
     clearTimeout(timer.current); contextRef.current = null; editorRef.current = null;
     pendingRef.current = next.pendingSource; pendingNode.current = next.pendingNode; setPending(Boolean(next.pendingSource)); setSourceValue(next.pendingSource || next.source);
     setEditor(null); setTarget(null); setOutline([]); setActiveOutline(null); setMetadata({}); setReview(null); setArticleReview(null); setRecord(next); recordRef.current = next;
-    setRevision(value => value + 1); setView(next.pendingSource ? 'source' : 'edit'); setMobileLibrary(false); setNavigationOpen(false); setOpening(false); setStatus(t("正在打开词条…")); setLoadError('');
+    setRevision(value => value + 1); setView(next.pendingSource ? 'source' : 'edit'); setMobileLibrary(false); setNavigationOpen(false); setNewDocumentOpen(false); setDraftsOpen(false); setOpening(false); setStatus(t("正在打开词条…")); setLoadError('');
     return true;
-  }, [persist]);
-  const openEntry = useCallback(async (entry: CatalogEntry) => {
+  }, [hasUnsavedChanges, persist]);
+  const openEntry = useCallback(async (entry: Pick<CatalogEntry, 'path'>) => {
+    const targetPath = normalizeTargetPath(entry.path);
+    if (!targetPath) return;
     const sequence = ++loadSequence.current; setOpening(true);
     try {
-      const draft = readLocalDraft(entry.path);
-      const original = (await jsonRequest('/__novel/source?path=' + encodeURIComponent(entry.path))).source;
-      const source = draft?.source || original;
+      const draft = readLocalDraft(targetPath);
+      let original: string | undefined;
+      try {
+        original = (await jsonRequest('/__novel/source?path=' + encodeURIComponent(targetPath))).source;
+      } catch (fetchError: any) {
+        if (draft?.source) {
+          original = draft.baseSource;
+          toast.info('暂未拉取到线上最新原文，已为你打开本机草稿；提交前会自动重新核对原文。');
+        } else {
+          throw fetchError;
+        }
+      }
+      const source = draft?.source || original || '';
       await restoreBrowserImages(source);
       if (sequence !== loadSequence.current) return;
-      replaceDocument({ key: entry.path, path: entry.path, source, baseSource: draft?.baseSource ?? original, create: draft?.create, attachments: draft?.attachments, resolution: draft?.resolution, article: draft?.article, pendingSource: draft?.pendingSource, pendingNode: draft?.pendingNode });
-    } catch (error: any) { toast.error(error.message); }
+      const switched = replaceDocument({ key: targetPath, path: targetPath, source, baseSource: draft?.baseSource ?? original, create: draft?.create, attachments: draft?.attachments, resolution: draft?.resolution, article: draft?.article, pendingSource: draft?.pendingSource, pendingNode: draft?.pendingNode });
+      if (switched && editorHost() && !editorHost()?.embedded) {
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set('target', targetPath);
+          url.searchParams.delete('submission');
+          url.searchParams.delete('draftPath');
+          if (url.searchParams.get('view') === 'submissions') url.searchParams.delete('view');
+          window.history.replaceState(window.history.state, '', url.pathname + url.search);
+        } catch { /* Ignore history updates in restricted environments. */ }
+      }
+    } catch (error: any) { toast.error(error?.message || '打开词条失败，请稍后重试。'); }
     finally { if (sequence === loadSequence.current) setOpening(false); }
   }, [replaceDocument]);
   useEffect(() => {
     const controller = new AbortController();
-    jsonRequest('/__novel/catalog', { signal: controller.signal }).then(body => {setCatalog(body.entries);const target=editorHost()?.initialTarget;if(target){const entry=body.entries.find((e:CatalogEntry)=>e.path===target);if(entry)void openEntry(entry);}}).catch(error => { if (error.name !== 'AbortError') toast.error('词条库读取失败：' + error.message); }).finally(() => { if (!controller.signal.aborted) setCatalogLoading(false); });
+    const initialTarget = normalizeTargetPath(editorHost()?.initialTarget || '');
+    if (initialTarget) {
+      void openEntry({ path: initialTarget });
+    }
+    jsonRequest('/__novel/catalog', { signal: controller.signal }).then(body => {
+      setCatalog(body.entries);
+    }).catch(error => { if (error.name !== 'AbortError') toast.error('词条库读取失败：' + error.message); }).finally(() => { if (!controller.signal.aborted) setCatalogLoading(false); });
     return () => controller.abort();
   }, []);
   useEffect(() => {

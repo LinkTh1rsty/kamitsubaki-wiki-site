@@ -187,3 +187,35 @@ test('empty review list renders helpful guidance with creator center and contrib
   assert.ok([...doc.querySelectorAll('.own-review-empty-actions a')].some(a=>a.href.endsWith('/zh/account/#creator')));
  }finally{q.close();}
 });
+
+test('timeline hides cloudflare-workers-and-pages bot comments and strips dash.cloudflare.com check URLs',async()=>{
+ const q=setup(({data})=>Response.json({data:{
+  ...data,
+  request:{...data.request,kind:'entries',status:'open',title:'理芽'},
+  github:{
+   url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/pull/129',
+   previewUrl:'https://f7312af2.kamitsubaki-wiki-site.pages.dev/',
+   number:129,branch:'wiki-editor/test',sync:'synced',checks:'passed',
+   checkRuns:[
+    {name:'Cloudflare Pages',status:'completed',conclusion:'success',url:'https://dash.cloudflare.com/?to=/7783e8de/pages/view/site/123',summary:'静态预览已部署'},
+    {name:'Verify wiki',status:'completed',conclusion:'success',url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/runs/1',summary:'ok'}
+   ]
+  },
+  githubComments:[
+   {id:'bot-1',author:'cloudflare-workers-and-pages[bot]',body:'## Deploying kamitsubaki-wiki-site\n[View logs](https://dash.cloudflare.com/?to=/7783e8de/pages/view/site/123)',createdAt:'2026-12-22T07:58:00Z'},
+   {id:'human-1',author:'reviewer',body:'请核对 `releaseDate` 字段',createdAt:'2026-12-22T08:00:00Z'}
+  ]
+ }}));
+ try{
+  q.start();
+  await until(()=>q.w.document.querySelector('.gh-pr-panel'));
+  const doc=q.w.document;
+  const text=doc.body.textContent||'';
+  assert.ok(!text.includes('cloudflare-workers-and-pages'));
+  assert.ok(!text.includes('7783e8de'));
+  assert.ok(text.includes('reviewer'));
+  const hrefs=[...doc.querySelectorAll('a')].map(a=>a.href);
+  assert.ok(!hrefs.some(h=>h.includes('dash.cloudflare.com')));
+  assert.ok(hrefs.includes('https://f7312af2.kamitsubaki-wiki-site.pages.dev/'));
+ }finally{q.close();}
+});
