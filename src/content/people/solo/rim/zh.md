@@ -11,7 +11,7 @@ officialLinks:
     url: "https://kamitsubaki.jp/artist/v-w-p/"
   - label: "理芽 官方网站"
     url: "https://kamitsubaki.jp/artist/rim/"
-name: "理芽"
+name: "理芽（测试，请勿合并）"
 seo:
   keywords:
     - "理芽"
@@ -63,7 +63,7 @@ lifecycle:
 sources: []
 summary: "以透明感与妖异感并存的声线穿梭多语言流行语境的次世代虚拟歌手。"
 ---
-## 概述
+## 概述测试
 
 {{ruby::理芽::りめ::rim}} 是 KAMITSUBAKI STUDIO 旗下的次世代虚拟歌手（Virtual Singer），也是顶级虚拟歌手组合 {{abbr::V.W.P::Virtual Witch Phenomenon}} 的核心成员之一。她在 2019年10月18日与神椿工作室的成立正式宣告同步出道。理芽的个人形象常以“神秘感”、“透明感”与卓越的多语言（日语、英语、韩语）演唱能力为核心辨识点，在神椿诸位魔女中拥有极为鲜明的时尚感与都市流行声线。
 
@@ -157,11 +157,11 @@ summary: "以透明感与妖异感并存的声线穿梭多语言流行语境的�
 
 ### 2022年 - 2023年：美国留学与《NEW ROMANCER2》
 
-- **2022年**
+- **2022年测试测试**
   - **4月16日**：与 V.W.P 成员共同出演首场团体现场演唱会「魔女集会」和「现象」。
-  - **4月27日**：YouTube 频道订阅数突破 20 万。发布 HAL 专门学校广告主题曲《[{{ruby::ピルグリム::ぴるぐりむ::pilgrim}}](/zh/songs/rim/originals/ピルグリム-pilgrim)》，并公开第二代视觉形态「The Cosmic Puppets」。
+  - **4月27日**：YouTube 频道订阅数突破 20 万。发布 HAL 专门学校广告主题曲《[{{ruby::ピルグリム::ぴるぐりむ::pilgrim}}](/zh/songs/rim/originals/%E3%83%94%E3%83%AB%E3%82%B0%E3%83%AA%E3%83%A0-pilgrim)》，并公开第二代视觉形态「The Cosmic Puppets」。
   - **7月17日**：与 [ヰ世界情緒](/zh/artists/vwp/isekaijoucho) 共同举办双人联决演唱会「[Singularity Live](/zh/albums/rim/singularity-live)」。
-  - **8月17日**：发布单曲《[{{ruby::チクタクボーイ::ちくたくぼーい::tick tock boy}}](/zh/songs/rim/originals/チクタクボーイ-tick-tock-boy)》（TV 动画《5亿年按钮》片尾曲）。
+  - **8月17日**：发布单曲《[{{ruby::チクタクボーイ::ちくたくぼーい::tick tock boy}}](/zh/songs/rim/originals/%E3%83%81%E3%82%AF%E3%82%BF%E3%82%AF%E3%83%9C%E3%83%BC%E3%82%A4-tick-tock-boy)》（TV 动画《5亿年按钮》片尾曲）。
   - **9月**：为了提升多语言创作与国际视野，前往美国展开为期约半年的语学留学，期间保持线上音乐作品发布。
   - **10月5日**：发布日剧《少年的深渊》片头主题曲《{{ruby::インナアチャイルド::いんなあちゃいるど::inner child}}》。
 - **2023年**
@@ -215,7 +215,7 @@ summary: "以透明感与妖异感并存的声线穿梭多语言流行语境的�
 | :--- | :--- |
 | 2020-08-12 | 《食虫植物》在 TikTok 获得大量关注，播放超过千万，YouTube 亦达 300 万再生 |
 | 2020-09-05 | 《食虫植物》YouTube 播放突破 **1000 万** |
-| 2020-10-24 | 《食虫植物》播放突破 **2000 万** |
+| 2020-10-24 | 《食虫植物》播放突破 **2000 万 （（））表哥测试** |
 | 2020-10-18 | 神椿特别节目「花達と椿と君。」播出，同时庆祝花譜出道两周年与理芽出道一周年 |
 | 2020-07-03 | 与神椿其他成员一同开设 TikTok 账号 |
 
@@ -329,7 +329,7 @@ summary: "以透明感与妖异感并存的声线穿梭多语言流行语境的�
 
 ## 外部链接
 
-- [YouTube 官方频道](https://www.youtube.com/c/RIM_virtual)
+- [YouTube 官方频道（这里是测试）](https://www.youtube.com/c/RIM_virtual)
 - [X (Twitter)](https://twitter.com/RIM_virtual)
 - [Instagram](https://www.instagram.com/rim_virtual/?hl=ja)
 - [TikTok](https://www.tiktok.com/@virtual_rim)
