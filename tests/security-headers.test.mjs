@@ -56,4 +56,10 @@ test('Pages applies the complete map policy only on localized map paths', () => 
     assert.equal(sourceHeaders.get('Access-Control-Allow-Origin'), 'https://admin.kamitsubaki.wiki');
     assert.equal(sourceHeaders.get('Vary'), 'Origin');
   }
+  const workbenchHeaders = responseHeaders('/_editor/workbench.js');
+  assert.equal(workbenchHeaders.get('Access-Control-Allow-Origin'), 'https://admin.kamitsubaki.wiki');
+  assert.equal(workbenchHeaders.get('Cache-Control'), 'public, max-age=0, must-revalidate');
+  const assetHeaders = responseHeaders('/_editor/assets/app-DA5jD4h2.js');
+  assert.equal(assetHeaders.get('Access-Control-Allow-Origin'), 'https://admin.kamitsubaki.wiki');
+  assert.equal(assetHeaders.get('Cache-Control'), 'public, max-age=31536000, immutable');
 });

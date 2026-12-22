@@ -22,7 +22,7 @@ for(const locale of ['zh','zh-tw','zh-hk','ja','en']){
 console.log('Online release gate passed: five locales, twelve contribution/account/gallery/community pages per locale, PR enabled, local fixtures disabled, production Worker URLs.');
 
 const home=await readFile(resolve(root,'zh/index.html'),'utf8');assert.ok(!home.includes('src=\"/_editor/'),'Editor code must not load on reading pages.');
-const workbench=await readFile(resolve(root,'zh/contribute/editor/index.html'),'utf8');assert.ok(workbench.includes('src=\"/_editor/workbench.js\"'),'Editing pages must load the separate built editor.');
+const workbench=await readFile(resolve(root,'zh/contribute/editor/index.html'),'utf8');assert.match(workbench,/src="\/_editor\/workbench\.js\?v=[a-f0-9]{12}"/,'Editing pages must load the versioned separate built editor.');
 const assets=(await readdir(root,{recursive:true,withFileTypes:true})).filter(entry=>entry.isFile()).length;
 assert.ok(assets<=20000,`Pages file budget exceeded: ${assets}/20000. Preserve functionality while reducing generated file count.`);
 console.log(`Pages file budget passed: ${assets}/20000.`);
