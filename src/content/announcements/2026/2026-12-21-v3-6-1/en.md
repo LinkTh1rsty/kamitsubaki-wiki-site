@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.6.1: Unified My Space — Embedded Security Center, Interactive Avatar Cropping, Rebuilt Creator Space & Sitewide UI Polish"
 summary: "Unifies My Space with inline Security and Creator Space panels, adds an interactive avatar cropper and guided submission onboarding, and polishes card grids, active tab states, form controls, localization, and mobile spacing across the entire site."
 order: -17
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

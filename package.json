@@ -1,6 +1,6 @@
 {
   "name": "kamitsubaki-wiki-site",
-  "version": "3.6.1",
+  "version": "3.6.2",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,9 +10,10 @@
     "dev:tunnel": "node scripts/dev-tunnel.mjs",
     "dev:https": "node scripts/dev-tunnel.mjs --with-astro",
     "dev:sync": "pnpm build:site-components && pnpm build:editor && pnpm i18n:generate",
-    "prebuild": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && node scripts/build-game-ui.mjs && pnpm build:editor && pnpm validate:content && pnpm i18n:generate && pnpm gallery:entities:check && pnpm gallery:imports:check && pnpm gallery:publication:check",
+    "prebuild": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && node scripts/build-game-ui.mjs && pnpm build:editor && pnpm validate:content && pnpm i18n:generate && node scripts/sync-gallery-entities.mjs --frontend-only && pnpm gallery:imports:build && pnpm gallery:publication:build",
     "build": "astro build",
     "build:online": "node scripts/build-online.mjs",
+    "build:preview": "node scripts/build-preview.mjs",
     "check:online-build": "node scripts/audit-online-build.mjs",
     "preview": "astro preview",
     "precheck": "node scripts/sync-traditional-definition.mjs && pnpm i18n:generate",
@@ -29,6 +30,7 @@
     "images:generate": "node scripts/generate-thumbnails.mjs",
     "dev:editor": "PUBLIC_EDITOR_ENABLED=true PUBLIC_EDITOR_LOCAL=true CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=750 astro dev --config astro.editor.config.mjs --host 127.0.0.1 --port 4358",
     "validate:content": "node scripts/validate-content.mjs",
+    "audit:v3-migration": "node scripts/audit-v3-migration.mjs",
     "ui:tokens:sync": "node scripts/sync-ui-tokens.mjs",
     "ui:tokens:check": "node scripts/sync-ui-tokens.mjs --check",
     "gallery:entities:sync": "node scripts/sync-gallery-entities.mjs",

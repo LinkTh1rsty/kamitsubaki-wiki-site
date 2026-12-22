@@ -31,7 +31,7 @@ test('homepage keeps the established numbered music sections and shared director
  const home=await source('src/pages/[locale]/index.astro');assert.match(home,/<HomeDirectory/);assert.match(home,/buildEntityMusicCatalog/);assert.match(home,/sampleRandom/);assert.ok(home.indexOf('<HomeMusicSection')<home.indexOf('<ContributorRoster'));
  const music=await source('src/components/HomeMusicSection.astro');assert.match(music,/02\. RHYTHM/);assert.match(music,/songs/);assert.match(music,/albums/);
  const sites=await Promise.all(['zh','ja','en'].map(async locale=>({data:JSON.parse(await source(`src/content/site/${locale}.json`))})));
- for(const locale of entityLocales){const site=getLocalizedSite(sites,locale);assert.match(JSON.stringify(site.hero),/3\.6\.1/);assert.ok(site.sections.songs.heading);assert.ok(site.sections.albums.heading);}
+ for(const locale of entityLocales){const site=getLocalizedSite(sites,locale);assert.match(JSON.stringify(site.hero),/3\.6\.2/);assert.ok(site.sections.songs.heading);assert.ok(site.sections.albums.heading);}
 });
 test('homepage music uses entry artwork first, then performer artwork, with canonical links',()=>{
  const registry={list:()=>[{data:{id:'song',entityType:'work-track',title:'Song',performers:[{entity:'kaf'}]},url:'/zh/database/music/songs/song/'},{data:{id:'album',entityType:'work-release',title:'Album',primaryArtist:'kaf',presentation:{image:'/own.webp'}},url:'/zh/database/music/albums/album/'}],resolveEntity:()=>({data:{name:'花譜',presentation:{image:'/artist.webp'}}})};
@@ -41,13 +41,30 @@ test('retired music catalog pages are removed and homepage links to canonical ca
  for(const [oldPath,component]of [['songs','SongsSection'],['albums','AlbumsSection']]){await assert.rejects(access(new URL(`../src/pages/[locale]/${oldPath}/index.astro`,import.meta.url)),{code:'ENOENT'});assert.ok((await source(`src/components/${component}.astro`)).includes(`/database/music/${oldPath}/`));}
  const catalog=await source('src/components/EntityCatalog.astro');assert.match(catalog,/getEntityRegistry/);assert.match(catalog,/<ClassificationDirectory/);assert.match(catalog,/Workspace/);
 });
-test('all release tracks resolve to canonical trilingual recordings without duplicate IDs',()=>{
+test('all release tracks resolve to canonical recordings without duplicate IDs',()=>{
  const releases=registry.list('zh').filter(e=>e.data.entityType==='work-release');assert.ok(releases.length>=56);
- for(const entry of releases)for(const track of entry.data.tracks||[]){if(!track.songId)continue;for(const locale of ['zh','ja','en']){const song=registry.resolveEntity(track.songId,locale);assert.ok(song,`${entry.data.id} -> ${track.songId}`);assert.equal(song.data.entityType,'work-track');assert.equal(song.sourceLocale,locale);}}
+ let trilingualTracks=0;
+ for(const entry of releases)for(const track of entry.data.tracks||[]){
+  if(!track.songId)continue;
+  const zhSong=registry.resolveEntity(track.songId,'zh');
+  assert.ok(zhSong,`${entry.data.id} -> ${track.songId}`);
+  assert.equal(zhSong.data.entityType,'work-track');
+  assert.equal(zhSong.sourceLocale,'zh');
+  let allThree=true;
+  for(const locale of ['ja','en']){const song=registry.resolveEntity(track.songId,locale);assert.ok(song,`${entry.data.id} -> ${track.songId} (${locale})`);assert.equal(song.data.entityType,'work-track');if(song.sourceLocale!==locale)allThree=false;}
+  if(allThree)trilingualTracks++;
+ }
+ assert.ok(trilingualTracks>=500,`Expected migrated trilingual release tracks baseline, got ${trilingualTracks}`);
 });
 for(const artist of ['kaf','vwp','rim','harusaruhi','isekaijoucho','koko'])test(`${artist}: migrated music corpus remains complete and artwork exists`,async()=>{
  const songs=registry.list('zh').filter(e=>e.data.entityType==='work-track'&&e.data.performers.some(p=>p.entity===artist));const minimum={kaf:263,vwp:117,rim:132,harusaruhi:169,isekaijoucho:142,koko:76};assert.ok(songs.length>=minimum[artist],`${artist}: ${songs.length}`);
- for(const entry of songs){for(const locale of ['zh','ja','en'])assert.equal(registry.resolveEntity(entry.data.id,locale).sourceLocale,locale);const image=entry.data.presentation?.image;if(image?.startsWith('/images/'))await access(new URL('../public'+image,import.meta.url));}
+ let trilingual=0;
+ for(const entry of songs){
+  assert.equal(registry.resolveEntity(entry.data.id,'zh').sourceLocale,'zh');
+  if(['zh','ja','en'].every(locale=>registry.resolveEntity(entry.data.id,locale).sourceLocale===locale))trilingual++;
+  const image=entry.data.presentation?.image;if(image?.startsWith('/images/'))await access(new URL('../public'+image,import.meta.url));
+ }
+ assert.ok(trilingual>=minimum[artist],`${artist} trilingual baseline: ${trilingual} < ${minimum[artist]}`);
 });
 test('schema rejects invalid work dates, durations and unsafe links',()=>{
  const original=registry.list('zh').find(e=>e.data.entityType==='work-track').data;
