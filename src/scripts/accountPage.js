@@ -35,7 +35,7 @@ function render() {
   const recent=$('[data-account-recent]');
   if(recent){recent.replaceChildren();try{const items=readLibrary(localStorage).items.slice(-4).reverse();for(const item of items){const link=element('a',item.title);link.href=item.path;recent.append(link);void upgradeSavedEntryLink(link);}}catch{}if(!recent.children.length)recent.append(element('p',recent.dataset.emptyLabel));}
   if(profileOwner!==(state.viewer?.userId||null)){profileOwner=state.viewer?.userId||null;resetProfile(profileHost);resetSecurity(securityHost);securityMounted=false;rendered=null;}
-  root.querySelectorAll('[data-account-member]').forEach(el=>{el.hidden=!state.viewer || !state.account || (el.hasAttribute('data-account-cloudmail') && !(state.account?.cloudmailAccounts?.length));});
+  root.querySelectorAll('[data-account-member]:not([data-account-panel])').forEach(el=>{el.hidden=!state.viewer || !state.account || (el.hasAttribute('data-account-cloudmail') && !(state.account?.cloudmailAccounts?.length));});
   if(!state.viewer){resetProfile(profileHost);resetSecurity(securityHost);securityMounted=false;loadedOwner=null;rendered=null;return;}
   if(activePanel==='security' && state.account)void ensureSecurity();
   if(loadedOwner!==state.viewer.userId && !loading && state.accountLoad!=='loading' && state.accountLoad!=='error'){

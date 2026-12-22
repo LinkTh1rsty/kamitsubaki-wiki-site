@@ -158,7 +158,7 @@ export function importMarkdown(source, kind, path = '') {
 }
 export function validateDraft(draft) {
   const errors = [];
-  if(draft.meta.schemaVersion===2){const result=entitySchema.safeParse(outputMetadata(draft));if(!result.success)errors.push(...result.error.issues.map(issue=>issue.path.join('.')));if(!stableIdPattern.test(draft.meta.id||''))errors.push('id');if(!entityTypes.includes(draft.meta.entityType))errors.push('entityType');if(draft.originalMeta){const original=parseDocument(draft.originalMeta).toJS();if(original.id&&original.id!==draft.meta.id)errors.push('id');if(original.entityType!==draft.meta.entityType)errors.push('entityType');}}
+  if(draft.meta.schemaVersion===2){const result=entitySchema.safeParse(outputMetadata(draft));if(!result.success)errors.push(...result.error.issues.map(issue=>issue.path.join('.')));if(!stableIdPattern.test(draft.meta.id||'')||String(draft.meta.id||'').startsWith('local-'))errors.push('id');if(!entityTypes.includes(draft.meta.entityType))errors.push('entityType');if(draft.originalMeta){const original=parseDocument(draft.originalMeta).toJS();if(original.id&&original.id!==draft.meta.id)errors.push('id');if(original.entityType!==draft.meta.entityType)errors.push('entityType');}}
   for (const f of fieldsFor(draft)) {
     const v = draft.meta[f.key];
     if (f.required && (v === undefined || v === null || String(v).trim() === '')) errors.push(f.key);
@@ -166,7 +166,7 @@ export function validateDraft(draft) {
   }
   for (const key of ['releaseDate', 'eventDate']) if (draft.meta[key] && !/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(draft.meta[key])) errors.push(key);
   if (draft.meta.artistId && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(draft.meta.artistId)) errors.push('artistId');
-  if (draft.meta.duration && !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(draft.meta.duration)) errors.push('duration');
+  if (draft.meta.duration && !/^\d{1,3}:\d{2}(?::\d{2})?$/.test(draft.meta.duration)) errors.push('duration');
   if(draft.meta.schemaVersion===2&&({person:'people','virtual-avatar':'people',unit:'units','software-voice':'isotopes','work-track':'songs','work-release':'releases',project:'projects',organization:'organizations','live-event':'lives','lore-concept':'lore','editorial-article':'articles'}[draft.meta.entityType])!==draft.kind)errors.push('entityType');
   if(draft.meta.schemaVersion===2&&draft.path){try{if(draft.path!==entitySourcePath(draft.meta))errors.push('path');}catch{errors.push('path');}}
   if (draft.path && (!validPath(draft.path) || !draft.path.startsWith(`src/content/${draft.kind}/`) || !draft.path.endsWith(`/${draft.meta.locale}.md`))) errors.push('path');

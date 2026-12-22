@@ -408,18 +408,6 @@
     }
   },
   {
-    "id": "local-486b0763-fb4c-4598-a4b0-670297287b00",
-    "type": "person",
-    "name": "tobia（跳亜）",
-    "url": "/zh/database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/",
-    "image": null,
-    "labels": {
-      "zh": "tobia（跳亜）",
-      "ja": "tobia（跳亜）",
-      "en": "tobia（跳亜）"
-    }
-  },
-  {
     "id": "loluet",
     "type": "person",
     "name": "LOLUET",
@@ -681,6 +669,18 @@
       "zh": "Toa",
       "ja": "Toa",
       "en": "Toa"
+    }
+  },
+  {
+    "id": "tobia",
+    "type": "person",
+    "name": "tobia（跳亜）",
+    "url": "/zh/database/artists/solo/tobia/",
+    "image": null,
+    "labels": {
+      "zh": "tobia（跳亜）",
+      "ja": "tobia（跳亜）",
+      "en": "tobia（跳亜）"
     }
   },
   {

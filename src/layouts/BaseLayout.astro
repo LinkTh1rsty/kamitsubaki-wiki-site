@@ -20,6 +20,7 @@ import {
   resolveLocaleCopy,
 } from '../lib/i18n.mjs';
 import { absoluteUrl, buildSearchAlternates, buildPageStructuredData, serializeStructuredData } from '../lib/searchMetadata.mjs';
+import { isPreviewBuild, previewBannerCopy } from '../lib/previewMode.mjs';
 import { getLocalizedSite } from '../lib/homeData.mjs';
 import { uiTokensVersion } from '../lib/uiTokensVersion.mjs';
 import '../styles/global.css';
@@ -89,7 +90,11 @@ const pageImage = metadata.image;
 const pageImageUrl = pageImage ? absoluteUrl(pageImage, siteOrigin) : undefined;
 const searchAlternates = buildSearchAlternates(alternates, siteOrigin);
 const defaultAlternate = searchAlternates.find((alternate) => alternate.locale === 'zh');
-const robots = metadata.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+const isPreview = isPreviewBuild();
+const previewCopy = isPreview ? previewBannerCopy(lang) : null;
+const robots = isPreview
+  ? 'noindex, nofollow'
+  : (metadata.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
 const structuredData = buildPageStructuredData({
   title: pageTitle, description: pageDescription, url: canonicalUrl,
   image: pageImageUrl, imageAlt: metadata.imageAlt, locale: lang,
@@ -103,7 +108,7 @@ const liveEventsCopy = siteContent?.liveEvents;
 ---
 
 <!doctype html>
-<html lang={languageTag} class="scroll-smooth">
+<html lang={languageTag} class="scroll-smooth" data-preview-mode={isPreview ? 'true' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <script is:inline>
@@ -265,9 +270,16 @@ const liveEventsCopy = siteContent?.liveEvents;
     <SupportDialog locale={lang} />
     <ObserverDashboard locale={lang} isHome={isLocalizedHome} aiCopy={aiChatCopy} socialCopy={socialContactCopy}/>
 
+    {isPreview && previewCopy && (
+      <aside class="wiki-preview-banner" data-preview-banner role="status">
+        <span class="wiki-preview-banner__badge">{previewCopy.badge}</span>
+        <span class="wiki-preview-banner__text">{previewCopy.message}</span>
+        <a class="wiki-preview-banner__link" href={`https://kamitsubaki.wiki${Astro.url.pathname}`} rel="noopener noreferrer">{previewCopy.liveLink}</a>
+      </aside>
+    )}
     <slot />
     <AccountChrome locale={lang} />
-    <NearbyPresence />
+    {!isPreview && <NearbyPresence />}
     <SiteSearch lang={lang} />
     <ObserverSidebar lang={lang} />
 
@@ -292,3 +304,11 @@ const liveEventsCopy = siteContent?.liveEvents;
 <script>
   document.addEventListener('error',event=>{const image=event.target;if(image instanceof HTMLImageElement&&image.closest('.wiki-speech-avatar'))image.hidden=true;},true);
 </script>
+{isPreview && (
+  <style is:global>
+    .wiki-preview-banner{position:sticky;top:0;z-index:10050;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;padding:7px 16px;border-bottom:1px solid var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.18));background:var(--theme-panel-solid,#141518);color:var(--theme-fg);font:12px/1.5 var(--font-sans)}
+    .wiki-preview-banner__badge{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;border:1px solid var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.25));background:var(--obs-surface-2,rgb(var(--theme-fg-rgb)/.08));font:600 11px/1.5 var(--font-mono)}
+    .wiki-preview-banner__text{color:var(--ui-color-muted)}
+    .wiki-preview-banner__link{color:var(--theme-fg);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  </style>
+)}

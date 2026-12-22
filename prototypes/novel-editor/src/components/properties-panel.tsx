@@ -9,7 +9,7 @@ import { FieldGroup, FieldSet, FieldLegend, FieldDescription } from '@/component
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { TextField, ChoiceField } from './form-fields';
 
-import type { WikiMetadata } from '@/lib/wiki-document';
+import { isValidEntityId, slugifyEntityId, type WikiMetadata } from '@/lib/wiki-document';
 import { newDraft } from '../../../../src/lib/visualEditor.mjs';
 import { collectionByType } from '../../../../src/lib/contentLayout.mjs';
 import { metadataSections, metadataGuide } from '@/lib/metadata-guide';
@@ -53,6 +53,39 @@ export function PropertiesPanel({ metadata, onChange, locked, pending = false, o
     <div className="wiki-property-body">
     <section id={prefix + 'basic'} className="wiki-property-section"><FieldSet><FieldLegend>{t("基本资料")}</FieldLegend><FieldDescription>{t("读者首先看到的名称和简介，也是站内查找词条的依据。")}</FieldDescription><FieldGroup>
       <TextField label={nameKey === 'name' ? t("名称 · 必填") : t("标题 · 必填")} value={metadata[nameKey] || ''} required placeholder={nameKey === 'name' ? t("例如 花譜") : t("填写作品或文章的正式标题")} description={t("显示在阅读页顶部，也作为词条列表和链接的名称。")} onChange={value => onChange({ ...metadata, [nameKey]: value })} />
+      {!articleMode && !locked ? (
+        <div className="space-y-1.5">
+          <TextField
+            label={t("永久 ID（URL 短标识）· 必填")}
+            value={metadata.id || ''}
+            required
+            placeholder={metadataGuide('id').placeholder}
+            description={metadataGuide('id').description}
+            onChange={id => onChange({ ...metadata, id: id.toLowerCase().replace(/\s+/g, '-') })}
+          />
+          {!metadata.id || !isValidEntityId(String(metadata.id)) ? (
+            <Alert variant="destructive">
+              <AlertDescription className="text-xs">
+                {String(metadata.id || '').startsWith('local-')
+                  ? t("永久 ID 不能以 local- 开头，请修改为规范的英文/罗马字短标识（如 tobia）。")
+                  : t("请填写规范的永久 ID（小写英文、数字与连字符，如 tobia），否则无法提交审核。")}
+                {slugifyEntityId(metadata.romanizedName || metadata.romanizedTitle || '') && !slugifyEntityId(metadata.romanizedName || metadata.romanizedTitle || '').startsWith('local-') ? (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className="underline font-medium"
+                      onClick={() => onChange({ ...metadata, id: slugifyEntityId(metadata.romanizedName || metadata.romanizedTitle || '') })}
+                    >
+                      {t("使用建议 ID：")}{slugifyEntityId(metadata.romanizedName || metadata.romanizedTitle || '')}
+                    </button>
+                  </>
+                ) : null}
+              </AlertDescription>
+            </Alert>
+          ) : null}
+        </div>
+      ) : null}
       <FieldGroup className="wiki-property-pair"><ChoiceField label={t("词条语言")} value={metadata.locale || 'zh'} disabled={locked} description={locked ? t("已有词条的语言与文件对应。繁体页面由简体原文自动生成。") : t("选择简体中文、日文或英文。繁体页面由简体原文自动生成。")} onChange={locale => onChange({ ...metadata, locale })} options={Array.from(new Map([['zh', '简体中文'], ['ja', '日本語'], ['en', 'English'], ...(metadata.locale && !['zh', 'ja', 'en'].includes(metadata.locale) ? [[metadata.locale, metadata.locale]] : [])] as [string, string][]))} />
       <ChoiceField label={t("词条类型")} value={metadata.entityType || 'editorial-article'} disabled={locked} description={locked ? t("已有词条的类型与目录对应。") : t("决定下方需要填写的专属资料。")} onChange={changeType} options={Object.entries(entityTypeLabels)} /></FieldGroup>
       <TextField label={t("一句话简介")} value={metadata.summary || ''} multiline placeholder={t("用一两句话说明这是谁、是什么作品或记录了什么。")} description={t("显示在词条列表和链接预览中，帮助读者快速了解内容。")} onChange={summary => onChange({ ...metadata, summary })} />

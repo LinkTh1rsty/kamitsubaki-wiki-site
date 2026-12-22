@@ -26,7 +26,7 @@ export function metadataSections(meta: Record<string, any>) {
 }
 type Guide = { description: string; placeholder?: string; label?: string };
 const guides: Record<string, Guide> = {
-  id: { description: '跨语言共用的永久标识，用于词条链接。只用小写英文、数字和短横线；已有词条不能在此改 ID。', placeholder: '例如 kaf 或 a-new-song' },
+  id: { description: '跨语言共用的永久标识，用于词条 URL 与内部链接。仅允许小写英文、数字和短横线（禁止使用 local- 前缀）；已有词条不能在此改 ID。', placeholder: '例如 tobia 或 kaf-new-song' },
   romanizedName: { description: '名称下方的罗马字写法，也用于搜索；日文艺人可填官方英文名。', placeholder: '例如 KAF' },
   romanizedTitle: { description: '标题的罗马字或官方英文写法，显示在标题附近并用于搜索。', placeholder: '例如 Mahou' },
   aliases: { description: '帮助读者用旧名、简称或其他写法找到词条，每项只填一个名称。', placeholder: '例如 かふ' },
@@ -42,7 +42,7 @@ const guides: Record<string, Guide> = {
   'credits.entity': { description: '有站内资料时选择人物；没有对应词条可以留空。', label: '制作人员词条（可选）' },
   'credits.name': { description: '官方制作名单上的署名。已选择人物时仍可补充不同的署名。', placeholder: '例如 カンザキイオリ', label: '署名' },
   'credits.role': { label: '制作职责', description: '官方制作名单中承担的职责。' },
-  genres: { description: '曲风用于作品列表筛选，一项填写一种风格。', placeholder: '例如 文学摇滚', label: '曲风' },
+  genres: { description: '曲风用于作品列表筛选，请从站内规范曲风列表中选择。', label: '曲风' },
   tracks: { description: '按唱片上的顺序列出曲目。选择站内歌曲可建立阅读链接，也可以只填写曲名。' },
   'tracks.title': { description: '唱片上印刷的曲目名称；没有站内歌曲时也可直接填写。', placeholder: '例如 魔法' },
   'tracks.number': { description: '当前碟片上的曲目序号。', placeholder: '例如 1' },

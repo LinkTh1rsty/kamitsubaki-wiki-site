@@ -55,14 +55,16 @@ test('complex authored figures retain their original content instead of being fl
   }
 });
 const wrap = (body: string, locale = 'zh') => `---\n# 保留 YAML 注释\nschemaVersion: 2\nid: test-document\nlocale: ${locale}\nentityType: editorial-article\ntitle: "测试"\nrelations: []\npresentation: {}\n---\n\n${body}\n`;
-test('new document templates open as empty native documents for every supported type and language',()=>{
- const ids=new Set();
+test('new document templates open as empty native documents without temporary local- IDs',()=>{
  for(const locale of ['zh','ja','en'])for(const template of documentTemplates){
-  const source=newDocumentSource(locale,template.type),loaded=loadWikiDocument(editor,source);
+  const slug=template.type==='editorial-article'?'':`sample-${template.type}-${locale}`;
+  const source=newDocumentSource(locale,template.type,slug),loaded=loadWikiDocument(editor,source);
   assert.equal(loaded.metadata.entityType,template.type);assert.equal(loaded.metadata.locale,locale);assert.equal((loaded.metadata.name??loaded.metadata.title),'');assert.equal(loaded.context.body.trim(),'');
-  assert.ok(loaded.metadata.id.startsWith('local-'));assert.ok(!ids.has(loaded.metadata.id));ids.add(loaded.metadata.id);
+  assert.ok(!String(loaded.metadata.id||'').startsWith('local-'));
+  assert.equal(loaded.metadata.id,template.type==='editorial-article'?'article-draft':slug);
   assert.equal(exportWikiDocument(editor,loaded.context,loaded.metadata),source);
  }
+ assert.throws(()=>newDocumentSource('zh','person','local-bad'),/local-/);
  assert.throws(()=>newDocumentSource('zh-tw'),/简体中文/);assert.throws(()=>newDocumentSource('zh','unknown' as any),/词条类型/);
 });
 test('unsupported generated source languages and malformed imports explain how to recover', () => {

@@ -2,6 +2,7 @@ import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {serviceAvailabilityCopy} from '../lib/serviceAvailabilityCopy.mjs';
 import {lockModalScroll} from '../lib/modalScroll.mjs';
 import {isLocalEditorMode} from '../lib/localEditorMode.mjs';
+import {isPreviewRuntime} from '../lib/previewMode.mjs';
 import {confirmAccount} from './accountConfirm.js';
 import { LIBRARY_KEY, libraryOwner, setLibraryOwner, readLibrary, readLibraryRecord, saveLibraryRecord, writeLibrary, mergeLibraries, validateLibrary } from '../lib/personalLibrary.mjs';
 import { libraryChanges, applyLibraryChanges } from '../lib/accountLibrary.mjs';
@@ -16,7 +17,7 @@ export const state = {viewer:null,auth:'checking',sync:'guest',account:null,acco
 let authPromise, lastChecked=0, syncPromise, timer, generation=0,lastLibraryRead=0;
 // Shared module has a real-link fallback when the central host is unavailable.
 let canonicalClient=null;
-const centralClient=import(/* @vite-ignore */ `${apiBase}/auth/client/v1.mjs?ui=modal-1`).then(module=>{canonicalClient=module.createAccountAuthClient({apiBase,locale});queueMicrotask(renderChrome);return canonicalClient;}).catch(()=>null);
+const centralClient=isPreviewRuntime()?Promise.resolve(null):import(/* @vite-ignore */ `${apiBase}/auth/client/v1.mjs?ui=modal-1`).then(module=>{canonicalClient=module.createAccountAuthClient({apiBase,locale});queueMicrotask(renderChrome);return canonicalClient;}).catch(()=>null);
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kamitsubaki-account') : null;
 const notify = () => window.dispatchEvent(new CustomEvent('kamitsubaki-account-state',{detail:state}));
 export async function api(path, {method='GET',body,owner=state.viewer?.userId}={}) {
@@ -32,7 +33,7 @@ export async function api(path, {method='GET',body,owner=state.viewer?.userId}={
   return data;
 }
 export async function refreshAuth(force=false) {
-  if(isLocalEditorMode()){state.auth='guest';return null;}
+  if(isLocalEditorMode()||isPreviewRuntime()){state.auth='guest';state.viewer=null;state.sync='guest';state.unavailableReason='';notify();return null;}
   if(authPromise) return authPromise;
   if(!force && Date.now()-lastChecked<30000) return state.viewer;
   const authEpoch=generation;

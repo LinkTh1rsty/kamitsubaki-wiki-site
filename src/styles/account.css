@@ -361,7 +361,7 @@ h2.account-overview-identity {
   font-variant-numeric: tabular-nums slashed-zero;
 }
 
-.account-home-actions { margin-top: auto; padding-top: 18px; }
+.account-home-actions { display: grid; gap: 4px; margin-top: auto; padding-top: 18px; }
 .account-home-actions a,
 .account-home-library-link {
   display: flex;
@@ -371,7 +371,7 @@ h2.account-overview-identity {
   width: 100%;
   min-height: 42px;
   margin: 0;
-  padding: 10px 2px 0;
+  padding: 10px 2px 4px;
   border-top: 1px solid var(--obs-border, var(--workspace-line));
   color: var(--theme-fg);
   font: 600 13px/1.45 var(--font-sans);
@@ -405,7 +405,7 @@ h2.account-overview-identity {
 }
 .account-shortcuts-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 10px;
   margin-top: 12px;
 }

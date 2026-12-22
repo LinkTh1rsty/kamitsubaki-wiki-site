@@ -94,7 +94,13 @@ export default function App() {
   const [pending, setPending] = useState(Boolean(record.pendingSource));
   const [view, setView] = useState<View>(record.pendingSource ? 'source' : 'edit');
   const [articleReview, setArticleReview] = useState<{ recordKey: string; snapshot: ArticleSnapshot } | null>(null);
-  const [review, setReview] = useState<{ recordKey: string; snapshot: ReviewSnapshot } | null>(null);
+  const [review, setReview] = useState<{ recordKey: string; snapshot: ReviewSnapshot; initialTab?: 'check' | 'records'; initialSubmissionId?: string } | null>(null);
+  const pendingSubmissionView = useRef<string | null>((() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('view') === 'submissions' ? (params.get('submission') || '') : null;
+    } catch { return null; }
+  })());
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [catalogLoading, setCatalogLoading] = useState(true);
   const [search, setSearch] = useState('');
@@ -283,12 +289,16 @@ export default function App() {
     }); };
   const openDemo = useCallback(() => { ++loadSequence.current; const draft = readLocalDraft('demo'); replaceDocument(draft ? { key: 'demo', path: '', source: draft.source, pendingSource: draft.pendingSource, pendingNode: draft.pendingNode } : editorHost()?{key:crypto.randomUUID(),path:'',source:newDocumentSource(editorHost()!.contentLocale,editorHost()!.mode==='article'?'editorial-article':'project')}:{ key: 'demo', path: '', source: demoSource }); }, [replaceDocument]);
   const newDocument = () => {if(targetDirty.current){toast.info('请先完成或取消当前内容编辑，再新建词条。');return;}setMobileLibrary(false);setNavigationOpen(false);setNewDocumentOpen(true);};
-  const createDocument = (type: DocumentTemplateType, locale: string) => {
+  const createDocument = (type: DocumentTemplateType, locale: string, slug = '') => {
     ++loadSequence.current;
-    if (replaceDocument({ key: crypto.randomUUID(), path: '', source: newDocumentSource(locale, type) })) {
-      focusNewTitle.current = true;
-      setNewDocumentOpen(false);
-      setShowProperties(true);
+    try {
+      if (replaceDocument({ key: crypto.randomUUID(), path: '', source: newDocumentSource(locale, type, slug) })) {
+        focusNewTitle.current = true;
+        setNewDocumentOpen(false);
+        setShowProperties(true);
+      }
+    } catch (error: any) {
+      toast.error(error.message);
     }
   };
   const openDrafts = () => { persist(); try { setDrafts(listLocalDrafts()); setDraftsOpen(true); } catch { toast.error('浏览器禁止访问本地草稿'); } };
@@ -300,7 +310,7 @@ export default function App() {
   const title = metadata.name ?? metadata.title ?? '';
   const articleBodyImages=()=>{const images:{src:string;alt?:string;caption?:string}[]=[];editorRef.current?.state.doc.descendants(node=>{if(node.type.name==='image')images.push(node.attrs as {src:string;alt?:string;caption?:string});});return images;};
   const exportDocument = () => { if (targetDirty.current) { toast.info('请先完成或取消当前内容编辑，再导出 Markdown。'); return; } try { persist(); downloadMarkdown(liveSource(), title, metadata.locale); toast.success('Markdown 已导出'); } catch (error: any) { toast.error(error.message); } };
-  const openReview = async () => {
+  const openReview = useCallback(async (options?: { initialTab?: 'check' | 'records'; initialSubmissionId?: string }) => {
     if (pendingRef.current || targetDirty.current || pendingNode.current) { toast.info('请先完成或取消尚未应用的填写内容，再检查修改。'); return; }
     if (!persist()) return;
     const selectedKey = recordRef.current.key;
@@ -316,9 +326,15 @@ export default function App() {
       const snapshot = reviewSnapshot(path, liveSource(), baseSource, recordRef.current.attachments);
       if (recordRef.current.create) snapshot.create = true;
       snapshot.resolution = recordRef.current.resolution;
-      setReview({ recordKey: selectedKey, snapshot }); closeTarget(); setView('review');
+      setReview({ recordKey: selectedKey, snapshot, initialTab: options?.initialTab, initialSubmissionId: options?.initialSubmissionId }); closeTarget(); setView('review');
     } catch (error: any) { toast.error(error.message); }
-  };
+  }, [catalog, closeTarget, liveSource, persist]);
+  useEffect(() => {
+    if (!editor || pendingSubmissionView.current === null) return;
+    const targetSubmission = pendingSubmissionView.current || undefined;
+    pendingSubmissionView.current = null;
+    void openReview({ initialTab: 'records', initialSubmissionId: targetSubmission });
+  }, [editor, openReview]);
   const restoreReviewDraft = (source: string, baseSource: string | undefined) => {
     if (!editorRef.current || !review || recordRef.current.key !== review.recordKey) return;
     try {
@@ -396,11 +412,11 @@ export default function App() {
         {headerSize.width >= 1080 ? <Button variant="ghost" onClick={() => setMobileLibrary(true)}><FileText data-icon="inline-start" />{t("打开词条")}</Button> : null}
         {headerSize.width >= 1120 ? <Button variant="ghost" onClick={() => { if (persist()) toast.success('草稿已保存到本地'); }}><Save data-icon="inline-start" />{t("保存")}</Button> : null}
         {headerSize.width >= 900 ? <Button variant="ghost" disabled={!editor || pending} onClick={exportDocument}><Download data-icon="inline-start" />{t("导出")}</Button> : null}
-        {headerSize.width >= 620 ? <Button variant="default" disabled={!editor || pending || view === 'review'} onClick={openReview}><Send data-icon="inline-start" />{t("检查与投稿")}</Button> : null}
+        {headerSize.width >= 620 ? <Button variant="default" disabled={!editor || pending || view === 'review'} onClick={() => void openReview()}><Send data-icon="inline-start" />{t("检查与投稿")}</Button> : null}
         <Button variant="outline" aria-label={view === 'preview' ? t("继续编辑") : t("预览")} aria-pressed={view === 'preview'} disabled={pending} onClick={() => changeView(view === 'preview' ? 'edit' : 'preview')}>{view === 'preview' ? <Pencil data-icon="inline-start" /> : <Eye data-icon="inline-start" />}<span>{view === 'preview' ? t("编辑") : t("预览")}</span></Button>
         <Button variant="ghost" disabled={view === 'review'} aria-label={t("词条属性")} aria-expanded={compactLayout ? mobileProperties : showProperties && view !== 'preview'} aria-haspopup={compactLayout ? 'dialog' : undefined} onClick={() => { if (view === 'preview') { setView('edit'); setShowProperties(true); if (compactLayout) setMobileProperties(true); } else compactLayout ? setMobileProperties(true) : setShowProperties(!showProperties); }}><SlidersHorizontal data-icon="inline-start" /><span>{t("属性")}</span></Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("文档操作")}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="min-w-44"><DropdownMenuGroup>
-          <DropdownMenuItem disabled={!editor || pending || view === 'review'} onSelect={openReview}><Send />{t("检查修改与投稿")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { if (persist()) toast.success('草稿已保存到本地'); }}><Save />{t("保存本地草稿")}</DropdownMenuItem><DropdownMenuItem disabled={!editor || pending} onSelect={exportDocument}><Download />{t("导出 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { setMobileLibrary(true); }}>{t("打开其他词条")}</DropdownMenuItem><DropdownMenuItem onSelect={newDocument}>{t("新建词条")}</DropdownMenuItem><DropdownMenuItem onSelect={() => fileInput.current?.click()}>{t("导入 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={openDrafts}>{t("本地草稿")}</DropdownMenuItem>
+          <DropdownMenuItem disabled={!editor || pending || view === 'review'} onSelect={() => void openReview()}><Send />{t("检查修改与投稿")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { if (persist()) toast.success('草稿已保存到本地'); }}><Save />{t("保存本地草稿")}</DropdownMenuItem><DropdownMenuItem disabled={!editor || pending} onSelect={exportDocument}><Download />{t("导出 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={() => { setMobileLibrary(true); }}>{t("打开其他词条")}</DropdownMenuItem><DropdownMenuItem onSelect={newDocument}>{t("新建词条")}</DropdownMenuItem><DropdownMenuItem onSelect={() => fileInput.current?.click()}>{t("导入 Markdown")}</DropdownMenuItem><DropdownMenuItem onSelect={openDrafts}>{t("本地草稿")}</DropdownMenuItem>
         </DropdownMenuGroup><DropdownMenuSeparator /><DropdownMenuGroup><DropdownMenuItem onSelect={() => { themeTouched.current = true; document.documentElement.classList.toggle('dark', !dark); setDark(!dark); }}>{dark ? <Sun /> : <Moon />}{dark ? t("浅色主题") : t("深色主题")}</DropdownMenuItem><DropdownMenuItem onSelect={() => changeView(view === 'source' ? 'edit' : 'source')}><Code2 />{view === 'source' ? t("返回正文") : t("查看 Markdown 源码")}</DropdownMenuItem></DropdownMenuGroup>{editorHost()?<><DropdownMenuSeparator/><DropdownMenuGroup><HostNavigation menu/></DropdownMenuGroup></>:null}</DropdownMenuContent></DropdownMenu>
       </div>
     </header><ResizablePanelGroup orientation="horizontal" className="wiki-content-grid" data-editing-dock={editingDock}>
@@ -430,7 +446,7 @@ export default function App() {
         {view === 'source' ? <section className="wiki-source-pane"><div className="wiki-pane-heading"><div><h2>{t("Markdown 源码")}</h2><p>{pending ? t("修改已暂存，应用后可预览或导出。") : t("正文和词条属性的完整保存内容。")}</p></div><div className="flex gap-2"><Button variant="outline" disabled={!pending} onClick={() => { pendingRef.current = undefined; setPending(false); setSourceValue(liveSource()); persist(); setView('edit'); }}>{t("放弃修改")}</Button><Button disabled={!pending || !editor} onClick={applySource}>{t("应用源码")}</Button></div></div><SourceEditor value={sourceValue} onChange={sourceChanged} height="calc(100vh - 190px)" /></section> : null}
         {view === 'preview' ? <PreviewPane source={liveSource()} title={title} /> : null}
         {view === 'review' && articleReview ? <Suspense fallback={<p role="status">{t("正在打开文章检查…")}</p>}><ArticleReviewPane key={articleReview.recordKey} snapshot={articleReview.snapshot} onBack={() => setView('edit')} onAccepted={acceptArticle} onOpen={openArticle} /></Suspense> : null}
-        {view === 'review' && review ? <Suspense fallback={<p role="status">{t("正在打开修改检查…")}</p>}><ReviewPane key={review.recordKey} snapshot={review.snapshot} onBack={() => setView('edit')} onRestore={restoreReviewDraft} onSubmitted={acceptSubmission} onReconcile={reconcileReview} /></Suspense> : null}
+        {view === 'review' && review ? <Suspense fallback={<p role="status">{t("正在打开修改检查…")}</p>}><ReviewPane key={review.recordKey} snapshot={review.snapshot} initialTab={review.initialTab} initialSubmissionId={review.initialSubmissionId} onBack={() => setView('edit')} onRestore={restoreReviewDraft} onSubmitted={acceptSubmission} onReconcile={reconcileReview} /></Suspense> : null}
       </main></ResizablePanel>{['edit', 'source'].includes(view) && !compactLayout && (showProperties || editingDock) ? <><ResizableHandle withHandle className="wiki-properties-resizer" aria-label={t("调整词条属性栏宽度")} /><ResizablePanel id="properties" elementRef={propertiesScroll} defaultSize={propertiesWidth.current} minSize={280} maxSize={560} groupResizeBehavior="preserve-pixel-size" onResize={(size, _id, previous) => { if (previous && size.inPixels >= 280) { propertiesWidth.current = size.inPixels; try { localStorage.setItem('kamitsubaki-novel-local-prototype:properties-width', String(size.inPixels)); } catch { /* Width still works without storage. */ } } }} className="wiki-desktop-properties" style={{ overflow: "auto" }}>{editingDock ? nodeEditor : properties}</ResizablePanel></> : null}
     </ResizablePanelGroup></div>
     <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}><SheetContent side="left" className="wiki-library-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("写作导航")}</SheetTitle></SheetHeader>{navigator}</SheetContent></Sheet>

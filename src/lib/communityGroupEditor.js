@@ -3,6 +3,7 @@ import { communityGroupsApi } from './communityGroups/client.mjs';
 import { communityGroupsCopy } from './communityGroupsCopy.mjs';
 import { createCommunityLocationPicker } from './communityLocationPicker.js';
 import { GROUP_LOCALES, GROUP_TAG_LIMIT, groupSubdivisionCode, validateCommunityGroup, validateGroupCredentials } from './communityGroupsSchema.mjs';
+import { hideContributionReceipt, showContributionReceipt } from './submissionReceipt.mjs';
 import { refreshAuth, state } from '../scripts/accountStore.js';
 
 export function initCommunityGroupEditor(root) {
@@ -89,7 +90,24 @@ export function initCommunityGroupEditor(root) {
     actions.withdraw.disabled = !submitted || busy || !owner;
     signIn.hidden = !ready || Boolean(owner);
     get('[data-group-editor-auth]').textContent = signIn.hidden ? '' : c.login;
-    get('[data-group-editor-review]').href = `/${locale}/contribute/review/` + (record?.submittedAt ? '?kind=groups&id=' + encodeURIComponent(record.id) : '');
+    const reviewHref = `/${locale}/contribute/review/` + (record?.submittedAt ? '?kind=groups&id=' + encodeURIComponent(record.id) : '?kind=groups');
+    get('[data-group-editor-review]').href = reviewHref;
+    if (record?.id && ['submitted', 'changes', 'approved', 'rejected'].includes(record.status)) {
+      const needsFix = record.status === 'changes' || record.status === 'rejected';
+      const latestNote = record.reviewNote || record.events?.at?.(-1)?.note || '';
+      showContributionReceipt(root, {
+        id: record.id,
+        title: needsFix ? c.changesReceiptTitle : c.submittedReceiptTitle,
+        state: latestNote || (needsFix ? c.changesReceiptHint : c.submittedReceiptHint),
+        href: reviewHref,
+        linkLabel: c.openTimeline,
+        secondaryHref: `/${locale}/account/?type=groups#creator`,
+        secondaryLabel: c.creatorCenter,
+        tone: needsFix ? 'warning' : 'success',
+      });
+    } else {
+      hideContributionReceipt(root);
+    }
 
     const input = payload();
     for (const tag of tags) tag.disabled = !tag.checked && input.tags.length >= GROUP_TAG_LIMIT;
@@ -208,6 +226,19 @@ export function initCommunityGroupEditor(root) {
       field('reviewContact').value = '';
       field('ownershipProof').value = '';
       note.textContent = {save: c.saved, submit: c.submitted, withdraw: c.withdrawn}[action];
+      if (action === 'submit' && record?.id) {
+        showContributionReceipt(root, {
+          id: record.id,
+          title: c.submittedReceiptTitle,
+          state: c.submittedReceiptHint,
+          href: `/${locale}/contribute/review/?kind=groups&id=${encodeURIComponent(record.id)}`,
+          linkLabel: c.openTimeline,
+          secondaryHref: `/${locale}/account/?type=groups#creator`,
+          secondaryLabel: c.creatorCenter,
+          tone: 'success',
+          scroll: true,
+        });
+      }
     } catch (error) { if (token === epoch) displayError(error); }
     finally {
       if (token === epoch) { busy = false; reflect(); }

@@ -134,6 +134,12 @@ const phrases = {
   reviewNote: ['审核意见', '審査コメント', 'Review note'],
   requireNote: ['请填写审核意见。', '審査コメントを記入してください。', 'Enter a review note.'],
   moderation: ['待审核', '審査待ち', 'Awaiting moderation'],
+  openTimeline: ['打开审核时间轴', '審査タイムラインを開く', 'Open review timeline'],
+  creatorCenter: ['前往创作者中心', 'クリエイターセンターへ', 'Creator Center'],
+  submittedReceiptTitle: ['同好群投稿已提交审核', 'ファングループの申請を審査に提出しました', 'Fan group submission received'],
+  submittedReceiptHint: ['管理员将核验群聊信息与群管凭据，审核结果和留言会同步到你的审核时间轴。', '管理者がグループ情報と確認資料を審査します。結果とコメントは審査タイムラインで確認できます。', 'Reviewers will verify your group details and proof. Updates and comments appear in your review timeline.'],
+  changesReceiptTitle: ['审核组已退回修改', '修正が依頼されています', 'Changes requested by reviewers'],
+  changesReceiptHint: ['请先查看审核时间轴中的修改建议，完善资料后重新提交审核。', '審査タイムラインの指摘を確認し、内容を修正して再提出してください。', 'Check the reviewer notes in your review timeline, update your form, and resubmit.'],
 };
 
 export const communityGroupsDictionaries = Object.freeze(Object.fromEntries(GROUP_LOCALES.map(locale => [

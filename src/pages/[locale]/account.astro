@@ -49,6 +49,7 @@ const gateFeatures = locale === 'ja'
 const shortcutCopy = resolveLocaleCopy({
   zh: {
     heading: '快捷入口',
+    reviews: '我的审核记录与讨论',
     profile: '个人资料与头像',
     security: '登录方式与设备安全',
     appearance: '主题与配色偏好',
@@ -60,6 +61,7 @@ const shortcutCopy = resolveLocaleCopy({
   },
   en: {
     heading: 'Quick access',
+    reviews: 'My reviews & feedback',
     profile: 'Profile & avatar',
     security: 'Sign-in & device security',
     appearance: 'Theme & interface color',
@@ -71,6 +73,7 @@ const shortcutCopy = resolveLocaleCopy({
   },
   ja: {
     heading: 'クイックアクセス',
+    reviews: '審査記録と議論を見る',
     profile: 'プロフィール・アイコン',
     security: 'ログイン方法と端末の安全',
     appearance: 'テーマ・配色設定',
@@ -183,7 +186,10 @@ const cloudmailUi = locale === 'ja'
                 <a href="?state=review#creator"><span>{ui.review}</span><strong data-account-summary="review">—</strong></a>
               </div>
               <p class="account-overview-summary-status" data-account-overview-summary-status role="status"></p>
-              <div class="account-home-actions"><a href="#creator"><span>{ui.openCreator}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a></div>
+              <div class="account-home-actions">
+                <a href="#creator"><span>{ui.openCreator}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+                <a href={`/${locale}/contribute/review/`}><span>{shortcutCopy.reviews}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+              </div>
             </section>
             <section class="account-home-library">
               <span class="account-kicker">02 / {ui.saved}</span>
@@ -197,6 +203,7 @@ const cloudmailUi = locale === 'ja'
           <section class="account-home-shortcuts" aria-label={shortcutCopy.heading}>
             <span class="account-kicker">03 / {shortcutCopy.heading}</span>
             <div class="account-shortcuts-grid">
+              <a href={`/${locale}/contribute/review/`}><Icon name="message-circle" size={16} /><span>{shortcutCopy.reviews}</span><Icon name="arrow-up-right" size={14} class="shortcut-arrow" /></a>
               <a href="#profile"><Icon name="user-round" size={16} /><span>{shortcutCopy.profile}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>
               <a href="#security"><Icon name="link" size={16} /><span>{shortcutCopy.security}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>
               <a href="#appearance"><Icon name="sliders-horizontal" size={16} /><span>{shortcutCopy.appearance}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>

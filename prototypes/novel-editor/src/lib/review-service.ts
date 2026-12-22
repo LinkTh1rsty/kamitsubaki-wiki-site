@@ -12,7 +12,9 @@ export type ReviewSnapshot = { path: string; content: string; title: string; kin
 export type ReviewConflict = { original: string | null; yours: string; current: string; currentSha: string | null; headSha: string | null; id?: string; version?: number; branchContent?: string | null };
 export type ReviewSource = { path: string; content: string; sha: string | null };
 export type ReviewDraft = ReviewSnapshot & { version: number };
-export type ReviewSubmission = ReviewSnapshot & { id: string; version: number; operation?: string; headSha?: string | null; status: string; sync: string; revision: number; number?: number; summary: string; source?: string; comments?: { body: string; author?: string; kind?: string; line?: number }[]; commentCount?: number; syncError?: string; assets?: { id: string; url?: string; alt?: string; source?: string }[]; localAssets?: ReviewAttachment[]; localInput?: string };
+export type ReviewCheckRun = { name: string; status: string; conclusion: string | null; url: string | null; summary: string | null; completedAt?: string | null };
+export type ReviewSyncErrorDetail = { status: number | null; detail: string | null; requestId: string | null; retryable?: boolean; at?: string };
+export type ReviewSubmission = ReviewSnapshot & { id: string; version: number; operation?: string; headSha?: string | null; status: string; sync: string; revision: number; number?: number; url?: string | null; checks?: string; checkRuns?: ReviewCheckRun[]; lastSyncedAt?: string | null; summary: string; source?: string; comments?: { id?: string; body: string; author?: string; avatar?: string | null; url?: string | null; reviewState?: string | null; at?: string; kind?: string; line?: number }[]; commentCount?: number; syncError?: string; syncErrorDetail?: ReviewSyncErrorDetail | null; assets?: { id: string; url?: string; alt?: string; source?: string }[]; localAssets?: ReviewAttachment[]; localInput?: string };
 export type ReviewPage = { submissions: ReviewSubmission[]; nextBefore: number | null; nextId: string | null };
 export type ReviewState = { account: ReviewAccount; snapshot: ReviewSnapshot; base: ReviewSource; draft: ReviewDraft | null; selected: ReviewSubmission | null; page: ReviewPage; conflict: boolean; pending: SubmissionRequest | null; recovered?: ReviewSubmission };
 export type SubmissionRequest = ReviewSnapshot & { accountId: string; operation: string; id?: string; version?: number; resolve?: boolean; expectedHead?: string | null; summary: string; source: string; assetIds: string[]; clientAssets?: ReviewAttachment[]; clientOriginalContent?: string };
@@ -30,7 +32,7 @@ export function reviewSnapshot(path: string, content: string, baseContent?: stri
   const metadata = draft.meta as WikiMetadata;
   if (metadata.entityType === 'editorial-article' || path.startsWith('src/content/articles/')) throw new ReviewError('文章使用独立的文章投稿流程。词条审核入口适用于人物、作品、组织和企划。');
   if (!path) {
-    if (!metadata.id) throw new ReviewError('请先在词条属性的高级设置中填写永久标识，用小写英文、数字和连字符，例如 my-project。');
+    if (!metadata.id || String(metadata.id).startsWith('local-')) throw new ReviewError('请先在词条属性顶部填写永久标识（小写英文、数字和连字符，例如 tobia，不能使用 local- 前缀）。');
     try { path = entitySourcePath(metadata); } catch { throw new ReviewError('请检查词条类型、永久标识和语言后再提交。'); }
   }
   const errors = validateDraft({ ...draft, path }) as string[];

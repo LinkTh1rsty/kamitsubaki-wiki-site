@@ -4,6 +4,8 @@
 // outbound clicks, UTM attribution, and display preferences (theme/accent/viewport/network).
 // Strictly respects DNT/GPC, never writes cookies or user IDs, and avoids private paths.
 
+import { isPreviewRuntime } from '../lib/previewMode.mjs';
+
 const PRIVATE_PREFIXES = ['/auth', '/admin', '/api', '/support/profile', '/_astro', '/_editor', '/_ui'];
 const FIRST_DAY_STORAGE_KEY = 'kamitsubaki:wa:first-day';
 const MAX_ERRORS_PER_PAGE = 3;
@@ -122,7 +124,7 @@ function transmitBeacon(endpoint, payload) {
 }
 
 function sendEvent(payload) {
-  if (isPrivacyOptedOut()) return;
+  if (isPrivacyOptedOut() || isPreviewRuntime()) return;
   const apiOrigin = resolveApiOrigin();
   if (!apiOrigin) return;
   transmitBeacon(`${apiOrigin}/api/analytics/collect`, payload);
@@ -476,6 +478,7 @@ function installGlobalTelemetryListeners() {
 
 export function initSiteAnalytics() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (isPreviewRuntime()) return;
   if (window.__KAMITSUBAKI_ANALYTICS_INIT__) return;
   window.__KAMITSUBAKI_ANALYTICS_INIT__ = true;
 

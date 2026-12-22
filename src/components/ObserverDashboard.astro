@@ -2,6 +2,7 @@
 import WorkspaceButton from './WorkspaceButton.astro';
 import Icon from './Icon.astro';
 import ContactIcon from './ContactIcon.astro';
+import { isPreviewBuild } from '../lib/previewMode.mjs';
 import {dashboardCopy} from '../lib/dashboardCopy.mjs';
 import ContentSkeleton from './ContentSkeleton.astro';
 import '../styles/activityCenter.css';
@@ -46,7 +47,7 @@ const footerKeys = locale === 'ja'
       ? { switchTab: '切換分區', search: '檢索', close: '關閉' }
       : { switchTab: '切换分区', search: '检索', close: '关闭' };
 ---
-<div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV)} data-copy={JSON.stringify(c)}>
+<div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV || isPreviewBuild())} data-copy={JSON.stringify(c)}>
  <aside class="dashboard-float" id="social-contact">
   <WorkspaceButton class="dashboard-launcher" data-dashboard-open hidden aria-label={c.enter} title={c.enter} aria-controls="observer-dashboard" aria-haspopup="dialog" aria-expanded="false"><span class="dashboard-launcher__cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="dashboard-launcher__label">{launcherShortLabel}</span><span class="dashboard-launcher__dot" data-dashboard-dot hidden></span></WorkspaceButton>
   <noscript><nav aria-label={c.shortcuts}><a href={`/${locale}/events/`}>{c.viewCalendar}</a><a href={`/${locale}/announcements/`}>{c.announcements}</a><a href={`/${locale}/contribute/`}>{c.tools}</a><a href={`/${locale}/support/`}>{c.support}</a></nav></noscript>

@@ -5,12 +5,19 @@ import '../styles/submissionReceipt.css';
 interface Props {locale:string;}
 const {locale}=Astro.props;
 const c=resolveLocaleCopy({
- zh:{receipt:'已收到投稿',record:'投稿编号',progress:'查看审核进度'},
- en:{receipt:'Contribution received',record:'Record ID',progress:'Track review'},
- ja:{receipt:'投稿を受け付けました',record:'投稿番号',progress:'審査状況を見る'}
+ zh:{receipt:'已收到投稿',record:'投稿编号',progress:'查看审核进度',timeline:'打开审核时间轴'},
+ en:{receipt:'Contribution received',record:'Record ID',progress:'Track review',timeline:'Open review timeline'},
+ ja:{receipt:'投稿を受け付けました',record:'投稿番号',progress:'審査状況を見る',timeline:'審査タイムラインを開く'}
 },locale);
 ---
-<section class="submission-receipt" data-submission-receipt hidden role="status" aria-live="polite">
- <div class="submission-receipt__details"><strong>{c.receipt}</strong><span data-receipt-state></span><small>{c.record} · <code data-receipt-id></code></small></div>
- <ContextAction data-receipt-link>{c.progress}</ContextAction>
+<section class="submission-receipt" data-submission-receipt data-tone="success" hidden role="status" aria-live="polite">
+ <div class="submission-receipt__details">
+  <strong data-receipt-title>{c.receipt}</strong>
+  <span data-receipt-state></span>
+  <small data-receipt-record-row><span data-receipt-record-label>{c.record}</span> · <code data-receipt-id></code></small>
+ </div>
+ <div class="submission-receipt__actions">
+  <ContextAction data-receipt-link>{c.progress}</ContextAction>
+  <a class="submission-receipt__secondary" data-receipt-secondary hidden>{c.timeline}</a>
+ </div>
 </section>

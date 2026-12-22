@@ -1,8 +1,8 @@
 import {HelpTip} from './help-tip';
 import {workbenchText as t} from '@/lib/workbench-copy';
-import {localEditorHost} from '@/lib/editor-host';
+import {editorHost, localEditorHost} from '@/lib/editor-host';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Cloud, Loader2, RefreshCw, Send } from 'lucide-react';
+import { ArrowLeft, Check, Cloud, ExternalLink, Loader2, RefreshCw, Send, XCircle, Clock } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
 import { Badge } from './ui/badge';
@@ -38,7 +38,7 @@ function ChangePreview({ before, after }: { before: string; after: string }) {
   </div>;
 }
 
-export default function ReviewPane({ snapshot, onBack, onRestore, onSubmitted, onReconcile }: { snapshot: ReviewSnapshot; onBack: () => void; onRestore: (source: string, base: string | undefined) => void; onSubmitted: (result: ReviewSubmission) => void; onReconcile: (source: string, base: string, resolution: ReviewResolution) => void }) {
+export default function ReviewPane({ snapshot, initialTab = 'check', initialSubmissionId, onBack, onRestore, onSubmitted, onReconcile }: { snapshot: ReviewSnapshot; initialTab?: 'check' | 'records'; initialSubmissionId?: string; onBack: () => void; onRestore: (source: string, base: string | undefined) => void; onSubmitted: (result: ReviewSubmission) => void; onReconcile: (source: string, base: string, resolution: ReviewResolution) => void }) {
   const [service] = useState(() => new LocalReviewService());
   const [state, setState] = useState<ReviewState | null>(null);
   const [error, setError] = useState('');
@@ -47,10 +47,12 @@ export default function ReviewPane({ snapshot, onBack, onRestore, onSubmitted, o
   const [busy, setBusy] = useState(false);
   const locked = useRef(false);
   const mounted = useRef(true);
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
   const [summary, setSummary] = useState('');
   const [source, setSource] = useState('');
   const [imageSources, setImageSources] = useState<Record<string, string>>({});
-  const [tab, setTab] = useState('check');
+  const [tab, setTab] = useState<string>(initialTab);
   const [item, setItem] = useState<ReviewSubmission | null>(null);
   const [withdrawConfirm, setWithdrawConfirm] = useState(false);
   const [restoreConfirm, setRestoreConfirm] = useState(false);
@@ -60,7 +62,34 @@ export default function ReviewPane({ snapshot, onBack, onRestore, onSubmitted, o
     if (!state) return;
     try { service.saveNotes(state.account.id, snapshot.path, { summary: nextSummary, source: nextSource, imageSources: nextImages }); } catch (error: any) { setError(error.message); }
   };
-  useEffect(() => { mounted.current = true; const controller = new AbortController(); setLoading(true); service.load(snapshot, controller.signal).then(result => { if (controller.signal.aborted) return; setState(result); setError(''); if (result.recovered) { setItem(result.recovered); setTab('records'); setMessage(t('已恢复上次提交结果，内容已保存到投稿记录。')); onSubmitted(result.recovered); } }).catch(error => { if (error.name !== 'AbortError') setError(error.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); }); return () => { mounted.current = false; controller.abort(); }; }, [snapshot, service]);
+  const snapshotIdentity = `${snapshot.path}|${snapshot.create ? '1' : '0'}|${snapshot.resolution?.submissionId || ''}|${snapshot.resolution?.currentSha || ''}`;
+  useEffect(() => {
+    mounted.current = true;
+    const controller = new AbortController();
+    setLoading(true);
+    service.load(snapshotRef.current, controller.signal).then(async result => {
+      if (controller.signal.aborted) return;
+      setState(result);
+      setError('');
+      if (result.recovered) {
+        setItem(result.recovered);
+        setTab('records');
+        setMessage(t('已恢复上次提交结果，内容已保存到投稿记录。'));
+        onSubmitted(result.recovered);
+      } else if (initialSubmissionId) {
+        try {
+          const detail = await service.detail(result.account, initialSubmissionId);
+          if (!controller.signal.aborted) {
+            setItem(detail);
+            setTab('records');
+          }
+        } catch {
+          if (!controller.signal.aborted && initialTab === 'records') setTab('records');
+        }
+      }
+    }).catch(error => { if (error.name !== 'AbortError') setError(error.message); }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
+    return () => { mounted.current = false; controller.abort(); };
+  }, [snapshotIdentity, initialSubmissionId, service]);
   async function action(fn: () => Promise<void>) {
     if (locked.current) return; locked.current = true; setBusy(true); setError(''); setMessage('');
     try { await fn(); } catch (error: any) { if (mounted.current) { setError(error.message); setState(current => current ? { ...current, pending: service.pending(current.account.id, snapshot.path) } : current); } }
@@ -97,10 +126,41 @@ export default function ReviewPane({ snapshot, onBack, onRestore, onSubmitted, o
       </TabsContent>
       <TabsContent value="records"><section className="wiki-review-draft"><h3>{t("当前词条的服务端草稿")}</h3>{state.draft ? <><p>{state.draft.title} {t("· 第")}{state.draft.version} {t("版")}</p>{restoreConfirm ? <div className="wiki-review-confirm"><p>{t("载入后可用正文工具栏的撤销恢复当前版本。本地填写内容已保存。")}</p><Button disabled={busy} onClick={() => onRestore(state.draft!.content, state.draft!.baseContent)}>{t("确认载入草稿")}</Button><Button variant="ghost" onClick={() => setRestoreConfirm(false)}>{t("取消")}</Button></div> : <Button variant="outline" disabled={busy} onClick={() => setRestoreConfirm(true)}>{t("继续编辑服务端草稿")}</Button>}</> : <p className="wiki-review-help">{t("还没有服务端草稿。可先在“检查修改”中保存。")}</p>}</section>
         <section><h3>{t("这个账号的投稿记录")}</h3><div className="wiki-review-records">{state.page.submissions.map(entry => <Button variant={current?.id === entry.id ? 'secondary' : 'ghost'} className="wiki-review-record" key={entry.id} disabled={busy} onClick={() => action(async () => { const detail = await service.detail(state.account, entry.id); if (mounted.current) { setItem(detail); setWithdrawConfirm(false); } })}><strong>{entry.title}</strong><span>{labels[entry.status] || '处理中'} {t("· 第")}{entry.revision} {t("次提交")}</span></Button>)}</div>{!state.page.submissions.length ? <p className="wiki-review-help">{t("这个账号还没有投稿。保存草稿与提交审核是两个步骤。")}</p> : null}{state.page.nextBefore !== null ? <Button variant="outline" disabled={busy} onClick={() => action(async () => { const next = await service.page(state.account, state.page.nextBefore!, state.page.nextId); if (mounted.current) setState({ ...state, page: { ...next, submissions: [...state.page.submissions, ...next.submissions.filter(entry => !state.page.submissions.some(prior => prior.id === entry.id))] } }); })}>{t("载入更早记录")}</Button> : null}</section>
-        {current ? <section className="wiki-review-detail"><h3>{current.title}</h3><p>{labels[current.status] || '处理中'} · {current.sync === 'synced' ? t("审核记录已同步") : current.sync === 'conflict' ? t("原文冲突，需要核对") : current.sync === 'paused' ? t("同步暂停，可重试") : t("正在同步审核记录")}</p><p>{current.summary}</p>{current.syncError ? <p role="alert">{current.syncError}</p> : null}
+        {current ? <section className="wiki-review-detail">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h3>{current.title}</h3>
+            <div className="flex flex-wrap items-center gap-2">
+              {current.number && current.url ? <a className="inline-flex items-center gap-1 text-xs underline" href={current.url} target="_blank" rel="noopener noreferrer">GitHub PR #{current.number}<ExternalLink className="size-3" /></a> : null}
+              {editorHost() ? <a className="inline-flex items-center gap-1 text-xs underline" href={`/${editorHost()!.locale}/contribute/review/?kind=entries&resource=${encodeURIComponent(current.id)}`}>{t("查看审核时间轴")}<ExternalLink className="size-3" /></a> : null}
+            </div>
+          </div>
+          <p>{labels[current.status] || '处理中'} · {current.sync === 'synced' ? t("审核记录已同步") : current.sync === 'conflict' ? t("原文冲突，需要核对") : current.sync === 'paused' ? t("同步暂停，可重试") : t("正在同步审核记录")}{current.checks ? ` · CI ${current.checks === 'passed' ? '通过' : current.checks === 'failed' ? '未通过' : '检查中'}` : ''}</p>
+          <p>{current.summary}</p>
+          {current.syncError ? <Alert variant="destructive"><AlertDescription><p>{current.syncError}</p>{current.syncErrorDetail?.requestId ? <p className="mt-1 text-xs opacity-80">GitHub Request ID: {current.syncErrorDetail.requestId}</p> : null}</AlertDescription></Alert> : null}
+          {current.checkRuns?.length ? (
+            <section className="space-y-1.5 rounded-md border p-3 text-xs">
+              <h4 className="font-medium">{t("GitHub CI 检查项")}</h4>
+              <ul className="space-y-1">
+                {current.checkRuns.map((run, index) => {
+                  const passed = ['success', 'neutral', 'skipped'].includes(run.conclusion || '');
+                  const failed = Boolean(run.conclusion && !passed);
+                  return (
+                    <li key={run.name + index} className="flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5">
+                        {passed ? <Check className="size-3.5 text-emerald-500" /> : failed ? <XCircle className="size-3.5 text-destructive" /> : <Clock className="size-3.5 text-amber-500" />}
+                        <span>{run.name}</span>
+                        {run.summary ? <span className="text-muted-foreground">— {run.summary}</span> : null}
+                      </span>
+                      {run.url ? <a className="inline-flex items-center gap-1 underline" href={run.url} target="_blank" rel="noopener noreferrer">{t("日志")}<ExternalLink className="size-3" /></a> : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ) : null}
           <div className="wiki-review-actions"><Button variant="outline" disabled={busy} onClick={() => action(async () => { const fresh = await service.refresh(state.account, current.id); updateRecord(fresh); })}>{t("查看最新结果")}</Button>{current.sync === 'pending' || current.sync === 'paused' ? <Button variant="outline" disabled={busy} onClick={() => action(async () => { await service.retry(state.account, current); setMessage('已请求重试同步，稍后可查看最新结果。'); })}>{t("重试同步")}</Button> : null}{['open', 'changes'].includes(current.status) ? <Button variant="ghost" disabled={busy || current.sync === 'pending'} onClick={() => setWithdrawConfirm(true)}>{t("撤回投稿")}</Button> : null}</div>
           {withdrawConfirm ? <div className="wiki-review-confirm"><p>{t("撤回后会关闭这份投稿，正文和记录会保留。")}</p><Button variant="destructive" disabled={busy} onClick={() => action(async () => { const result = await service.withdraw(state.account, current); if (mounted.current) { updateRecord(result); setWithdrawConfirm(false); setMessage('已请求撤回，正文和记录仍保留。'); } })}>{t("确认撤回")}</Button><Button variant="ghost" onClick={() => setWithdrawConfirm(false)}>{t("保留投稿")}</Button></div> : null}
-          {current.comments?.length ? <section><h4>{t("维护者反馈")}</h4>{current.comments.map((comment, index) => <article className="wiki-review-comment" key={index}><small>{comment.author || '维护者'}</small><p>{comment.body}</p></article>)}</section> : null}
+          {current.comments?.length ? <section><h4>{t("维护者反馈")}</h4>{current.comments.map((comment, index) => <article className="wiki-review-comment" key={comment.id || index}><small>{comment.author || '维护者'}{comment.url ? <> · <a className="underline" href={comment.url} target="_blank" rel="noopener noreferrer">GitHub</a></> : null}</small><p>{comment.body}</p></article>)}</section> : null}
         </section> : null}
       </TabsContent>
     </Tabs>{localEditorHost()?<details className="wiki-review-testing"><summary>{t("本地账号测试")}</summary><p>{t("切换测试作者可检查草稿和投稿隔离，当前正文会保留。")}</p><Button variant="outline" disabled={busy} onClick={() => action(async () => { await service.switchAccount(state.account); const next = await service.load(snapshot); if (mounted.current) { setState(next); setItem(null); setRestoreConfirm(false); setWithdrawConfirm(false); setMessage('已切换测试账号，请检查该账号的草稿和投稿。'); } })}>{t("切换为")}{state.account.id === 'alice' ? t("作者 Bob") : t("作者 Alice")}</Button></details>:null}</> : null}

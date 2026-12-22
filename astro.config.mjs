@@ -14,6 +14,12 @@ import { siteMarkdownOptions } from './src/lib/markdown.mjs';
 import thumbnails from './scripts/thumbnail-integration.mjs';
 
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV || 'production', process.cwd(), 'PUBLIC_');
+const isPreviewEnv =
+  process.env.PUBLIC_PREVIEW_MODE === 'true' ||
+  (process.env.CF_PAGES === '1' && Boolean(process.env.CF_PAGES_BRANCH) && process.env.CF_PAGES_BRANCH !== 'main');
+const resolvedSiteOrigin = isPreviewEnv
+  ? (process.env.CF_PAGES_URL || process.env.PUBLIC_SITE_URL || PUBLIC_SITE_URL || productionOrigin)
+  : (process.env.PUBLIC_SITE_URL || PUBLIC_SITE_URL || productionOrigin);
 const nearbyDevProxy = process.env.NEARBY_DEV_SERVER === '1'
   ? {
       '/api/nearby': {target: process.env.NEARBY_DEV_API || 'http://127.0.0.1:8788', changeOrigin: true},
@@ -25,11 +31,33 @@ const excludeLegacyMapSecret = {
   name: 'wiki-exclude-legacy-map-secret',
   config(_config, { command }) {
     // The build transform snapshots public variables before configResolved.
-    if (command === 'build') return { define: { 'import.meta.env.PUBLIC_AMAP_SECURITY_CODE': 'undefined' } };
+    if (command === 'build') {
+      return {
+        define: {
+          'import.meta.env.PUBLIC_AMAP_SECURITY_CODE': 'undefined',
+          ...(isPreviewEnv
+            ? {
+                'import.meta.env.PUBLIC_PREVIEW_MODE': '"true"',
+                'import.meta.env.PUBLIC_AMAP_KEY': '""',
+                'import.meta.env.PUBLIC_GOOGLE_MAPS_KEY': '""',
+                'import.meta.env.PUBLIC_TIANDITU_KEY': '""',
+                'import.meta.env.PUBLIC_ADMIN_UI_ORIGIN': '""',
+              }
+            : {}),
+        },
+      };
+    }
   },
   configResolved({ env }) {
     // Vite's dev server serializes the public environment for browser modules.
     delete env.PUBLIC_AMAP_SECURITY_CODE;
+    if (isPreviewEnv) {
+      env.PUBLIC_PREVIEW_MODE = 'true';
+      delete env.PUBLIC_AMAP_KEY;
+      delete env.PUBLIC_GOOGLE_MAPS_KEY;
+      delete env.PUBLIC_TIANDITU_KEY;
+      delete env.PUBLIC_ADMIN_UI_ORIGIN;
+    }
   },
 };
 // Use font-display: fallback (100ms short block period) so cached/fast fonts paint with zero FOUT jump,
@@ -51,7 +79,7 @@ const fallbackFontDisplay = () => ({
 });
 
 export default defineConfig({
-  site: process.env.PUBLIC_SITE_URL || PUBLIC_SITE_URL || productionOrigin,
+  site: resolvedSiteOrigin,
   output: 'static',
   cacheDir: process.env.WIKI_ASTRO_CACHE_DIR,
   integrations: [thumbnails(), searchIndex(), pagefind()],

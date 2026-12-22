@@ -34,7 +34,7 @@ if(root){
  const flowText={submitted:c.submitted};
  const returnTo=new URLSearchParams(location.search).get('returnTo');
  const batchUrl=id=>{const url=new URL(location.pathname,location.origin);url.searchParams.set('batch',id);if(returnTo)url.searchParams.set('returnTo',returnTo);if(admin)url.searchParams.set('admin','1');return url.pathname+url.search;};
- const receipt=id=>{showContributionReceipt(root,{id,state:admin?c.published:flowText.submitted,href:admin?adminURL('/content',{type:'gallery'}):`/${locale}/account/?recordType=gallery&record=${encodeURIComponent(id)}#creator`,...(admin?{title:c.publishedTitle,recordLabel:c.batchId,linkLabel:c.manage}:{})});root.dataset.complete='';};
+ const receipt=id=>{showContributionReceipt(root,{id,state:admin?c.published:flowText.submitted,href:admin?adminURL('/content',{type:'gallery'}):`/${locale}/account/?recordType=gallery&record=${encodeURIComponent(id)}#creator`,...(admin?{title:c.publishedTitle,recordLabel:c.batchId,linkLabel:c.manage}:{secondaryHref:`/${locale}/contribute/review/`,scroll:true})});root.dataset.complete='';};
  if(returnTo){try{const target=new URL(returnTo,location.origin);if(target.origin===location.origin&&/^\/(zh|zh-tw|zh-hk|ja|en)\/account\/(?:creator\/)?$/.test(target.pathname)){const back=document.querySelector('.gallery-manage-shell .workspace-back');if(back){back.href=target.pathname+target.search+(target.hash||(target.pathname.endsWith('/account/')?'#creator':''));setIconLabel(back,'← '+c.creator);}}}catch{}}
  const template=$('[data-set]').cloneNode(true);
  const metadata=set=>Object.fromEntries([...set.querySelectorAll('[name]')].map(input=>[input.name,input.name==='tags'?input.value.split(/[,，]/).map(x=>x.trim()).filter(Boolean):input.value]));

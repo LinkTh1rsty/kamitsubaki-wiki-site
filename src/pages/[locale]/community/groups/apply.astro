@@ -2,6 +2,7 @@
 import WorkspaceLayout from '../../../../layouts/WorkspaceLayout.astro';
 import WorkspaceControl from '../../../../components/WorkspaceControl.astro';
 import WorkspaceButton from '../../../../components/WorkspaceButton.astro';
+import SubmissionReceipt from '../../../../components/SubmissionReceipt.astro';
 import {supportedLocales} from '../../../../lib/i18n.mjs';
 import {communityCopy} from '../../../../lib/communityCopy.mjs';
 import {communityGroupsCopy} from '../../../../lib/communityGroupsCopy.mjs';
@@ -29,7 +30,9 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
       <span data-group-editor-auth></span>
       <WorkspaceButton href={'/'+locale+'/account/'} data-group-sign-in hidden>{c.signIn}</WorkspaceButton>
       <WorkspaceButton href={'/'+locale+'/contribute/review/?kind=groups'} data-group-editor-review>{c.review}</WorkspaceButton>
+      <WorkspaceButton href={'/'+locale+'/account/?type=groups#creator'}>{c.creatorCenter}</WorkspaceButton>
     </div>
+    <SubmissionReceipt locale={locale} />
     <p data-group-editor-status role="status" aria-live="polite"></p>
     <div class="group-editor-grid">
       <form data-group-editor-form novalidate>

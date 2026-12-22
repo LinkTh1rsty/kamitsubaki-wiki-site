@@ -206,12 +206,29 @@ export function createDomainBlock(type: string): WikiBlockData {
   return block;
 }
 
-export function newDocumentSource(locale = 'zh', type: DocumentTemplateType = 'editorial-article') {
+export function slugifyEntityId(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function isValidEntityId(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && !value.startsWith('local-');
+}
+
+export function newDocumentSource(locale = 'zh', type: DocumentTemplateType = 'editorial-article', slug = '') {
   if (!['zh', 'ja', 'en'].includes(locale)) throw new Error('请选择简体中文、日文或英文。');
   if (!documentTemplates.some(template => template.type === type)) throw new Error('请选择有效的词条类型。');
+  const normalizedSlug = slug.trim();
+  if (normalizedSlug && !isValidEntityId(normalizedSlug)) {
+    throw new Error('永久 ID 仅支持小写英文、数字和短横线，且不能以 local- 开头。');
+  }
   const metadata = {
     ...newDraft((collectionByType as Record<string, string>)[type], locale).meta,
-    id: 'local-' + crypto.randomUUID(),
+    id: type === 'editorial-article' ? (normalizedSlug || 'article-draft') : normalizedSlug,
     entityType: type,
   };
   const document = parseDocument('');

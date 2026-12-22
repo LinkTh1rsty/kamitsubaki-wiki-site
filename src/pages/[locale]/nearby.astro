@@ -7,6 +7,7 @@ import { nearbyCopy } from '../../lib/nearbyCopy.mjs';
 import { communityGroupsCopy } from '../../lib/communityGroupsCopy.mjs';
 import { GROUP_PLATFORMS, groupPlatformLabel, GROUP_REPORT_REASONS } from '../../lib/communityGroupsSchema.mjs';
 import { supportedLocales } from '../../lib/i18n.mjs';
+import { isPreviewBuild } from '../../lib/previewMode.mjs';
 import '../../styles/nearby.css';
 import '../../styles/activityCenter.css';
 
@@ -20,9 +21,10 @@ const g = communityGroupsCopy(locale);
 const applyHref = `/${locale}/community/groups/apply/`;
 const activityApi = import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
 const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki');
-const tiandituKey = import.meta.env.PUBLIC_TIANDITU_KEY || '';
-const googleKey = import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '';
-const amapKey = import.meta.env.PUBLIC_AMAP_KEY || '';
+const previewOnly = isPreviewBuild();
+const tiandituKey = previewOnly ? '' : (import.meta.env.PUBLIC_TIANDITU_KEY || '');
+const googleKey = previewOnly ? '' : (import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '');
+const amapKey = previewOnly ? '' : (import.meta.env.PUBLIC_AMAP_KEY || '');
 const radii = [100, 500, 1000, 10000];
 const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius500, 1000: c.radius1km, 10000: c.radius10km };
 ---
