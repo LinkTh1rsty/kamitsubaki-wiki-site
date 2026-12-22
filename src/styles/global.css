@@ -144,7 +144,7 @@ body {
   background-color: var(--theme-bg);
   color: var(--theme-body);
   font-weight: 400;
-  overflow-x: hidden;
+  overflow-x: clip;
   cursor: auto;
   transition: background-color 240ms ease, color 240ms ease;
 }

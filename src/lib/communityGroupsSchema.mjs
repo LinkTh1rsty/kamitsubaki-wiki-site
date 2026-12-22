@@ -60,11 +60,12 @@ export function validateGroupCredentials(platform, rawCode, rawUrl) {
   if (!inputUrl && platform === 'qq') return {groupCode, inviteUrl: ''};
   const inviteUrl = safeGroupHttps(inputUrl);
   if (!inviteUrl) fail('inviteUrl');
-  const {hostname, pathname} = new URL(inviteUrl);
+  const {hostname, pathname, searchParams} = new URL(inviteUrl);
   const path = /^[^/]+/;
   const hasPath = path.test(pathname.slice(1));
   const allowed = {
-    qq: hostname === 'qm.qq.com' && hasPath,
+    qq: (hostname === 'qm.qq.com' || hostname === 'qun.qq.com') && hasPath
+      || hostname === 'jq.qq.com' && (hasPath || Boolean(searchParams.get('k'))),
     discord: hostname === 'discord.gg' && hasPath || hostname === 'discord.com' && /^\/invite\/[^/]+/.test(pathname),
     line: hostname === 'line.me' && /^\/ti\/g2\/[^/]+/.test(pathname),
     telegram: hostname === 't.me' && hasPath,

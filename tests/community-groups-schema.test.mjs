@@ -7,6 +7,16 @@ import { communityGroupsApi } from '../src/lib/communityGroups/client.mjs';
 import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
 import { INITIAL_COMMUNITY_GROUPS, seedInitialCommunityGroups } from '../src/lib/communityGroups/initialGroups.mjs';
 import { GROUP_LOCALES, validateGroupCredentials, validateCommunityGroup } from '../src/lib/communityGroupsSchema.mjs';
+import {
+  extractQqGroupCodeFromUrl,
+  isAutoQqGroupAvatarUrl,
+  parseGroupShareText,
+  qqGroupAvatarUrl,
+  resolveGroupAvatarUrl,
+  resolveQqShareInput,
+} from '../src/lib/communityGroupsShare.mjs';
+import { communityGroupCard } from '../src/lib/communityGroupCard.js';
+import { JSDOM } from 'jsdom';
 import { communityGroupsCopy, groupText, groupUsesOriginal } from '../src/lib/communityGroupsCopy.mjs';
 import { reviewEditorPath } from '../src/lib/reviewEditor.mjs';
 
@@ -37,6 +47,8 @@ test('every locale has the whole vocabulary and nonempty translations precede Si
 test('platform credential rules reject wrong paths, lookalike domains and third-party short links', () => {
   const allowed = [
     ['qq','12345',''], ['qq','123456','https://qm.qq.com/q/sample'],
+    ['qq','123456','https://qun.qq.com/universal-share/share?ac=1&authKey=abc'],
+    ['qq','123456','https://jq.qq.com/?_wv=1027&k=samplekey'],
     ['discord','','https://discord.gg/sample'], ['discord','','https://discord.com/invite/sample'],
     ['line','','https://line.me/ti/g2/sample'], ['telegram','@demo_user','https://t.me/demo_user'], ['telegram','','https://t.me/+sample'],
     ['kook','room','https://kook.top/join'], ['kook','','https://www.kookapp.cn/app/invite/sample'],
@@ -45,6 +57,8 @@ test('platform credential rules reject wrong paths, lookalike domains and third-
   for (const args of allowed) assert.doesNotThrow(() => validateGroupCredentials(...args), args.join(' '));
   const denied = [
     ['qq','1234',''], ['qq','','https://qm.qq.com/q/sample'], ['qq','12345','https://qm.qq.com.evil.test/q/sample'],
+    ['qq','12345','https://qun.qq.com.evil.test/universal-share/share?ac=1'],
+    ['qq','12345','https://jq.qq.com/'],
     ['discord','12345','https://discord.gg/sample'], ['discord','','https://discord.com/channels/sample'],
     ['line','','https://line.me/ti/p/sample'], ['telegram','demo','https://t.me/demo_user'],
     ['telegram','','http://t.me/demo_user'], ['kook','','https://kookapp.cn/join'],
@@ -61,7 +75,7 @@ test('platform credential rules reject wrong paths, lookalike domains and third-
   assert.equal(online.lat, undefined);
 });
 
-async function fixture(t, initialize = db => applySchema(db, schema)) {
+async function fixture(t, initialize = db => applySchema(db, schema), {resolveFetchImpl} = {}) {
   const sqlite = new DatabaseSync(':memory:');
   t.after(() => sqlite.close());
   const db = createSqliteAdapter(sqlite);
@@ -70,6 +84,7 @@ async function fixture(t, initialize = db => applySchema(db, schema)) {
   const handler = createCommunityGroupsHttpHandler({
     db, now: () => now, env:{COMMUNITY_GROUPS_REVIEWERS:'staff', NEARBY_ALLOWED_ORIGINS:'https://mirror.example'},
     fetchImpl: async (_, request) => Response.json({viewer:{kind:'user',userId:request.headers.cookie.split('=')[1],displayName:'Test account'}}),
+    resolveFetchImpl,
   });
   return {db, sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected} = {}) {
     const headers = {'cf-connecting-ip':ip};
@@ -337,5 +352,124 @@ test('only independent recent IP hashes count toward the stale hint and reports 
 test('group review editor paths are localized and encode resource IDs', () => {
   for (const locale of GROUP_LOCALES) {
     assert.equal(reviewEditorPath(locale, 'groups', {resourceId:'r/1'}), '/' + locale + '/community/groups/apply/?revision=r%2F1');
+  }
+});
+
+test('QQ and multi-platform share parser extracts fields, decodes busi_data safely and auto-derives QQ avatars', async t => {
+  const shareText = '点击链接加入群聊【神椿观测站wiki交流群】：https://qm.qq.com/q/5xdXjKAUyQ';
+  const parsed = parseGroupShareText(shareText);
+  assert.equal(parsed.platform, 'qq');
+  assert.equal(parsed.name, '神椿观测站wiki交流群');
+  assert.equal(parsed.inviteUrl, 'https://qm.qq.com/q/5xdXjKAUyQ');
+  assert.equal(parsed.groupCode, '');
+  assert.equal(parsed.needsRemoteResolve, true);
+
+  // Pure numeric QQ group code auto-generates avatar URL
+  const fromCode = parseGroupShareText('1056086519');
+  assert.equal(fromCode.platform, 'qq');
+  assert.equal(fromCode.groupCode, '1056086519');
+  assert.equal(fromCode.avatarUrl, 'https://p.qlogo.cn/gh/1056086519/1056086519/640');
+  assert.equal(isAutoQqGroupAvatarUrl(fromCode.avatarUrl), true);
+  assert.equal(isAutoQqGroupAvatarUrl('https://p.qlogo.cn/gh/1056086519/1056086519/'), true);
+  assert.equal(isAutoQqGroupAvatarUrl('https://cdn.example.com/custom.png'), false);
+
+  // busi_data extracts groupCode and ignores sharer uin
+  const busi = Buffer.from(JSON.stringify({groupCode: '1056086519', uin: '999888777'})).toString('base64url');
+  const universalUrl = `https://qun.qq.com/universal-share/share?ac=1&authKey=abc&busi_data=${busi}`;
+  assert.equal(extractQqGroupCodeFromUrl(universalUrl), '1056086519');
+  const parsedUniversal = parseGroupShareText(`加入群聊【上海同好群】${universalUrl}`);
+  assert.equal(parsedUniversal.groupCode, '1056086519');
+  assert.equal(parsedUniversal.name, '上海同好群');
+  assert.equal(parsedUniversal.avatarUrl, qqGroupAvatarUrl('1056086519', 640));
+  assert.equal(parsedUniversal.needsRemoteResolve, false);
+
+  // Telegram & Discord recognition
+  const tg = parseGroupShareText('欢迎加入 https://t.me/kamitsubaki_fans');
+  assert.equal(tg.platform, 'telegram');
+  assert.equal(tg.groupCode, '@kamitsubaki_fans');
+  assert.equal(tg.inviteUrl, 'https://t.me/kamitsubaki_fans');
+
+  const dc = parseGroupShareText('https://discord.gg/kamitsubaki');
+  assert.equal(dc.platform, 'discord');
+  assert.equal(dc.inviteUrl, 'https://discord.gg/kamitsubaki');
+
+  // Remote redirect resolver extracts groupCode from whitelisted redirect and blocks non-QQ SSRF redirects
+  const resolved = await resolveQqShareInput(shareText, {
+    fetchImpl: async url => {
+      if (String(url).startsWith('https://qm.qq.com/q/')) {
+        return new Response(null, {status: 302, headers: {location: universalUrl}});
+      }
+      throw new Error('should not fetch beyond resolved code+name');
+    },
+  });
+  assert.equal(resolved.groupCode, '1056086519');
+  assert.equal(resolved.avatarUrl, 'https://p.qlogo.cn/gh/1056086519/1056086519/640');
+  assert.equal(resolved.resolvedRemotely, true);
+
+  let ssrfAttempted = false;
+  const blocked = await resolveQqShareInput('https://qm.qq.com/q/evilhop', {
+    fetchImpl: async url => {
+      if (String(url).startsWith('https://qm.qq.com/')) {
+        return new Response(null, {status: 302, headers: {location: 'https://169.254.169.254/latest/meta-data/'}});
+      }
+      ssrfAttempted = true;
+      return new Response('secret', {status: 200});
+    },
+  });
+  assert.equal(ssrfAttempted, false);
+  assert.ok(blocked.warnings.includes('redirect_outside_qq'));
+
+  // HTTP /resolve-qq endpoint enforces authentication and resolves QQ short link
+  const {call} = await fixture(t, db => applySchema(db, schema), {
+    resolveFetchImpl: async url => {
+      if (String(url).startsWith('https://qm.qq.com/')) {
+        return new Response(null, {status: 302, headers: {location: universalUrl}});
+      }
+      return new Response('', {status: 404});
+    },
+  });
+  assert.equal((await call('/resolve-qq', {body: {text: shareText}})).status, 401);
+  const ok = await call('/resolve-qq', {actor: 'owner', body: {text: shareText}});
+  assert.equal(ok.status, 200);
+  assert.equal(ok.body.groupCode, '1056086519');
+  assert.equal(ok.body.name, '神椿观测站wiki交流群');
+  assert.equal(ok.body.avatarUrl, 'https://p.qlogo.cn/gh/1056086519/1056086519/640');
+});
+
+test('communityGroupCard auto-falls back to QQ group avatar and displays size tier and joining note', () => {
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const prevDoc = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    assert.equal(resolveGroupAvatarUrl({platform: 'qq', groupCode: '1056086519', avatarUrl: ''}), 'https://p.qlogo.cn/gh/1056086519/1056086519/640');
+    const card = communityGroupCard({
+      id: 'g1',
+      platform: 'qq',
+      groupCode: '1056086519',
+      inviteUrl: 'https://qm.qq.com/q/5xdXjKAUyQ',
+      avatarUrl: '',
+      sourceLocale: 'zh',
+      name: '神椿观测群',
+      summary: '交流与演出拼车',
+      joinMode: 'approval',
+      joinPrompt: '请备注最喜欢的成员',
+      sizeTier: 'm',
+      tags: ['live'],
+      scope: 'subdivision',
+      subdivision: '上海市',
+      translations: {},
+      verifiedAt: '2026-12-20T00:00:00.000Z',
+    }, {locale: 'zh', onReport: () => {}});
+    const img = card.querySelector('.nearby-group-avatar img');
+    assert.ok(img);
+    assert.equal(img.src, 'https://p.qlogo.cn/gh/1056086519/1056086519/640');
+    assert.equal(img.referrerPolicy, 'no-referrer');
+    assert.match(card.textContent, /100–500 人/);
+    assert.match(card.textContent, /入群说明：请备注最喜欢的成员/);
+    assert.ok(card.querySelector('.nearby-group-code-btn code')?.textContent === '1056086519');
+    assert.ok(card.querySelector('.nearby-group-join-btn')?.getAttribute('href') === 'https://qm.qq.com/q/5xdXjKAUyQ');
+  } finally {
+    globalThis.document = prevDoc;
+    dom.window.close();
   }
 });

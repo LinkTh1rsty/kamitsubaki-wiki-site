@@ -68,7 +68,7 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
         </div>
         <div class="nearby-groups-controls">
           <WorkspaceControl type="search" data-group-search placeholder={g.search} aria-label={g.search} maxlength="140" />
-          <WorkspaceButton href={applyHref} tone="primary">{g.register}</WorkspaceButton>
+          <WorkspaceButton href={applyHref} tone="primary" data-group-register>{g.register}</WorkspaceButton>
         </div>
         <div class="nearby-groups-controls" role="group" aria-label={g.platforms}>
           <WorkspaceButton data-group-platform="" aria-pressed="true">{g.all}</WorkspaceButton>
@@ -103,6 +103,10 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
             <h2 id="nearby-group-results">{g.groupTypes}</h2>
             <p data-group-status role="status">{g.loading}</p>
             <div data-group-list></div>
+            <div class="nearby-group-empty-cta" data-group-empty-cta hidden>
+              <p>{g.emptyRegionHint}</p>
+              <WorkspaceButton href={applyHref} data-group-empty-register>{g.registerForRegion}</WorkspaceButton>
+            </div>
             <WorkspaceButton data-group-more hidden>{g.next}</WorkspaceButton>
           </section>
           <section data-group-activities aria-labelledby="nearby-group-events">

@@ -1,6 +1,7 @@
 import { createAccountAuth, DEFAULT_ACCOUNT_API } from '../nearby/auth.mjs';
 import { readJson } from '../nearby/http.mjs';
 import { NearbyError } from '../nearby/privacy.mjs';
+import { resolveQqShareInput } from '../communityGroupsShare.mjs';
 import { createCommunityGroupsService, GroupValidationError } from './service.mjs';
 import { groupReportClient, groupReportId } from './reportClient.mjs';
 
@@ -10,7 +11,7 @@ function json(value, status = 200, headers = {}) {
   return Response.json(value, {status, headers: {'cache-control': 'no-store', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer', ...headers}});
 }
 
-export function createCommunityGroupsHttpHandler({db, env = {}, now, fetchImpl, local = false} = {}) {
+export function createCommunityGroupsHttpHandler({db, env = {}, now, fetchImpl, resolveFetchImpl, local = false} = {}) {
   const service = db && createCommunityGroupsService({db, now});
   const admins = new Set(String(env.COMMUNITY_GROUPS_REVIEWERS || '').split(',').map(id => id.trim()).filter(Boolean));
   const allowedOrigins = String(env.NEARBY_ALLOWED_ORIGINS || env.NEARBY_ALLOWED_ORIGIN || '').split(',').map(origin => origin.trim()).filter(Boolean);
@@ -47,14 +48,22 @@ export function createCommunityGroupsHttpHandler({db, env = {}, now, fetchImpl, 
         const client = await groupReportClient(request, reportId, env.COMMUNITY_GROUPS_PROXY_SECRET);
         return respond(await service.report(reportId, client, body.reason), 201);
       }
+      const resolveQq = path === base + '/resolve-qq';
       const submission = /^\/api\/community-groups\/submissions(?:\/([a-zA-Z0-9_-]{1,100}))?$/.exec(path);
       const review = /^\/api\/community-groups\/reviews(?:\/([a-zA-Z0-9_-]{1,100})(?:\/(messages|decision))?)?$/.exec(path);
-      if (!submission && !review) throw new NearbyError('not_found', 404);
+      if (!resolveQq && !submission && !review) throw new NearbyError('not_found', 404);
       const viewer = await auth.authenticate(request);
       if (!viewer) throw new NearbyError('unauthorized', 401);
       const expected = request.headers.get(accountHeader);
       if (expected !== null && expected !== viewer.userId) throw new NearbyError('account_changed', 409);
       const actor = {...viewer, admin: admins.has(viewer.userId) || Boolean(local && viewer.development)};
+      if (resolveQq && method === 'POST') {
+        await service.limitResolve(actor);
+        const body = await readJson(request, 4096);
+        const raw = typeof body.text === 'string' ? body.text : typeof body.url === 'string' ? body.url : '';
+        if (!raw.trim()) throw new NearbyError('invalid_input', 400);
+        return respond(await resolveQqShareInput(raw, {fetchImpl: resolveFetchImpl}));
+      }
       if (submission && method === 'GET' && submission[1]) return respond(await service.getSubmission(actor, submission[1]));
       if (submission && method === 'POST' && !submission[1]) return respond(await service.save(actor, await readJson(request, 65536)));
       if (review) {

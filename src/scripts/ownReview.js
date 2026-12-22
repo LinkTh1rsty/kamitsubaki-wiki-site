@@ -3,6 +3,7 @@ import {confirmDialog} from '../lib/confirmDialog.mjs';
 import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {reviewEditorPath} from '../lib/reviewEditor.mjs';
 import {communityGroupsCopy} from '../lib/communityGroupsCopy.mjs';
+import {groupPlatformLabel} from '../lib/communityGroupsSchema.mjs';
 import {communityGroupsApi} from '../lib/communityGroups/client.mjs';
 import {appendRichBlocks} from '../lib/reviewRichText.mjs';
 import {state,refreshAuth} from './accountStore.js';
@@ -365,14 +366,17 @@ if(root){
    }
    primaryBody=String(body.body||body.content||'');
   }else if(kind==='groups'){
-   addText(sc.platform||'平台',body.platform);
+   const sizeLabels={s:g.sizeS,m:g.sizeM,l:g.sizeL};
+   addText(sc.platform||'平台',groupPlatformLabel(body.platform,g.other));
    addCode(sc.groupCode||'群号 / ID',body.groupCode);
    addUrl(sc.inviteUrl||'邀请链接',body.inviteUrl);
    const loc=body.scope==='online'?(g.online||'线上'):[body.country,body.subdivision,body.city].filter(Boolean).join(' / ');
    addText(sc.location||'地区',loc);
    if(body.joinMode)addText(sc.joinMode||'加群方式',g[body.joinMode]||body.joinMode);
-   addText(sc.sizeTier||'规模',body.sizeTier);
-   addTags(sc.tags||'标签',body.tags);
+   if(body.joinPrompt)addText(g.joinPromptLabel||'入群说明',body.joinPrompt);
+   if(body.sizeTier)addText(sc.sizeTier||'规模',sizeLabels[body.sizeTier]||body.sizeTier);
+   addTags(sc.tags||'标签',(Array.isArray(body.tags)?body.tags:[]).map(tag=>g[tag]||tag));
+   addUrl(g.avatarUrl||'群头像链接',body.avatarUrl);
    addText(sc.summary||'简介',body.summary);
   }else{
    primaryBody=String(body.body||body.content||'');
@@ -483,6 +487,18 @@ if(root){
    if(needsChanges)editCta.dataset.primary='true';
    editCta.href=editorPath;
   }
+  if(groupsView&&q.status==='approved'){
+   const target=data.revisions?.[0]?.snapshot?.content||data.currentGroup;
+   if(target){
+    const qs=new URLSearchParams({mode:'groups'});
+    if(target.scope==='online')qs.set('country','online');
+    else if(target.country){qs.set('country',target.country);if(target.subdivisionCode)qs.set('subdivision',target.subdivisionCode);}
+    const mapCta=el('a',`${g.viewOnMap} ↗`,titleActs);
+    mapCta.className='own-review-cta';
+    mapCta.dataset.primary='true';
+    mapCta.href=`/${root.dataset.locale}/nearby/?${qs.toString()}`;
+   }
+  }
   const prUrl=safeHttpsUrl(data.github?.url);
   if(prUrl){
    const prCta=el('a',data.github?.number?`PR #${data.github.number} ↗`:(c.github?.openPr||'GitHub PR ↗'),titleActs);
@@ -518,14 +534,20 @@ if(root){
     kindBadge.className='nearby-group-chip';
     kindBadge.dataset.reviewSubmissionKind=q.submissionKind;
    }
-   if(data.currentGroup){
-    el('h3',g.reviewCurrent);
-    view.append(communityGroupCard(data.currentGroup,{locale:root.dataset.locale}));
-   }
    const preview=data.revisions[0]?.snapshot?.content;
-   if(preview&&q.submissionKind!=='archive'){
-    el('h3',g.reviewSubmitted);
-    view.append(communityGroupCard(preview,{locale:root.dataset.locale}));
+   const hasCompare=Boolean(data.currentGroup||preview&&q.submissionKind!=='archive');
+   if(hasCompare){
+    const grid=el('div',undefined);grid.className='own-review-group-compare';
+    if(data.currentGroup){
+     const col=el('div',undefined,grid);col.className='own-review-group-col';
+     el('h3',g.reviewCurrent,col);
+     col.append(communityGroupCard(data.currentGroup,{locale:root.dataset.locale,preview:true}));
+    }
+    if(preview&&q.submissionKind!=='archive'){
+     const col=el('div',undefined,grid);col.className='own-review-group-col';
+     el('h3',g.reviewSubmitted,col);
+     col.append(communityGroupCard(preview,{locale:root.dataset.locale,preview:true}));
+    }
    }
   }
   if(groupsView&&data.moderation){
@@ -533,8 +555,16 @@ if(root){
    const pHead=el('div',undefined,panel);pHead.className='gh-comment-head';
    el('strong',g.sectionProof,pHead);
    const pBody=el('div',undefined,panel);pBody.className='gh-comment-body';
-   el('strong',g.reviewContact,pBody);el('p',data.moderation.reviewContact,pBody);
-   el('strong',g.ownershipProof,pBody);el('p',data.moderation.ownershipProof,pBody);
+   el('strong',g.reviewContact,pBody);el('p',data.moderation.reviewContact||'—',pBody);
+   el('strong',g.ownershipProof,pBody);
+   const proofHref=safeHttpsUrl(data.moderation.ownershipProof);
+   if(proofHref){
+    const proofP=el('p',undefined,pBody);
+    const a=el('a',proofHref,proofP);
+    a.className='own-review-inline-link';a.href=proofHref;a.target='_blank';a.rel='noopener noreferrer';
+   }else{
+    el('p',data.moderation.ownershipProof||'—',pBody);
+   }
    if(q.status==='submitted'){
     const label=el('label',g.reviewNote,pBody),input=el('textarea',undefined,label);
     const key=id+':decision';input.maxLength=5000;input.value=drafts.get(key)||'';

@@ -346,6 +346,8 @@ export function initNearbyGroupsMode(root) {
   const reset = get('[data-group-reset]');
   const matching = get('[data-group-matching]');
   const clear = get('[data-group-clear]');
+  const registerLinks = [...root.querySelectorAll('[data-group-register], [data-group-empty-register]')];
+  const emptyCta = get('[data-group-empty-cta]');
   const initial = new URL(location.href).searchParams;
   let state = readGroupsLocation(initial);
   let usersLoading, groupsStarted = false;
@@ -801,6 +803,23 @@ export function initNearbyGroupsMode(root) {
     if (focused) subdivisionButtons.get(focused)?.node.focus({preventScroll: true});
   }
 
+  function applyHrefForState() {
+    const base = `/${locale}/community/groups/apply/`;
+    const params = new URLSearchParams();
+    if (state.country === 'online') {
+      params.set('scope', 'online');
+    } else if (isGroupCountry(state.country)) {
+      params.set('country', state.country);
+      if (state.subdivision) {
+        params.set('scope', 'subdivision');
+        params.set('subdivision', state.subdivision);
+      }
+    }
+    if (state.platform) params.set('platform', state.platform);
+    const qs = params.toString();
+    return qs ? `${base}?${qs}` : base;
+  }
+
   function updateControls() {
     const country = state.country;
     const overseasActive = !quickRegions.has(country);
@@ -808,6 +827,8 @@ export function initNearbyGroupsMode(root) {
       String(button.dataset.groupRegion === (overseasActive ? 'overseas' : mapCountry(country))));
     for (const button of root.querySelectorAll('[data-group-platform]')) button.setAttribute('aria-pressed', String(button.dataset.groupPlatform === state.platform));
     get('[data-group-country-wrap]').hidden = !overseasActive;
+    const href = applyHrefForState();
+    for (const link of registerLinks) link.href = href;
   }
 
   function cards(data, append = false) {
@@ -815,6 +836,7 @@ export function initNearbyGroupsMode(root) {
     if (append) products.append(...nodes);
     else products.replaceChildren(...nodes);
     status.textContent = data.total ? (state.q && !state.subdivision ? c.searchResults + ' · ' : '') + countLabel(data.total) : c.noGroups;
+    if (emptyCta) emptyCta.hidden = Boolean(data.total);
     nextOffset = data.nextOffset;
     more.hidden = nextOffset === null;
     more.textContent = c.next;
@@ -839,6 +861,7 @@ export function initNearbyGroupsMode(root) {
       listController = new AbortController();
       updateControls();
       products.replaceChildren();
+      if (emptyCta) emptyCta.hidden = true;
       more.hidden = true;
       status.textContent = c.loading;
       void loadEvents();

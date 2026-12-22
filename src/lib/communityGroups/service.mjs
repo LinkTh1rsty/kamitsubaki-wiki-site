@@ -315,11 +315,15 @@ export function createCommunityGroupsService({ db, now = Date.now }) {
 
   async function reviewList(actor, query) {
     const offset = integer(query, 'offset', 0, 1000000);
-    const rows = await db.all(`SELECT id, status, payload_json, author_user_id FROM community_group_revisions
+    const rows = await db.all(`SELECT id, status, submission_kind, payload_json, author_user_id, updated_at FROM community_group_revisions
       WHERE ${actor.admin ? "(author_user_id = ? OR status = 'submitted')" : 'author_user_id = ?'} AND submitted_at IS NOT NULL
       ORDER BY updated_at DESC, id LIMIT 25 OFFSET ?`, [actor.userId, offset]);
-    return {items: rows.slice(0, 24).map(row => ({id: row.id, status: row.status, kind: 'groups',
-      title: JSON.parse(row.payload_json).name, moderation: row.author_user_id !== actor.userId})),
+    return {items: rows.slice(0, 24).map(row => {
+      const payload = JSON.parse(row.payload_json);
+      return {id: row.id, status: row.status, kind: 'groups', submissionKind: row.submission_kind,
+        platform: payload.platform || '', title: payload.name || '', updated_at: dateString(row.updated_at),
+        moderation: row.author_user_id !== actor.userId};
+    }),
       nextOffset: rows.length > 24 ? offset + 24 : null};
   }
 
@@ -329,17 +333,18 @@ export function createCommunityGroupsService({ db, now = Date.now }) {
     const [versions, events, messages, published] = await Promise.all([
       db.all('SELECT * FROM community_group_review_versions WHERE revision_id=? ORDER BY version DESC', [id]),
       db.all('SELECT note FROM community_group_review_events WHERE revision_id=? ORDER BY version', [id]),
-      db.all('SELECT thread_id, actor_name, body FROM community_group_review_messages WHERE revision_id=? ORDER BY created_at, rowid', [id]),
+      db.all('SELECT thread_id, actor_name, body, created_at FROM community_group_review_messages WHERE revision_id=? ORDER BY created_at, rowid', [id]),
       row.submission_kind !== 'create' && row.group_id ? groupItem(row.group_id, false) : null,
     ]);
     const threads = new Map();
-    for (const {thread_id, actor_name, body} of messages) {
-      if (!threads.has(thread_id)) threads.set(thread_id, {id: thread_id, messages: []});
-      threads.get(thread_id).messages.push({actor_name, body});
+    for (const {thread_id, actor_name, body, created_at} of messages) {
+      if (!threads.has(thread_id)) threads.set(thread_id, {id: thread_id, created_at: dateString(created_at), messages: []});
+      threads.get(thread_id).messages.push({actor_name, body, created_at: dateString(created_at)});
     }
     return {
       request: {id, status: row.status, kind: 'groups', title: JSON.parse(row.payload_json).name,
-        submissionKind: row.submission_kind, groupId: row.group_id},
+        submissionKind: row.submission_kind, groupId: row.group_id, updated_at: dateString(row.updated_at),
+        submitted_at: dateString(row.submitted_at)},
       currentGroup: published ? publicGroup(published) : null,
       editor: row.author_user_id === actor.userId ? {resourceId: id} : null,
       events: events.map(data => ({data})), threads: [...threads.values()],
@@ -374,7 +379,7 @@ export function createCommunityGroupsService({ db, now = Date.now }) {
       [now() - reportWindow, id]);
     if (!row) fault('not_found', 404);
     return publicGroup(row);
-  }, getSubmission, save, decide, reviewList, reviewDetail, reply};
+  }, getSubmission, save, decide, reviewList, reviewDetail, reply, limitResolve: actor => limitWrite(actor, 'qq_resolve', 20)};
 }
 
 export { GroupValidationError };

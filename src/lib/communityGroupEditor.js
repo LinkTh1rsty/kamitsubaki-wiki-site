@@ -2,7 +2,24 @@ import { communityGroupCard } from './communityGroupCard.js';
 import { communityGroupsApi } from './communityGroups/client.mjs';
 import { communityGroupsCopy } from './communityGroupsCopy.mjs';
 import { createCommunityLocationPicker } from './communityLocationPicker.js';
-import { GROUP_LOCALES, GROUP_TAG_LIMIT, groupSubdivisionCode, validateCommunityGroup, validateGroupCredentials } from './communityGroupsSchema.mjs';
+import {
+  GROUP_LOCALES,
+  GROUP_PLATFORMS,
+  GROUP_SCOPES,
+  GROUP_TAG_LIMIT,
+  groupSubdivisionCode,
+  isGroupCountry,
+  isGroupSubdivision,
+  validateCommunityGroup,
+  validateGroupCredentials,
+} from './communityGroupsSchema.mjs';
+import {
+  isAutoQqGroupAvatarUrl,
+  isValidQqGroupCode,
+  parseGroupShareText,
+  qqGroupAvatarUrl,
+  resolveGroupAvatarUrl,
+} from './communityGroupsShare.mjs';
 import { hideContributionReceipt, showContributionReceipt } from './submissionReceipt.mjs';
 import { refreshAuth, state } from '../scripts/accountStore.js';
 
@@ -16,21 +33,34 @@ export function initCommunityGroupEditor(root) {
   const note = get('[data-group-editor-status]');
   const preview = get('[data-group-preview]');
   const signIn = get('[data-group-sign-in]');
+  const quickInput = get('[data-group-quick-input]');
+  const quickParseBtn = get('[data-group-quick-parse]');
+  const quickStatus = get('[data-group-quick-status]');
+  const avatarThumb = get('[data-group-avatar-thumb]');
+  const avatarUseQqBtn = get('[data-group-avatar-qq]');
+  const avatarHint = get('[data-group-avatar-hint]');
+  const codeHint = get('[data-group-code-hint]');
+  const inviteHint = get('[data-group-invite-hint]');
+  const locationPrefillHint = get('[data-group-location-prefill]');
   const tags = [...form.querySelectorAll('input[name="tags"]')];
   const actions = {
     save: get('[data-group-save]'), submit: get('[data-group-submit]'), withdraw: get('[data-group-withdraw]'),
   };
   const texts = ['name', 'summary', 'joinPrompt'];
+  const limits = {name: 60, summary: 140, joinPrompt: 140};
   const publicFields = [...texts, 'platform', 'groupCode', 'inviteUrl', 'sourceLocale', 'joinMode', 'avatarUrl', 'scope', 'sizeTier'];
   const params = new URL(location.href).searchParams;
   let revisionId = params.get('revision') || '';
   const linkedGroup = params.get('group') || '';
-  let record, owner, ready = false, busy = false, epoch = 0, relatedEntities = [], paintTimer;
+  let record, owner, ready = false, busy = false, resolving = false, epoch = 0, relatedEntities = [], paintTimer;
+  let lastAutoName = '';
+  let lastAutoSummary = '';
   const picker = createCommunityLocationPicker(form, {locale, apiBase: root.dataset.catalogApi,
     copy: JSON.parse(root.dataset.locationCopy)});
   const key = () => 'community-group-editor:v1:' + (owner || 'guest') + ':' + (revisionId || linkedGroup || 'new');
 
   signIn.href += '?returnTo=' + encodeURIComponent(location.href);
+
   function payload() {
     const geography = picker.read();
     return {...Object.fromEntries(publicFields.map(name => [name, field(name).value])),
@@ -46,9 +76,216 @@ export function initCommunityGroupEditor(root) {
       consentConfirmed: field('consentConfirmed').checked, version: record?.version || 0};
   }
 
+  function friendlyFieldError(errorField, platform) {
+    if (errorField === 'groupCode' && platform === 'qq') return c.errQqCode;
+    if (errorField === 'inviteUrl') return platform === 'qq' ? c.errQqInvite : c.errInvite;
+    if (errorField === 'name') return c.errName;
+    if (errorField === 'summary') return c.errSummary;
+    if (['country', 'subdivisionCode', 'subdivision', 'city', 'cityId'].includes(errorField)) return c.errLocation;
+    if (errorField === 'avatarUrl') return c.errAvatar;
+    return (c[errorField] || c.platform) + ' · ' + c.malformed;
+  }
+
+  function syncAutoQqAvatar() {
+    const platform = field('platform').value;
+    const code = field('groupCode').value.trim();
+    const avatarField = field('avatarUrl');
+    const current = avatarField.value.trim();
+    if (platform === 'qq' && isValidQqGroupCode(code)) {
+      if (!current || isAutoQqGroupAvatarUrl(current)) {
+        avatarField.value = qqGroupAvatarUrl(code, 640);
+      }
+    } else if (isAutoQqGroupAvatarUrl(current)) {
+      avatarField.value = '';
+    }
+  }
+
+  function updateAvatarPreview(input) {
+    if (!avatarThumb) return;
+    const resolved = resolveGroupAvatarUrl(input);
+    const letter = [...(input.name?.trim() || '群')][0] || '群';
+    avatarThumb.replaceChildren();
+    const fallback = document.createElement('span');
+    fallback.textContent = letter;
+    avatarThumb.append(fallback);
+    if (resolved) {
+      const img = document.createElement('img');
+      img.alt = '';
+      img.loading = 'lazy';
+      img.referrerPolicy = 'no-referrer';
+      img.onerror = () => img.remove();
+      img.src = resolved;
+      avatarThumb.append(img);
+    }
+    if (avatarUseQqBtn) {
+      const canReset = input.platform === 'qq' && isValidQqGroupCode(input.groupCode)
+        && input.avatarUrl.trim() !== qqGroupAvatarUrl(input.groupCode, 640);
+      avatarUseQqBtn.hidden = !canReset;
+    }
+    if (avatarHint) {
+      avatarHint.hidden = input.platform !== 'qq';
+    }
+  }
+
+  function updateCharCounts() {
+    for (const [name, max] of Object.entries(limits)) {
+      const counter = get(`[data-char-count="${name}"]`);
+      if (!counter) continue;
+      const len = [...(field(name)?.value || '')].length;
+      counter.textContent = `${len}/${max}`;
+      counter.dataset.nearLimit = String(len >= Math.floor(max * 0.85));
+    }
+  }
+
+  function updateChecklist(input, archived) {
+    const checklist = get('[data-group-checklist]');
+    if (!checklist) return;
+    checklist.hidden = archived;
+    if (archived) return;
+    let credentialsOk = false;
+    try {
+      validateGroupCredentials(input.platform, input.groupCode, input.inviteUrl);
+      credentialsOk = true;
+    } catch {}
+    const detailsOk = Boolean(input.name.trim() && input.summary.trim());
+    let locationOk = input.scope === 'online';
+    if (input.scope === 'country') locationOk = isGroupCountry(input.country);
+    else if (input.scope === 'subdivision') locationOk = isGroupCountry(input.country) && isGroupSubdivision(input.subdivisionCode, input.country);
+    else if (input.scope === 'city') {
+      locationOk = isGroupCountry(input.country) && Boolean(input.city.trim())
+        && (input.locationPrecision === 'manual' || Boolean(input.cityId.trim()));
+    }
+    const proofOk = Boolean(
+      field('consentConfirmed').checked
+      && (field('reviewContact').value.trim() || record?.submittedAt)
+      && (field('ownershipProof').value.trim() || record?.submittedAt),
+    );
+    const states = {credentials: credentialsOk, details: detailsOk, location: locationOk, proof: proofOk};
+    for (const [item, done] of Object.entries(states)) {
+      const li = checklist.querySelector(`[data-check-item="${item}"]`);
+      if (!li) continue;
+      li.dataset.done = String(done);
+      const badge = li.querySelector('span');
+      if (badge) badge.textContent = done ? '✓' : '·';
+    }
+  }
+
+  function setQuickStatus(message, tone = '') {
+    if (!quickStatus) return;
+    quickStatus.textContent = message || '';
+    if (tone) quickStatus.dataset.tone = tone;
+    else delete quickStatus.dataset.tone;
+  }
+
+  function fieldDisplayName(keyName) {
+    return ({
+      platform: c.platform,
+      name: c.name,
+      groupCode: c.groupCode,
+      inviteUrl: c.inviteUrl,
+      avatarUrl: c.avatarUrl,
+      summary: c.summary,
+    })[keyName] || keyName;
+  }
+
+  function applyParsedResult(parsed) {
+    const applied = [];
+    if (parsed.platform && GROUP_PLATFORMS.includes(parsed.platform)) {
+      field('platform').value = parsed.platform;
+      applied.push('platform');
+    }
+    if (parsed.inviteUrl) {
+      field('inviteUrl').value = parsed.inviteUrl;
+      applied.push('inviteUrl');
+    }
+    if (parsed.groupCode) {
+      field('groupCode').value = parsed.groupCode;
+      applied.push('groupCode');
+    }
+    if (parsed.name) {
+      const currentName = field('name').value.trim();
+      if (!currentName || currentName === lastAutoName) {
+        field('name').value = parsed.name;
+        lastAutoName = parsed.name;
+        applied.push('name');
+      }
+    }
+    if (parsed.summary) {
+      const currentSummary = field('summary').value.trim();
+      if (!currentSummary || currentSummary === lastAutoSummary) {
+        field('summary').value = parsed.summary;
+        lastAutoSummary = parsed.summary;
+        applied.push('summary');
+      }
+    }
+    syncAutoQqAvatar();
+    if (parsed.avatarUrl && (!field('avatarUrl').value.trim() || isAutoQqGroupAvatarUrl(field('avatarUrl').value))) {
+      field('avatarUrl').value = parsed.avatarUrl;
+      applied.push('avatarUrl');
+    }
+    return [...new Set(applied)];
+  }
+
+  async function runQuickParse(rawSource) {
+    const raw = String(rawSource ?? quickInput?.value ?? '').trim();
+    if (!raw) {
+      setQuickStatus(c.quickFillEmpty, 'warn');
+      return;
+    }
+    const localParsed = parseGroupShareText(raw);
+    const localApplied = applyParsedResult(localParsed);
+    reflect();
+    storeDraft();
+
+    if (!localParsed.needsRemoteResolve) {
+      if (localApplied.length) {
+        const labels = localApplied.map(fieldDisplayName).join('、');
+        setQuickStatus(c.quickFillSuccess.replace('{fields}', labels), 'ok');
+      } else {
+        setQuickStatus(c.quickFillEmpty, 'warn');
+      }
+      return;
+    }
+
+    if (!owner) {
+      setQuickStatus(c.quickFillNeedSignIn, 'warn');
+      return;
+    }
+
+    const token = epoch;
+    resolving = true;
+    if (quickParseBtn) quickParseBtn.disabled = true;
+    setQuickStatus(c.quickFillResolving, '');
+    try {
+      const remote = await api('/resolve-qq', {text: raw});
+      if (token !== epoch) return;
+      const remoteApplied = applyParsedResult(remote);
+      const merged = [...new Set([...localApplied, ...remoteApplied])];
+      reflect();
+      storeDraft();
+      if (remote.groupCode) {
+        const labels = merged.map(fieldDisplayName).join('、');
+        setQuickStatus(c.quickFillSuccess.replace('{fields}', labels), 'ok');
+      } else {
+        setQuickStatus(c.quickFillNeedCode, 'warn');
+        field('groupCode')?.focus();
+      }
+    } catch {
+      if (token !== epoch) return;
+      setQuickStatus(c.quickFillNeedCode, 'warn');
+    } finally {
+      if (token === epoch) {
+        resolving = false;
+        if (quickParseBtn) quickParseBtn.disabled = !ready || busy;
+      }
+    }
+  }
+
   async function fill(input) {
     const values = input.payload || {};
     form.reset();
+    lastAutoName = '';
+    lastAutoSummary = '';
     for (const name of publicFields) if (values[name] != null) field(name).value = values[name];
     for (const language of GROUP_LOCALES) for (const name of texts) {
       field('translation.' + language + '.' + name).value = values.translations?.[language]?.[name] || '';
@@ -58,8 +295,32 @@ export function initCommunityGroupEditor(root) {
     field('submissionKind').value = input.submissionKind || 'create';
     field('groupId').value = input.groupId || '';
     field('consentConfirmed').checked = Boolean(input.consentConfirmed);
+    syncAutoQqAvatar();
     await picker.set(values);
     reflect();
+  }
+
+  function initialPrefillFromQuery() {
+    const prefill = {};
+    const qPlatform = params.get('platform') || '';
+    if (GROUP_PLATFORMS.includes(qPlatform)) prefill.platform = qPlatform;
+    const qScope = params.get('scope') || '';
+    const qCountry = (params.get('country') || '').toUpperCase();
+    const qSubdivision = (params.get('subdivision') || '').toUpperCase();
+    if (qScope === 'online') {
+      prefill.scope = 'online';
+    } else if (isGroupCountry(qCountry)) {
+      prefill.country = qCountry;
+      if (isGroupSubdivision(qSubdivision, qCountry)) {
+        prefill.scope = 'subdivision';
+        prefill.subdivisionCode = qSubdivision;
+      } else if (GROUP_SCOPES.includes(qScope) && qScope !== 'online') {
+        prefill.scope = qScope;
+      } else {
+        prefill.scope = 'country';
+      }
+    }
+    return Object.keys(prefill).length ? prefill : null;
   }
 
   function reflect() {
@@ -88,6 +349,7 @@ export function initCommunityGroupEditor(root) {
     actions.save.disabled = actions.submit.disabled = locked || !owner;
     actions.withdraw.hidden = !submitted;
     actions.withdraw.disabled = !submitted || busy || !owner;
+    if (quickParseBtn) quickParseBtn.disabled = locked || resolving;
     signIn.hidden = !ready || Boolean(owner);
     get('[data-group-editor-auth]').textContent = signIn.hidden ? '' : c.login;
     const reviewHref = `/${locale}/contribute/review/` + (record?.submittedAt ? '?kind=groups&id=' + encodeURIComponent(record.id) : '?kind=groups');
@@ -117,19 +379,43 @@ export function initCommunityGroupEditor(root) {
       field('groupCode').disabled = true;
       input.groupCode = '';
     } else field('groupCode').disabled = false;
+
+    if (codeHint) {
+      codeHint.textContent = input.platform === 'qq'
+        ? c.codeHintQq
+        : input.platform === 'telegram'
+          ? c.codeHintTelegram
+          : ['discord', 'line'].includes(input.platform)
+            ? c.codeHintDisabled
+            : '';
+    }
+    if (inviteHint) {
+      inviteHint.textContent = input.platform === 'qq' ? c.inviteOptionalQq : c.inviteRequiredOther;
+    }
+
     if (!archived && (input.groupCode || input.inviteUrl)) {
       try { validateGroupCredentials(input.platform, input.groupCode, input.inviteUrl); }
       catch (error) {
-        warning = (c[error.field] || c.platform) + ' · ' + c.malformed;
+        warning = friendlyFieldError(error.field, input.platform);
         field(error.field)?.setAttribute('aria-invalid', 'true');
       }
     }
     get('[data-group-credentials]').textContent = warning;
-    if (scope === 'online') Object.assign(input, {city: '', subdivision: '', country: ''});
-    if (scope === 'country') Object.assign(input, {city: '', subdivision: ''});
-    if (scope === 'subdivision') input.city = '';
+    updateCharCounts();
+    updateAvatarPreview(input);
+    updateChecklist(input, archived);
+
+    const previewLabels = picker.readLabels?.() || {};
+    const previewInput = {
+      ...input,
+      subdivision: previewLabels.subdivision || input.subdivision,
+      city: previewLabels.city || input.city,
+    };
+    if (scope === 'online') Object.assign(previewInput, {city: '', subdivision: '', country: ''});
+    if (scope === 'country') Object.assign(previewInput, {city: '', subdivision: ''});
+    if (scope === 'subdivision') previewInput.city = '';
     clearTimeout(paintTimer);
-    paintTimer = setTimeout(() => preview.replaceChildren(communityGroupCard(input, {locale})), 100);
+    paintTimer = setTimeout(() => preview.replaceChildren(communityGroupCard(previewInput, {locale, preview: true})), 80);
   }
 
   function storeDraft() {
@@ -151,6 +437,7 @@ export function initCommunityGroupEditor(root) {
     if (!response.ok) throw Object.assign(Error(result.error?.code || 'groups_unavailable'), result.error);
     return result;
   }
+
   function displayError(error) {
     if (error.field) {
       const target = field(error.field === 'subdivision' ? 'subdivisionCode' : error.field);
@@ -158,9 +445,9 @@ export function initCommunityGroupEditor(root) {
         target.setAttribute('aria-invalid', 'true');
         target.focus();
       }
-      note.textContent = (c[error.field] || '') + ' · ' + c.malformed;
+      note.textContent = friendlyFieldError(error.field, field('platform')?.value || 'qq');
     } else note.textContent = ({evidence_required: c.evidence, version_conflict: c.conflict,
-      duplicate_group: c.duplicate, unauthorized: c.login})[error.message] || c.error;
+      duplicate_group: c.duplicate, unauthorized: c.login, rate_limited: c.reviewRateLimited})[error.message] || c.error;
   }
 
   async function loadGroup(id) {
@@ -184,10 +471,20 @@ export function initCommunityGroupEditor(root) {
       try { local = JSON.parse(localStorage.getItem(key())); } catch {}
       if (revisionId && owner) record = await api('/submissions/' + encodeURIComponent(revisionId));
       if (token !== epoch) return;
-      if (local && (!record && !revisionId || record?.version === local.version && ['draft', 'changes', 'withdrawn'].includes(record?.status))) await fill(local);
-      else if (record) await fill(record);
-      else if (linkedGroup && !revisionId) await loadGroup(linkedGroup);
-      else await fill({});
+      if (local && (!record && !revisionId || record?.version === local.version && ['draft', 'changes', 'withdrawn'].includes(record?.status))) {
+        await fill(local);
+      } else if (record) {
+        await fill(record);
+      } else if (linkedGroup && !revisionId) {
+        await loadGroup(linkedGroup);
+      } else {
+        const prefill = initialPrefillFromQuery();
+        await fill(prefill ? {payload: prefill} : {});
+        if (prefill && (prefill.country || prefill.scope === 'online') && locationPrefillHint) {
+          locationPrefillHint.textContent = c.prefilledLocation;
+          locationPrefillHint.hidden = false;
+        }
+      }
       if (token === epoch) note.textContent = '';
     } catch (error) { if (token === epoch) displayError(error); }
     finally { if (token === epoch) { ready = true; reflect(); } }
@@ -245,9 +542,46 @@ export function initCommunityGroupEditor(root) {
     }
   }
 
-  form.addEventListener('input', () => { reflect(); storeDraft(); });
+  form.addEventListener('input', event => {
+    const targetName = event.target?.name;
+    if (targetName === 'groupCode' || targetName === 'platform') {
+      syncAutoQqAvatar();
+    }
+    reflect();
+    storeDraft();
+  });
   form.addEventListener('community-location-change', () => { reflect(); storeDraft(); });
   form.addEventListener('submit', event => { event.preventDefault(); void persist('submit'); });
+
+  if (quickParseBtn) {
+    quickParseBtn.onclick = () => void runQuickParse();
+  }
+  if (quickInput) {
+    quickInput.addEventListener('paste', event => {
+      const pasted = event.clipboardData?.getData('text') || '';
+      if (!pasted.trim()) return;
+      setTimeout(() => void runQuickParse(quickInput.value || pasted), 0);
+    });
+  }
+  for (const name of ['inviteUrl', 'groupCode']) {
+    field(name)?.addEventListener('paste', event => {
+      const pasted = event.clipboardData?.getData('text') || '';
+      if (!pasted || !/[\s\n【】]/.test(pasted) || !/https?:\/\//i.test(pasted)) return;
+      event.preventDefault();
+      if (quickInput) quickInput.value = pasted;
+      void runQuickParse(pasted);
+    });
+  }
+  if (avatarUseQqBtn) {
+    avatarUseQqBtn.onclick = () => {
+      const url = qqGroupAvatarUrl(field('groupCode').value, 640);
+      if (!url) return;
+      field('avatarUrl').value = url;
+      reflect();
+      storeDraft();
+    };
+  }
+
   actions.save.onclick = () => void persist('save');
   actions.withdraw.onclick = () => void persist('withdraw');
   get('[data-group-load]').onclick = async () => {

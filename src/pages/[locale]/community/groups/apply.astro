@@ -21,7 +21,7 @@ const names = new Intl.DisplayNames([locale], {type: 'language'});
 const locationCopy = {...communityCopy(locale), chooseLocation:c.chooseLocation};
 const limits = {name:60,summary:140,joinPrompt:140} as const;
 const kinds: Record<string,string> = {country:c.country,subdivision:c.subdivision,city:c.city,online:c.online};
-const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
+const sizes: Record<string,string> = {s:c.sizeS,m:c.sizeM,l:c.sizeL};
 ---
 <WorkspaceLayout locale={locale} title={c.register} intro={c.editorIntro} eyebrow="COMMUNITY / GROUP DIRECTORY" path="/community/groups/apply/" width="wide" noindex backHref={'/'+locale+'/nearby/?mode=groups'} backLabel={c.groups}>
   <div class="group-editor" data-group-editor data-locale={locale} data-catalog-api={catalogApi}
@@ -49,14 +49,33 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
               <WorkspaceButton data-group-load>{c.loadGroup}</WorkspaceButton>
             </div>
             <div data-group-platform-fields>
-              <label>{c.platform}
+              <div class="group-quick-fill" data-group-quick-fill>
+                <div class="group-quick-fill-head">
+                  <strong>{c.quickFillTitle}</strong>
+                  <p>{c.quickFillHint}</p>
+                </div>
+                <div class="group-quick-fill-row">
+                  <WorkspaceControl as="textarea" rows="2" maxlength="4096" data-group-quick-input placeholder={c.quickFillPlaceholder} aria-label={c.quickFillTitle} />
+                  <WorkspaceButton data-group-quick-parse>{c.quickFillAction}</WorkspaceButton>
+                </div>
+                <p class="group-quick-fill-status" data-group-quick-status role="status" aria-live="polite"></p>
+              </div>
+              <label><span>{c.platform} *</span>
                 <WorkspaceControl as="select" name="platform">
                   {GROUP_PLATFORMS.map(platform => <option value={platform}>{groupPlatformLabel(platform, c.other)}</option>)}
                 </WorkspaceControl>
               </label>
-              <label>{c.groupCode}<WorkspaceControl name="groupCode" maxlength="64" aria-describedby="group-credential-status" /></label>
-              <label>{c.inviteUrl}<WorkspaceControl name="inviteUrl" type="url" maxlength="2048" aria-describedby="group-credential-status" /></label>
-              <p id="group-credential-status" data-group-credentials aria-live="polite"></p>
+              <label>
+                <span>{c.groupCode}</span>
+                <WorkspaceControl name="groupCode" maxlength="64" aria-describedby="group-code-hint group-credential-status" />
+                <small id="group-code-hint" class="group-field-hint" data-group-code-hint>{c.codeHintQq}</small>
+              </label>
+              <label class="group-span-full">
+                <span>{c.inviteUrl}</span>
+                <WorkspaceControl name="inviteUrl" type="url" maxlength="2048" aria-describedby="group-invite-hint group-credential-status" />
+                <small id="group-invite-hint" class="group-field-hint" data-group-invite-hint>{c.inviteOptionalQq}</small>
+              </label>
+              <p id="group-credential-status" class="group-field-error" data-group-credentials aria-live="polite"></p>
             </div>
           </section>
           <section data-group-public-section>
@@ -66,15 +85,34 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
                 {GROUP_LOCALES.map(language => <option value={language} selected={language===locale}>{names.of(language)}</option>)}
               </WorkspaceControl>
             </label>
-            <label>{c.name}<WorkspaceControl name="name" maxlength={limits.name} /></label>
-            <label>{c.summary}<WorkspaceControl as="textarea" name="summary" rows="3" maxlength={limits.summary} /></label>
+            <label>
+              <span class="group-label-row"><span>{c.name} *</span><small class="group-char-count" data-char-count="name">0/{limits.name}</small></span>
+              <WorkspaceControl name="name" maxlength={limits.name} />
+            </label>
+            <label>
+              <span class="group-label-row"><span>{c.summary} *</span><small class="group-char-count" data-char-count="summary">0/{limits.summary}</small></span>
+              <WorkspaceControl as="textarea" name="summary" rows="3" maxlength={limits.summary} />
+            </label>
             <label>{c.joinMode}
               <WorkspaceControl as="select" name="joinMode">
                 {GROUP_JOIN_MODES.map(value => <option value={value}>{c[value]}</option>)}
               </WorkspaceControl>
             </label>
-            <label>{c.joinPrompt}<WorkspaceControl as="textarea" name="joinPrompt" rows="2" maxlength={limits.joinPrompt} /></label>
-            <label>{c.avatarUrl}<WorkspaceControl name="avatarUrl" type="url" maxlength="2048" /></label>
+            <label>
+              <span class="group-label-row"><span>{c.joinPrompt}</span><small class="group-char-count" data-char-count="joinPrompt">0/{limits.joinPrompt}</small></span>
+              <WorkspaceControl as="textarea" name="joinPrompt" rows="2" maxlength={limits.joinPrompt} />
+            </label>
+            <div class="group-avatar-field">
+              <div class="group-avatar-row">
+                <span class="group-avatar-thumb" data-group-avatar-thumb aria-hidden="true"><span>群</span></span>
+                <label class="group-avatar-input">
+                  <span>{c.avatarUrl}</span>
+                  <WorkspaceControl name="avatarUrl" type="url" maxlength="2048" placeholder="https://..." />
+                </label>
+                <WorkspaceButton data-group-avatar-qq hidden>{c.avatarUseQq}</WorkspaceButton>
+              </div>
+              <small class="group-field-hint" data-group-avatar-hint>{c.avatarAutoHint}</small>
+            </div>
             <details>
               <summary>{c.translations}</summary>
               {GROUP_LOCALES.map(language => <fieldset class="group-editor-translation">
@@ -85,6 +123,7 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
           </section>
           <section data-group-public-section>
             <h2>03 {c.sectionLocation}</h2>
+            <p class="group-field-hint" data-group-location-prefill hidden></p>
             <label>{c.scope}
               <WorkspaceControl as="select" name="scope">
                 {GROUP_SCOPES.map(scope => <option value={scope}>{kinds[scope]}</option>)}
@@ -120,8 +159,8 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
           </section>
           <section>
             <h2>04 {c.sectionProof}</h2>
-            <label>{c.reviewContact}<WorkspaceControl name="reviewContact" maxlength="500" autocomplete="off" /></label>
-            <label>{c.ownershipProof}<WorkspaceControl as="textarea" name="ownershipProof" rows="3" maxlength="2048" autocomplete="off" /></label>
+            <label><span>{c.reviewContact} *</span><WorkspaceControl name="reviewContact" maxlength="500" autocomplete="off" /></label>
+            <label><span>{c.ownershipProof} *</span><WorkspaceControl as="textarea" name="ownershipProof" rows="3" maxlength="2048" autocomplete="off" /></label>
             <label class="group-editor-check"><WorkspaceControl type="checkbox" name="consentConfirmed" /> {c.consent}</label>
           </section>
         </fieldset>
@@ -134,6 +173,15 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
       <aside class="nearby-page group-editor-preview" aria-labelledby="group-editor-preview-title">
         <h2 id="group-editor-preview-title">{c.preview}</h2>
         <div data-group-preview></div>
+        <div class="group-editor-checklist" data-group-checklist>
+          <h3>{c.checklistTitle}</h3>
+          <ul>
+            <li data-check-item="credentials"><span></span>{c.checkCredentials}</li>
+            <li data-check-item="details"><span></span>{c.checkDetails}</li>
+            <li data-check-item="location"><span></span>{c.checkLocation}</li>
+            <li data-check-item="proof"><span></span>{c.checkProof}</li>
+          </ul>
+        </div>
       </aside>
     </div>
   </div>
@@ -143,12 +191,17 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
   import '../../../../lib/communityGroupEditor.js';
 </script>
 <style>
-  .group-editor { min-width: 0; overflow-wrap: anywhere; }
+  .group-editor { min-width: 0; overflow-wrap: anywhere; padding-bottom: 40px; }
   .group-editor [hidden] { display: none !important; }
   .group-editor-grid { display: grid; gap: 20px; align-items: start; }
   @media (min-width: 960px) {
-    .group-editor-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); }
-    .group-editor-preview { position: sticky; top: 92px; }
+    .group-editor-grid { grid-template-columns: minmax(0, 1fr) minmax(300px, 380px); }
+    .group-editor .group-editor-preview {
+      position: sticky;
+      top: 92px;
+      max-height: calc(100dvh - 116px);
+      overflow-y: auto;
+    }
   }
   form, fieldset, section, .group-editor-preview { min-width: 0; }
   fieldset { padding: 0; margin: 0; border: 0; }
@@ -174,6 +227,157 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
     color: var(--theme-fg);
   }
   label :global(.workspace-control:not([type="checkbox"])) { width: 100%; min-width: 0; }
+  .group-label-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .group-char-count {
+    font: 11px/1.4 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-color-muted);
+  }
+  .group-char-count[data-near-limit="true"] {
+    color: var(--ui-color-warning);
+  }
+  .group-field-hint {
+    display: block;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ui-color-muted);
+  }
+  .group-field-error {
+    margin: 4px 0 0;
+    font-size: 12.5px;
+    line-height: 1.55;
+    color: var(--ui-color-error);
+  }
+  .group-quick-fill {
+    display: grid;
+    gap: 10px;
+    margin-block: 10px 6px;
+    padding: 14px;
+    border: 1px dashed var(--obs-border-strong);
+    border-radius: var(--obs-radius-control);
+    background: var(--obs-surface-2);
+  }
+  .group-quick-fill-head {
+    display: grid;
+    gap: 4px;
+  }
+  .group-quick-fill-head strong {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--theme-fg);
+  }
+  .group-quick-fill-head p {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ui-color-muted);
+  }
+  .group-quick-fill-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+  }
+  .group-quick-fill-row :global(textarea) {
+    flex: 1 1 16rem;
+    min-width: 0;
+  }
+  .group-quick-fill-row :global(.workspace-button) {
+    min-height: 40px;
+    white-space: nowrap;
+  }
+  .group-quick-fill-status {
+    margin: 0;
+    font-size: 12px;
+    line-height: 1.55;
+    color: var(--ui-color-muted);
+  }
+  .group-quick-fill-status[data-tone="ok"] { color: var(--ui-color-success); }
+  .group-quick-fill-status[data-tone="warn"] { color: var(--ui-color-warning); }
+  .group-quick-fill-status:empty { display: none; }
+  .group-avatar-field {
+    display: grid;
+    gap: 6px;
+    margin-block: 12px;
+  }
+  .group-avatar-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 10px;
+  }
+  .group-avatar-input {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin: 0;
+  }
+  .group-avatar-thumb {
+    position: relative;
+    display: grid;
+    place-content: center;
+    flex: none;
+    width: 42px;
+    height: 42px;
+    overflow: hidden;
+    border: 1px solid var(--obs-border);
+    border-radius: var(--obs-radius-control);
+    background: var(--obs-surface-2);
+    color: var(--ui-color-muted);
+    font: 600 15px/1 var(--font-sans);
+  }
+  .group-avatar-thumb img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .group-editor-checklist {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--obs-border);
+  }
+  .group-editor-checklist h3 {
+    margin: 0 0 8px;
+    font: 600 12.5px/1.4 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  .group-editor-checklist ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+  }
+  .group-editor-checklist li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12.5px;
+    color: var(--ui-color-muted);
+  }
+  .group-editor-checklist li span {
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid var(--obs-border-strong);
+    font: 700 10px/1 var(--font-mono);
+    flex: none;
+  }
+  .group-editor-checklist li[data-done="true"] {
+    color: var(--theme-fg);
+  }
+  .group-editor-checklist li[data-done="true"] span {
+    border-color: var(--ui-color-success);
+    color: var(--ui-color-success);
+  }
   .group-editor-controls, .group-editor-check, .group-editor-tags {
     display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
   }
@@ -207,6 +411,8 @@ const sizes: Record<string,string> = {s:'<100',m:'100–500',l:'500+'};
       gap: 0 14px;
       align-items: start;
     }
+    [data-group-platform-fields] > .group-quick-fill,
+    [data-group-platform-fields] > .group-span-full,
     [data-group-platform-fields] > p,
     [data-group-location] > [data-group-city-fields],
     [data-group-location] > p,
