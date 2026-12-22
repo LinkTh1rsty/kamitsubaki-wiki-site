@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { isPreviewBuild, isPreviewRuntime, previewBannerCopy } from '../src/lib/previewMode.mjs';
 import { onRequest, isPagesPreviewHost } from '../functions/_middleware.js';
+import { assertEmptyHtmlAttribute } from '../scripts/build-preview.mjs';
 
 test('previewMode detects non-main CF Pages branches and *.pages.dev runtime hosts automatically', () => {
   assert.equal(isPreviewBuild({ PUBLIC_PREVIEW_MODE: 'true' }), true);
@@ -64,4 +65,19 @@ test('Cloudflare Pages middleware hardens *.pages.dev previews while passing pro
   assert.equal(normalPreview.headers.get('Referrer-Policy'), 'no-referrer');
   assert.equal(normalPreview.headers.get('Server'), null);
   assert.equal(normalPreview.headers.get('X-Powered-By'), null);
+});
+
+test('preview build attribute gate accepts both Astro valueless and empty quoted attributes while rejecting leaked keys', () => {
+  const astroValueless = '<div data-nearby data-tianditu-key data-google-maps-key data-amap-key data-copy="{}"></div>';
+  assert.doesNotThrow(() => assertEmptyHtmlAttribute(astroValueless, 'data-amap-key', 'amap'));
+  assert.doesNotThrow(() => assertEmptyHtmlAttribute(astroValueless, 'data-google-maps-key', 'google'));
+  assert.doesNotThrow(() => assertEmptyHtmlAttribute(astroValueless, 'data-tianditu-key', 'tianditu'));
+
+  const emptyQuoted = '<div data-amap-key="" data-google-maps-key=\'\'></div>';
+  assert.doesNotThrow(() => assertEmptyHtmlAttribute(emptyQuoted, 'data-amap-key', 'amap'));
+  assert.doesNotThrow(() => assertEmptyHtmlAttribute(emptyQuoted, 'data-google-maps-key', 'google'));
+
+  assert.throws(() => assertEmptyHtmlAttribute('<div data-amap-key="real-key"></div>', 'data-amap-key', 'leaked'));
+  assert.throws(() => assertEmptyHtmlAttribute('<div data-amap-key=real-key></div>', 'data-amap-key', 'leaked'));
+  assert.throws(() => assertEmptyHtmlAttribute('<div data-other-key></div>', 'data-amap-key', 'missing'));
 });

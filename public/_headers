@@ -9,7 +9,15 @@
   Access-Control-Allow-Origin: https://admin.kamitsubaki.wiki
   Vary: Origin
   Cache-Control: public, max-age=300
-/*/editor-source/*
+/zh/editor-source/*
+  Access-Control-Allow-Origin: https://admin.kamitsubaki.wiki
+  Vary: Origin
+  Cache-Control: public, max-age=300
+/ja/editor-source/*
+  Access-Control-Allow-Origin: https://admin.kamitsubaki.wiki
+  Vary: Origin
+  Cache-Control: public, max-age=300
+/en/editor-source/*
   Access-Control-Allow-Origin: https://admin.kamitsubaki.wiki
   Vary: Origin
   Cache-Control: public, max-age=300

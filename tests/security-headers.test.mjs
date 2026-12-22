@@ -51,4 +51,9 @@ test('Pages applies the complete map policy only on localized map paths', () => 
     }
   }
   assert.equal(responseHeaders('/fr/nearby/').get('Permissions-Policy'), denied);
+  for (const locale of ['zh', 'ja', 'en']) {
+    const sourceHeaders = responseHeaders(`/${locale}/editor-source/people/0.json`);
+    assert.equal(sourceHeaders.get('Access-Control-Allow-Origin'), 'https://admin.kamitsubaki.wiki');
+    assert.equal(sourceHeaders.get('Vary'), 'Origin');
+  }
 });
