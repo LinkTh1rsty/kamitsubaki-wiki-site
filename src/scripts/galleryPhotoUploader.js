@@ -5,6 +5,8 @@ import {galleryDraft,galleryDraftKey,listGalleryDrafts} from '../lib/galleryDraf
 import {GalleryDraftController} from '../lib/galleryDraftController.mjs';
 import {mountGalleryDraftStatus} from '../lib/galleryDraftStatus.mjs';
 import {findExistingGalleryFile} from '../lib/galleryFileIdentity.mjs';
+import {preprocessImageFile,compressOversizedImage,MEDIA_MAX_BYTES} from '../lib/mediaPreprocess.mjs';
+import {openMediaImageEditor} from '../lib/mediaImageEditor.mjs';
 import {photoFieldLimits,updatePhotoTags,photoMetadataCopy} from '../lib/galleryPhotoMetadata.mjs';
 import {refreshAuth,state} from './accountStore.js';
 
@@ -44,6 +46,7 @@ if(root){
   const title=$('[data-photo-inspector-title]');if(title)title.textContent=file.metadata.title||file.name||copy.inspectorTitle;
   const body=$('[data-photo-inspector-body]');body.replaceChildren();
   if(file.url){const image=new Image();image.src=file.url;image.alt=file.metadata.title||file.name||'';image.decoding='async';image.dataset.photoInspectorPreview='';body.append(image);}
+  if(file.file instanceof Blob){const adjustBtn=create('button',locale==='en'?'Crop / Rotate / Mosaic':locale==='ja'?'切抜・回転・モザイク':'裁剪 / 旋转 / 打码');adjustBtn.type='button';adjustBtn.onclick=async()=>{const edited=await openMediaImageEditor(file.file,{locale,mountParent:root});if(!edited?.edited||!edited.file)return;if(file.url?.startsWith('blob:'))URL.revokeObjectURL(file.url);Object.assign(file,{file:edited.file,name:edited.file.name,size:edited.file.size,url:URL.createObjectURL(edited.file),state:'queued',error:'',sha256:null,existingAsset:null});render();inspector(file,trigger);void saveLocal();void stagePending([file]);};body.append(adjustBtn);}
   const fields=create('div');fields.className='gallery-photo-row__fields';
   for(const [label,key,type] of [[copy.photoTitle,'title','text'],[copy.author,'author','text'],[copy.sourceTitle,'sourceTitle','text'],[copy.sourceUrl,'sourceUrl','url'],[copy.evidence,'rightsEvidence','text']])fields.append(rowField(label,key,file,type));
   const tags=create('div'),tagField=rowField(copy.tags,'tags',file),tagInput=tagField.querySelector('input'),clearLabel=create('label'),clearTags=document.createElement('input');
@@ -77,7 +80,7 @@ if(root){
   }updateRows();
  }
  function toggleEvidence(){const authorized=$('[data-default="rightsBasis"]').value==='authorized';$('[data-evidence-field]').hidden=!authorized;}
- async function addFiles(input){if(!owner||disposed){say(copy.loginFirst,'error');return;}if(busyAction==='submit')return;const errors=[];for(const file of input){if(files.length>=uploadLimits.batchFiles){errors.push(copy.tooMany);break;}if(!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type)||file.size>uploadLimits.fileBytes){errors.push(`${file.name}：${copy.invalidFile}`);continue;}files.push({id:crypto.randomUUID(),file,name:file.name,size:file.size,url:URL.createObjectURL(file),metadata:{},state:'queued'});}render();say(errors.length?errors.join('；'):copy.queued,errors.length?'error':'info');await saveLocal();void stagePending();}
+ async function addFiles(input){if(!owner||disposed){say(copy.loginFirst,'error');return;}if(busyAction==='submit')return;const errors=[];let strippedAnyGps=false;for(const rawFile of input){if(files.length>=uploadLimits.batchFiles){errors.push(copy.tooMany);break;}let processedFile=rawFile;try{const pre=await preprocessImageFile(rawFile,{autoStripGps:true,autoConvertFormat:true,maxBytes:uploadLimits.fileBytes||MEDIA_MAX_BYTES});processedFile=pre.file;if(pre.strippedGps)strippedAnyGps=true;if(pre.oversized){const opt=await compressOversizedImage(pre.file,{maxBytes:uploadLimits.fileBytes||MEDIA_MAX_BYTES});processedFile=opt.file;}}catch(err){errors.push(`${rawFile.name}：${err?.message||copy.invalidFile}`);continue;}if(!['image/png','image/jpeg','image/webp','image/gif'].includes(processedFile.type)||processedFile.size>uploadLimits.fileBytes){errors.push(`${rawFile.name}：${copy.invalidFile}`);continue;}files.push({id:crypto.randomUUID(),file:processedFile,name:processedFile.name,size:processedFile.size,url:URL.createObjectURL(processedFile),metadata:{},state:'queued'});}render();const baseMsg=errors.length?errors.join('；'):strippedAnyGps?(locale==='en'?'GPS EXIF stripped automatically. Queued for staging.':locale==='ja'?'位置情報 (GPS EXIF) を自動除去しました。':'已自动无损移除照片 GPS 位置隐私，正在暂存。'):copy.queued;say(baseMsg,errors.length?'error':'info');await saveLocal();void stagePending();}
  $('[data-photo-files]').onchange=event=>{void addFiles([...event.target.files]);event.target.value='';};
  root.addEventListener('paste',event=>{const images=[...(event.clipboardData?.files||[])].filter(file=>file.type.startsWith('image/'));if(!images.length||!owner||disposed||busyAction==='submit')return;event.preventDefault();void addFiles(images);});
  const drop=$('[data-photo-drop]');drop.ondragover=event=>{event.preventDefault();if(owner&&!busy&&!disposed)drop.dataset.dragging='';};drop.ondragleave=()=>delete drop.dataset.dragging;drop.ondrop=event=>{event.preventDefault();delete drop.dataset.dragging;void addFiles([...event.dataTransfer.files]);};

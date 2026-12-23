@@ -1,0 +1,191 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import SiteNav from '../../components/SiteNav.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import WorkspaceButton from '../../components/WorkspaceButton.astro';
+import { getBuildCollection as getCollection } from '../../lib/contentAuditContext';
+import { getLocalizedSite } from '../../lib/homeData.mjs';
+import { buildLocaleLinks, resolveLocaleCopy, supportedLocales } from '../../lib/i18n.mjs';
+import '../../styles/siteNotifications.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale || 'zh';
+const site = getLocalizedSite(await getCollection('site'), locale);
+
+const copy = resolveLocaleCopy(
+  {
+    zh: {
+      eyebrow: 'MAIL PREFERENCES / RFC 8058',
+      title: '系统邮件退订确认',
+      processing: '正在处理你的退订请求…',
+      doneTitle: '已成功退订此类系统邮件',
+      doneBody: '你已停止接收「{category}」。账号登录验证码与高危安全告警邮件不受影响，随时可在下方一键撤销或前往账号中心精细管理。',
+      resubTitle: '已恢复订阅此类系统邮件',
+      resubBody: '你已重新开启「{category}」，后续将正常接收相关更新。',
+      invalidTitle: '退订链接无效或已过期',
+      invalidBody: '该一键退订链接可能已超过 90 天有效期或格式不完整。你可以直接登录账号中心管理所有邮件偏好。',
+      undoBtn: '撤销退订（重新开启）',
+      reunsubBtn: '再次退订此类邮件',
+      manageBtn: '前往账号中心管理全部偏好',
+      homeBtn: '返回神椿观测站首页',
+    },
+    'zh-tw': {
+      eyebrow: 'MAIL PREFERENCES / RFC 8058',
+      title: '系統郵件退訂確認',
+      processing: '正在處理你的退訂請求…',
+      doneTitle: '已成功退訂此類系統郵件',
+      doneBody: '你已停止接收「{category}」。帳號登入驗證碼與高危安全告警不受影響，可隨時一鍵撤銷或前往帳號中心管理。',
+      resubTitle: '已恢復訂閱此類系統郵件',
+      resubBody: '你已重新開啟「{category}」。',
+      invalidTitle: '退訂連結無效或已過期',
+      invalidBody: '此退訂連結可能已過期或格式不完整，請前往帳號中心調整通知偏好。',
+      undoBtn: '撤銷退訂（重新開啟）',
+      reunsubBtn: '再次退訂',
+      manageBtn: '前往帳號中心管理偏好',
+      homeBtn: '返回首頁',
+    },
+    'zh-hk': {
+      eyebrow: 'MAIL PREFERENCES / RFC 8058',
+      title: '系統電郵退訂確認',
+      processing: '正在處理你的退訂請求…',
+      doneTitle: '已成功退訂此類系統電郵',
+      doneBody: '你已停止接收「{category}」。帳戶驗證碼與安全提醒不受影響，可隨時一鍵撤銷或前往帳戶中心管理。',
+      resubTitle: '已恢復訂閱此類系統電郵',
+      resubBody: '你已重新開啟「{category}」。',
+      invalidTitle: '退訂連結無效或已過期',
+      invalidBody: '此退訂連結可能已過期或格式不完整，請前往帳戶中心調整通知偏好。',
+      undoBtn: '撤銷退訂（重新開啟）',
+      reunsubBtn: '再次退訂',
+      manageBtn: '前往帳戶中心管理偏好',
+      homeBtn: '返回首頁',
+    },
+    ja: {
+      eyebrow: 'MAIL PREFERENCES / RFC 8058',
+      title: '通知メール配信停止の確認',
+      processing: '配信停止リクエストを処理しています…',
+      doneTitle: 'メール配信を停止しました',
+      doneBody: '「{category}」の配信を停止しました。ログイン認証コードや重要なセキュリティ通知は引き続き届きます。',
+      resubTitle: 'メール配信を再開しました',
+      resubBody: '「{category}」の配信を再び有効にしました。',
+      invalidTitle: 'リンクが無効または期限切れです',
+      invalidBody: '配信停止リンクの有効期限（90日）が切れているか形式が正しくありません。アカウント設定から通知を管理できます。',
+      undoBtn: '元に戻す（再購読）',
+      reunsubBtn: 'もう一度配信停止する',
+      manageBtn: 'アカウント設定ですべての通知を管理',
+      homeBtn: 'トップページへ戻る',
+    },
+    en: {
+      eyebrow: 'MAIL PREFERENCES / RFC 8058',
+      title: 'Email Unsubscribe',
+      processing: 'Processing your unsubscribe request…',
+      doneTitle: 'You have been unsubscribed',
+      doneBody: 'You will no longer receive "{category}". Security verification codes and critical account alerts are unaffected.',
+      resubTitle: 'Subscription restored',
+      resubBody: 'You have re-enabled "{category}".',
+      invalidTitle: 'Invalid or expired link',
+      invalidBody: 'This unsubscribe link may have expired (90 days) or is incomplete. You can manage all notification preferences in your Account Center.',
+      undoBtn: 'Undo (Re-subscribe)',
+      reunsubBtn: 'Unsubscribe again',
+      manageBtn: 'Manage all preferences in Account Center',
+      homeBtn: 'Back to Home',
+    },
+  },
+  locale,
+);
+---
+<BaseLayout lang={locale} title={`${copy.title} · KAMITSUBAKI Wiki`} metadata={{ noindex: true }}>
+  <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site, locale, '/unsubscribe/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`} />
+  <main class="unsub-main" data-ui-kit>
+    <section class="unsub-card" data-unsub-root data-locale={locale} data-copy={JSON.stringify(copy)}>
+      <span class="account-kicker">{copy.eyebrow}</span>
+      <h1 data-unsub-heading>{copy.title}</h1>
+      <p data-unsub-body>{copy.processing}</p>
+      <div class="unsub-actions">
+        <WorkspaceButton type="button" tone="primary" data-unsub-toggle hidden>{copy.undoBtn}</WorkspaceButton>
+        <WorkspaceButton href={`/${locale}/account/#notifications`}>{copy.manageBtn}</WorkspaceButton>
+        <WorkspaceButton tone="quiet" href={`/${locale}/`}>{copy.homeBtn}</WorkspaceButton>
+      </div>
+    </section>
+  </main>
+  <SiteFooter footer={site.footer} />
+</BaseLayout>
+
+<script>
+  const root = document.querySelector('[data-unsub-root]');
+  if (root instanceof HTMLElement) {
+    const copy = JSON.parse(root.dataset.copy || '{}');
+    const headingEl = root.querySelector('[data-unsub-heading]');
+    const bodyEl = root.querySelector('[data-unsub-body]');
+    const toggleBtn = root.querySelector('[data-unsub-toggle]');
+    const configEl = document.querySelector('[data-account-config]');
+    const apiBase = (
+      configEl?.getAttribute('data-api-base') ||
+      document.querySelector('meta[name="wiki-api-origin"]')?.getAttribute('content') ||
+      'https://api.kamitsubaki.wiki'
+    ).replace(/\/+$/, '');
+    const token = new URLSearchParams(window.location.search).get('token') || '';
+    let unsubscribed = false;
+    let categoryLabel = '';
+
+    function renderState() {
+      if (headingEl) headingEl.textContent = unsubscribed ? copy.doneTitle : copy.resubTitle;
+      if (bodyEl) {
+        bodyEl.textContent = (unsubscribed ? copy.doneBody : copy.resubBody).replace(
+          '{category}',
+          categoryLabel || '',
+        );
+      }
+      if (toggleBtn instanceof HTMLButtonElement) {
+        toggleBtn.hidden = false;
+        toggleBtn.disabled = false;
+        toggleBtn.textContent = unsubscribed ? copy.undoBtn : copy.reunsubBtn;
+      }
+    }
+
+    function renderInvalid() {
+      if (headingEl) headingEl.textContent = copy.invalidTitle;
+      if (bodyEl) bodyEl.textContent = copy.invalidBody;
+      if (toggleBtn instanceof HTMLButtonElement) toggleBtn.hidden = true;
+    }
+
+    async function applyAction(mode: 'unsubscribe' | 'resubscribe') {
+      if (!token) {
+        renderInvalid();
+        return;
+      }
+      if (toggleBtn instanceof HTMLButtonElement) toggleBtn.disabled = true;
+      try {
+        const endpoint =
+          mode === 'resubscribe'
+            ? `${apiBase}/api/account/mail/resubscribe`
+            : `${apiBase}/api/account/mail/unsubscribe`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify({ token }),
+        });
+        const json = await resp.json().catch(() => null);
+        if (!resp.ok || !json?.ok) {
+          renderInvalid();
+          return;
+        }
+        unsubscribed = Boolean(json.data?.unsubscribed);
+        categoryLabel = String(json.data?.categoryLabel || json.data?.category || '');
+        renderState();
+      } catch {
+        renderInvalid();
+      }
+    }
+
+    if (toggleBtn instanceof HTMLButtonElement) {
+      toggleBtn.addEventListener('click', () => {
+        void applyAction(unsubscribed ? 'resubscribe' : 'unsubscribe');
+      });
+    }
+
+    void applyAction('unsubscribe');
+  }
+</script>

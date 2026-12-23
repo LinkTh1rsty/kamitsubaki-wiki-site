@@ -35,23 +35,23 @@ const signIn=new URL('/auth/sign-in',centralAccountUIOrigin(apiBase));signIn.sea
     gap: 8px;
     min-width: 0;
     max-width: 10rem;
-    height: 42px;
-    min-height: 42px;
-    padding: 0 13px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0 11px;
     overflow: hidden;
-    border-radius: var(--ui-radius-item, 6px);
+    border-radius: var(--obs-radius-control, 8px);
     font: 500 13px/1.4 var(--font-sans);
     white-space: nowrap;
     text-decoration: none;
-    transition: background-color 140ms var(--ui-ease, ease), color 140ms var(--ui-ease, ease);
+    transition: background-color 140ms var(--ui-ease, ease), color 140ms var(--ui-ease, ease), transform 140ms var(--ui-ease, ease);
   }
   .account-nav:hover { background: var(--obs-surface-hover); }
   @media (max-width: 640px) {
     .home-chrome__actions > .account-nav,
     .home-chrome__actions > .account-menu-host > .account-nav {
-      min-width: 40px;
-      max-width: 44px;
-      padding: 0 8px;
+      min-width: 38px;
+      max-width: 40px;
+      padding: 0 6px;
       gap: 0;
       justify-content: center;
     }
@@ -62,20 +62,20 @@ const signIn=new URL('/auth/sign-in',centralAccountUIOrigin(apiBase));signIn.sea
   }
   .account-identity-avatar {
     display: block;
-    width: 32px;
-    height: 32px;
-    flex: 0 0 32px;
+    width: 30px;
+    height: 30px;
+    flex: 0 0 30px;
     aspect-ratio: 1;
     border-radius: 50%;
     object-fit: cover;
     overflow: hidden;
     text-align: center;
-    font: 600 13px/32px var(--font-sans);
+    font: 600 12.5px/30px var(--font-sans);
     background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / .1));
-    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / .14));
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / .16));
   }
   span.account-identity-avatar { display: grid; place-items: center; line-height: 1; }
-  .account-nav .account-identity-avatar { width: 26px; height: 26px; flex-basis: 26px; font-size: 12px; }
+  .account-nav .account-identity-avatar { width: 28px; height: 28px; flex-basis: 28px; font-size: 12px; }
   .account-identity-name {
     display: block;
     min-width: 0;

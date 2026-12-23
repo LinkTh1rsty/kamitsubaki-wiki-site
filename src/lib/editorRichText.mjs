@@ -7,7 +7,7 @@ import { markdownTables, editorTableMarkdown } from './editorTableMarkdown.mjs';
 
 export const inlineKinds = ['ruby','spoiler','mark','abbr','kbd','time','small','sub','sup','zh-variant'];
 const privateImagePreviews = new WeakMap();
-const privateImageReference = value => typeof value === 'string' && /^\/_private\/article-assets\/[a-f0-9]{64}$/.test(value);
+const privateImageReference = value => typeof value === 'string' && /^\/_private\/(?:article|entry)-assets\/[a-f0-9]{64}$/.test(value);
 /** Register an authenticated preview in memory; pasted data attributes confer no trust. */
 export function setEditorPrivateImagePreview(image, reference, previewUrl) {
   if (image?.tagName !== 'IMG' || !privateImageReference(reference) || typeof previewUrl !== 'string' || !/^blob:[^\s"'<>]+$/.test(previewUrl)) return false;

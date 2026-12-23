@@ -94,8 +94,8 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
   box-sizing: border-box;
   height: var(--chrome-bar-height);
   min-height: var(--chrome-bar-height);
-  gap: 0;
-  padding: 2px;
+  gap: 2px;
+  padding: 3px;
   border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / .12));
   border-radius: var(--obs-radius-card, 12px);
   background: rgb(var(--theme-panel-rgb) / .88);
@@ -107,6 +107,18 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
     border-color 180ms ease,
     background-color 180ms ease,
     box-shadow 220ms ease;
+}
+.home-chrome__divider {
+  display: block;
+  width: 1px;
+  height: 18px;
+  margin-inline: 3px;
+  flex: none;
+  background: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / .14));
+  transition:
+    width 280ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
+    margin 280ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
+    opacity 180ms ease;
 }
 .home-chrome .site-nav__home-cluster { min-width:0; }
 .home-chrome__primary-nav {
@@ -188,6 +200,7 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
 .home-chrome__actions > .account-nav,
 .home-chrome__actions > .home-chrome__labs,
 .home-chrome__actions > .home-chrome__search,
+.home-chrome__actions > .site-notif-wrap,
 .home-chrome__actions > .home-chrome__menu {
   transition:
     max-width 320ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
@@ -199,13 +212,15 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
     background-color 160ms ease,
     color 160ms ease;
 }
+.home-chrome__actions > .home-chrome__search,
+.home-chrome__actions > .site-notif-wrap {
+  max-width: 40px;
+}
 .home-chrome__actions > .home-chrome__search {
-  max-width: 44px;
-  margin-inline: 2px;
   overflow: hidden;
 }
 .home-chrome__actions > .home-chrome__menu {
-  max-width: 120px;
+  max-width: 40px;
 }
 .home-chrome__menu > summary {
   transition:
@@ -213,7 +228,8 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
     padding 320ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
     gap 320ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
     background-color 160ms ease,
-    color 160ms ease;
+    color 160ms ease,
+    transform 140ms var(--ui-ease, ease);
 }
 .home-chrome__menu > summary > span,
 .home-chrome__actions > .account-nav .account-identity-name {
@@ -225,6 +241,21 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
   transition:
     max-width 300ms var(--motion-ease-glide, cubic-bezier(.22,1,.36,1)),
     opacity 180ms ease;
+}
+
+/* Signed-in topbar identity stays a crisp 40x40 avatar anchor (full name lives in menu & tooltip). */
+html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) {
+  min-width: 40px;
+  width: 40px;
+  max-width: 40px;
+  padding: 0 !important;
+  gap: 0 !important;
+  justify-content: center;
+}
+html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) .account-identity-name {
+  display: none;
+  max-width: 0;
+  opacity: 0;
 }
 
 /* Scroll-collapsed state: smoothly retract chrome into symmetrical 48x48 corner anchors (Logo left, Avatar/Menu right). */
@@ -240,7 +271,7 @@ html[data-chrome-collapsed='true'] .home-chrome__primary-nav {
   transform: translateY(-10px) scale(.96);
   pointer-events: none;
 }
-html[data-chrome-collapsed='true'] .home-chrome__actions > :is(.home-chrome__labs, .home-chrome__search) {
+html[data-chrome-collapsed='true'] .home-chrome__actions > :is(.home-chrome__labs, .home-chrome__search, .home-chrome__search.workspace-button.dui-btn, .site-notif-wrap, .home-chrome__divider) {
   max-width: 0;
   min-width: 0;
   width: 0;
@@ -248,7 +279,17 @@ html[data-chrome-collapsed='true'] .home-chrome__actions > :is(.home-chrome__lab
   margin: 0;
   opacity: 0;
   border-width: 0;
+  overflow: hidden;
   pointer-events: none;
+}
+html[data-chrome-collapsed='true'] .home-chrome__actions > .site-notif-wrap .site-notif-trigger,
+html[data-chrome-collapsed='true'] .home-chrome__actions > .site-notif-wrap .site-notif-trigger.workspace-button.dui-btn {
+  width: 0;
+  min-width: 0;
+  padding: 0;
+}
+html[data-chrome-collapsed='true'] .home-chrome__actions {
+  gap: 0;
 }
 html[data-chrome-collapsed='true']:not([data-account-signed-in='true']) .home-chrome__actions > .account-nav {
   max-width: 0;
@@ -260,7 +301,7 @@ html[data-chrome-collapsed='true']:not([data-account-signed-in='true']) .home-ch
   pointer-events: none;
 }
 html[data-chrome-collapsed='true']:not([data-account-signed-in='true']) .home-chrome__menu > summary {
-  width: 42px;
+  width: 40px;
   padding: 0;
   gap: 0;
 }
@@ -276,9 +317,9 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
   pointer-events: none;
 }
 html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) {
-  min-width: 42px;
-  width: 42px;
-  max-width: 42px;
+  min-width: 40px;
+  width: 40px;
+  max-width: 40px;
   padding: 0 !important;
   gap: 0 !important;
   justify-content: center;
@@ -289,13 +330,13 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
 }
 .home-chrome__actions > .account-nav, .home-chrome__labs, .home-chrome__search, .home-chrome__menu > summary {
   display: flex;
-  min-height: 42px;
-  height: 42px;
+  min-height: 40px;
+  height: 40px;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 0 13px;
-  border-radius: var(--ui-radius-item);
+  gap: 6px;
+  padding: 0 11px;
+  border-radius: var(--obs-radius-control, 8px);
   font-family: var(--font-sans);
   font-size: 13px;
   font-weight: 500;
@@ -304,22 +345,25 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
   cursor: pointer;
 }
 .home-chrome__actions > .account-nav {
-  display:inline-flex;min-width:56px;max-width:160px;line-height:1.4;
-  gap:9px;justify-content:center;
+  display:inline-flex;min-width:40px;max-width:112px;line-height:1.4;
+  gap:8px;justify-content:center;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
 }
 .home-chrome__labs span { color: var(--theme-accent-color); }
 .home-chrome__search,
-.home-chrome__search.workspace-button.dui-btn {
-  width: 44px;
-  min-height: 42px;
+.home-chrome__search.workspace-button.dui-btn,
+.home-chrome__menu > summary {
+  width: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: transparent;
   box-shadow: none;
 }
-.home-chrome__search svg, .home-chrome__menu svg { width: 18px; height: 18px; }
-.home-chrome__menu svg { fill: none; stroke: currentColor; stroke-width: 1.3; }
+.home-chrome__search svg, .home-chrome__menu svg { width: 17px; height: 17px; }
+.home-chrome__menu svg { fill: none; stroke: currentColor; stroke-width: 1.5; }
 .home-chrome__menu summary { list-style: none; }
 .home-chrome__menu summary::-webkit-details-marker, .tools-dock summary::-webkit-details-marker { display: none; }
 .home-chrome__actions :is(a, button, summary):hover,
@@ -516,43 +560,40 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
 body:has(.tools-dock[open]) .ai-chat__bubble { display: none; }
 
 @media (max-width: 767px) {
-  .home-chrome { padding: 18px 16px; }
-  .home-chrome__brand p { font-size: 8px; letter-spacing: .16em; }
-  .home-chrome__labs, .home-chrome__menu > summary { padding: 0 10px; gap: 6px; font-size: 9px; }
+  .home-chrome { padding: 14px 14px; }
+  .home-chrome__brand p { font-size: 8px; letter-spacing: .14em; }
   .home-chrome__panel { top: calc(100% + 10px); right: 0; }
-  .home-chrome__actions { gap: 0; }
-  .home-chrome__search { width: 40px; }
-  .home-chrome__menu svg { width: 14px; }
+  .home-chrome__actions { gap: 1px; }
 }
 @media (max-width: 360px) {
   .home-chrome__brand p { letter-spacing: .08em; }
-  .home-chrome__labs span { display: none; }
 }
 
-/* Keep the brand readable and reserve stable targets for search and menu on 390px viewports. */
+/* Keep the brand readable and reserve stable targets for search, bell, account and menu on 390px viewports. */
 @media (max-width:540px) {
   .home-chrome {
-    gap: 10px;
+    gap: 8px;
     padding: 12px max(12px, env(safe-area-inset-right)) 12px max(12px, env(safe-area-inset-left));
     align-items: center;
   }
   .home-chrome__brand {
-    max-width: 148px;
-    height: 48px;
-    min-height: 48px;
+    max-width: 144px;
+    height: 46px;
+    min-height: 46px;
     padding: 0 9px;
     box-shadow: var(--obs-card-shadow);
   }
-  .home-chrome__brand p { font-size: 8.5px; letter-spacing: .1em; overflow-wrap: normal; }
-  .home-chrome__actions { flex: none; height: 48px; min-height: 48px; max-width: calc(100% - 156px); padding: 2px; }
-  .home-chrome__actions > .account-nav { max-width: 108px; padding-inline: 8px; font-size: 12px; letter-spacing: 0; }
-  html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) { width: 42px; min-width: 42px; max-width: 42px; padding: 0 !important; gap: 0 !important; justify-content: center; }
+  .home-chrome__brand p { font-size: 8.5px; letter-spacing: .09em; overflow-wrap: normal; }
+  .home-chrome__actions { flex: none; height: 46px; min-height: 46px; max-width: calc(100% - 150px); padding: 3px; gap: 1px; }
+  .home-chrome__divider { display: none; }
+  .home-chrome__actions > .account-nav { max-width: 84px; padding-inline: 8px; font-size: 12px; letter-spacing: 0; }
+  html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) { width: 38px; min-width: 38px; max-width: 38px; height: 38px; min-height: 38px; padding: 0 !important; gap: 0 !important; justify-content: center; }
   html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) .account-identity-name { display: none; max-width: 0; }
-  .home-chrome__labs { display: none; }
-  .home-chrome__search { width: 44px; }
-  .home-chrome__menu > summary { width: 44px; padding: 0; }
+  .home-chrome__search,
+  .home-chrome__search.workspace-button.dui-btn,
+  .home-chrome__menu > summary { width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; }
   .home-chrome__menu > summary > span { display: none; }
-  .home-chrome__menu svg { width: 18px; }
+  .home-chrome__menu svg { width: 17px; }
   .home-chrome__panel {
     top: calc(100% + 10px);
     right: 0;

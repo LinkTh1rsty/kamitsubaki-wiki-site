@@ -25,6 +25,7 @@ import {labsCopy} from '../../lib/labsCopy.mjs';
 import '../../styles/account.css';
 import '../../styles/creatorWorkspace.css';
 import '../../styles/labs.css';
+import '../../styles/siteNotifications.css';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale||'zh', c=accountCopy(locale), site=getLocalizedSite(await getCollection('site'),locale);
 const ui=accountWorkspaceCopy(locale);
@@ -212,6 +213,97 @@ const cloudmailUi = locale === 'ja'
           </section>
         </section>
 
+        <section data-account-panel="notifications" class="account-section account-surface" data-account-member data-locale={locale} hidden>
+          <header class="account-panel-heading">
+            <span class="account-kicker">NOTIFICATIONS / PREFERENCES</span>
+            <h2>{locale === 'en' ? 'Notification Center & Mail Preferences' : locale === 'ja' ? '通知センター・メール設定' : '通知中心与邮件偏好'}</h2>
+            <p>{locale === 'en' ? 'View submission reviews, replies, and site announcements. Control in-app, email, and browser desktop notifications per category.' : locale === 'ja' ? '投稿の審査状況や返信、重要なお知らせを確認し、カテゴリごとに受信チャネルを細かく設定できます。' : '查看投稿审核进展、讨论回复与站内重要公告，并按分类精细管理站内、系统邮件与浏览器桌面推送偏好。'}</p>
+          </header>
+
+          <div class="acct-notif-alert" data-acct-notif-suppression hidden>
+            <div>
+              <strong>{locale === 'en' ? 'Notification emails paused due to bounce' : locale === 'ja' ? 'バウンス検出により通知メールが一時停止中です' : '你的邮箱近期触发过退信，站内通知邮件已自动暂停'}</strong>
+              <div class="acct-notif-alert__detail">{locale === 'en' ? 'Security verification codes are unaffected. Re-verify or update your email in Security to restore delivery immediately.' : locale === 'ja' ? 'セキュリティ認証コードには影響しません。セキュリティ設定でメールアドレスを再確認すると自動復旧します。' : '账号安全验证码不受影响；前往「账号安全」重新验证或更换邮箱后将自动解除暂停。'}</div>
+            </div>
+            <a class="account-overview-secondary" href="#security">{locale === 'en' ? 'Go to Security' : locale === 'ja' ? 'セキュリティ設定へ' : '前往账号安全'}</a>
+          </div>
+
+          <div class="acct-notif-stats" aria-label={locale === 'en' ? 'Notification summary' : '通知概览'}>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'UNREAD' : locale === 'ja' ? '未読' : '未读通知'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="unread">—</strong>
+            </div>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'RECENT' : locale === 'ja' ? '通知総数' : '近期记录'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="total">—</strong>
+            </div>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'EMAIL HEALTH' : locale === 'ja' ? 'メール配信' : '邮箱投递'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="mail">—</strong>
+            </div>
+          </div>
+
+          <div class="acct-notif-toolbar">
+            <div class="acct-notif-pills" role="group" aria-label={locale === 'en' ? 'Filter notifications' : '通知筛选'}>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="all" aria-pressed="true">{locale === 'en' ? 'All' : locale === 'ja' ? 'すべて' : '全部通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="unread" aria-pressed="false">{locale === 'en' ? 'Unread' : locale === 'ja' ? '未読' : '仅未读'}</WorkspaceButton>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="archived" aria-pressed="false">{locale === 'en' ? 'Archived' : locale === 'ja' ? 'アーカイブ' : '已归档'}</WorkspaceButton>
+            </div>
+            <WorkspaceButton type="button" class="account-button" data-acct-notif-readall>{locale === 'en' ? 'Mark all read' : locale === 'ja' ? 'すべて既読' : '全部标为已读'}</WorkspaceButton>
+          </div>
+          <p class="account-inline-status" data-acct-notif-status role="status"></p>
+          <div class="acct-notif-list-shell" data-acct-notif-list></div>
+
+          <hr class="acct-notif-divider" />
+
+          <header class="account-panel-heading">
+            <span class="account-kicker">CHANNEL MATRIX / WEB PUSH</span>
+            <h3>{locale === 'en' ? 'Delivery Channels & Desktop Push' : locale === 'ja' ? '受信チャネル・デスクトップ通知' : '通知渠道矩阵与浏览器桌面推送'}</h3>
+            <p>{locale === 'en' ? 'Security verification codes and critical account alerts are always delivered regardless of these toggles.' : locale === 'ja' ? 'ログイン認証コードや重要なセキュリティ通知は設定に関わらず必ず送信されます。' : '账号验证码与高危安全告警始终强制送达，不受下方订阅开关影响。'}</p>
+          </header>
+
+          <div class="acct-notif-matrix-wrap">
+            <table class="acct-notif-matrix">
+              <thead>
+                <tr>
+                  <th>{locale === 'en' ? 'Category' : locale === 'ja' ? '通知カテゴリ' : '通知分类'}</th>
+                  <th>{locale === 'en' ? 'In-App' : locale === 'ja' ? 'サイト内' : '站内通知'}</th>
+                  <th>{locale === 'en' ? 'Email' : locale === 'ja' ? 'メール' : '系统邮件'}</th>
+                  <th>{locale === 'en' ? 'Push' : locale === 'ja' ? 'プッシュ' : '桌面推送'}</th>
+                </tr>
+              </thead>
+              <tbody data-acct-notif-matrix-body></tbody>
+            </table>
+          </div>
+
+          <div class="acct-notif-toolbar">
+            <label class="acct-notif-digest-label">
+              <span>{locale === 'en' ? 'Review mail delivery pace:' : locale === 'ja' ? '審査メール送信頻度：' : '审稿类邮件频率：'}</span>
+              <WorkspaceControl as="select" class="acct-notif-digest-select" data-acct-notif-digest>
+                <option value="batch">{locale === 'en' ? 'Smart 3-min digest (Recommended)' : locale === 'ja' ? '3分間まとめて送信（推奨）' : '智能 3 分钟防轰炸合并（推荐）'}</option>
+                <option value="instant">{locale === 'en' ? 'Instant per event' : locale === 'ja' ? '即時送信' : '每条立即单独发送'}</option>
+              </WorkspaceControl>
+            </label>
+            <div class="acct-notif-save-group">
+              <span class="acct-notif-dirty-hint" data-acct-notif-dirty hidden>{locale === 'en' ? 'Unsaved changes' : locale === 'ja' ? '未保存の変更があります' : '有未保存的更改'}</span>
+              <WorkspaceButton type="button" tone="primary" class="account-button account-primary" data-acct-notif-save-prefs>{locale === 'en' ? 'Save preferences' : locale === 'ja' ? '設定を保存' : '保存通知偏好'}</WorkspaceButton>
+            </div>
+          </div>
+          <p class="account-inline-status" data-acct-notif-pref-status role="status"></p>
+
+          <div class="acct-notif-push-box">
+            <div class="acct-notif-push-copy">
+              <strong>{locale === 'en' ? 'Browser Desktop Notifications (Web Push)' : locale === 'ja' ? 'ブラウザデスクトップ通知（Web Push）' : '浏览器桌面通知（Web Push）'}</strong>
+              <p class="account-inline-status" data-acct-push-status role="status"></p>
+            </div>
+            <div class="acct-notif-push-actions">
+              <WorkspaceButton type="button" class="account-button" data-acct-push-enable hidden>{locale === 'en' ? 'Enable on this device' : locale === 'ja' ? 'この端末でオン' : '开启本设备桌面通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" class="account-button" data-acct-push-disable hidden>{locale === 'en' ? 'Disable' : locale === 'ja' ? 'オフにする' : '关闭桌面通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" class="account-button" data-acct-push-test hidden>{locale === 'en' ? 'Send test' : locale === 'ja' ? 'テスト送信' : '发送测试推送'}</WorkspaceButton>
+            </div>
+          </div>
+        </section>
+
         <section data-account-panel="creator" class="account-section creator-page" data-account-member hidden>
           <CreatorCenterPanel locale={locale} embedded/>
         </section>
@@ -338,6 +430,7 @@ const cloudmailUi = locale === 'ja'
 </BaseLayout>
 <script>
 import '../../scripts/accountNavigation.js';
+import '../../scripts/accountNotificationsPanel.js';
 import '../../scripts/accountBenefits.js';
 import '../../scripts/accountContributionBadge.js';
 import '../../scripts/accountOverview.js';

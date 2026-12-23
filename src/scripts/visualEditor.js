@@ -2,6 +2,7 @@ import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {iconMarkup} from '../lib/icons.mjs';
 import {setIconLabel} from '../lib/icons.mjs';
 import {mountArticleAssets} from './articleAssets.js';
+import {mountEditorMediaWorkbench} from './editorMediaWorkbench.js';
 import {mountImageLibrary} from './imageLibrary.js';
 import {mountEditorPopovers,openEditorPopover,positionEditorSurface,confirmEditorPopover} from '../lib/editorPopover.mjs';
 import {articleCopy} from '../lib/articleCopy.mjs';
@@ -346,10 +347,12 @@ const initialize = async () => {
     if (b.type === 'preserved') return `<p class="ve-hint">${copy.preservedHint}</p><details><summary>${copy.source}</summary><pre>${escapeHtml(b.text)}</pre></details>`;
     return '<hr />';
   }
-  function previewBlock(b) {if(articleMode&&b.type==='image'&&b.url?.startsWith('/_private/article-assets/'))return `<figure><img data-article-reference="${escapeHtml(b.url)}" alt="${escapeHtml(b.text)}"/><figcaption>${escapeHtml(b.caption||'')}</figcaption></figure>`;return b.type==='media-switcher'?renderMediaSwitcherCard(b,copy,{activeIndex:mediaTabByBlock.get(b.id)||0}):renderPreviewBlock(b,copy); }
-  function canvasBlock(b) {
+  function previewBlock(b) {if(b.type==='image'&&/^\/_private\/(?:article|entry)-assets\//.test(b.url||'')){const sizeClass=['compact','wide','float-right'].includes(b.size)?` wiki-figure--${b.size}`:'';const creditHtml=b.credit?`<span class="wiki-figure__credit">${escapeHtml(b.credit)}</span>`:'';return `<figure class="wiki-figure${sizeClass}"><img data-article-reference="${escapeHtml(b.url)}" alt="${escapeHtml(b.text)}"/><figcaption>${escapeHtml(b.caption||'')}${creditHtml}</figcaption></figure>`;}return b.type==='media-switcher'?renderMediaSwitcherCard(b,copy,{activeIndex:mediaTabByBlock.get(b.id)||0}):renderPreviewBlock(b,copy); }
+  function canvasBlock(b, index = 0) {
     if (b.type === 'paragraph' || b.type === 'list') return richControls(b);
     if (b.type === 'heading') return `<input class="ve-heading-input" data-prop="text" value="${escapeHtml(b.text)}" placeholder="${copy.blocks.heading}" aria-label="${copy.blocks.heading}"/>`;
+    if (b.type === 'image' && mediaWorkbench) return mediaWorkbench.renderImageCanvasBlock(b, index, draft.blocks.length);
+    if (b.type === 'image-grid' && mediaWorkbench) return mediaWorkbench.renderImageGridCanvasBlock(b);
     if (b.type === 'table') return blockControls(b);
     if (b.type === 'lyrics') return lyricGrid(b);
     if (b.type === 'details') return `<details class="ve-details-canvas" open><summary>${escapeHtml(b.title||copy.detailTitle)}</summary>${control(copy.detailTitle,'data-prop="title"',b.title)}${richControls(b)}</details>`;
@@ -360,7 +363,7 @@ const initialize = async () => {
   function renderBlocks(focusId) {
     if (!draft.blocks.some(b=>b.id===activeBlockId)) activeBlockId=draft.blocks[0]?.id;
     if(focusId) activeBlockId=focusId;
-    $('[data-blocks]').innerHTML = draft.blocks.map((b,i)=>`<section class="ve-block ${b.id===activeBlockId?'is-active':''}" data-block="${escapeHtml(b.id)}" data-type="${b.type}"><span class="ve-block-gutter" draggable="true" data-drag-block="${escapeHtml(b.id)}" aria-hidden="true">${iconMarkup('grip-vertical')}</span><header><button data-insert-after="${escapeHtml(b.id)}" aria-label="${copy.insertAfter}">${iconMarkup('plus')}</button><button data-duplicate aria-label="${copy.duplicate}">${iconMarkup('copy')}</button><button data-move="-1" aria-label="${copy.up}" ${i===0?'disabled':''}>${iconMarkup('arrow-up')}</button><button data-move="1" aria-label="${copy.down}" ${i===draft.blocks.length-1?'disabled':''}>${iconMarkup('arrow-down')}</button><button data-remove aria-label="${copy.remove}">${iconMarkup('x')}</button></header>${canvasBlock(b)}</section>`).join('');
+    $('[data-blocks]').innerHTML = draft.blocks.map((b,i)=>`<section class="ve-block ${b.id===activeBlockId?'is-active':''}" data-block="${escapeHtml(b.id)}" data-type="${b.type}"><span class="ve-block-gutter" draggable="true" data-drag-block="${escapeHtml(b.id)}" aria-hidden="true">${iconMarkup('grip-vertical')}</span><header><button data-insert-after="${escapeHtml(b.id)}" aria-label="${copy.insertAfter}">${iconMarkup('plus')}</button><button data-duplicate aria-label="${copy.duplicate}">${iconMarkup('copy')}</button><button data-move="-1" aria-label="${copy.up}" ${i===0?'disabled':''}>${iconMarkup('arrow-up')}</button><button data-move="1" aria-label="${copy.down}" ${i===draft.blocks.length-1?'disabled':''}>${iconMarkup('arrow-down')}</button><button data-remove aria-label="${copy.remove}">${iconMarkup('x')}</button></header>${canvasBlock(b, i)}</section>`).join('');
     renderOutline(); renderInspector();
     if(focusId) blockElement(focusId)?.querySelector('[contenteditable],input,textarea,[data-inspect-block]')?.focus();
   }
@@ -456,7 +459,8 @@ const initialize = async () => {
       github.href = draft.originalMeta ? `https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/edit/main/${parts.join('/')}/${filename}` : `https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/new/main/${parts.join('/')}?filename=${filename}`;
     }
     updateHistory();
-    if(articleMode)void refreshAttachmentPreviews();
+    void refreshAttachmentPreviews();
+    mediaWorkbench?.updateTopBadge();
     scheduleEditorMediaCovers(root);
   }
   let composing=false;
@@ -1143,6 +1147,7 @@ const initialize = async () => {
   window.addEventListener('beforeunload',event=>{if(!saving){event.preventDefault();event.returnValue='';}});
 
   const imageURLs = new Map();
+  let mediaWorkbench = null;
   let selectedImageFiles = [], preparingImages = false, imagePreviewToken = 0, imagePreviewUrls = [], imageInsertion = null, openArticleImageDialog = null;
   function clearImagePreviewUrls(){imagePreviewUrls.forEach(url=>URL.revokeObjectURL(url));imagePreviewUrls=[];}
   async function renderSelectedImages(){
@@ -1178,6 +1183,10 @@ const initialize = async () => {
       if((accountState.viewer?.userId||(accountState.auth==='guest'?'guest':'unverified'))!==articleOwner)break;
       if(ref.src||!ref.assetId)continue;const reference=`/_private/article-assets/${ref.assetId}`,cacheKey='article:'+ref.assetId;
       try{let preview=imageURLs.get(cacheKey);if(!preview){const response=await fetch(`${root.dataset.articleApi}/api/articles/assets/${ref.assetId}/image`,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok||(accountState.viewer?.userId||(accountState.auth==='guest'?'guest':'unverified'))!==articleOwner)continue;const blob=await response.blob();if((accountState.viewer?.userId||(accountState.auth==='guest'?'guest':'unverified'))!==articleOwner)continue;preview=URL.createObjectURL(blob);imageURLs.set(cacheKey,preview);}root.querySelectorAll('.ve-canvas img,[data-preview] img').forEach(img=>{if(img.getAttribute('src')===reference||img.dataset.articleReference===reference)setEditorPrivateImagePreview(img,reference,preview);});}catch{/* The stable private reference survives a temporarily unavailable preview. */}
+    }
+    if(!articleMode&&typeof editorApiBase==='string'&&draft.meta?.entryMediaRefs?.length)for(const ref of draft.meta.entryMediaRefs){
+      if(ref.src||!ref.assetId)continue;const reference=`/_private/entry-assets/${ref.assetId}`,cacheKey='entry:'+ref.assetId;
+      try{let preview=imageURLs.get(cacheKey);if(!preview){const response=await fetch(`${editorApiBase}/api/editor/media/${ref.assetId}/image`,{credentials:'include',cache:'no-store',signal:AbortSignal.timeout(15000)});if(!response.ok)continue;const blob=await response.blob();preview=URL.createObjectURL(blob);imageURLs.set(cacheKey,preview);}root.querySelectorAll('.ve-canvas img,[data-preview] img,.ve-media-drawer-dialog img').forEach(img=>{if(img.getAttribute('src')===reference||img.dataset.articleReference===reference)setEditorPrivateImagePreview(img,reference,preview);});}catch{/* Stable entry private reference survives transient preview issues. */}
     }
     for(const asset of draft.assets || []) {
       try {const url=await localImageURL(asset);if(url)root.querySelectorAll('.ve-canvas img,[data-preview] img').forEach(img=>{if(img.getAttribute('src')===asset.url)img.src=url;});} catch { /* Missing local files remain recoverable through the attachment panel. */ }
@@ -1227,16 +1236,52 @@ const initialize = async () => {
   root.querySelectorAll('[data-article-upload-open]').forEach(button=>button.addEventListener('click',()=>{imageInsertion=captureImageInsertion();sharedImageDialog.close();openEditorPopover(root,articleAssetDialog);void articleAssetUploader.open();}));
   document.addEventListener('astro:before-swap',()=>articleAssetUploader?.dispose(),{once:true});
   const sharedImageDialog=$('[data-shared-image-dialog]');
+  const applyCoverImageUrl = (url) => {
+    if (!url || !applySource()) return;
+    checkpoint();
+    if (draft.meta.schemaVersion === 2) (draft.meta.presentation ||= {}).image = url;
+    else draft.meta.image = url;
+    renderFields();
+    changed(true);
+    changeSide('properties');
+  };
   const imageLibrary=mountImageLibrary(sharedImageDialog.querySelector('[data-image-library]'),{onChoose:item=>{
-    if(articleMode){sharedImageDialog.close();openEditorPopover(root,articleAssetDialog);void articleAssetUploader.open(item);return;}
-    if(insertImageReference(item.src,item.title||item.id,[item.sourceTitle,item.sourceUrl].filter(Boolean).join(' · ')))sharedImageDialog.close();
-  },...(!articleMode?{onCover:item=>{if(!applySource())return;checkpoint();if(draft.meta.schemaVersion===2)(draft.meta.presentation ||= {}).image=item.src;else draft.meta.image=item.src;renderFields();changed(true);sharedImageDialog.close();changeSide('properties');}}:{})});
+    mediaWorkbench?.registerPublicGalleryInsert(item);
+    const creditText=[item.author,item.sourceTitle].filter(Boolean).join(' · ');
+    if(insertImageReference(item.src,item.title||item.id,'')){
+      const inserted=draft.blocks.find(b=>b.id===activeBlockId&&b.type==='image'&&b.url===item.src);
+      if(inserted){inserted.credit=creditText;inserted.creditUrl=item.sourceUrl||'';renderBlocks(inserted.id);changed(true);}
+      sharedImageDialog.close();
+    }
+  },...(!articleMode?{onCover:item=>{mediaWorkbench?.registerPublicGalleryInsert(item);applyCoverImageUrl(item.src);sharedImageDialog.close();}}:{})});
+  mediaWorkbench = mountEditorMediaWorkbench(root, {
+    articleMode,
+    locale: root.dataset.locale,
+    apiBase: articleMode ? root.dataset.articleApi : editorApiBase,
+    galleryApiBase: root.dataset.articleApi || editorApiBase,
+    getOwner: () => articleMode ? (accountState.viewer?.userId || (accountState.auth === 'guest' ? 'guest' : 'unverified')) : (entryOwner || accountState.viewer?.userId || 'guest'),
+    getAuthorName: () => accountState.viewer?.displayName || accountState.viewer?.name || '',
+    getDraft: () => draft,
+    getSerializedBody: () => serializeDraft(),
+    getActiveBlockId: () => activeBlockId,
+    checkpoint,
+    renderBlocks,
+    changed,
+    selectBlock,
+    openSharedLibrary: () => openImages(),
+    setCoverImage: applyCoverImageUrl,
+    onStatus: (msg) => { $('[data-action-status]').textContent = msg; },
+  });
+  document.addEventListener('astro:before-swap', () => mediaWorkbench?.dispose(), { once: true });
   function openImages(files=[]) {
-    if(articleMode&&files.length){imageInsertion=captureImageInsertion();openEditorPopover(root,articleAssetDialog);void articleAssetUploader.open().then(()=>articleAssetUploader.selectFile(files[0]));return;}
+    if (files.length) {
+      void mediaWorkbench.handleFiles(files);
+      return;
+    }
     imageInsertion=captureImageInsertion();
     $('[data-library-legacy]').hidden=!(draft.assets||[]).length;
     openEditorPopover(root,sharedImageDialog);
-    imageLibrary.open(files);
+    imageLibrary.open([]);
   }
   $('[data-library-legacy]').onclick=()=>{
     selectedImageFiles=[];$('[data-image-files]').value='';void renderSelectedImages();
@@ -1307,9 +1352,9 @@ const initialize = async () => {
     if(button.hasAttribute('data-image-remove')){draft.assets=draft.assets.filter(a=>a.id!==id);renderAttachments();}
     changed(true);
   });
-  root.addEventListener('paste',event=>{const files=[...(event.clipboardData?.files || [])];if(files.length){event.preventDefault();openImages(files);}},true);
+  root.addEventListener('paste',event=>{const files=[...(event.clipboardData?.files || [])].filter(f=>f.type.startsWith('image/')||/\.(?:png|jpe?g|webp|gif|heic|heif|avif)$/i.test(f.name||''));if(files.length){event.preventDefault();void mediaWorkbench.handleFiles(files);}},true);
   root.addEventListener('dragover',event=>{if(event.dataTransfer?.types.includes('Files'))event.preventDefault();});
-  root.addEventListener('drop',event=>{const files=[...(event.dataTransfer?.files || [])];if(files.length){event.preventDefault();openImages(files);}},true);
+  root.addEventListener('drop',event=>{const files=[...(event.dataTransfer?.files || [])].filter(f=>f.type.startsWith('image/')||/\.(?:png|jpe?g|webp|gif|heic|heif|avif)$/i.test(f.name||''));if(files.length){event.preventDefault();void mediaWorkbench.handleFiles(files);}},true);
   root.querySelectorAll('[data-dialog-close]').forEach(button=>button.addEventListener('click',()=>button.closest('dialog').close()));
   function openNewEntry(kind=draft.kind) {$('[data-new-feedback]').textContent='';$('[data-new-form]').elements.kind.value=typeof kind==='string'?kind:draft.kind;$('[data-new-form]').elements.locale.value=draft.meta.locale;openEditorPopover(root,$('[data-new-dialog]'));}
   root.querySelectorAll('[data-start-entry-kind]').forEach(button=>button.addEventListener('click',()=>openNewEntry(button.dataset.startEntryKind)));
@@ -1349,7 +1394,10 @@ const initialize = async () => {
       if (!draft.path || !sourceRequest(draft.path) || (draft.needsOriginal && !draft.create)) throw new Error('请先通过“编辑已有词条”载入一个词条。');
       const errors = [...validateDraft(draft), ...advancedErrors(draft.meta)];
       if (errors.length) throw new Error(`请先修正词条属性：${errors.map(label).join('、')}`);
-      return { path: draft.path, kind: draft.kind, title: draft.meta.name || draft.meta.title, baseSha:draft.baseSha, baseContent:draft.baseContent, create:draft.create === true, assets:draft.assets || [], content: serializeDraft() };
+      return { path: draft.path, kind: draft.kind, title: draft.meta.name || draft.meta.title, baseSha:draft.baseSha, baseContent:draft.baseContent, create:draft.create === true, assets:draft.assets || [], mediaRefs: mediaWorkbench ? mediaWorkbench.getActiveMediaRefs() : (draft.meta.entryMediaRefs || []), content: serializeDraft() };
+    },
+    validateMedia() {
+      return mediaWorkbench ? mediaWorkbench.validateBeforeSubmit() : { ok: true };
     },
     async uploadAttachments(api, accountId, snapshot) {
       const ids=[];
@@ -1364,7 +1412,7 @@ const initialize = async () => {
     async restore(submission) {
       if (hasWork() && !await confirmReplace()) return false;
       const imported = importMarkdown(submission.content, submission.kind, submission.path);
-      imported.baseSha=submission.baseSha;imported.baseContent=submission.baseContent??null;imported.create=submission.create === true || (submission.create == null && submission.baseSha == null);imported.assets=(submission.assets || []).map(asset=>({...asset,url:asset.url||(/^public\//.test(asset.path||'')?'/'+asset.path.slice(7):''),serverUploaded:true}));
+      imported.baseSha=submission.baseSha;imported.baseContent=submission.baseContent??null;imported.create=submission.create === true || (submission.create == null && submission.baseSha == null);imported.assets=(submission.assets || []).map(asset=>({...asset,url:asset.url||(/^public\//.test(asset.path||'')?'/'+asset.path.slice(7):''),serverUploaded:true}));if(Array.isArray(submission.mediaRefs))imported.meta.entryMediaRefs=submission.mediaRefs;
       checkpoint(); clearPendingSource(); draft = imported; renderFields(); renderBlocks(); changed(true);
       const url = new URL(location.href); url.searchParams.set('target', draft.path);
       window.history.replaceState(null, '', url);
@@ -1456,6 +1504,7 @@ const initialize = async () => {
   if(articleMode)window.addEventListener('kamitsubaki-account-state',()=>{if((accountState.viewer?.userId||(accountState.auth==='guest'?'guest':'unverified'))!==articleOwner){for(const [id,url]of imageURLs)if(id.startsWith('article:')){URL.revokeObjectURL(url);imageURLs.delete(id);}root.querySelectorAll('[data-article-reference]').forEach(img=>img.removeAttribute('src'));articleAssetDialog?.close();}});
   if(articleMode)initializeArticleSubmission(root,{
     currentOwner(){return accountState.viewer?.userId||(accountState.auth==='guest'?'guest':'unverified');},
+    validateMedia(){return mediaWorkbench?mediaWorkbench.validateBeforeSubmit():{ok:true};},
     async validateRelations(){const ids=draft.meta.relatedEntities||[];if(!ids.length)return;const entries=await articleEntities(root.dataset.locale);if(ids.some(id=>!entries.some(e=>e.id===id)))throw Error(articleCopy(root.dataset.locale).invalidRelated);},
     prepareNavigation(){saving=true;},
     persistLocal(){save();},

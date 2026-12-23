@@ -162,7 +162,9 @@ export function initializeEditorPrDemo(root, editor) {
       ? `PR #${entry.number || t("待创建")} · ${f("第 {0} 次提交", entry.revision)} · ${entry.sync === "conflict" ? t("原文或分支冲突") : entry.sync === "pending" ? f("正在提交（已重试 {0} 次）", entry.attempts) : t(submissionLabels[entry.status])}`
       : t("尚未提交");
     $("[data-pr-path]").textContent = snapshot?.path || entry?.path || "";
-    $('[data-pr-assets]').replaceChildren(...(snapshot?.assets || entry?.assets || []).map(a=>el('p',`${a.path} · ${Math.ceil(a.size/1024)} KB · ${a.source}`)));
+    const legacyAssetRows = (snapshot?.assets || entry?.assets || []).map(a=>el('p',`${a.path} · ${Math.ceil(a.size/1024)} KB · ${a.source}`));
+    const stagedMediaRows = (snapshot?.mediaRefs || entry?.mediaRefs || []).map(ref=>el('p',`${ref.galleryId?'[图库复用]':ref.src?'[已公开]':'[R2 私有待审]'} ${ref.alt||'图片'} · ${[ref.author,ref.sourceTitle].filter(Boolean).join(' / ')||'待补来源'}${ref.syncToGallery?' · 拟同步图库':''}`));
+    $('[data-pr-assets]').replaceChildren(...legacyAssetRows, ...stagedMediaRows);
     $("[data-pr-more-comments]").hidden = selected?.nextPage == null;
     $("[data-pr-more-submissions]").hidden = nextBefore == null;
     $("[data-pr-withdraw]").hidden = !entry || !isOpen(entry);
@@ -376,6 +378,11 @@ export function initializeEditorPrDemo(root, editor) {
   }
   $("[data-pr-submit]").onclick = () =>
     action(async () => {
+      const mediaCheck = editor.validateMedia?.();
+      if (mediaCheck && mediaCheck.ok === false) {
+        dialog.close();
+        throw Error(mediaCheck.message);
+      }
       const fresh = editor.snapshot();
       if (fresh.path !== snapshot.path)
         throw Error(t("词条已变化，请重新打开面板。"));

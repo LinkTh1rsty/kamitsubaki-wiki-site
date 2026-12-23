@@ -88,7 +88,11 @@ const initialize = () => {
     const DOWN_THRESHOLD = 64;
     const UP_THRESHOLD = 72;
 
-    const hasOpenMenu = () => Boolean(chrome.querySelector('details[open]'));
+    const hasOpenMenu = () =>
+      Boolean(
+        chrome.querySelector('details[open]') ||
+          chrome.querySelector('[data-site-notif-popover]:not([hidden])'),
+      );
     const isCollapsed = () => root.dataset.chromeCollapsed === 'true';
 
     const setCollapsed = (next, force = false) => {

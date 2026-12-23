@@ -35,6 +35,8 @@ const locale=Astro.params.locale||'zh',c={...activityCopy(locale),...communityCo
  import '../../../../lib/communityLocationRuntime.js';
  import {createCommunityLocationPicker} from '../../../../lib/communityLocationPicker.js';
  import {initCommunityEditor} from '../../../../lib/communityEditor.js';
+ import {preprocessImageFile,compressOversizedImage,MEDIA_MAX_BYTES} from '../../../../lib/mediaPreprocess.mjs';
+ import {openMediaImageEditor} from '../../../../lib/mediaImageEditor.mjs';
  import {renderCommunityMarkdown} from '../../../../lib/communityClient.js';
  import {activityDetailMarkup} from '../../../../lib/activityPresentation.mjs';
  import {appendRichBlocks} from '../../../../lib/reviewRichText.mjs';
@@ -69,7 +71,7 @@ const locale=Astro.params.locale||'zh',c={...activityCopy(locale),...communityCo
   target.innerHTML=activityDetailMarkup(previewItem,{locale:root.dataset.locale,copy:c,api:root.dataset.api,bodyHtml:proseHolder.innerHTML});
   for(const n of target.querySelectorAll<HTMLElement>('[data-community-local-time]')){try{n.textContent=(n.matches('small')?c.localTime+' · ':'')+new Date(n.dataset.communityLocalTime!).toLocaleString(root.dataset.locale,{dateStyle:'medium',timeStyle:'short'});}catch{}}
  };
- const options={locationPicker:createCommunityLocationPicker,operationId:params.get('draft')||undefined,apiBase:root.dataset.api,locale:root.dataset.locale,copy:{...c,support:c.supportDeadline},kind:selector.value,loginUrl:loginUrl(''),renderMarkdown:(target:any,body:string,media:any[])=>renderCommunityMarkdown(target,body,media,{api:root.dataset.api}),renderPreview(target:HTMLElement,{readSnapshot}:any){
+ const options={locationPicker:createCommunityLocationPicker,operationId:params.get('draft')||undefined,apiBase:root.dataset.api,locale:root.dataset.locale,copy:{...c,support:c.supportDeadline},kind:selector.value,loginUrl:loginUrl(''),preprocessFile:async(file:File)=>{const res=await preprocessImageFile(file,{autoStripGps:true,autoConvertFormat:true,maxBytes:MEDIA_MAX_BYTES});if(res.oversized){const opt=await compressOversizedImage(res.file,{maxBytes:MEDIA_MAX_BYTES});return {...res,file:opt.file,oversized:false};}return res;},openImageEditor:(file:File,opts:any)=>openMediaImageEditor(file,{...opts,mountParent:root}),renderMarkdown:(target:any,body:string,media:any[])=>renderCommunityMarkdown(target,body,media,{api:root.dataset.api}),renderPreview(target:HTMLElement,{readSnapshot}:any){
   target.className='community-live-preview entity-reader activity-detail-page reader-surface';
   paintPreview(target,readSnapshot?.());
  },onSaved(result:any){selector.disabled=true;const url=new URL(location.href);url.searchParams.set('revision',result.revisionId);url.searchParams.delete('activity');url.searchParams.delete('copy');url.searchParams.delete('draft');history.replaceState(null,'',url);},onSubmitted(){const id=new URL(location.href).searchParams.get('revision');if(id)followup(id,undefined,true);}};

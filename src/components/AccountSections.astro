@@ -6,11 +6,13 @@ interface Props {locale:string; active?:'account'|'creator';}
 const {locale,active='account'}=Astro.props;
 const ui=accountWorkspaceCopy(locale),c=accountCopy(locale),base=`/${locale}/account/`;
 const creatorNavLabel=locale==='en'?'Submissions & reviews':locale==='ja'?'投稿・審査':'投稿与审稿';
+const notificationsNavLabel=locale==='en'?'Notifications & mail':locale==='ja'?'通知・メール設定':'通知中心与偏好';
 const profileNavLabel=locale==='en'?'Profile & benefits':locale==='ja'?'プロフィール・特典':'个人资料与权益';
 const dataNavLabel=locale==='en'?'Data & privacy':locale==='ja'?'データ・プライバシー':'数据与隐私';
 const groups=[
   {label:locale==='en'?'SPACE':locale==='ja'?'スペース':'我的空间',items:[
     ['overview',ui.overview,'layout-grid'],
+    ['notifications',notificationsNavLabel,'bell'],
     ['creator',creatorNavLabel,'square-pen'],
     ['library',c.library,'heart'],
   ]},
@@ -25,6 +27,6 @@ const groups=[
 <nav class="account-sections" aria-label={c.title}>
   {groups.map(group=><div class="account-sections-group"><span class="account-sections-heading">{group.label}</span>{group.items.map(([key,label,icon])=>{
     const href=active==='creator'?`${base}#${key}`:`#${key}`;
-    return <a href={href} data-account-label={label} aria-current={key==='creator'&&active==='creator'?'page':key==='overview'&&active==='account'?'location':undefined}><Icon name={icon} size={15} class="account-sections-icon"/><span>{label}</span>{key==='creator'&&<b data-creator-unread hidden></b>}</a>;
+    return <a href={href} data-account-label={label} aria-current={key==='creator'&&active==='creator'?'page':key==='overview'&&active==='account'?'location':undefined}><Icon name={icon} size={15} class="account-sections-icon"/><span>{label}</span>{key==='creator'&&<b data-creator-unread hidden></b>}{key==='notifications'&&<b data-notifications-unread hidden></b>}</a>;
   })}</div>)}
 </nav>

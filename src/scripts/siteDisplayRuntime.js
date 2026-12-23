@@ -27,7 +27,7 @@ function detectFixedTopOffset() {
     const style = window.getComputedStyle(el);
     if (style.position !== 'fixed' && style.position !== 'sticky') return;
     const rect = el.getBoundingClientRect();
-    if (rect.top <= 8 && rect.height > 24 && rect.height < 160 && rect.width > window.innerWidth * 0.5) {
+    if (rect.top <= 40 && rect.height > 24 && rect.height < 160 && rect.width > window.innerWidth * 0.5) {
       maxBottom = Math.max(maxBottom, rect.bottom);
     }
   });
@@ -47,97 +47,92 @@ function renderSiteBanner(banner) {
   }
   const bar = existing || document.createElement('div');
   bar.setAttribute('data-site-dynamic-banner', '');
+  bar.className = 'site-urgent-banner';
   bar.setAttribute('role', 'region');
   bar.setAttribute('aria-label', banner.title || 'Site notice');
   const tone = banner.tone === 'urgent' ? 'urgent' : banner.tone === 'warning' ? 'warning' : 'info';
-  const palette =
-    tone === 'urgent'
-      ? { bg: 'rgba(127, 29, 29, 0.94)', border: 'rgba(248, 113, 113, 0.45)', fg: '#fff7f7' }
-      : tone === 'warning'
-        ? { bg: 'rgba(120, 72, 12, 0.94)', border: 'rgba(251, 191, 36, 0.45)', fg: '#fffbeb' }
-        : { bg: 'rgba(24, 26, 31, 0.92)', border: 'rgba(255, 255, 255, 0.14)', fg: '#f4f3f0' };
+  bar.dataset.tone = tone;
+  delete bar.dataset.closing;
 
   const navOffset = detectFixedTopOffset();
-  bar.style.cssText =
-    navOffset > 0
-      ? [
-          'position:fixed',
-          `top:${navOffset + 10}px`,
-          'left:50%',
-          'transform:translateX(-50%)',
-          'width:min(calc(100vw - 32px), 920px)',
-          'z-index:38',
-          `background:${palette.bg}`,
-          `color:${palette.fg}`,
-          `border:1px solid ${palette.border}`,
-          'border-radius:12px',
-          'box-shadow:0 8px 28px rgba(0, 0, 0, 0.22)',
-          'padding:9px 16px',
-          'font-size:13px',
-          'line-height:1.5',
-          'backdrop-filter:blur(12px)',
-        ].join(';')
-      : [
-          'position:relative',
-          'z-index:38',
-          `background:${palette.bg}`,
-          `color:${palette.fg}`,
-          `border-bottom:1px solid ${palette.border}`,
-          'padding:9px 16px',
-          'font-size:13px',
-          'line-height:1.5',
-          'backdrop-filter:blur(10px)',
-        ].join(';');
+  bar.dataset.layout = navOffset > 0 ? 'floating' : 'inline';
+  if (navOffset > 0) {
+    bar.style.setProperty('--site-banner-top', `${navOffset + 10}px`);
+  } else {
+    bar.style.removeProperty('--site-banner-top');
+  }
 
   const inner = document.createElement('div');
-  inner.style.cssText =
-    'max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;';
+  inner.className = 'site-urgent-banner__inner';
 
-  const textWrap = document.createElement('div');
-  textWrap.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;';
+  const lead = document.createElement('div');
+  lead.className = 'site-urgent-banner__lead';
+
+  const badge = document.createElement('span');
+  badge.className = 'site-urgent-banner__badge';
+  const dot = document.createElement('span');
+  dot.className = 'site-urgent-banner__dot';
+  dot.setAttribute('aria-hidden', 'true');
+  badge.append(dot, document.createTextNode(tone === 'urgent' ? 'URGENT' : tone === 'warning' ? 'NOTICE' : 'INFO'));
+  lead.append(badge);
+
+  const copy = document.createElement('div');
+  copy.className = 'site-urgent-banner__copy';
   if (banner.title) {
     const strong = document.createElement('strong');
+    strong.className = 'site-urgent-banner__title';
     strong.textContent = banner.title;
-    strong.style.fontWeight = '600';
-    textWrap.append(strong);
+    copy.append(strong);
   }
   if (banner.message) {
     const span = document.createElement('span');
+    span.className = 'site-urgent-banner__message';
     span.textContent = banner.message;
-    span.style.opacity = '0.92';
-    textWrap.append(span);
+    copy.append(span);
   }
+  lead.append(copy);
+  inner.append(lead);
+
+  const actions = document.createElement('div');
+  actions.className = 'site-urgent-banner__actions';
+
   if (banner.linkUrl && (banner.linkUrl.startsWith('/') || /^https?:\/\//i.test(banner.linkUrl))) {
     const anchor = document.createElement('a');
+    anchor.className = 'site-urgent-banner__cta';
     anchor.href = banner.linkUrl;
-    anchor.textContent = banner.linkLabel || '查看详情 →';
-    anchor.style.cssText =
-      'color:inherit;text-decoration:underline;text-underline-offset:3px;font-weight:500;';
+    anchor.textContent = banner.linkLabel || '查看详情';
     if (/^https?:\/\//i.test(banner.linkUrl)) {
       anchor.target = '_blank';
       anchor.rel = 'noopener noreferrer';
     }
-    textWrap.append(anchor);
+    actions.append(anchor);
   }
-  inner.append(textWrap);
 
   if (banner.dismissible) {
     const closeBtn = document.createElement('button');
     closeBtn.type = 'button';
+    closeBtn.className = 'site-urgent-banner__close';
     closeBtn.setAttribute('aria-label', '关闭通知横幅');
     closeBtn.textContent = '×';
-    closeBtn.style.cssText =
-      'background:transparent;border:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;padding:2px 6px;opacity:0.8;';
     closeBtn.addEventListener('click', () => {
-      safeStorageSet(window.sessionStorage, DISMISS_PREFIX + fp, '1');
-      bar.remove();
+      if (banner.broadcastId) {
+        safeStorageSet(window.localStorage, `${DISMISS_PREFIX}broadcast:${banner.broadcastId}`, '1');
+      } else {
+        safeStorageSet(window.sessionStorage, DISMISS_PREFIX + fp, '1');
+      }
+      bar.dataset.closing = 'true';
+      window.setTimeout(() => bar.remove(), 160);
     });
-    inner.append(closeBtn);
+    actions.append(closeBtn);
+  }
+
+  if (actions.childNodes.length) {
+    inner.append(actions);
   }
 
   bar.replaceChildren(inner);
   if (!existing) {
-    document.body.prepend(bar);
+    document.body.append(bar);
   }
 }
 
@@ -169,14 +164,35 @@ function applyDisplayCopy(display) {
   }
 }
 
+function resolveEffectiveBanner(payload) {
+  const urgentList = Array.isArray(payload?.urgentBroadcasts) ? payload.urgentBroadcasts : [];
+  for (const item of urgentList) {
+    if (!item || !item.id || (!item.title && !item.body)) continue;
+    const dismissKey = `${DISMISS_PREFIX}broadcast:${item.id}`;
+    if (safeStorageGet(window.localStorage, dismissKey) === '1') continue;
+    return {
+      enabled: true,
+      tone: item.priority === 'urgent' ? 'urgent' : 'warning',
+      dismissible: true,
+      title: item.title || '',
+      message: item.body || '',
+      linkLabel: item.actionLabel || '查看详情 →',
+      linkUrl: item.actionUrl || '',
+      broadcastId: item.id,
+    };
+  }
+  return payload?.siteConfig?.banner || null;
+}
+
 function applySiteBootstrap(payload, apiOrigin) {
   if (!payload || typeof payload !== 'object') return;
   const siteConfig = payload.siteConfig;
   window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__ = { ...payload, apiOrigin };
 
+  renderSiteBanner(resolveEffectiveBanner(payload));
+
   if (siteConfig && typeof siteConfig === 'object') {
     window.__KAMITSUBAKI_SITE_CONFIG__ = siteConfig;
-    renderSiteBanner(siteConfig.banner);
     if (siteConfig.display) {
       const occasionMode = String(siteConfig.display.occasionMode || 'auto');
       document.documentElement.dataset.occasionMode = occasionMode;
@@ -206,6 +222,7 @@ export function initSiteDisplayRuntime() {
     body?.dataset?.publicApi ||
     body?.dataset?.apiOrigin ||
     metaApi ||
+    document.querySelector('[data-account-config]')?.getAttribute('data-api-base') ||
     document.querySelector('[data-observer-dashboard]')?.getAttribute('data-api') ||
     '';
   if (!configuredApi) return;
@@ -238,9 +255,13 @@ export function initSiteDisplayRuntime() {
         JSON.stringify({ savedAt: Date.now(), data: envelope.data }),
       );
     })
-    .catch(() => {
-      // Static fallback remains active with zero visual disruption.
+    .catch((err) => {
+      console.warn('[siteDisplayRuntime] bootstrap failed:', err);
     });
 }
 
-initSiteDisplayRuntime();
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => initSiteDisplayRuntime(), { once: true });
+} else {
+  initSiteDisplayRuntime();
+}

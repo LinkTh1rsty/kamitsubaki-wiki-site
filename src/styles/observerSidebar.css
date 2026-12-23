@@ -17,24 +17,25 @@
 
 /* ---------- 1. Top Navigation Integration & Spatial Coexistence ---------- */
 
-/* Top-bar Observer toggle: labeled button on desktop/tablet, compact icon on mobile */
-.home-chrome__actions > .home-chrome__observer {
+/* Top-bar Observer toggle: crisp 40x40 icon control matching Search / Bell / Menu */
+.home-chrome__actions > .home-chrome__observer,
+.home-chrome__actions > .home-chrome__observer.workspace-button.dui-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  width: auto;
-  max-width: 132px;
-  min-height: 42px;
-  height: 42px;
-  margin-inline: 1px;
-  padding: 0 11px;
+  gap: 0;
+  width: 40px;
+  min-width: 40px;
+  max-width: 40px;
+  min-height: 40px;
+  height: 40px;
+  margin-inline: 0;
+  padding: 0;
   border: 0;
-  border-radius: var(--ui-radius-item, 8px);
+  border-radius: var(--obs-radius-control, 8px);
   background: transparent;
   box-shadow: none;
-  color: rgb(var(--theme-fg-rgb) / 0.82);
-  font: 500 13px/1 var(--font-sans);
+  color: rgb(var(--theme-fg-rgb) / 0.76);
   white-space: nowrap;
   overflow: hidden;
   cursor: pointer;
@@ -50,18 +51,14 @@
 }
 
 .home-chrome__actions > .home-chrome__observer svg {
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   flex: none;
 }
 
-@media (max-width: 767px) {
-  .home-chrome__actions > .home-chrome__observer {
-    width: 42px;
-    max-width: 42px;
-    padding: 0;
-  }
-  .home-chrome__observer-label {
+@media (max-width: 540px) {
+  .home-chrome__actions > .home-chrome__observer,
+  .home-chrome__actions > .home-chrome__observer.workspace-button.dui-btn {
     display: none;
   }
 }
@@ -165,7 +162,8 @@
   background: var(--obs-indicator-bg, rgb(var(--theme-fg-rgb) / 0.1));
 }
 
-html[data-chrome-collapsed='true'] .home-chrome__actions > .home-chrome__observer {
+html[data-chrome-collapsed='true'] .home-chrome__actions > .home-chrome__observer,
+html[data-chrome-collapsed='true'] .home-chrome__actions > .home-chrome__observer.workspace-button.dui-btn {
   max-width: 0;
   min-width: 0;
   width: 0;

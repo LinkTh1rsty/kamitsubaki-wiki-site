@@ -81,8 +81,8 @@
   border-radius: 999px;
   background: var(--ui-accent-color);
 }
-.account-sections [data-creator-unread]:empty { display: none !important; }
-.account-sections [data-creator-unread]:not([hidden]) {
+.account-sections :is([data-creator-unread], [data-notifications-unread]):empty { display: none !important; }
+.account-sections :is([data-creator-unread], [data-notifications-unread]):not([hidden]) {
   margin-left: auto;
   min-width: 18px;
   padding: 2px 6px;

@@ -1,9 +1,17 @@
 ---
+import Icon from '../../components/Icon.astro';
 import LoadingStatus from '../../components/LoadingStatus.astro';
 import WorkspaceButton from '../../components/WorkspaceButton.astro';
+import WorkspaceControl from '../../components/WorkspaceControl.astro';
+import fontZhUrl from '../../styles/fonts-zh.css?url';
 import { uiTokensVersion } from '../../lib/uiTokensVersion.mjs';
 import '../../styles/global.css';
+import '../../styles/interface.css';
 import '../../styles/uiKit.css';
+import '../../styles/formControls.css';
+import '../../styles/icons.css';
+import '../../styles/supporterProfile.css';
+
 const apiBase =
   import.meta.env.PUBLIC_SUPPORT_API_BASE ||
   import.meta.env.PUBLIC_AI_OBSERVER_API_BASE ||
@@ -17,263 +25,458 @@ const apiBase =
     <meta name="robots" content="noindex,nofollow" />
     <meta name="referrer" content="no-referrer" />
     <title>完善发电展示资料 · KAMITSUBAKI Wiki</title>
+    <link rel="icon" type="image/svg+xml" href="/brand/kamitsubakiwiki-square.svg" />
     <link rel="stylesheet" href={`/ui-tokens.css?v=${uiTokensVersion}`} />
+    <link rel="stylesheet" href={fontZhUrl} />
     <script is:inline>
       (() => {
-        let p = 'system';
+        let preference = 'system';
+        let accent = 'mono';
         try {
-          const s = localStorage.getItem('kamitsubaki-theme');
-          if (s === 'light' || s === 'dark' || s === 'system') p = s;
+          const savedTheme = window.localStorage.getItem('kamitsubaki-theme');
+          if (savedTheme === 'light' || savedTheme === 'dark' || savedTheme === 'system') preference = savedTheme;
+          const savedAccent = window.localStorage.getItem('kamitsubaki-interface-accent');
+          if (savedAccent === 'mono' || savedAccent === 'blue' || savedAccent === 'violet' || savedAccent === 'amber') {
+            accent = savedAccent;
+          }
         } catch {}
-        document.documentElement.dataset.theme =
-          p === 'system' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : p;
+        const resolved =
+          preference === 'system'
+            ? window.matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'dark'
+              : 'light'
+            : preference;
+        document.documentElement.dataset.themePreference = preference;
+        document.documentElement.dataset.theme = resolved;
+        document.documentElement.dataset.interfaceAccent = accent;
       })();
     </script>
   </head>
-  <body>
+  <body class="sp-page">
     <header class="sp-topbar">
       <div class="sp-topbar-inner">
         <a class="sp-brand" href="/zh/support/">
-          <span class="sp-brand-mark" aria-hidden="true">神</span>
+          <span class="sp-brand-logo-wrap" aria-hidden="true">
+            <img src="/brand/main-logo-dark.svg" alt="" width="28" height="28" class="sp-brand-logo sp-brand-logo--dark" />
+            <img src="/brand/main-logo-light.svg" alt="" width="28" height="28" class="sp-brand-logo sp-brand-logo--light" />
+          </span>
           <span class="sp-brand-text">
             <strong>KAMITSUBAKI WIKI</strong>
-            <small>SUPPORTER PROFILE</small>
+            <small class="ui-terminal">SUPPORTER PROFILE</small>
           </span>
         </a>
         <div class="sp-topbar-actions">
-          <button type="button" class="sp-theme-btn" id="sp-theme-toggle" data-ui-custom aria-label="切换明暗主题">
-            切换主题
-          </button>
-          <a class="sp-back-link" href="/zh/support/">返回项目支持</a>
+          <div class="sp-theme-switch" role="radiogroup" aria-label="外观主题" data-sp-theme-switch>
+            <WorkspaceButton tone="quiet" role="radio" aria-checked="false" data-theme-pref="system" aria-label="跟随系统主题" title="跟随系统">
+              <Icon name="monitor" />
+            </WorkspaceButton>
+            <WorkspaceButton tone="quiet" role="radio" aria-checked="false" data-theme-pref="light" aria-label="切换为浅色主题" title="浅色模式">
+              <Icon name="sun" />
+            </WorkspaceButton>
+            <WorkspaceButton tone="quiet" role="radio" aria-checked="false" data-theme-pref="dark" aria-label="切换为深色主题" title="深色模式">
+              <Icon name="moon" />
+            </WorkspaceButton>
+          </div>
+          <WorkspaceButton class="sp-back-btn" href="/zh/support/" aria-label="返回项目支持">
+            <Icon name="arrow-left" />
+            <span>返回项目支持</span>
+          </WorkspaceButton>
         </div>
       </div>
     </header>
 
-    <main class="supporter-profile" data-supporter-profile data-api-base={apiBase}>
+    <main class="supporter-profile" data-supporter-profile data-ui-kit data-view-state="loading" data-api-base={apiBase}>
       <section class="sp-hero">
-        <p class="profile-eyebrow">SUPPORT / PROFILE · THANK YOU</p>
-        <h1>让我们好好感谢你。</h1>
-        <p class="sp-lead">
-          付款后会默认展示你的爱发电昵称和头像。想自定义在神椿观测站感谢名单上的展示信息时，按下方三步即可完成。
-        </p>
-        <div class="sp-trust-pills" aria-label="隐私与安全说明">
-          <span class="sp-trust-pill">邮箱、订单与金额绝不公开</span>
-          <span class="sp-trust-pill">无需强制注册 Wiki</span>
-          <span class="sp-trust-pill">专属链接 7 天有效</span>
+        <div class="sp-hero-head">
+          <div class="sp-hero-copy">
+            <p class="profile-eyebrow ui-terminal">SUPPORT / PROFILE · THANK YOU</p>
+            <h1 data-hero-title>让我们好好感谢你。</h1>
+            <p class="sp-lead" data-hero-lead>
+              付款后默认展示你的爱发电昵称与头像。在这里可以自定义神椿观测站感谢墙上的展示信息与寄语。
+            </p>
+          </div>
+          <span class="sp-expiry-chip ui-terminal" data-expiry-chip hidden></span>
+        </div>
+        <div class="sp-meta-strip" data-meta-strip aria-label="隐私与安全说明">
+          <span class="sp-meta-item"><Icon name="info" />邮箱、订单与金额绝不公开</span>
+          <span class="sp-meta-item"><Icon name="user-round" />无需强制注册 Wiki</span>
+          <span class="sp-meta-item"><Icon name="mail" />专属链接 7 天有效，请勿转发</span>
         </div>
       </section>
 
-      <ol class="profile-steps" aria-label="完善资料流程">
-        <li>
-          <span class="sp-step-num" aria-hidden="true">01</span>
-          <div>
-            <strong>填写资料与验证邮箱</strong>
-            <small>自定义昵称头像并校验 6 位验证码</small>
-          </div>
-        </li>
-        <li>
-          <span class="sp-step-num" aria-hidden="true">02</span>
-          <div>
-            <strong>选择 Wiki 账号关联</strong>
-            <small>支持以后同邮箱自动关联或立即绑定</small>
-          </div>
-        </li>
-        <li>
-          <span class="sp-step-num" aria-hidden="true">03</span>
-          <div>
-            <strong>提交审核接收邮件</strong>
-            <small>审核结果自动邮件通知并更新名单</small>
-          </div>
-        </li>
-      </ol>
+      <section class="sp-loading-card" data-profile-loading aria-live="polite">
+        <div class="sp-loading-head">
+          <LoadingStatus label="正在读取专属链接…" />
+          <span>正在读取你的发电档案与审核状态…</span>
+        </div>
+        <div class="sp-skeleton-lines" aria-hidden="true">
+          <div class="sp-skeleton-bar sp-skeleton-bar--wide"></div>
+          <div class="sp-skeleton-bar sp-skeleton-bar--mid"></div>
+          <div class="sp-skeleton-bar sp-skeleton-bar--card"></div>
+        </div>
+      </section>
 
-      <p class="profile-status" data-profile-status role="status" aria-live="polite" tabindex="-1">
-        <LoadingStatus label="正在读取专属链接…" />
-      </p>
+      <nav class="sp-stepper" data-profile-stepper hidden aria-label="完善资料进度">
+        <ol class="profile-steps">
+          <li class="sp-step" data-step="1" data-step-state="current">
+            <div class="sp-step-track">
+              <span class="sp-step-dot ui-terminal" aria-hidden="true">
+                <span class="sp-step-idx">01</span>
+                <Icon name="check" />
+              </span>
+              <span class="sp-step-line" aria-hidden="true"></span>
+            </div>
+            <div class="sp-step-body">
+              <strong>填写展示资料</strong>
+              <small>昵称、头像与观测者寄语</small>
+            </div>
+          </li>
+          <li class="sp-step" data-step="2" data-step-state="upcoming">
+            <div class="sp-step-track">
+              <span class="sp-step-dot ui-terminal" aria-hidden="true">
+                <span class="sp-step-idx">02</span>
+                <Icon name="check" />
+              </span>
+              <span class="sp-step-line" aria-hidden="true"></span>
+            </div>
+            <div class="sp-step-body">
+              <strong>校验联系邮箱</strong>
+              <small>接收 6 位验证码与通知</small>
+            </div>
+          </li>
+          <li class="sp-step" data-step="3" data-step-state="upcoming">
+            <div class="sp-step-track">
+              <span class="sp-step-dot ui-terminal" aria-hidden="true">
+                <span class="sp-step-idx">03</span>
+                <Icon name="check" />
+              </span>
+              <span class="sp-step-line" aria-hidden="true"></span>
+            </div>
+            <div class="sp-step-body">
+              <strong>关联并提交审核</strong>
+              <small>可选绑定 Wiki 账号</small>
+            </div>
+          </li>
+        </ol>
+      </nav>
 
-      <div class="sp-confirm-bar">
-        <WorkspaceButton data-email-confirm tone="primary" hidden>确认验证邮箱</WorkspaceButton>
-      </div>
+      <p class="profile-status" data-profile-status data-tone="info" role="status" aria-live="polite" tabindex="-1" hidden></p>
+
+      <section class="sp-card sp-verify-card" data-verify-card hidden>
+        <div class="sp-section-head">
+          <div>
+            <span class="sp-section-tag ui-terminal">EMAIL VERIFICATION</span>
+            <h2>确认你的联系邮箱</h2>
+          </div>
+        </div>
+        <p class="sp-reissue-lead">这是此前发送的邮箱验证链接。点击下方按钮完成确认后，请返回原资料页面继续提交审核。</p>
+        <div class="profile-actions">
+          <WorkspaceButton data-email-confirm tone="primary">确认验证邮箱</WorkspaceButton>
+        </div>
+      </section>
 
       <section class="profile-done" data-profile-done hidden aria-live="polite">
-        <span class="sp-done-badge">PROFILE STATUS</span>
-        <h2 data-done-title>已提交，等待审核</h2>
-        <dl>
-          <dt>展示昵称</dt>
-          <dd data-done-name></dd>
-          <dt>联系邮箱</dt>
-          <dd data-done-email></dd>
-          <dt>观测者寄语</dt>
-          <dd data-done-message></dd>
-        </dl>
-        <p class="profile-done-verify" data-done-verify></p>
+        <div class="sp-section-head">
+          <div>
+            <span class="sp-section-tag ui-terminal">PROFILE STATUS</span>
+            <h2 data-done-title>已通过审核</h2>
+          </div>
+          <span class="sp-state-badge" data-done-badge data-state="approved">已通过审核</span>
+        </div>
+
+        <div class="sp-done-grid">
+          <div class="sp-preview-block">
+            <div class="sp-preview-caption">
+              <strong>感谢墙卡片预览</strong>
+              <span class="ui-terminal">LIVE PREVIEW</span>
+            </div>
+            <div class="sp-wall-card" data-done-preview-card data-supporter-tier="observer">
+              <div class="sp-wall-card__head">
+                <span class="sp-wall-card__avatar" aria-hidden="true">
+                  <span data-done-preview-initial>✦</span>
+                  <img data-done-preview-avatar hidden alt="" width="44" height="44" referrerpolicy="no-referrer" />
+                </span>
+                <div class="sp-wall-card__meta">
+                  <span class="sp-wall-card__name" data-done-preview-name>观测者</span>
+                  <div class="sp-wall-card__badges">
+                    <small class="sp-wall-card__tier">
+                      <i aria-hidden="true"></i>
+                      <span data-done-preview-tier>观测者</span>
+                    </small>
+                    <small class="sp-wall-card__wiki-chip" data-done-preview-wiki hidden>共建者</small>
+                  </div>
+                </div>
+              </div>
+              <p class="sp-wall-card__message" data-done-preview-message hidden></p>
+            </div>
+          </div>
+
+          <div class="sp-done-details">
+            <dl>
+              <dt>展示昵称</dt>
+              <dd data-done-name></dd>
+              <dt>联系邮箱</dt>
+              <dd class="ui-terminal" data-done-email></dd>
+              <dt>观测者寄语</dt>
+              <dd data-done-message></dd>
+              <dt>Wiki 关联</dt>
+              <dd data-done-wiki>尚未绑定</dd>
+            </dl>
+          </div>
+        </div>
+
+        <p class="profile-done-verify" data-done-verify data-state="approved"></p>
+
+        <div class="sp-selfservice-tip" data-done-selfservice hidden>
+          <span>你已关联 Wiki 账号，后续无需再找私信链接，可随时在个人中心自助修改昵称、头像与寄语。</span>
+          <a href="/zh/account/#profile">前往个人中心 <Icon name="arrow-up-right" /></a>
+        </div>
+
         <div class="profile-actions">
-          <WorkspaceButton data-profile-retry>刷新审核状态</WorkspaceButton>
-          <WorkspaceButton data-profile-edit tone="primary">修改后重新提交</WorkspaceButton>
-          <WorkspaceButton href="/zh/support/">返回项目支持页面</WorkspaceButton>
+          <WorkspaceButton data-profile-edit tone="primary">
+            <Icon name="square-pen" />
+            <span data-profile-edit-label>修改资料</span>
+          </WorkspaceButton>
+          <WorkspaceButton data-profile-retry>
+            <Icon name="refresh-cw" />
+            <span>刷新审核状态</span>
+          </WorkspaceButton>
+          <WorkspaceButton tone="quiet" href="/zh/support/#sponsor-wall">
+            <span>查看感谢名单</span>
+            <Icon name="arrow-right" />
+          </WorkspaceButton>
         </div>
       </section>
 
-      <form class="sp-card" data-profile-form hidden>
-        <div class="sp-section-head">
-          <span class="sp-section-tag">STEP 01</span>
-          <h2>展示资料与联系邮箱</h2>
-        </div>
-
-        <div class="profile-avatar">
-          <div class="sp-avatar-ring">
-            <img data-avatar-preview hidden alt="头像预览" width="84" height="84" />
-            <span data-avatar-placeholder aria-hidden="true">✦</span>
-          </div>
-          <label class="sp-avatar-picker">
-            <span class="sp-field-title">展示头像 <span class="sp-opt">选填</span></span>
-            <input type="file" data-avatar-input accept="image/png,image/jpeg,image/webp" />
-            <small>支持 PNG / JPEG / WebP，最大 2 MiB，建议使用清晰正方形图片。</small>
-          </label>
-        </div>
-
-        <div class="sp-field-grid">
-          <div class="sp-field">
-            <label for="supporter-email">联系邮箱 <span class="required">必填</span></label>
-            <input
-              id="supporter-email"
-              name="email"
-              type="email"
-              required
-              maxlength="254"
-              autocomplete="email"
-              placeholder="name@example.com"
-              class="dui-input"
-            />
-            <small>用于接收 6 位验证码与审核结果，绝不公开。更换邮箱需重新验证。</small>
+      <div class="sp-form-workspace" data-form-workspace hidden>
+        <form class="sp-card" data-profile-form>
+          <div class="sp-section-head">
+            <div>
+              <span class="sp-section-tag ui-terminal">STEP 01 · PROFILE DETAILS</span>
+              <h2>展示资料与联系邮箱</h2>
+            </div>
           </div>
 
-          <div class="sp-field">
-            <label for="supporter-name">展示昵称 <span class="required">必填</span></label>
-            <input
-              id="supporter-name"
-              name="name"
-              type="text"
-              required
-              maxlength="60"
-              autocomplete="nickname"
-              placeholder="希望展示在感谢名单上的称呼"
-              class="dui-input"
-            />
-            <small>公开展示在项目支持页感谢名单中，请勿填写邮箱或手机号等隐私信息。</small>
-          </div>
-        </div>
-
-        <div class="sp-field sp-field--full">
-          <label for="supporter-message">观测者寄语 <span class="sp-opt">选填 · 最多 60 字</span></label>
-          <input
-            id="supporter-message"
-            name="publicMessage"
-            type="text"
-            maxlength="60"
-            autocomplete="off"
-            placeholder="写一句留给观测站、花谱或同好们的话（审核通过后显示在感谢墙卡片上）"
-            class="dui-input"
-          />
-          <small>会随昵称与头像一同展示在发电感谢墙上；留空则仅展示昵称与观测者组别。</small>
-        </div>
-
-        <p class="sp-verified-banner" data-code-verified hidden role="status">
-          ✓ 联系邮箱已验证通过。更换邮箱时需要重新获取验证码。
-        </p>
-
-        <fieldset class="profile-wiki sp-subcard" data-code-step>
-          <legend>1 · 邮箱验证码核验</legend>
-          <div class="sp-code-row">
-            <div class="sp-code-input-wrap">
-              <label for="supporter-code">6 位数字验证码</label>
-              <input
-                class="dui-input sp-code-input"
-                id="supporter-code"
-                data-email-code
-                inputmode="numeric"
-                autocomplete="one-time-code"
-                pattern="[0-9]{6}"
-                maxlength="6"
-                placeholder="000000"
-                aria-describedby="supporter-code-status"
+          <div class="profile-avatar" data-avatar-dropzone>
+            <div class="sp-avatar-ring">
+              <img data-avatar-preview hidden alt="头像预览" width="72" height="72" referrerpolicy="no-referrer" />
+              <span data-avatar-placeholder aria-hidden="true">✦</span>
+            </div>
+            <div class="sp-avatar-controls">
+              <div class="sp-field-head">
+                <span class="sp-field-title">展示头像 <span class="sp-opt">选填</span></span>
+              </div>
+              <div class="sp-avatar-actions">
+                <label class="sp-avatar-trigger" for="supporter-avatar-file">
+                  <Icon name="images" />
+                  <span data-avatar-trigger-label>选择头像图片</span>
+                </label>
+                <span class="sp-avatar-drop-hint">或拖拽图片到此处</span>
+              </div>
+              <WorkspaceControl
+                id="supporter-avatar-file"
+                type="file"
+                class="sp-avatar-file-hidden"
+                data-avatar-input
+                accept="image/png,image/jpeg,image/webp"
               />
-            </div>
-            <div class="sp-code-btns">
-              <WorkspaceButton data-code-send>发送验证码</WorkspaceButton>
-              <WorkspaceButton data-code-confirm tone="primary">验证邮箱</WorkspaceButton>
+              <small class="sp-help-text">支持 PNG / JPEG / WebP，最大 2 MiB，建议使用清晰正方形图片。</small>
             </div>
           </div>
-          <small id="supporter-code-status" data-code-status role="status">
-            请先点击「发送验证码」，再输入邮件中的 6 位数字。验证码 10 分钟内有效。
-          </small>
-        </fieldset>
 
-        <fieldset class="profile-wiki sp-subcard" data-wiki-step hidden>
-          <legend>2 · 选择 Wiki 账号关联方式</legend>
-          <div class="sp-radio-cards">
-            <label class="sp-radio-card">
-              <input type="radio" name="binding" value="later" checked />
-              <span>
-                <strong>以后再绑定（推荐）</strong>
-                <small>可直接提交审核。后续用同一已验证邮箱注册或登录 Wiki 账号时会自动关联权益。</small>
-              </span>
-            </label>
-            <label class="sp-radio-card">
-              <input type="radio" name="binding" value="now" />
-              <span>
-                <strong>现在登录并绑定我的 Wiki 账号</strong>
-                <small>支持绑定不同邮箱的本人账号。绑定申请将随资料一并审核，不会覆盖已有绑定。</small>
-              </span>
-            </label>
+          <div class="sp-field-grid">
+            <div class="sp-field">
+              <label for="supporter-email">联系邮箱 <span class="required">必填</span></label>
+              <WorkspaceControl
+                id="supporter-email"
+                name="email"
+                type="email"
+                required
+                maxlength="254"
+                autocomplete="email"
+                placeholder="name@example.com"
+              />
+              <small class="sp-help-text">用于接收 6 位验证码与审核结果，绝不公开。更换邮箱需重新验证。</small>
+            </div>
+
+            <div class="sp-field">
+              <label for="supporter-name">展示昵称 <span class="required">必填</span></label>
+              <WorkspaceControl
+                id="supporter-name"
+                name="name"
+                type="text"
+                required
+                maxlength="60"
+                autocomplete="nickname"
+                placeholder="希望展示在感谢名单上的称呼"
+              />
+              <small class="sp-help-text">公开展示在项目支持页感谢名单中，请勿填写邮箱或手机号等隐私信息。</small>
+            </div>
           </div>
-          <div class="sp-wiki-now" data-wiki-now hidden>
-            <p data-wiki-account-status><LoadingStatus label="正在读取登录状态…" /></p>
-            <p class="sp-wiki-choice" data-wiki-account-choice hidden>
-              本次申请绑定：<strong data-wiki-account-name></strong>
+
+          <div class="sp-field sp-field--full">
+            <div class="sp-field-head">
+              <label for="supporter-message">观测者寄语 <span class="sp-opt">选填 · 最多 60 字</span></label>
+              <span class="sp-char-count ui-terminal" data-message-count>0 / 60</span>
+            </div>
+            <WorkspaceControl
+              id="supporter-message"
+              name="publicMessage"
+              type="text"
+              maxlength="60"
+              autocomplete="off"
+              placeholder="写一句留给观测站、花谱或同好们的话（审核通过后显示在感谢墙卡片上）"
+            />
+            <small class="sp-help-text">会随昵称与头像一同展示在发电感谢墙上；留空则仅展示昵称与观测者组别。</small>
+          </div>
+
+          <p class="sp-verified-banner" data-code-verified hidden role="status">
+            <Icon name="check" />
+            <span>联系邮箱已验证通过。更换邮箱时需要重新获取验证码。</span>
+          </p>
+
+          <fieldset class="profile-wiki sp-subcard" data-code-step>
+            <legend>第 2 步 · 邮箱验证码核验</legend>
+            <div class="sp-code-row">
+              <div class="sp-code-input-wrap">
+                <label for="supporter-code">6 位数字验证码</label>
+                <WorkspaceControl
+                  class="sp-code-input"
+                  id="supporter-code"
+                  data-email-code
+                  inputmode="numeric"
+                  autocomplete="one-time-code"
+                  pattern="[0-9]{6}"
+                  maxlength="6"
+                  placeholder="000000"
+                  aria-describedby="supporter-code-status"
+                />
+              </div>
+              <div class="sp-code-btns">
+                <WorkspaceButton data-code-send>发送验证码</WorkspaceButton>
+                <WorkspaceButton data-code-confirm tone="primary">验证邮箱</WorkspaceButton>
+              </div>
+            </div>
+            <small class="sp-help-text" id="supporter-code-status" data-code-status role="status">
+              请先点击「发送验证码」，再输入邮件中的 6 位数字。验证码 10 分钟内有效。
+            </small>
+          </fieldset>
+
+          <fieldset class="profile-wiki sp-subcard" data-wiki-step hidden>
+            <legend>第 3 步 · 选择 Wiki 账号关联方式</legend>
+            <div class="sp-radio-cards">
+              <label class="sp-radio-card">
+                <WorkspaceControl type="radio" name="binding" value="later" checked />
+                <span>
+                  <strong>以后再绑定（推荐）</strong>
+                  <small>可直接提交审核。后续用同一已验证邮箱注册或登录 Wiki 账号时会自动关联权益。</small>
+                </span>
+              </label>
+              <label class="sp-radio-card">
+                <WorkspaceControl type="radio" name="binding" value="now" />
+                <span>
+                  <strong>现在登录并绑定我的 Wiki 账号</strong>
+                  <small>支持绑定不同邮箱的本人账号。绑定申请将随资料一并审核，不会覆盖已有绑定。</small>
+                </span>
+              </label>
+            </div>
+            <div class="sp-wiki-now" data-wiki-now hidden>
+              <p data-wiki-account-status><LoadingStatus label="正在读取登录状态…" /></p>
+              <p class="sp-wiki-choice" data-wiki-account-choice hidden>
+                本次申请绑定：<strong data-wiki-account-name></strong>
+              </p>
+              <div class="profile-actions">
+                <WorkspaceButton href="/auth/sign-in" target="_blank" rel="noopener noreferrer" data-wiki-login>
+                  登录 Wiki
+                </WorkspaceButton>
+                <WorkspaceButton href="/auth/sign-up" target="_blank" rel="noopener noreferrer" data-wiki-register>
+                  注册 Wiki
+                </WorkspaceButton>
+                <WorkspaceButton data-wiki-refresh>我已登录，刷新账号</WorkspaceButton>
+              </div>
+              <small class="sp-help-text">登录将在新标签页完成，本页填写内容会自动保留，回来点击刷新账号即可提交。</small>
+            </div>
+          </fieldset>
+
+          <div class="profile-actions sp-submit-bar">
+            <WorkspaceButton type="submit" tone="primary" data-profile-submit disabled>
+              验证邮箱后提交审核
+            </WorkspaceButton>
+            <WorkspaceButton data-profile-retry>
+              <Icon name="refresh-cw" />
+              <span>重新读取</span>
+            </WorkspaceButton>
+            <WorkspaceButton tone="quiet" data-profile-cancel-edit hidden>
+              取消修改
+            </WorkspaceButton>
+          </div>
+
+          <div class="sp-reload-confirm" data-reload-confirm hidden role="alertdialog" aria-label="确认重新读取">
+            <p>重新读取会覆盖当前尚未提交的修改，确认继续吗？</p>
+            <div class="sp-reload-confirm__actions">
+              <WorkspaceButton tone="primary" data-reload-confirm-yes>确认重新读取</WorkspaceButton>
+              <WorkspaceButton tone="quiet" data-reload-confirm-no>继续编辑</WorkspaceButton>
+            </div>
+          </div>
+
+          <p class="profile-note">
+            审核通过或需要修改时均会发送邮件通知，审核期间保留你当前的公开资料。<br />
+            公开名单仅显示昵称、头像、组别与寄语，不公开邮箱、订单或金额。专属链接 7 天内有效，请勿转发。
+          </p>
+        </form>
+
+        <aside class="sp-preview-aside" aria-label="感谢墙实时卡片预览">
+          <div class="sp-preview-caption">
+            <h3>感谢墙实时预览</h3>
+            <span class="ui-terminal">PREVIEW</span>
+          </div>
+          <div class="sp-wall-card" data-live-preview-card data-supporter-tier="observer">
+            <div class="sp-wall-card__head">
+              <span class="sp-wall-card__avatar" aria-hidden="true">
+                <span data-live-preview-initial>✦</span>
+                <img data-live-preview-avatar hidden alt="" width="44" height="44" referrerpolicy="no-referrer" />
+              </span>
+              <div class="sp-wall-card__meta">
+                <span class="sp-wall-card__name" data-live-preview-name>你的展示昵称</span>
+                <div class="sp-wall-card__badges">
+                  <small class="sp-wall-card__tier">
+                    <i aria-hidden="true"></i>
+                    <span data-live-preview-tier>观测者</span>
+                  </small>
+                  <small class="sp-wall-card__wiki-chip" data-live-preview-wiki hidden>共建者</small>
+                </div>
+              </div>
+            </div>
+            <p class="sp-wall-card__message sp-wall-card__message--empty" data-live-preview-message>
+              留空则不展示寄语，仅显示昵称与组别。
             </p>
-            <div class="profile-actions">
-              <WorkspaceButton href="/auth/sign-in" target="_blank" rel="noopener noreferrer" data-wiki-login>
-                登录 Wiki
-              </WorkspaceButton>
-              <WorkspaceButton href="/auth/sign-up" target="_blank" rel="noopener noreferrer" data-wiki-register>
-                注册 Wiki
-              </WorkspaceButton>
-              <WorkspaceButton data-wiki-refresh>我已登录，刷新账号</WorkspaceButton>
-            </div>
-            <small>登录将在新标签页完成，本页填写内容会自动保留，回来点击刷新账号即可提交。</small>
           </div>
-        </fieldset>
-
-        <div class="profile-actions sp-submit-bar">
-          <WorkspaceButton type="submit" tone="primary" data-profile-submit disabled>
-            验证邮箱后提交审核
-          </WorkspaceButton>
-          <WorkspaceButton data-profile-retry>重新读取</WorkspaceButton>
-        </div>
-
-        <p class="profile-note">
-          审核通过或需要修改时均会发送邮件通知，审核期间保留你当前的公开资料。<br />
-          公开名单仅显示昵称、头像与爱发电主页，不公开邮箱、订单或金额。专属链接 7 天内有效，请勿转发。
-        </p>
-      </form>
+          <p class="sp-preview-aside__hint">
+            填写昵称、寄语或更换头像时，上方卡片会实时同步你在「项目支持 · 感谢名单」中的公开效果。
+          </p>
+        </aside>
+      </div>
 
       <div class="sp-outside-retry">
-        <WorkspaceButton data-profile-retry data-profile-outside-retry hidden>重新读取专属链接</WorkspaceButton>
+        <WorkspaceButton data-profile-retry data-profile-outside-retry hidden>
+          <Icon name="refresh-cw" />
+          <span>重新读取专属链接</span>
+        </WorkspaceButton>
       </div>
 
       <section class="profile-reissue sp-card" data-reissue hidden>
         <div class="sp-section-head">
-          <span class="sp-section-tag">REISSUE LINK</span>
-          <h2>重新获取专属链接</h2>
+          <div>
+            <span class="sp-section-tag ui-terminal">REISSUE LINK</span>
+            <h2>重新获取专属链接</h2>
+          </div>
         </div>
         <p class="sp-reissue-lead">
           输入原爱发电账号的个人主页链接或 32 位账号 ID。若原链接已过期，系统会自动发送新的 7 天专属补全链接到该账号的爱发电私信；若仍有有效链接，请直接查看原私信。
         </p>
         <form data-reissue-form class="sp-reissue-form">
           <label for="supporter-afdian-account">爱发电个人主页链接或账号 ID</label>
-          <input
-            class="dui-input"
+          <WorkspaceControl
             id="supporter-afdian-account"
             name="afdianAccount"
             required
@@ -291,27 +494,43 @@ const apiBase =
       </section>
 
       <footer class="sp-footer">
-        <a href="/zh/support/">← 返回项目支持页面</a>
+        <a href="/zh/support/"><Icon name="arrow-left" />返回项目支持页面</a>
         <span>KAMITSUBAKI WIKI · 非官方粉丝观测站 · 感谢你的每一份支持</span>
       </footer>
     </main>
 
     <script is:inline>
       (() => {
-        const btn = document.getElementById('sp-theme-toggle');
-        if (!btn) return;
-        const sync = () => {
-          const dark = document.documentElement.dataset.theme === 'dark';
-          btn.textContent = dark ? '浅色模式' : '深色模式';
+        const group = document.querySelector('[data-sp-theme-switch]');
+        if (!group) return;
+        const buttons = [...group.querySelectorAll('[data-theme-pref]')];
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+
+        const apply = (pref) => {
+          const resolved = pref === 'system' ? (media.matches ? 'dark' : 'light') : pref;
+          document.documentElement.dataset.themePreference = pref;
+          document.documentElement.dataset.theme = resolved;
+          for (const btn of buttons) {
+            btn.setAttribute('aria-checked', String(btn.getAttribute('data-theme-pref') === pref));
+          }
         };
-        sync();
-        btn.addEventListener('click', () => {
-          const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-          document.documentElement.dataset.theme = next;
-          try {
-            localStorage.setItem('kamitsubaki-theme', next);
-          } catch {}
-          sync();
+
+        apply(document.documentElement.dataset.themePreference || 'system');
+
+        for (const btn of buttons) {
+          btn.addEventListener('click', () => {
+            const pref = btn.getAttribute('data-theme-pref') || 'system';
+            try {
+              window.localStorage.setItem('kamitsubaki-theme', pref);
+            } catch {}
+            apply(pref);
+          });
+        }
+
+        media.addEventListener('change', () => {
+          if ((document.documentElement.dataset.themePreference || 'system') === 'system') {
+            apply('system');
+          }
         });
       })();
     </script>
@@ -320,615 +539,3 @@ const apiBase =
     </script>
   </body>
 </html>
-<style>
-  :global(body) {
-    margin: 0;
-    background: var(--theme-bg);
-    color: var(--theme-body);
-    font-family: var(--font-sans);
-    -webkit-font-smoothing: antialiased;
-  }
-
-  .sp-topbar {
-    position: sticky;
-    top: 0;
-    z-index: 20;
-    background: color-mix(in srgb, var(--theme-bg) 88%, transparent);
-    backdrop-filter: blur(12px);
-    border-bottom: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-  }
-
-  .sp-topbar-inner {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 12px 24px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-  }
-
-  .sp-brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-decoration: none;
-    color: var(--theme-fg);
-  }
-
-  .sp-brand-mark {
-    width: 30px;
-    height: 30px;
-    border-radius: 7px;
-    background: var(--theme-fg);
-    color: var(--theme-bg);
-    display: grid;
-    place-items: center;
-    font: 600 15px/1 var(--font-serif);
-  }
-
-  .sp-brand-text {
-    display: flex;
-    flex-direction: column;
-    line-height: 1.2;
-  }
-
-  .sp-brand-text strong {
-    font-size: 12.5px;
-    letter-spacing: 0.08em;
-  }
-
-  .sp-brand-text small {
-    font: 500 9.5px/1.3 var(--font-mono);
-    letter-spacing: 0.14em;
-    color: rgb(var(--theme-fg-rgb) / 0.56);
-  }
-
-  .sp-topbar-actions {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-  }
-
-  .sp-theme-btn,
-  .sp-back-link {
-    font-size: 12.5px;
-    font-weight: 500;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.14));
-    background: var(--theme-panel-solid);
-    color: var(--theme-fg);
-    text-decoration: none;
-    cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-
-  .sp-theme-btn:hover,
-  .sp-back-link:hover {
-    border-color: var(--theme-fg);
-  }
-
-  .supporter-profile {
-    --muted: rgb(var(--theme-fg-rgb) / 0.64);
-    max-width: 760px;
-    margin: 36px auto 56px;
-    padding: 0 24px;
-    line-height: 1.75;
-  }
-
-  .sp-hero {
-    margin-bottom: 24px;
-  }
-
-  .profile-eyebrow {
-    margin: 0 0 10px;
-    font: 600 10.5px/1.6 var(--font-mono);
-    letter-spacing: 0.16em;
-    color: var(--theme-accent-color);
-  }
-
-  h1 {
-    font: 600 32px/1.35 var(--font-serif);
-    color: var(--theme-fg);
-    letter-spacing: -0.02em;
-    margin: 0 0 12px;
-  }
-
-  .sp-lead {
-    margin: 0 0 16px;
-    font-size: 14.5px;
-    color: var(--muted);
-    max-width: 640px;
-  }
-
-  .sp-trust-pills {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .sp-trust-pill {
-    font-size: 12px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: var(--theme-panel-solid);
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.12));
-    color: var(--muted);
-  }
-
-  .profile-steps {
-    list-style: none;
-    margin: 0 0 22px;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .profile-steps li {
-    background: var(--theme-panel-solid);
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-    border-radius: 10px;
-    padding: 12px 14px;
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-  }
-
-  .sp-step-num {
-    flex-shrink: 0;
-    font: 700 11px/1 var(--font-mono);
-    padding: 5px 7px;
-    border-radius: 6px;
-    background: rgb(var(--theme-fg-rgb) / 0.07);
-    color: var(--theme-fg);
-  }
-
-  .profile-steps li strong {
-    display: block;
-    font-size: 13px;
-    color: var(--theme-fg);
-    line-height: 1.4;
-  }
-
-  .profile-steps li small {
-    display: block;
-    margin-top: 3px;
-    font-size: 11.5px;
-    color: var(--muted);
-    line-height: 1.45;
-  }
-
-  .profile-status {
-    margin: 0 0 18px;
-    font-size: 13.5px;
-    padding: 13px 16px;
-    border-radius: 10px;
-    background: var(--theme-panel-solid);
-    border: 1px solid rgb(var(--theme-fg-rgb) / 0.18);
-    color: var(--theme-fg);
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
-    outline: none;
-  }
-
-  .profile-status[data-error='true'] {
-    background: color-mix(in srgb, var(--ui-color-error) 10%, var(--theme-panel-solid));
-    border-color: color-mix(in srgb, var(--ui-color-error) 65%, transparent);
-    font-weight: 600;
-  }
-
-  .profile-status:focus,
-  .profile-status:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px rgb(var(--theme-fg-rgb) / 0.14);
-  }
-
-  .profile-status[data-error='true']:focus,
-  .profile-status[data-error='true']:focus-visible {
-    outline: none;
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--ui-color-error) 24%, transparent);
-  }
-
-  .sp-confirm-bar,
-  .sp-outside-retry {
-    margin: 12px 0;
-  }
-
-  .sp-card,
-  .profile-done {
-    background: var(--theme-panel-solid);
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.12));
-    border-radius: 12px;
-    padding: 28px;
-    margin-top: 18px;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
-  }
-
-  .sp-section-head {
-    margin-bottom: 18px;
-    padding-bottom: 12px;
-    border-bottom: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-  }
-
-  .sp-section-tag,
-  .sp-done-badge {
-    display: inline-block;
-    font: 600 10px/1.4 var(--font-mono);
-    letter-spacing: 0.14em;
-    color: var(--muted);
-    margin-bottom: 4px;
-  }
-
-  .sp-section-head h2,
-  .profile-done h2 {
-    margin: 0;
-    font: 600 20px/1.4 var(--font-serif);
-    color: var(--theme-fg);
-  }
-
-  .profile-avatar {
-    display: flex;
-    gap: 18px;
-    align-items: center;
-    padding: 16px;
-    border-radius: 10px;
-    background: rgb(var(--theme-fg-rgb) / 0.03);
-    border: 1px dashed var(--ui-line, rgb(var(--theme-fg-rgb) / 0.16));
-    margin-bottom: 20px;
-  }
-
-  .sp-avatar-ring {
-    width: 84px;
-    height: 84px;
-    border-radius: 50%;
-    overflow: hidden;
-    flex-shrink: 0;
-    background: rgb(var(--theme-fg-rgb) / 0.07);
-    border: 2px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.14));
-    display: grid;
-    place-items: center;
-  }
-
-  .sp-avatar-ring img {
-    width: 84px;
-    height: 84px;
-    object-fit: cover;
-  }
-
-  .sp-avatar-ring span {
-    font-size: 30px;
-    color: var(--muted);
-  }
-
-  .sp-avatar-picker {
-    margin: 0;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .sp-field-title {
-    display: block;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--theme-fg);
-  }
-
-  .sp-opt,
-  .required {
-    font-weight: 500;
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 999px;
-    margin-left: 6px;
-    background: rgb(var(--theme-fg-rgb) / 0.07);
-    color: var(--muted);
-  }
-
-  .sp-avatar-picker input[type='file'] {
-    display: block;
-    margin-top: 8px;
-    max-width: 100%;
-    font-size: 12.5px;
-    color: var(--muted);
-  }
-
-  .sp-avatar-picker input[type='file']::file-selector-button {
-    margin-right: 10px;
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid rgb(var(--theme-fg-rgb) / 0.22);
-    background: var(--theme-panel-solid);
-    color: var(--theme-fg);
-    font: 500 12px/1.3 var(--font-sans);
-    cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-
-  .sp-avatar-picker input[type='file']::file-selector-button:hover {
-    border-color: var(--theme-fg);
-    background: rgb(var(--theme-fg-rgb) / 0.06);
-  }
-
-  .sp-field-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .sp-field--full {
-    margin-top: 16px;
-  }
-
-  .sp-field label,
-  .sp-reissue-form label,
-  .sp-code-input-wrap label {
-    display: block;
-    margin: 0 0 6px;
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--theme-fg);
-  }
-
-  input.dui-input {
-    display: block;
-    width: 100%;
-    box-sizing: border-box;
-    background: var(--theme-bg);
-    color: var(--theme-fg);
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.16));
-    min-height: 44px;
-    border-radius: 8px;
-    padding: 10px 13px;
-    font-size: 15px;
-    transition: border-color 140ms ease, box-shadow 140ms ease;
-  }
-
-  input.dui-input:focus {
-    outline: none;
-    border-color: var(--theme-fg);
-    box-shadow: 0 0 0 3px rgb(var(--theme-fg-rgb) / 0.1);
-  }
-
-  small {
-    display: block;
-    color: var(--muted);
-    font-size: 12px;
-    margin-top: 6px;
-    line-height: 1.55;
-  }
-
-  .sp-verified-banner {
-    margin: 18px 0 0;
-    padding: 11px 14px;
-    border-radius: 8px;
-    font-size: 13.5px;
-    font-weight: 600;
-    background: color-mix(in srgb, var(--ui-color-success) 12%, var(--theme-panel-solid));
-    border: 1px solid color-mix(in srgb, var(--ui-color-success) 38%, transparent);
-    color: var(--theme-fg);
-  }
-
-  .sp-subcard {
-    margin: 22px 0 0;
-    padding: 18px;
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.14));
-    border-radius: 10px;
-    background: rgb(var(--theme-fg-rgb) / 0.024);
-  }
-
-  .sp-subcard legend {
-    float: left;
-    width: 100%;
-    margin: 0 0 14px;
-    padding: 0 0 10px;
-    border-bottom: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-    font-size: 13.5px;
-    font-weight: 650;
-    color: var(--theme-fg);
-  }
-
-  .sp-subcard > :not(legend) {
-    clear: both;
-  }
-
-  .supporter-profile :global(.workspace-button.dui-btn:not([data-tone='primary'])) {
-    border: 1px solid rgb(var(--theme-fg-rgb) / 0.22);
-    background: rgb(var(--theme-fg-rgb) / 0.05);
-    color: var(--theme-fg);
-  }
-
-  .supporter-profile :global(.workspace-button.dui-btn:not([data-tone='primary']):hover:not(:disabled)) {
-    border-color: var(--theme-fg);
-    background: rgb(var(--theme-fg-rgb) / 0.1);
-  }
-
-  .sp-code-row {
-    display: flex;
-    align-items: flex-end;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
-  .sp-code-input-wrap {
-    flex: 1;
-    min-width: 180px;
-  }
-
-  .sp-code-input {
-    font-family: var(--font-mono);
-    font-size: 20px !important;
-    font-weight: 700;
-    letter-spacing: 0.28em;
-    text-align: center;
-  }
-
-  .sp-code-btns {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .sp-radio-cards {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 10px;
-  }
-
-  .sp-radio-card {
-    display: flex;
-    align-items: flex-start;
-    gap: 10px;
-    margin: 0;
-    padding: 14px;
-    border-radius: 8px;
-    border: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.14));
-    background: var(--theme-panel-solid);
-    cursor: pointer;
-    transition: border-color 140ms ease, background-color 140ms ease;
-  }
-
-  .sp-radio-card:has(input:checked) {
-    border-color: var(--theme-fg);
-    background: rgb(var(--theme-fg-rgb) / 0.04);
-  }
-
-  .sp-radio-card input[type='radio'] {
-    margin: 3px 0 0;
-    min-width: 18px;
-    min-height: 18px;
-    accent-color: var(--theme-fg);
-  }
-
-  .sp-radio-card strong {
-    display: block;
-    font-size: 13.5px;
-    color: var(--theme-fg);
-  }
-
-  .sp-wiki-now {
-    margin-top: 14px;
-    padding-top: 14px;
-    border-top: 1px dashed var(--ui-line, rgb(var(--theme-fg-rgb) / 0.14));
-  }
-
-  .sp-wiki-now p {
-    margin: 0 0 8px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .sp-wiki-choice strong {
-    color: var(--theme-fg);
-    overflow-wrap: anywhere;
-  }
-
-  .profile-actions {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 18px;
-  }
-
-  .sp-submit-bar {
-    margin-top: 24px;
-    padding-top: 18px;
-    border-top: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-  }
-
-  .profile-note {
-    font-size: 12px;
-    color: var(--muted);
-    margin: 16px 0 0;
-    line-height: 1.7;
-  }
-
-  .profile-done dl {
-    margin: 16px 0 0;
-    display: grid;
-    grid-template-columns: 88px 1fr;
-    gap: 8px 14px;
-    font-size: 14px;
-  }
-
-  .profile-done dt {
-    color: var(--muted);
-  }
-
-  .profile-done dd {
-    margin: 0;
-    font-weight: 550;
-    word-break: break-all;
-    color: var(--theme-fg);
-  }
-
-  .profile-done-verify {
-    margin: 18px 0 0;
-    font-size: 13.5px;
-    color: var(--muted);
-    background: rgb(var(--theme-fg-rgb) / 0.04);
-    border-radius: 8px;
-    padding: 12px 14px;
-  }
-
-  .sp-reissue-lead {
-    margin: 0 0 16px;
-    font-size: 13.5px;
-    color: var(--muted);
-  }
-
-  .sp-reissue-status {
-    margin: 12px 0 0;
-    font-size: 13px;
-    color: var(--theme-fg);
-  }
-
-  .sp-footer {
-    display: flex;
-    gap: 12px;
-    justify-content: space-between;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-top: 28px;
-    padding-top: 16px;
-    border-top: 1px solid var(--ui-line, rgb(var(--theme-fg-rgb) / 0.1));
-    font-size: 12px;
-    color: var(--muted);
-  }
-
-  .sp-footer a {
-    color: var(--theme-fg);
-    text-decoration: none;
-    font-weight: 500;
-  }
-
-  .sp-footer a:hover {
-    text-decoration: underline;
-  }
-
-  @media (max-width: 680px) {
-    .supporter-profile {
-      margin: 22px auto 40px;
-      padding: 0 16px;
-    }
-    .sp-topbar-inner {
-      padding: 10px 16px;
-    }
-    h1 {
-      font-size: 26px;
-    }
-    .profile-steps,
-    .sp-field-grid,
-    .sp-radio-cards {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    .sp-card,
-    .profile-done {
-      padding: 20px;
-    }
-    .profile-avatar {
-      flex-direction: column;
-      align-items: flex-start;
-    }
-  }
-</style>

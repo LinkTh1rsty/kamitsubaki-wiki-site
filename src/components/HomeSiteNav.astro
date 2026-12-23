@@ -6,6 +6,7 @@ import {featuresFor} from '../lib/siteFeatures.mjs';
 import {accountCopy} from '../lib/accountCopy.mjs';
 import CompactLanguageSwitcher from './CompactLanguageSwitcher.astro';
 import { resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/siteNotifications.css';
 
 type NavItem = {
   label: string;
@@ -36,7 +37,6 @@ const primaryFeatures=featuresFor(currentLocale,'main');
 const desktopPrimaryIds = new Set(['database', 'articles', 'community', 'explore', 'contribute']);
 const desktopPrimaryLinks = primaryFeatures.filter((item) => desktopPrimaryIds.has(item.id));
 const currentPath = Astro.url.pathname;
-const labsLabel=primaryFeatures.find(item=>item.id==='explore')!.title;
 const preferencesCopy = resolveLocaleCopy({
   zh: {language: '语言', theme: '主题'},
   ja: {language: '言語', theme: 'テーマ'},
@@ -56,6 +56,11 @@ const observerLabel = resolveLocaleCopy({
   zh: '打开观测助手侧栏',
   ja: '観測アシスタントを開く',
   en: 'Toggle Observer panel',
+}, currentLocale);
+const notifUi = resolveLocaleCopy({
+  zh: { label: '站内通知中心', markAll: '全部已读', openCenter: '进入通知中心 →', announcements: '全部公告' },
+  ja: { label: '通知センター', markAll: 'すべて既読', openCenter: '通知センターを開く →', announcements: 'お知らせ一覧' },
+  en: { label: 'Notifications', markAll: 'Mark all read', openCenter: 'Notification center →', announcements: 'Announcements' },
 }, currentLocale);
 const observerShortText = currentLocale === 'ja'
   ? 'AI 観測'
@@ -120,17 +125,42 @@ const themeCopy = resolveLocaleCopy({
     })}
   </div>
   <div class="home-chrome__actions">
-    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}>{accountCopy(currentLocale).login}</a>
-    <a href={`/${currentLocale}/explore/`} class="home-chrome__labs">{labsLabel}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a>
     <WorkspaceButton class="home-chrome__search" tone="quiet" type="button" data-search-open aria-label={searchLabel} title={searchLabel}>
       <Icon name="search" />
     </WorkspaceButton>
-    <WorkspaceButton class="home-chrome__observer" tone="quiet" type="button" data-obs-rail-open aria-controls="observer-agent-rail" aria-expanded="false" aria-label={observerLabel} title={observerLabel}>
+    <WorkspaceButton class="home-chrome__observer" tone="quiet" type="button" data-obs-rail-open aria-controls="observer-agent-rail" aria-expanded="false" aria-label={observerLabel} title={`${observerShortText} (⌘I)`}>
       <Icon name="panel-right" />
-      <span class="home-chrome__observer-label">{observerShortText}</span>
     </WorkspaceButton>
+    <div class="site-notif-wrap" data-site-notif-root data-locale={currentLocale}>
+      <WorkspaceButton class="site-notif-trigger" tone="quiet" type="button" data-site-notif-trigger aria-haspopup="dialog" aria-expanded="false" aria-label={notifUi.label} title={notifUi.label}>
+        <Icon name="bell" />
+        <span class="site-notif-badge" data-site-notif-badge hidden></span>
+      </WorkspaceButton>
+      <div class="site-notif-popover" data-site-notif-popover role="dialog" aria-label={notifUi.label} hidden>
+        <div class="site-notif-head">
+          <div class="site-notif-head-title">
+            <strong>{notifUi.label}</strong>
+            <span class="site-notif-head-count" data-site-notif-head-count hidden></span>
+          </div>
+          <div class="site-notif-head-actions">
+            <button type="button" class="site-notif-link-btn" data-site-notif-readall hidden>{notifUi.markAll}</button>
+          </div>
+        </div>
+        <div class="site-notif-filter-row" data-site-notif-tabs hidden>
+          <button type="button" class="site-notif-tab" data-site-notif-tab="all" aria-pressed="true">{currentLocale === 'en' ? 'All' : currentLocale === 'ja' ? 'すべて' : '全部'}</button>
+          <button type="button" class="site-notif-tab" data-site-notif-tab="unread" aria-pressed="false">{currentLocale === 'en' ? 'Unread' : currentLocale === 'ja' ? '未読' : '未读'}</button>
+        </div>
+        <div class="site-notif-list" data-site-notif-list></div>
+        <div class="site-notif-foot">
+          <a href={`/${currentLocale}/announcements/`}>{notifUi.announcements}</a>
+          <a href={`/${currentLocale}/account/#notifications`}>{notifUi.openCenter}</a>
+        </div>
+      </div>
+    </div>
+    <span class="home-chrome__divider" aria-hidden="true"></span>
+    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}>{accountCopy(currentLocale).login}</a>
     <details class="home-chrome__menu" data-chrome-menu>
-      <summary aria-label={menuCopy.menu}><span>{menuCopy.menu}</span><Icon name="menu" /></summary>
+      <summary aria-label={menuCopy.menu} title={menuCopy.menu}><Icon name="menu" /></summary>
       <div class="home-chrome__panel">
         <p class="home-chrome__eyebrow">{menuCopy.title} <kbd data-search-shortcut>Ctrl+K</kbd></p>
         <div class="home-chrome__links">
@@ -163,4 +193,5 @@ const themeCopy = resolveLocaleCopy({
 
 <script>
   import '../scripts/quietChrome.js';
+  import '../scripts/siteNotifications.js';
 </script>

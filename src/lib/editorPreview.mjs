@@ -102,7 +102,30 @@ export function previewBlock(b, copy, depth = 0, document = globalThis.document)
     case 'heading': { const level=Math.max(2,Math.min(6,Number(b.level)||2)); return `<h${level}>${text}</h${level}>`; }
     case 'list': { const tag=b.ordered?'ol':'ul'; return `<${tag}>${b.text.split('\n').filter(Boolean).map(t=>`<li>${escapeHtml(t)}</li>`).join('')}</${tag}>`; }
     case 'quote': return `<blockquote>${text.replaceAll('\n','<br>')}</blockquote>`;
-    case 'image': return safeUrl(b.url) ? `<figure><img src="${escapeHtml(b.url)}" alt="${text}" loading="lazy"/><figcaption>${escapeHtml(b.caption)}</figcaption></figure>` : `<p class="ve-placeholder">${iconMarkup('plus')} ${copy.blocks.image}</p>`;
+    case 'image': {
+      if (!safeUrl(b.url)) return `<p class="ve-placeholder">${iconMarkup('plus')} ${copy.blocks.image}</p>`;
+      const sizeClass = ['compact', 'wide', 'float-right'].includes(b.size) ? ` wiki-figure--${b.size}` : '';
+      const isPrivate = /^\/_private\/(?:article|entry)-assets\/[a-f0-9]{64}$/.test(b.url || '');
+      const imgAttrs = isPrivate ? `data-article-reference="${escapeHtml(b.url)}"` : `src="${escapeHtml(b.url)}"`;
+      const creditHtml = b.credit
+        ? `<span class="wiki-figure__credit">${safeUrl(b.creditUrl) ? `<a href="${escapeHtml(b.creditUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(b.credit)}</a>` : escapeHtml(b.credit)}</span>`
+        : '';
+      const figcap = b.caption || creditHtml ? `<figcaption>${escapeHtml(b.caption || '')}${creditHtml}</figcaption>` : '';
+      return `<figure class="wiki-figure${sizeClass}"><img ${imgAttrs} alt="${text}" loading="lazy"/>${figcap}</figure>`;
+    }
+    case 'image-grid': {
+      const cols = Math.max(2, Math.min(4, Number(b.cols) || 2));
+      const items = Array.isArray(b.items) ? b.items : [];
+      if (!items.length) return `<p class="ve-placeholder">${iconMarkup('plus')} ${copy.blocks['image-grid'] || 'Image grid'}</p>`;
+      const rendered = items
+        .map((item) => {
+          const isPrivate = /^\/_private\/(?:article|entry)-assets\/[a-f0-9]{64}$/.test(item.url || '');
+          const imgAttrs = isPrivate ? `data-article-reference="${escapeHtml(item.url)}"` : `src="${escapeHtml(item.url || '')}"`;
+          return `<figure class="wiki-image-grid__item"><img ${imgAttrs} alt="${escapeHtml(item.text || '')}" loading="lazy"/>${item.caption ? `<figcaption>${escapeHtml(item.caption)}</figcaption>` : ''}</figure>`;
+        })
+        .join('');
+      return `<figure class="wiki-image-grid wiki-image-grid--cols-${cols}"><div class="wiki-image-grid__items">${rendered}</div>${b.caption ? `<figcaption>${escapeHtml(b.caption)}</figcaption>` : ''}</figure>`;
+    }
     case 'media': return previewMedia(b.provider,b.url,b.caption);
     case 'media-switcher': return renderMediaSwitcherCard(b,copy);
     case 'table': { const row=(cells,tag)=>`<tr>${cells.map(cell=>`<${tag}>${escapeHtml(cell).replaceAll('\n','<br>')}</${tag}>`).join('')}</tr>`; return `<table><thead>${row(b.rows[0]||[],'th')}</thead><tbody>${b.rows.slice(1).map(cells=>row(cells,'td')).join('')}</tbody></table>`; }

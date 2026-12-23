@@ -1,9 +1,10 @@
 /** Keep full-size sources in viewer data; only display elements receive previews. */
-export function galleryPreviewAttributes(source, {api, sizes='(max-width: 700px) 44vw, 280px', widths=[192,480,960], local={}, imageOrigin='https://images.kamitsubaki.wiki'}={}) {
+export function galleryPreviewAttributes(source, {api, sizes='(max-width: 700px) 44vw, 280px', widths=[192,480,960], local={}, imageOrigin='https://images.kamitsubaki.wiki', preserveGif=false}={}) {
  if(local[source])return local[source];
  let url;try{url=new URL(source);}catch{return {src:source};}
+ if(preserveGif&&/\.gif$/i.test(url.pathname))return {src:source};
  if(!api||url.origin!==imageOrigin||!/^\/(?:gallery\/[\w/-]+(?:\.(?:png|jpe?g|webp|gif))?|community-activities\/assets\/[\w/-]+\.(?:png|jpe?g|webp|gif))$/i.test(url.pathname)||url.search||url.hash)return {src:source};
- const candidates=widths.filter(width=>[192,480,960].includes(width));
+ const candidates=widths.filter(width=>[192,480,960,1440].includes(width));
  if(!candidates.length)return {src:source};
  const route=width=>`${api.replace(/\/$/,'')}/api/gallery/thumbnails/${width}${url.pathname}`;
  return {src:route(candidates[0]),srcset:candidates.map(width=>`${route(width)} ${width}w`).join(', '),sizes};

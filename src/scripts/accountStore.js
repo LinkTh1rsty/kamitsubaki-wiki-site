@@ -163,15 +163,20 @@ function renderChrome() {
   document.documentElement.dataset.accountSignedIn = state.viewer ? 'true' : 'false';
   document.querySelectorAll('[data-account-nav]').forEach(a=>{
     if(state.viewer){
-      try{sessionStorage.setItem('kamitsubaki-account-nav-label',state.account?.profile?.display_name||state.viewer.displayName||'');}catch{}
-      renderAccountIdentity(a);a.setAttribute('aria-label',(state.viewer.displayName||copy.title)+' · '+copy.title);a.setAttribute('aria-haspopup','dialog');
+      const displayName = state.account?.profile?.display_name||state.viewer.displayName||'';
+      try{sessionStorage.setItem('kamitsubaki-account-nav-label',displayName);}catch{}
+      renderAccountIdentity(a);
+      const fullLabel = (displayName||copy.title)+' · '+copy.title;
+      a.setAttribute('aria-label',fullLabel);
+      a.setAttribute('title',displayName||copy.title);
+      a.setAttribute('aria-haspopup','dialog');
     }else{
       if(state.auth==='checking'){
         let cached='';try{cached=sessionStorage.getItem('kamitsubaki-account-nav-label')||'';}catch{}
-        a.textContent=cached||copy.login;a.setAttribute('aria-label',copy.checking);
+        a.textContent=cached||copy.login;a.setAttribute('aria-label',copy.checking);a.removeAttribute('title');
       }else{
         try{sessionStorage.removeItem('kamitsubaki-account-nav-label');}catch{}
-        a.textContent=copy.login;a.removeAttribute('aria-label');
+        a.textContent=copy.login;a.removeAttribute('aria-label');a.removeAttribute('title');
       }
       a.removeAttribute('aria-haspopup');
     }

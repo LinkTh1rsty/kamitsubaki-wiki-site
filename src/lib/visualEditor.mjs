@@ -8,9 +8,10 @@ import { parseDocument } from 'yaml';
 import { splitShortcodeArguments } from './shortcodeArguments.mjs';
 import { resolveMediaEmbed } from './mediaEmbed.mjs';
 import { validLyricsTiming } from './editorLyrics.mjs';
+import { parseImageMetaComment } from './imageCaptions.mjs';
 
 export const entryTypes = ['songs', 'projects', 'logs', 'people', 'units', 'isotopes', 'releases', 'lives', 'organizations', 'lore', 'articles'];
-export const blockTypes = ['paragraph', 'heading', 'list', 'quote', 'image', 'table', 'media', 'ruby', 'details', 'lyrics', 'divider', 'inline', 'media-switcher', 'code', 'math'];
+export const blockTypes = ['paragraph', 'heading', 'list', 'quote', 'image', 'image-grid', 'table', 'media', 'ruby', 'details', 'lyrics', 'divider', 'inline', 'media-switcher', 'code', 'math'];
 const field = (key, zh, en, ja, required = false, type = 'text') => ({ key, labels: { zh, en, ja }, required, type });
 const common = [field('translationKey', '条目标识（各语言一致）', 'Entry key (shared across languages)', '記事キー（言語共通）', true), field('image', '封面图片地址', 'Cover image URL', 'カバー画像 URL')];
 const title = field('title', '标题', 'Title', 'タイトル', true);
@@ -37,7 +38,8 @@ export function newBlock(type) {
   const b = { id: globalThis.crypto.randomUUID(), type, text: '' };
   if (type === 'heading') b.level = '2';
   if (type === 'list') b.ordered = false;
-  if (type === 'image') Object.assign(b, { url: '', caption: '' });
+  if (type === 'image') Object.assign(b, { url: '', caption: '', size: 'default', credit: '', creditUrl: '' });
+  if (type === 'image-grid') Object.assign(b, { cols: 2, caption: '', items: [] });
   if (type === 'table') b.rows = [['', ''], ['', '']];
   if (type === 'media') Object.assign(b, { provider: 'youtube', url: '' });
   if (type === 'ruby') Object.assign(b, { kana: '', romaji: '' });
@@ -86,7 +88,32 @@ export function blockMarkdown(b, locale = 'zh') {
     case 'quote': return b.text.split('\n').map(line => `> ${escapeText(line)}`).join('\n');
     // The marker makes the visible source paragraph belong to this image on
     // import. Without it, an ordinary paragraph after an image is ambiguous.
-    case 'image': return `![${escapeText(b.text)}](${dest(b.url)})${b.caption ? `\n\n${imageCaptionMarker}\n\n${escapeText(b.caption)}` : ''}`;
+    case 'image': {
+      const size = ['compact', 'wide', 'float-right'].includes(b.size) ? b.size : 'default';
+      const credit = String(b.credit || '').trim();
+      const creditUrl = String(b.creditUrl || '').trim();
+      const hasRichMeta = size !== 'default' || Boolean(credit) || Boolean(creditUrl);
+      const imgMd = `![${escapeText(b.text)}](${dest(b.url)})`;
+      if (!hasRichMeta) {
+        return `${imgMd}${b.caption ? `\n\n${imageCaptionMarker}\n\n${escapeText(b.caption)}` : ''}`;
+      }
+      const metaObj = {
+        ...(size !== 'default' ? { size } : {}),
+        ...(credit ? { credit } : {}),
+        ...(creditUrl ? { creditUrl } : {}),
+        ...(b.caption ? { hasCaption: true } : {}),
+      };
+      return `${imgMd}\n\n<!-- wiki-editor:image ${JSON.stringify(metaObj)} -->${b.caption ? `\n\n${escapeText(b.caption)}` : ''}`;
+    }
+    case 'image-grid': {
+      const cols = Math.max(2, Math.min(4, Number(b.cols) || 2));
+      const cap = String(b.caption || '').trim();
+      const header = cap ? `{{image-grid::${cols}::${shortcodeArg(cap)}}}` : `{{image-grid::${cols}}}`;
+      const body = (b.items || [])
+        .map((item) => `![${escapeText(item.text || '')}](${dest(item.url || '')})${item.caption ? `\n\n${imageCaptionMarker}\n\n${escapeText(item.caption)}` : ''}`)
+        .join('\n\n');
+      return `${header}\n\n${body}\n\n{{/image-grid}}`;
+    }
     case 'table': return b.rows.map((row, i) => `| ${row.map(cell => escapeText(cell).replaceAll('\n', '<br>')).join(' | ')} |${i === 0 ? '\n| ' + row.map(() => '---').join(' | ') + ' |' : ''}`).join('\n');
     case 'media': return `@[${b.provider}](${dest(b.url)}${b.caption ? ` "${String(b.caption).replaceAll('\\','\\\\').replaceAll('"','\\"')}"` : ''})`;
     case 'ruby': return `{{ruby::${shortcodeArg(b.text)}::${shortcodeArg(b.kana)}${b.romaji ? `::${shortcodeArg(b.romaji)}` : ''}}}`;
@@ -172,6 +199,7 @@ export function validateDraft(draft) {
   if (draft.path && (!validPath(draft.path) || !draft.path.startsWith(`src/content/${draft.kind}/`) || !draft.path.endsWith(`/${draft.meta.locale}.md`))) errors.push('path');
   for (const b of draft.blocks) {
     if (b.type === 'image' && !safeUrl(b.url)) errors.push('url');
+    if (b.type === 'image-grid' && (!Array.isArray(b.items) || !b.items.length || b.items.some(item => !safeUrl(item.url)))) errors.push('url');
     if (b.type === 'media' && !resolveMediaEmbed(b.provider, b.url)) errors.push('url');
     if (b.type === 'inline' && (!['ruby','spoiler','mark','abbr','kbd','time','small','sub','sup','zh-variant'].includes(b.kind) || b.args.filter((arg,i)=>b.kind!=='ruby'||i<2||arg).some(arg => !String(arg).trim() || /[{}\n]/.test(arg)))) errors.push('inline');
     if (b.type === 'media-switcher' && (!b.title || /[{}\n]/.test(b.title) || b.items.length < 2 || b.items.length > 6 || b.items.some(item=>!resolveMediaEmbed(item.provider,item.url)))) errors.push('media-switcher');
@@ -246,6 +274,27 @@ export function parseVisualBlocks(body) {
     const imageMatch=line.match(/^!\[((?:\\.|[^\]\\])*)\]\((.+)\)$/);
     if(fence) {i++;const content=[];while(i<lines.length&&!new RegExp(`^${fence[1][0]}{${fence[1].length},}\\s*$`).test(lines[i]))content.push(lines[i++]);if(i<lines.length)i++;block={...newBlock('code'),text:content.join('\n'),language:fence[2]||'text'};}
     else if(line.trim()==='$$') {i++;const content=[];while(i<lines.length&&lines[i].trim()!=='$$')content.push(lines[i++]);if(i<lines.length)i++;block={...newBlock('math'),text:content.join('\n')};}
+    else if(/^\{\{image-grid(?:::|\}\})/.test(line)) {
+      const open = line.match(/^\{\{image-grid((?:::(?:\\.|[^{}])*)?)\}\}$/i);
+      i++;
+      const inner = [];
+      let closed = false;
+      while (i < lines.length) {
+        if (lines[i].trim() === '{{/image-grid}}') { closed = true; i++; break; }
+        inner.push(lines[i++]);
+      }
+      if (!open || !closed) {
+        block = { ...newBlock('preserved'), text: lines.slice(start, i).join('\n') };
+      } else {
+        const args = open[1]?.startsWith('::') ? splitShortcodeArguments(open[1]) : [];
+        const colsNum = Number(args[0]);
+        const cols = Number.isInteger(colsNum) && colsNum >= 2 && colsNum <= 4 ? colsNum : 2;
+        const caption = String(args[1] || '').trim();
+        const parsedInner = parseVisualBlocks(inner.join('\n'));
+        const items = parsedInner.filter(item => item.type === 'image').map(item => ({ url: item.url, text: item.text, caption: item.caption || '' }));
+        block = items.length ? { ...newBlock('image-grid'), cols, caption, items } : { ...newBlock('preserved'), text: lines.slice(start, i).join('\n') };
+      }
+    }
     else if(/^\{\{(?:details|media-switcher)::/.test(line)) {
       const name=line.startsWith('{{details')?'details':'media-switcher', open=line.match(/^\{\{[a-z-]+(::(?:\\.|[^{}])+)\}\}$/); i++; let depth=1;const inner=[];
       while(i<lines.length){if(lines[i].startsWith(`{{${name}::`))depth++;if(lines[i]===`{{/${name}}}`&&--depth===0){i++;break;}inner.push(lines[i++]);}
@@ -272,11 +321,28 @@ export function parseVisualBlocks(body) {
           while(i<lines.length&&lines[i].trim())i++;
           block.caption=unescapeImageText(lines.slice(caption,i).join('\n'));
         }
+      } else {
+        const meta=parseImageMetaComment(lines[marker]);
+        if(meta){
+          block.size=meta.size;
+          block.credit=meta.credit;
+          block.creditUrl=meta.creditUrl;
+          i=marker+1;
+          if(meta.hasCaption){
+            let caption=i;
+            while(caption<lines.length&&!lines[caption].trim())caption++;
+            if(caption<lines.length&&lines[caption].trim()){
+              i=caption+1;
+              while(i<lines.length&&lines[i].trim())i++;
+              block.caption=unescapeImageText(lines.slice(caption,i).join('\n'));
+            }
+          }
+        }
       }
     }
     else if(/^---+$/.test(line)){block=newBlock('divider');i++;}
     else if(/^<(?:div|details|figure|table)\b/i.test(line)) {const tag=line.match(/^<([a-z]+)/i)[1];let depth=0;do{depth+=(lines[i].match(new RegExp(`<${tag}\\b`,'gi'))||[]).length-(lines[i].match(new RegExp(`</${tag}>`,'gi'))||[]).length;i++;}while(i<lines.length&&depth>0);block={...newBlock('paragraph'),text:lines.slice(start,i).join('\n')};}
-    else {i++;while(i<lines.length&&lines[i].trim()&&!/^#{2,6} |^\{\{(?:details|media-switcher|lyrics-controls)::|^@\[/.test(lines[i]))i++;block={...newBlock('paragraph'),text:lines.slice(start,i).join('\n')};}
+    else {i++;while(i<lines.length&&lines[i].trim()&&!/^#{2,6} |^\{\{(?:details|media-switcher|image-grid|lyrics-controls)(?:::|\}\})|^@\[/.test(lines[i]))i++;block={...newBlock('paragraph'),text:lines.slice(start,i).join('\n')};}
     push(block,lines.slice(start,i).join('\n'));
   }
   return blocks;
