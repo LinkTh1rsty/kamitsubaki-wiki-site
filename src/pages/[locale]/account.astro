@@ -258,6 +258,16 @@ const cloudmailUi = locale === 'ja'
           </header>
           <div data-profile-component></div>
           <p class="account-inline-status" data-profile-status role="status"></p>
+          <div class="account-credit-privacy" data-credit-privacy>
+            <label class="account-credit-privacy__toggle">
+              <input type="checkbox" data-credit-visible checked />
+              <span>
+                <strong>{locale === 'en' ? 'Show my profile on the public contributors list' : locale === 'ja' ? '公開貢献者名簿に自分のプロフィールを表示する' : '在公开共建者名录中展示我的署名与头像'}</strong>
+                <small>{locale === 'en' ? 'When enabled, your approved public edits, articles, gallery sets, events and fan groups appear under your display name. Turn off to stay anonymous.' : locale === 'ja' ? '有効にすると、承認・公開された項目編集、記事、ギャラリー、企画・グループ投稿があなたの表示名で掲載されます。オフにすると匿名になります。' : '开启后，你已过审并公开的词条、文章、图库、时间轴、企划与同好群贡献将以你的公开昵称上榜；关闭后公开榜与动态流将隐去你的署名。'}</small>
+              </span>
+            </label>
+            <p class="account-inline-status" data-credit-privacy-status role="status"></p>
+          </div>
         </section>
 
         <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden>

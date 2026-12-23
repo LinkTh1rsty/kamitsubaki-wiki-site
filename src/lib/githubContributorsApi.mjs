@@ -522,10 +522,34 @@ export function mergeContributorSources(officialGithub, backendSummary) {
     return officialGithub;
   }
 
+  // If the backend already unified GitHub + in-site submissions, preserve it as authoritative
+  // and only enrich missing repo metadata or activityCalendar from direct GitHub API.
+  if (backendSummary.source === 'unified-observatory') {
+    const repo = backendSummary.repo?.stars || backendSummary.repo?.forks
+      ? backendSummary.repo
+      : { ...(backendSummary.repo || {}), ...(officialGithub.repo || {}) };
+    return {
+      ...backendSummary,
+      repo,
+      totals: {
+        ...(backendSummary.totals || {}),
+        stars: Number(repo?.stars || backendSummary.totals?.stars || 0),
+        forks: Number(repo?.forks || backendSummary.totals?.forks || 0),
+        openIssues: Number(repo?.openIssues || backendSummary.totals?.openIssues || 0),
+      },
+      activityCalendar: backendSummary.activityCalendar || officialGithub.activityCalendar || null,
+    };
+  }
+
   const localByLogin = new Map();
+  const nonGithubLocals = [];
   for (const item of backendSummary.topContributors || []) {
+    if (isGithubBot(item)) continue;
     const login = String(item.githubLogin || '').trim().toLowerCase();
-    if (!login || isGithubBot(item)) continue;
+    if (!login) {
+      nonGithubLocals.push(item);
+      continue;
+    }
     const prev = localByLogin.get(login);
     if (!prev || Number(item.contributionCount || 0) > Number(prev.contributionCount || 0)) {
       localByLogin.set(login, item);
@@ -544,6 +568,10 @@ export function mergeContributorSources(officialGithub, backendSummary) {
       displayName: local?.displayName && local.displayName !== 'Contributor' ? local.displayName : gh.displayName,
       avatarUrl: gh.avatarUrl || local?.avatarUrl || '',
       profileUrl: gh.profileUrl || local?.profileUrl || '',
+      wikiUserId: local?.wikiUserId || '',
+      profileKind: local?.profileKind || 'github',
+      breakdown: local?.breakdown || null,
+      badges: local?.badges || null,
       contentContributionCount: Number(local?.contentContributionCount || 0),
       functionalContributionCount: Number(local?.functionalContributionCount || 0),
       entryCount: Number(local?.entryCount || 0),
@@ -555,6 +583,9 @@ export function mergeContributorSources(officialGithub, backendSummary) {
   for (const [key, local] of localByLogin.entries()) {
     if (seen.has(key)) continue;
     merged.push({ ...local, githubContributions: Number(local.contributionCount || 0) });
+  }
+  for (const local of nonGithubLocals) {
+    merged.push({ ...local });
   }
 
   merged.sort((a, b) => Number(b.contributionCount || 0) - Number(a.contributionCount || 0));
@@ -578,7 +609,7 @@ export function mergeContributorSources(officialGithub, backendSummary) {
 
   const repo = officialGithub.repo || backendSummary.repo;
   return {
-    source: 'github-official-api',
+    source: nonGithubLocals.length ? 'unified-observatory' : 'github-official-api',
     repo,
     totals: {
       contributors: topContributors.length,
@@ -591,6 +622,8 @@ export function mergeContributorSources(officialGithub, backendSummary) {
       forks: Number(repo?.forks || backendSummary.totals?.forks || 0),
       openIssues: Number(repo?.openIssues || backendSummary.totals?.openIssues || 0),
     },
+    siteContributions: Number(backendSummary.siteContributions || 0),
+    categoryTotals: backendSummary.categoryTotals || null,
     topContributors,
     recent,
     activityCalendar: officialGithub.activityCalendar || backendSummary.activityCalendar || null,

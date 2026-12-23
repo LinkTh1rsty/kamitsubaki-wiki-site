@@ -7,8 +7,25 @@ export function initializeSupportNavigation(page) {
   const panels = [...page.querySelectorAll('[data-support-panel]')];
   const container = page.querySelector('.support-panels');
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const isStory = page.dataset.supportLayout === 'story';
   let active;
   let scrollFrame;
+
+  function setCurrentTab(panelId) {
+    tabs.forEach(tab => {
+      if (tab.dataset.supportTab === panelId) tab.setAttribute('aria-current', 'location');
+      else tab.removeAttribute('aria-current');
+    });
+  }
+
+  function syncLanguageLinks() {
+    document.querySelectorAll('.site-nav__language-switcher a').forEach(link => {
+      const url = new URL(link.href);
+      url.search = location.search;
+      url.hash = location.hash;
+      link.href = url.href;
+    });
+  }
 
   function select({ align = false } = {}) {
     let hash = '';
@@ -17,20 +34,29 @@ export function initializeSupportNavigation(page) {
     const requested = page.contains(target) ? target?.closest('[data-support-panel]') : null;
     const panel = panels.includes(requested) ? requested : panels[0];
     const previous = active;
-    const focusWasHidden = panels.some(item => item !== panel && item.contains(document.activeElement));
     active = panel;
+
+    if (isStory) {
+      panels.forEach(item => { item.hidden = false; });
+      setCurrentTab(panel.id);
+      syncLanguageLinks();
+      cancelAnimationFrame(scrollFrame);
+      if (align && (requested || target)) scrollFrame = requestAnimationFrame(() => {
+        const shell = nav.closest?.('[data-workspace-nav-shell]');
+        const topOffset = shell ? parseFloat(getComputedStyle(shell).top || '0') : 0;
+        const offset = topOffset + (nav.offsetHeight || 0) + 18;
+        const anchor = requested ? target : panel;
+        const top = anchor.getBoundingClientRect().top;
+        window.scrollTo({ top: Math.max(0, window.scrollY + top - offset), behavior: reduced.matches ? 'instant' : 'smooth' });
+      });
+      return;
+    }
+
+    const focusWasHidden = panels.some(item => item !== panel && item.contains(document.activeElement));
     panels.forEach(item => { item.hidden = item !== panel; });
-    tabs.forEach(tab => {
-      if (tab.dataset.supportTab === panel.id) tab.setAttribute('aria-current', 'location');
-      else tab.removeAttribute('aria-current');
-    });
+    setCurrentTab(panel.id);
     page.dataset.supportEnhanced = '';
-    document.querySelectorAll('.site-nav__language-switcher a').forEach(link => {
-      const url = new URL(link.href);
-      url.search = location.search;
-      url.hash = location.hash;
-      link.href = url.href;
-    });
+    syncLanguageLinks();
     if (focusWasHidden) tabs.find(tab => tab.dataset.supportTab === panel.id).focus({ preventScroll: true });
     if (previous && previous !== panel) {
       revealPanel(container, { direction: panels.indexOf(panel) > panels.indexOf(previous) ? 1 : -1 });
@@ -46,6 +72,17 @@ export function initializeSupportNavigation(page) {
         window.scrollTo({ top: Math.max(0, window.scrollY + top - offset), behavior: reduced.matches ? 'instant' : 'smooth' });
       }
     });
+  }
+
+  if (isStory && typeof IntersectionObserver === 'function') {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (visible.length) setCurrentTab(visible[0].target.id);
+      },
+      { rootMargin: '-20% 0px -65% 0px', threshold: 0.01 },
+    );
+    panels.forEach((panel) => observer.observe(panel));
   }
 
   page.addEventListener('click', event => {

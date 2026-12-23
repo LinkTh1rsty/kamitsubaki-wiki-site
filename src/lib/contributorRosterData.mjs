@@ -7,7 +7,8 @@ function contributorKey(contributor = {}) {
 }
 
 function commitKey(event, index) {
-  return event.commitSha || event.commitUrl || `event:${index}`;
+  if (event.source === 'site-contribution' && event.id) return event.id;
+  return event.commitSha || event.commitUrl || event.id || `event:${index}`;
 }
 
 function sortLocales(locales) {

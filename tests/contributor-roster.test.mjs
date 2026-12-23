@@ -340,7 +340,9 @@ test('contributor renderer builds honor wall cards, readable activity, and retry
   assert.match(script, /contributor-roster__rank/);
   assert.match(script, /renderOwner/);
   assert.match(script, /contributor-roster__breakdown/);
-  assert.match(script, /topLimit', '24/);
+  assert.match(script, /topLimit', '60/);
+  assert.match(script, /data-contributor-track/);
+  assert.match(script, /data-contributor-feed/);
   assert.match(script, /contributor-roster__actions/);
   assert.doesNotMatch(script, /dataset\.syntaxHref/);
   assert.doesNotMatch(script, /dataset\.formatHref/);

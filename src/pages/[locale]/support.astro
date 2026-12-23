@@ -1,6 +1,5 @@
 ---
 import WorkspaceButton from '../../components/WorkspaceButton.astro';
-import AfdianWidget from '../../components/AfdianWidget.astro';
 import SupportHero from '../../components/SupportHero.astro';
 import Icon from '../../components/Icon.astro';
 import WorkspaceShell from '../../components/WorkspaceShell.astro';
@@ -22,10 +21,16 @@ const locale=Astro.params.locale??defaultLocale,homeContent=getLocalizedSite(awa
 const apiBase=import.meta.env.PUBLIC_SUPPORT_API_BASE||import.meta.env.PUBLIC_AI_OBSERVER_API_BASE||'https://api.kamitsubaki.wiki';
 const data=getSupportData(),view=renderSupportData({...data,sponsors:data.sponsors.filter(item=>item.public),annualReports:data.annualReports.map(report=>({...report,entries:report.entries||[]}))},copy,locale,apiBase,true);
 const currentPath='/support/',metadata={title:`${copy.title} - Kamitsubaki Studio Fan Wiki`,description:copy.intro,canonicalPath:`/${locale}${currentPath}`};
+const selfServiceTip=locale==='en'
+  ? { prefix: 'Already linked your Wiki account?', action: 'Edit your display name, avatar & message in Account', suffix: '' }
+  : locale==='ja'
+    ? { prefix: 'Wiki アカウント連携済みですか？', action: 'アカウント設定で表示名・アイコン・ひとことを更新', suffix: '' }
+    : { prefix: '已绑定 Wiki 账号的支持者，可直接前往', action: '个人中心修改昵称、头像与寄语', suffix: '（无需重复申请私信链接）。' };
+const rosterLinkLabel=locale==='en'?'View contributors directory':locale==='ja'?'貢献者名簿を見る':'查看共建者名录';
 ---
 <BaseLayout lang={locale} metadata={metadata} alternates={supportedLocales.map(code=>({locale:code,href:`/${code}${currentPath}`}))}>
  <SiteNav navItems={homeContent.navItems} localeLinks={buildLocaleLinks(homeContent,locale,currentPath)} brandLines={homeContent.hero.brandLines} homeHref={`/${locale}/`}/>
- <WorkspaceShell width="wide" class="support-shell" data-support-page data-api-base={apiBase} data-locale={locale}>
+ <WorkspaceShell width="wide" class="support-shell" data-support-page data-support-layout="story" data-api-base={apiBase} data-locale={locale}>
   <script is:inline type="application/json" data-support-copy set:html={JSON.stringify(copy).replace(/</g,'\u003c')}/>
   <WorkspaceHeader title={copy.heroTitle} intro={copy.intro} eyebrow="SUPPORT THE OBSERVATORY" backHref={`/${locale}/`} backLabel={copy.home}/>
   <SupportHero locale={locale}/>
@@ -36,12 +41,22 @@ const currentPath='/support/',metadata={title:`${copy.title} - Kamitsubaki Studi
     <div class="support-heading support-other-heading"><p class="support-eyebrow">DIRECT SUPPORT</p><h2>{copy.channelsTitle}</h2><p>{copy.channelsIntro}</p></div>
     <div class="support-channels" data-support-channels set:html={view.channels}/>
     <p class="support-free-note">{copy.freeNote}</p>
-    <AfdianWidget locale={locale}/>
    </section>
    <section class="support-section support-costs" id="running-costs" data-support-panel aria-labelledby="support-costs-title"><div class="support-heading"><p class="support-eyebrow">PROJECT UPKEEP</p><h2 id="support-costs-title">{copy.costsTitle}</h2><p>{copy.costsIntro}</p></div><div data-support-costs set:html={view.costs}/></section>
    <section class="support-section support-transparency" id="transparency" data-support-panel aria-labelledby="support-transparency-title"><div class="support-heading"><p class="support-eyebrow">TRANSPARENCY</p><h2 id="support-transparency-title">{copy.reportsTitle}</h2><p>{copy.reportsIntro}</p></div><div class="support-records"><div class="support-reports" data-support-reports set:html={view.reports}/><p class="support-note support-accounting">{copy.accountingNote}</p></div></section>
-   <section class="support-section support-thanks" id="sponsor-wall" data-support-panel aria-labelledby="support-wall-title"><div class="support-heading"><p class="support-eyebrow">OUR OBSERVERS</p><h2 id="support-wall-title">{copy.wallTitle}</h2><p>{copy.wallIntro}</p></div><div data-support-wall set:html={view.wall}/><p class="support-wall-help">{c.wallHelp}</p><p class="support-wall-help">{c.reissue} <a href="/support/profile/">{c.reissueAction}</a></p><p class="support-note">{copy.wallPrivacy}</p></section>
+   <section class="support-section support-thanks" id="sponsor-wall" data-support-panel aria-labelledby="support-wall-title"><div class="support-heading"><p class="support-eyebrow">OUR OBSERVERS</p><h2 id="support-wall-title">{copy.wallTitle}</h2><p>{copy.wallIntro}</p></div><div data-support-wall set:html={view.wall}/><p class="support-wall-help">{c.wallHelp}</p><p class="support-wall-help">{selfServiceTip.prefix} <a href={`/${locale}/account/#profile`}>{selfServiceTip.action}</a>{selfServiceTip.suffix}</p><p class="support-wall-help">{c.reissue} <a href="/support/profile/">{c.reissueAction}</a></p><p class="support-note">{copy.wallPrivacy}</p></section>
   </div>
+  <section class="support-community" aria-labelledby="support-community-title">
+   <span class="support-community__mark" aria-hidden="true">✦</span>
+   <div>
+    <h3 id="support-community-title">{copy.communityTitle}</h3>
+    <p>{copy.communityBody}</p>
+   </div>
+   <div class="support-community__links">
+    <WorkspaceButton href={`/${locale}/contribute/`}>{copy.contribute}<Icon name="arrow-right"/></WorkspaceButton>
+    <WorkspaceButton tone="quiet" href={`/${locale}/contributors/`}>{rosterLinkLabel}</WorkspaceButton>
+   </div>
+  </section>
   <aside class="support-disclaimer" aria-labelledby="support-disclaimer-title"><h2 id="support-disclaimer-title">{copy.disclaimerTitle}</h2><div>{copy.disclaimer.map(paragraph=><p>{paragraph}</p>)}</div></aside>
  </WorkspaceShell>
  <SiteFooter footer={homeContent.footer}/>

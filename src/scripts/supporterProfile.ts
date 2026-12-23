@@ -9,6 +9,7 @@ if (root) {
   const el = <T extends Element = HTMLElement>(selector: string) => page.querySelector<T>(selector)!;
   const form=el<HTMLFormElement>('[data-profile-form]'), status=el('[data-profile-status]'),
     name=el<HTMLInputElement>('[name=name]'), email=el<HTMLInputElement>('[name=email]'),
+    publicMessage=el<HTMLInputElement>('[name=publicMessage]'),
     file=el<HTMLInputElement>('[data-avatar-input]'), code=el<HTMLInputElement>('[data-email-code]'),
     send=el<HTMLButtonElement>('[data-code-send]'), confirmCode=el<HTMLButtonElement>('[data-code-confirm]'),
     submit=el<HTMLButtonElement>('[data-profile-submit]'), done=el('[data-profile-done]'),
@@ -79,6 +80,7 @@ if (root) {
     form.hidden=true;done.hidden=false;
     el('[data-done-title]').textContent=state==='approved'?'已通过审核':state==='rejected'?'请修改后重新提交':'已提交，等待审核';
     el('[data-done-name]').textContent=name.value;el('[data-done-email]').textContent=email.value;
+    const msgEl=page.querySelector('[data-done-message]');if(msgEl)msgEl.textContent=publicMessage.value.trim()||'（未填写）';
     el('[data-done-verify]').textContent=state==='rejected'?`退回原因：${reason}`:state==='approved'?'自定义资料已公开。后续修改需要重新审核，期间保留当前展示。':'通过或退回时会发送结果邮件。无需重复登记，原有公开资料保持展示。';
     el('[data-profile-edit]').textContent=state==='rejected'?'修改后重新提交':'修改资料';
     report(state==='approved'?'资料已通过审核。':state==='rejected'?`请修改后重新提交：${reason}`:'资料已提交，正在等待管理员审核。');
@@ -89,6 +91,7 @@ if (root) {
       if(!/^[\w-]{40,100}$/.test(token))throw new ProfileRequestError('请打开爱发电私信或邮件中的完整专属链接，也可以在下方申请补发。','invitation_required');
       const data=await request('/profile'), p=data.profile;
       name.value=p?.name||data.person.name||data.person.afdianName||'';email.value=p?.email||data.person.email||'';
+      publicMessage.value=p?.publicMessage??data.person.publicMessage??'';
       version=p?.version||0;avatarId=p?.avatarId||data.person.avatarId||'';existingWikiUserId=data.person.wikiUserId||'';
       verifiedEmail=data.emailVerified?address():'';expired=false;dirty=false;
       form.hidden=false;done.hidden=true;reissue.hidden=true;
@@ -140,7 +143,7 @@ if (root) {
     if(wantsBinding()&&existingWikiUserId&&wikiUserId!==existingWikiUserId){report('此份贡献已有账号绑定，不会替换。请选“以后再绑定”保留原账号，或联系管理员核对。',true);return;}
     lock(true);showLoading('正在提交资料…');
     try{
-      const result=await request('/profile',{name:name.value.trim(),email:address(),avatarId,version,...(wantsBinding()?{wikiUserId}:{})});
+      const result=await request('/profile',{name:name.value.trim(),email:address(),avatarId,publicMessage:publicMessage.value.trim(),version,...(wantsBinding()?{wikiUserId}:{})});
       version=result.version;dirty=false;showDone('pending');
     }catch(error){
       // Do not silently advance a stale version and overwrite another window's update.

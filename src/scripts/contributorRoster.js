@@ -97,13 +97,16 @@ function renderRepoBadge(source, repoFallback, copy, { stale = false } = {}) {
     defaultBranch: 'main',
     license: '',
   };
+  const isUnified = source?.source === 'unified-observatory' && !stale;
   const isOfficial = source?.source === 'github-official-api' && !stale;
   const isFresh = !stale;
-  const sourceLabel = isOfficial
-    ? (copy.sourceOfficial || 'GitHub API')
-    : isFresh
-      ? (copy.sourceOfficial || 'GitHub API')
-      : (copy.sourceCached || 'Cached');
+  const sourceLabel = isUnified
+    ? (copy.sourceOfficial || 'Live Sync')
+    : isOfficial
+      ? (copy.sourceGithub || copy.sourceOfficial || 'GitHub API')
+      : isFresh
+        ? (copy.sourceOfficial || 'Live Sync')
+        : (copy.sourceCached || 'Cached');
   return `
     <div class="contributor-roster__repo-pill">
       <a class="contributor-roster__repo-link" href="${escapeHtml(repo.htmlUrl)}" target="_blank" rel="noopener noreferrer">
@@ -124,7 +127,27 @@ function renderRepoBadge(source, repoFallback, copy, { stale = false } = {}) {
   `;
 }
 
-function renderSpectrumBar(topContributors, totalCommits, copy) {
+function renderSpectrumBar(topContributors, totalCommits, copy, categoryTotals = null) {
+  if (categoryTotals) {
+    const items = [
+      { key: 'entry', count: Number(categoryTotals.entry || 0) },
+      { key: 'article', count: Number(categoryTotals.article || 0) },
+      { key: 'gallery', count: Number(categoryTotals.gallery || 0) },
+      { key: 'timeline', count: Number(categoryTotals.timeline || 0) },
+      { key: 'community', count: Number(categoryTotals.community || 0) + Number(categoryTotals.community_group || 0) },
+      { key: 'code', count: Number(categoryTotals.code || 0) },
+    ].filter((item) => item.count > 0);
+    if (items.length > 1) {
+      const denom = items.reduce((sum, item) => sum + item.count, 0) || 1;
+      const segs = items.map((item) => {
+        const pct = Math.max(2, (item.count / denom) * 100);
+        const pctLabel = (Math.round((item.count / denom) * 1000) / 10).toFixed(1);
+        const label = copy.categoryLabels?.[item.key] || item.key;
+        return `<span class="contributor-roster__spectrum-seg" data-cat="${escapeHtml(item.key)}" style="flex-grow:${pct.toFixed(2)}" title="${escapeHtml(`${label} · ${item.count} (${pctLabel}%)`)}"></span>`;
+      });
+      return `<div class="contributor-roster__spectrum" role="img" aria-label="${escapeHtml(copy.shareLabel || 'Contribution share')}">${segs.join('')}</div>`;
+    }
+  }
   if (!topContributors.length) return '';
   const lead = topContributors.slice(0, 6);
   const leadTotal = lead.reduce((sum, item) => sum + Number(item.contributionCount || 0), 0);
@@ -234,7 +257,74 @@ function renderActivityHeatmap(source, copy) {
   `;
 }
 
-function renderBreakdown(contributor, copy) {
+function getTrackCount(contributor, track = 'all') {
+  const b = contributor?.breakdown;
+  if (!b) {
+    if (track === 'entries') return Number(contributor?.contentContributionCount || 0);
+    if (track === 'code') return Number(contributor?.functionalContributionCount || 0);
+    if (track === 'all') return Number(contributor?.contributionCount || 0);
+    return 0;
+  }
+  switch (track) {
+    case 'entries':
+      return Number(b.entry || 0) + Number(b.timeline || 0);
+    case 'articles':
+      return Number(b.article || 0);
+    case 'gallery':
+      return Number(b.gallery || 0);
+    case 'community':
+      return Number(b.community || 0) + Number(b.community_group || 0);
+    case 'code':
+      return Number(b.code || 0);
+    default:
+      return Number(contributor?.contributionCount || 0);
+  }
+}
+
+function renderIdentityBadges(contributor, copy, isOwner = false) {
+  const chips = [];
+  if (isOwner) {
+    chips.push(`<span class="contributor-roster__owner-inline" data-owner="true">${escapeHtml(copy.ownerBadge)}</span>`);
+  }
+  if (contributor?.badges?.isCollaborator && copy.collaboratorBadge) {
+    chips.push(`<span class="contributor-roster__badge contributor-roster__badge--collab">${escapeHtml(copy.collaboratorBadge)}</span>`);
+  }
+  const tier = contributor?.badges?.supporterTier;
+  if (tier && copy.supporterTiers?.[tier]) {
+    chips.push(`<span class="contributor-roster__badge contributor-roster__badge--supporter" data-supporter-tier="${escapeHtml(tier)}"><i aria-hidden="true"></i>${escapeHtml(copy.supporterTiers[tier])}</span>`);
+  }
+  return chips.join('');
+}
+
+function renderBreakdown(contributor, copy, { compact = false } = {}) {
+  const b = contributor?.breakdown;
+  if (b) {
+    const labels = copy.categoryLabels || {};
+    const pills = [
+      { key: 'entry', n: Number(b.entry || 0) },
+      { key: 'article', n: Number(b.article || 0) },
+      { key: 'gallery', n: Number(b.gallery || 0), extra: Number(b.galleryImages || 0) },
+      { key: 'timeline', n: Number(b.timeline || 0) },
+      { key: 'community', n: Number(b.community || 0) },
+      { key: 'community_group', n: Number(b.community_group || 0) },
+      { key: 'code', n: Number(b.code || 0) },
+    ].filter((item) => item.n > 0);
+    if (pills.length) {
+      const visible = compact ? pills.slice(0, 4) : pills.slice(0, 5);
+      return `
+        <span class="contributor-roster__breakdown contributor-roster__breakdown--pills">
+          ${visible
+            .map((item) => {
+              const title = item.key === 'gallery' && item.extra > 0 && labels.galleryImages
+                ? `${labels[item.key] || item.key} ${item.n} · ${labels.galleryImages.replace('{n}', String(item.extra))}`
+                : `${labels[item.key] || item.key} ${item.n}`;
+              return `<span class="contributor-roster__cat-pill" data-cat="${escapeHtml(item.key)}" title="${escapeHtml(title)}">${escapeHtml(labels[item.key] || item.key)} <strong>${item.n}</strong></span>`;
+            })
+            .join('')}
+        </span>
+      `;
+    }
+  }
   const content = Number(contributor.contentContributionCount || 0);
   const functional = Number(contributor.functionalContributionCount || 0);
   if (content === 0 && functional === 0) return '';
@@ -248,33 +338,33 @@ function renderBreakdown(contributor, copy) {
   `;
 }
 
-function renderPodiumCard(contributor, copy, ownerLogin, totalCommits, maxCount) {
+function renderPodiumCard(contributor, copy, ownerLogin, totalCommits, maxCount, track = 'all') {
   const name = contributor.displayName || contributor.githubLogin || 'Contributor';
   const login = contributor.githubLogin || '';
   const isOwner = sameLogin(contributor, ownerLogin);
-  const count = Number(contributor.contributionCount || 0);
-  const share = computeShare(contributor, totalCommits);
+  const count = getTrackCount(contributor, track);
+  const share = track === 'all' ? computeShare(contributor, totalCommits) : Math.round((count / Math.max(1, totalCommits)) * 1000) / 10;
   const barWidth = Math.max(6, Math.min(100, Math.round((count / Math.max(1, maxCount)) * 100)));
   const rankNum = String(contributor.rank || 0).padStart(2, '0');
   const tag = contributor.profileUrl ? 'a' : 'div';
   const link = contributor.profileUrl
     ? ` href="${escapeHtml(contributor.profileUrl)}" target="_blank" rel="noopener noreferrer"`
     : '';
-  const badgeText = isOwner ? copy.ownerBadge : (contributor.rank === 1 ? copy.topPodiumBadge : '');
+  const badgesHtml = renderIdentityBadges(contributor, copy, isOwner) || (contributor.rank === 1 ? `<span class="contributor-roster__owner-inline" data-owner="false">${escapeHtml(copy.topPodiumBadge)}</span>` : '');
 
   return `
     <${tag} class="contributor-roster__podium-card" data-rank="${contributor.rank || 0}"${link}>
       <div class="contributor-roster__podium-shell">
         <div class="contributor-roster__podium-head">
           <span class="contributor-roster__rank"><small>${escapeHtml(copy.rankLabel)}</small>#${rankNum}</span>
-          ${badgeText ? `<span class="contributor-roster__owner-inline" data-owner="${isOwner ? 'true' : 'false'}">${escapeHtml(badgeText)}</span>` : ''}
+          <span class="contributor-roster__badges-row">${badgesHtml}</span>
           ${contributor.profileUrl ? `<span class="contributor-roster__profile-arrow" aria-hidden="true">${iconMarkup('arrow-up-right', { width: 14, height: 14 })}</span>` : ''}
         </div>
         <div class="contributor-roster__podium-person">
           <span class="contributor-roster__avatar contributor-roster__avatar--podium">${renderAvatar(contributor)}</span>
           <span class="contributor-roster__identity">
             <strong>${escapeHtml(name)}</strong>
-            ${login ? `<span class="contributor-roster__handle">@${escapeHtml(login)}</span>` : ''}
+            ${login ? `<span class="contributor-roster__handle">@${escapeHtml(login)}</span>` : `<span class="contributor-roster__handle">${escapeHtml(copy.siteContributorLabel || 'Site contributor')}</span>`}
           </span>
         </div>
         <div class="contributor-roster__podium-metric">
@@ -312,11 +402,11 @@ function renderOwner(owner, copy) {
     : `<div class="contributor-roster__owner">${body}</div>`;
 }
 
-function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommits = 0, maxCount = 1) {
+function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommits = 0, maxCount = 1, track = 'all') {
   const name = contributor.displayName || contributor.githubLogin || 'Contributor';
   const login = contributor.githubLogin || '';
   const isOwner = mode !== 'entry' && sameLogin(contributor, ownerLogin);
-  const count = Number(contributor.contributionCount || 0);
+  const count = mode === 'entry' ? Number(contributor.contributionCount || 0) : getTrackCount(contributor, track);
   const barWidth = Math.max(4, Math.min(100, Math.round((count / Math.max(1, maxCount)) * 100)));
   const rank = mode !== 'entry'
     ? `<span class="contributor-roster__rank"><small>${escapeHtml(copy.rankLabel)}</small>#${String(contributor.rank || 0).padStart(2, '0')}</span>`
@@ -325,15 +415,14 @@ function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommit
     ? `${count} ${escapeHtml(copy.commitsShort || copy.contributions)}`
     : login
       ? `@${escapeHtml(login)}`
-      : `${count} ${escapeHtml(copy.commitsShort || copy.contributions)}`;
-  const compactBreakdown = mode === 'full' && (Number(contributor.contentContributionCount || 0) > 0 || Number(contributor.functionalContributionCount || 0) > 0)
-    ? `<span class="contributor-roster__person-submeta">${escapeHtml(copy.sortContent || copy.contentContributions)} ${Number(contributor.contentContributionCount || 0)} · ${escapeHtml(copy.sortFunctional || copy.functionalContributions)} ${Number(contributor.functionalContributionCount || 0)}</span>`
-    : '';
+      : escapeHtml(copy.siteContributorLabel || `${count} ${copy.commitsShort || copy.contributions}`);
+  const badgesHtml = mode !== 'entry' ? renderIdentityBadges(contributor, copy, isOwner) : '';
+  const compactBreakdown = mode !== 'entry' ? renderBreakdown(contributor, copy, { compact: true }) : '';
   const body = `
     ${rank}
     <span class="contributor-roster__avatar">${renderAvatar(contributor)}</span>
     <span class="contributor-roster__identity">
-      <strong>${escapeHtml(name)}${isOwner ? ` <span class="contributor-roster__owner-inline">${escapeHtml(copy.ownerBadge)}</span>` : ''}</strong>
+      <strong>${escapeHtml(name)}${badgesHtml ? ` <span class="contributor-roster__inline-badges">${badgesHtml}</span>` : ''}</strong>
       <small>${subtitle}</small>
       ${compactBreakdown}
     </span>
@@ -356,7 +445,18 @@ function renderLocales(event, copy) {
     .join('');
 }
 
+function resolveActivityHref(event, locale) {
+  if (event.targetPath && String(event.targetPath).startsWith('/')) {
+    return { href: `/${locale}${event.targetPath}`, external: false };
+  }
+  if (event.commitUrl) {
+    return { href: event.commitUrl, external: true };
+  }
+  return null;
+}
+
 function renderActivity(event, copy, locale) {
+  const isSite = event.source === 'site-contribution';
   const parsed = event.commitKind
     ? { kind: event.commitKind, scope: event.commitScope || '', title: event.summary || '' }
     : parseCommitHeadline(event.summary || '');
@@ -370,15 +470,18 @@ function renderActivity(event, copy, locale) {
     || '';
   const name = event.contributor?.displayName || event.contributor?.githubLogin || 'Contributor';
   const shortSha = event.shortSha || (event.commitSha ? String(event.commitSha).slice(0, 7) : '');
-  const commit = event.commitUrl
-    ? `<a class="contributor-roster__sha" href="${escapeHtml(event.commitUrl)}" target="_blank" rel="noopener noreferrer">${shortSha ? `<code>${escapeHtml(shortSha)}</code>` : escapeHtml(copy.commit)}${iconMarkup('arrow-up-right', { width: 12, height: 12 })}</a>`
+  const dest = resolveActivityHref(event, locale);
+  const linkMarkup = dest
+    ? dest.external
+      ? `<a class="contributor-roster__sha" href="${escapeHtml(dest.href)}" target="_blank" rel="noopener noreferrer">${shortSha ? `<code>${escapeHtml(shortSha)}</code>` : escapeHtml(copy.commit)}${iconMarkup('arrow-up-right', { width: 12, height: 12 })}</a>`
+      : `<a class="contributor-roster__sha contributor-roster__sha--site" href="${escapeHtml(dest.href)}"><span>${escapeHtml(copy.viewContent || copy.commit)}</span>${iconMarkup('arrow-right', { width: 12, height: 12 })}</a>`
     : '';
   const avatarHtml = event.contributor?.avatarUrl
     ? `<img class="contributor-roster__mini-avatar" src="${escapeHtml(event.contributor.avatarUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
     : `<span class="contributor-roster__mini-avatar contributor-roster__mini-avatar--text" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
 
   return `
-    <li class="contributor-roster__activity">
+    <li class="contributor-roster__activity" data-source="${isSite ? 'site' : 'code'}">
       <span class="contributor-roster__timeline-dot" data-kind="${escapeHtml(parsed.kind || 'commit')}" aria-hidden="true"></span>
       <div class="contributor-roster__activity-body">
         <div class="contributor-roster__activity-main">
@@ -387,7 +490,7 @@ function renderActivity(event, copy, locale) {
         </div>
         <div class="contributor-roster__activity-meta">
           <span class="contributor-roster__activity-author">${avatarHtml}<span>${escapeHtml(name)}</span><i>·</i><time>${escapeHtml(formatShortDate(event.committedAt, locale))}</time></span>
-          ${commit}
+          ${linkMarkup}
         </div>
       </div>
     </li>
@@ -480,18 +583,22 @@ function prepareRosterMotion(content) {
   observer.observe(content);
 }
 
-function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' } = {}) {
+function renderRoster(root, source, copy, { filterQuery = '', track = 'all', feedFilter = 'all' } = {}) {
   const mode = root.dataset.mode || 'summary';
   const normalized = normalizeContributorData(source, { mode: mode === 'entry' ? 'entry' : 'summary', recentLimit: mode === 'entry' ? 3 : 10 });
-  const recentLimit = mode === 'full' ? 20 : mode === 'entry' ? 3 : 6;
-  const rawRecent = Array.isArray(source.recent) && source.recent.some((item) => item.shortSha || item.commitKind)
-    ? source.recent.slice(0, recentLimit)
-    : normalized.recent.slice(0, recentLimit);
+  const recentLimit = mode === 'full' ? 24 : mode === 'entry' ? 3 : 6;
+  const fullRecentPool = Array.isArray(source.recent) && source.recent.length > 0
+    ? source.recent
+    : normalized.recent;
+  const filteredRecent = mode === 'full' && feedFilter !== 'all'
+    ? fullRecentPool.filter((ev) => (feedFilter === 'site' ? ev.source === 'site-contribution' : ev.source !== 'site-contribution'))
+    : fullRecentPool;
+  const rawRecent = filteredRecent.slice(0, recentLimit);
   const { totals, topContributors } = normalized;
   const locale = root.dataset.locale || 'zh';
   const ownerLogin = root.dataset.ownerLogin || '';
 
-  if (!topContributors.length && !rawRecent.length) return renderEmpty(root, copy);
+  if (!topContributors.length && !fullRecentPool.length) return renderEmpty(root, copy);
 
   const totalCommits = Number(totals.contributions || topContributors.reduce((s, p) => s + Number(p.contributionCount || 0), 0));
   const maxCount = Math.max(1, ...topContributors.map((item) => Number(item.contributionCount || 0)));
@@ -516,15 +623,38 @@ function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' }
     `;
   }
 
-  const hasBreakdown = Number(totals.contentContributions || 0) > 0 || Number(totals.functionalContributions || 0) > 0;
-  const metric3Val = hasBreakdown ? Number(totals.contentContributions || 0) : Number(source.repo?.stars || totals.stars || 0);
-  const metric3Label = hasBreakdown ? copy.contentContributions : (copy.repoStars || 'Stars');
-  const metric4Val = hasBreakdown ? Number(totals.functionalContributions || 0) : Number(source.repo?.forks || totals.forks || 0);
+  const hasSiteData = Number(source.siteContributions || 0) > 0 || Boolean(source.categoryTotals);
+  const hasBreakdown = hasSiteData || Number(totals.contentContributions || 0) > 0 || Number(totals.functionalContributions || 0) > 0;
+  const metric3Val = hasSiteData
+    ? Number(source.siteContributions || 0)
+    : hasBreakdown
+      ? Number(totals.contentContributions || 0)
+      : Number(source.repo?.stars || totals.stars || 0);
+  const metric3Label = hasSiteData
+    ? (copy.siteContributions || copy.contentContributions)
+    : hasBreakdown
+      ? copy.contentContributions
+      : (copy.repoStars || 'Stars');
+  const metric4Val = hasBreakdown
+    ? Number(totals.functionalContributions || source.categoryTotals?.code || 0)
+    : Number(source.repo?.forks || totals.forks || 0);
   const metric4Label = hasBreakdown ? copy.functionalContributions : (copy.repoForks || 'Forks');
 
-  const podium = topContributors.slice(0, 3);
-  const hasFilter = Boolean(filterQuery.trim()) || sortBy !== 'total';
-  let rosterList = mode === 'full' && hasFilter ? [...topContributors] : topContributors.slice(3);
+  const trackOrdered = track === 'all'
+    ? topContributors
+    : topContributors
+        .filter((item) => getTrackCount(item, track) > 0)
+        .sort((a, b) => getTrackCount(b, track) - getTrackCount(a, track))
+        .map((item, idx) => ({ ...item, rank: idx + 1 }));
+
+  const activeTotal = track === 'all'
+    ? totalCommits
+    : trackOrdered.reduce((s, p) => s + getTrackCount(p, track), 0) || 1;
+  const activeMax = Math.max(1, ...trackOrdered.map((item) => getTrackCount(item, track)));
+
+  const podium = track === 'all' ? trackOrdered.slice(0, 3) : [];
+  const hasFilter = Boolean(filterQuery.trim()) || track !== 'all';
+  let rosterList = mode === 'full' && hasFilter ? [...trackOrdered] : trackOrdered.slice(3);
   if (mode === 'full') {
     const q = filterQuery.trim().toLowerCase();
     if (q) {
@@ -532,16 +662,30 @@ function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' }
         `${item.displayName || ''} ${item.githubLogin || ''}`.toLowerCase().includes(q),
       );
     }
-    if (sortBy === 'content') {
-      rosterList.sort((a, b) => Number(b.contentContributionCount || 0) - Number(a.contentContributionCount || 0));
-    } else if (sortBy === 'functional') {
-      rosterList.sort((a, b) => Number(b.functionalContributionCount || 0) - Number(a.functionalContributionCount || 0));
-    } else {
-      rosterList.sort((a, b) => Number(b.contributionCount || 0) - Number(a.contributionCount || 0));
-    }
   } else {
     rosterList = rosterList.slice(0, 8);
   }
+
+  const availableTracks = [
+    'all',
+    ...(hasBreakdown ? ['entries'] : []),
+    ...(topContributors.some((p) => getTrackCount(p, 'articles') > 0) ? ['articles'] : []),
+    ...(topContributors.some((p) => getTrackCount(p, 'gallery') > 0) ? ['gallery'] : []),
+    ...(topContributors.some((p) => getTrackCount(p, 'community') > 0) ? ['community'] : []),
+    ...(hasBreakdown ? ['code'] : []),
+  ];
+
+  const trackTabsHtml = mode === 'full' && availableTracks.length > 1
+    ? `
+      <div class="contributor-roster__tracks" role="tablist" aria-label="${escapeHtml(copy.topTitle)}">
+        ${availableTracks.map((id) => {
+          const label = copy.trackLabels?.[id] || id;
+          const count = id === 'all' ? topContributors.length : topContributors.filter((p) => getTrackCount(p, id) > 0).length;
+          return `<button type="button" role="tab" data-ui-custom data-contributor-track="${escapeHtml(id)}" aria-selected="${track === id}"><span>${escapeHtml(label)}</span><small>${count}</small></button>`;
+        }).join('')}
+      </div>
+    `
+    : '';
 
   const filterBar = mode === 'full'
     ? `
@@ -550,19 +694,22 @@ function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' }
           ${iconMarkup('search', { width: 14, height: 14 })}
           <input type="search" data-ui-custom data-contributor-search value="${escapeHtml(filterQuery)}" placeholder="${escapeHtml(copy.searchPlaceholder || '')}" aria-label="${escapeHtml(copy.searchPlaceholder || '')}" />
         </label>
-        ${hasBreakdown ? `
-          <div class="contributor-roster__sort" role="group">
-            <button type="button" data-ui-custom data-contributor-sort="total" aria-pressed="${sortBy === 'total'}">${escapeHtml(copy.sortTotal || 'Total')}</button>
-            <button type="button" data-ui-custom data-contributor-sort="content" aria-pressed="${sortBy === 'content'}">${escapeHtml(copy.sortContent || 'Content')}</button>
-            <button type="button" data-ui-custom data-contributor-sort="functional" aria-pressed="${sortBy === 'functional'}">${escapeHtml(copy.sortFunctional || 'Features')}</button>
-          </div>
-        ` : ''}
+      </div>
+      ${trackTabsHtml}
+    `
+    : '';
+
+  const hasSiteFeed = fullRecentPool.some((ev) => ev.source === 'site-contribution');
+  const feedFilterHtml = mode === 'full' && hasSiteFeed
+    ? `
+      <div class="contributor-roster__feed-filter" role="group">
+        ${['all', 'site', 'code'].map((key) => `<button type="button" data-ui-custom data-contributor-feed="${key}" aria-pressed="${feedFilter === key}">${escapeHtml(copy.feedFilters?.[key] || key)}</button>`).join('')}
       </div>
     `
     : '';
 
   // Keep owner reference available if there are fewer than 1 podium contributors
-  const ownerFallback = !podium.length && ownerLogin ? renderOwner({
+  const ownerFallback = !podium.length && track === 'all' && ownerLogin ? renderOwner({
     displayName: ownerLogin,
     githubLogin: ownerLogin,
     profileUrl: `https://github.com/${ownerLogin}`,
@@ -576,14 +723,14 @@ function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' }
         <div><strong>${metric3Val}</strong><span>${escapeHtml(metric3Label)}</span></div>
         <div><strong>${metric4Val}</strong><span>${escapeHtml(metric4Label)}</span></div>
       </div>
-      ${renderSpectrumBar(topContributors, totalCommits, copy)}
+      ${renderSpectrumBar(topContributors, totalCommits, copy, source.categoryTotals || null)}
     </div>
 
     ${renderActivityHeatmap(source, copy)}
 
     ${podium.length ? `
       <div class="contributor-roster__podium">
-        ${podium.map((person) => renderPodiumCard(person, copy, ownerLogin, totalCommits, maxCount)).join('')}
+        ${podium.map((person) => renderPodiumCard(person, copy, ownerLogin, activeTotal, activeMax, track)).join('')}
       </div>
     ` : ownerFallback}
 
@@ -591,18 +738,18 @@ function renderRoster(root, source, copy, { filterQuery = '', sortBy = 'total' }
       <section class="contributor-roster__section contributor-roster__section--people">
         <div class="contributor-roster__section-heading">
           <h3>${escapeHtml(copy.topTitle)}</h3>
-          <span>${String(topContributors.length).padStart(2, '0')}</span>
+          <span>${String(trackOrdered.length).padStart(2, '0')}</span>
         </div>
         ${filterBar}
         ${rosterList.length
-          ? `<div class="contributor-roster__people">${rosterList.map((item) => renderContributor(item, copy, mode, ownerLogin, totalCommits, maxCount)).join('')}</div>`
+          ? `<div class="contributor-roster__people">${rosterList.map((item) => renderContributor(item, copy, mode, ownerLogin, activeTotal, activeMax, track)).join('')}</div>`
           : `<p class="contributor-roster__no-match">${escapeHtml(copy.noFilterMatch || copy.empty)}</p>`
         }
       </section>
       <section class="contributor-roster__section contributor-roster__section--activity">
         <div class="contributor-roster__section-heading">
           <h3>${escapeHtml(copy.recentTitle)}</h3>
-          <span>${escapeHtml(source.repo?.defaultBranch || 'MAIN').toUpperCase()}</span>
+          ${feedFilterHtml || `<span>${escapeHtml(source.repo?.defaultBranch || 'MAIN').toUpperCase()}</span>`}
         </div>
         ${source.recentUnavailable || !rawRecent.length
           ? `<p class="contributor-roster__no-match">${escapeHtml(copy.recentUnavailable)}</p>`
@@ -626,7 +773,7 @@ function renderError(root, state, content, copy) {
   });
 }
 
-function renderDayHovercardContent({ date, count, commits, loading = false, htmlUrl = '', copy }) {
+function renderDayHovercardContent({ date, count, commits, loading = false, htmlUrl = '', copy, locale = 'zh' }) {
   const countLabel = (copy.heatmapDayCount || '{count} commits').replace('{count}', String(count));
   const head = `
     <div class="contributor-roster__hm-card-head">
@@ -668,8 +815,11 @@ function renderDayHovercardContent({ date, count, commits, loading = false, html
           const kindLabel = (copy.commitKinds && copy.commitKinds[parsed.kind]) || '';
           const title = parsed.title || event.summary || copy.unknownSummary || 'Commit';
           const shortSha = event.shortSha || (event.commitSha ? String(event.commitSha).slice(0, 7) : '');
-          const shaMarkup = event.commitUrl && shortSha
-            ? `<a href="${escapeHtml(event.commitUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(shortSha)}</a>`
+          const dest = resolveActivityHref(event, locale);
+          const actionMarkup = dest
+            ? dest.external
+              ? `<a href="${escapeHtml(dest.href)}" target="_blank" rel="noopener noreferrer">${escapeHtml(shortSha || copy.commit || 'GitHub')}</a>`
+              : `<a href="${escapeHtml(dest.href)}">${escapeHtml(copy.viewContent || '查看')}</a>`
             : shortSha ? `<code>${escapeHtml(shortSha)}</code>` : '';
           return `
             <li>
@@ -677,7 +827,7 @@ function renderDayHovercardContent({ date, count, commits, loading = false, html
                 ${kindLabel ? `<i data-kind="${escapeHtml(parsed.kind || 'commit')}">${escapeHtml(kindLabel)}</i>` : ''}
                 <span>${escapeHtml(title)}</span>
               </span>
-              ${shaMarkup}
+              ${actionMarkup}
             </li>
           `;
         }).join('')}
@@ -713,6 +863,7 @@ function bindHeatmapTooltip(root, source, copy) {
 
   const repoName = source?.repo?.fullName || root.dataset.githubRepo || 'LinkTh1rsty/kamitsubaki-wiki-site';
   const apiBase = root.dataset.apiBase || '';
+  const locale = root.dataset.locale || 'zh';
   const knownAuthorsByLogin = new Map();
   for (const person of source?.topContributors || []) {
     const login = String(person?.githubLogin || '').trim().toLowerCase();
@@ -792,14 +943,14 @@ function bindHeatmapTooltip(root, source, copy) {
     const indexedCommits = dayIndex.get(date) || [];
 
     if (localDay) {
-      tip.innerHTML = renderDayHovercardContent({ date, count, commits: localDay.commits, htmlUrl: localDay.htmlUrl || dayGithubUrl, copy });
+      tip.innerHTML = renderDayHovercardContent({ date, count, commits: localDay.commits, htmlUrl: localDay.htmlUrl || dayGithubUrl, copy, locale });
       tip.hidden = false;
       positionCard(cell);
       return;
     }
 
     if (indexedCommits.length >= Math.min(count, 4)) {
-      tip.innerHTML = renderDayHovercardContent({ date, count, commits: indexedCommits, htmlUrl: dayGithubUrl, copy });
+      tip.innerHTML = renderDayHovercardContent({ date, count, commits: indexedCommits, htmlUrl: dayGithubUrl, copy, locale });
       tip.hidden = false;
       positionCard(cell);
       return;
@@ -807,8 +958,8 @@ function bindHeatmapTooltip(root, source, copy) {
 
     // Show immediate loading card (or partial indexed commits) and debounce remote GitHub fetch
     tip.innerHTML = indexedCommits.length > 0
-      ? renderDayHovercardContent({ date, count, commits: indexedCommits, htmlUrl: dayGithubUrl, copy })
-      : renderDayHovercardContent({ date, count, commits: [], loading: true, htmlUrl: dayGithubUrl, copy });
+      ? renderDayHovercardContent({ date, count, commits: indexedCommits, htmlUrl: dayGithubUrl, copy, locale })
+      : renderDayHovercardContent({ date, count, commits: [], loading: true, htmlUrl: dayGithubUrl, copy, locale });
     tip.hidden = false;
     positionCard(cell);
 
@@ -842,6 +993,7 @@ function bindHeatmapTooltip(root, source, copy) {
         commits,
         htmlUrl: result?.htmlUrl || dayGithubUrl,
         copy,
+        locale,
       });
       positionCard(cell);
     }, pin ? 0 : 140);
@@ -929,11 +1081,20 @@ function bindInteractiveControls(root, source, copy, stateRef) {
     rerender();
   });
 
-  content.querySelectorAll('[data-contributor-sort]').forEach((button) => {
+  content.querySelectorAll('[data-contributor-track]').forEach((button) => {
     button.addEventListener('click', () => {
-      const nextSort = button.dataset.contributorSort || 'total';
-      if (stateRef.sortBy === nextSort) return;
-      stateRef.sortBy = nextSort;
+      const nextTrack = button.dataset.contributorTrack || 'all';
+      if (stateRef.track === nextTrack) return;
+      stateRef.track = nextTrack;
+      rerender();
+    });
+  });
+
+  content.querySelectorAll('[data-contributor-feed]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const nextFeed = button.dataset.contributorFeed || 'all';
+      if (stateRef.feedFilter === nextFeed) return;
+      stateRef.feedFilter = nextFeed;
       rerender();
     });
   });
@@ -946,21 +1107,21 @@ async function fetchSummarySources(root, summaryUrl, { force = false } = {}) {
   backendGithubUrl.searchParams.set('recentLimit', '24');
 
   const isLocalPreview = ['127.0.0.1', 'localhost'].includes(window.location.hostname);
-  const [backendGithubOutcome, directGithubOutcome, backendOutcome] = await Promise.allSettled([
+  const [backendOutcome, backendGithubOutcome, directGithubOutcome] = await Promise.allSettled([
+    contributorClient.load(summaryUrl, { force }),
     contributorClient.load(backendGithubUrl, { force }),
     fetchOfficialGithubSnapshot({ repo, storage: githubStorage, force, perPage: 50, commitsLimit: 24 }),
-    contributorClient.load(summaryUrl, { force }),
   ]);
 
+  let backendData = backendOutcome.status === 'fulfilled' ? backendOutcome.value.data : null;
   let githubData = (backendGithubOutcome.status === 'fulfilled' && backendGithubOutcome.value.data?.source === 'github-official-api')
     ? backendGithubOutcome.value.data
     : directGithubOutcome.status === 'fulfilled'
       ? directGithubOutcome.value.data
       : null;
-  let backendData = backendOutcome.status === 'fulfilled' ? backendOutcome.value.data : null;
   let stale = Boolean(
-    (!githubData && backendOutcome.status === 'fulfilled' && backendOutcome.value.stale)
-    || (githubData && directGithubOutcome.status === 'fulfilled' && directGithubOutcome.value.stale && backendGithubOutcome.status !== 'fulfilled'),
+    (backendData && backendOutcome.status === 'fulfilled' && backendOutcome.value.stale && !githubData)
+    || (!backendData && githubData && directGithubOutcome.status === 'fulfilled' && directGithubOutcome.value.stale && backendGithubOutcome.status !== 'fulfilled'),
   );
 
   // When previewing locally without live official GitHub API reachability, enrich from local preview origin
@@ -979,8 +1140,8 @@ async function fetchSummarySources(root, summaryUrl, { force = false } = {}) {
 
   const merged = mergeContributorSources(githubData, backendData);
   if (!merged) {
-    throw (directGithubOutcome.status === 'rejected' ? directGithubOutcome.reason : null)
-      || (backendOutcome.status === 'rejected' ? backendOutcome.reason : null)
+    throw (backendOutcome.status === 'rejected' ? backendOutcome.reason : null)
+      || (directGithubOutcome.status === 'rejected' ? directGithubOutcome.reason : null)
       || new Error('Contributor sources unavailable');
   }
   return { data: merged, stale };
@@ -1008,11 +1169,11 @@ async function loadRoster(root, force = false) {
     url.searchParams.set('collection', root.dataset.collection || '');
     url.searchParams.set('entryId', root.dataset.entryId || '');
   } else {
-    url.searchParams.set('topLimit', '24');
-    url.searchParams.set('recentLimit', '24');
+    url.searchParams.set('topLimit', '60');
+    url.searchParams.set('recentLimit', '40');
   }
 
-  const uiState = { filterQuery: '', sortBy: 'total' };
+  const uiState = { filterQuery: '', track: 'all', feedFilter: 'all' };
   const previous = contributorClient.peek(url);
   if (previous) {
     if (repoSlot) repoSlot.innerHTML = renderRepoBadge(previous.data, repoName, copy, { stale: previous.stale });

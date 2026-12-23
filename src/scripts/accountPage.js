@@ -49,6 +49,10 @@ function render() {
     $('[data-deletion-status]').textContent=deletion?c[deletion.status]||c.pending:'';
     $('[data-deletion-cancel]').hidden=deletion?.status!=='pending';
     $('[data-deletion-form]').hidden=['pending','processing'].includes(deletion?.status);
+    const creditToggle=$('[data-credit-visible]');
+    if(creditToggle&&profile){
+      creditToggle.checked=Number(profile.public_credits_visible??1)!==0;
+    }
     const cmSection=$('[data-account-cloudmail]');
     const cmList=$('[data-account-cloudmail-list]');
     const cmPortal=$('[data-account-cloudmail-portal]');
@@ -86,6 +90,38 @@ function render() {
   }
 }
 if(root){
+  const creditToggle=$('[data-credit-visible]');
+  creditToggle?.addEventListener('change',async()=>{
+    const owner=state.viewer?.userId,profile=state.account?.profile;
+    const statusEl=$('[data-credit-privacy-status]');
+    if(!owner||!profile){creditToggle.checked=!creditToggle.checked;return;}
+    creditToggle.disabled=true;
+    if(statusEl)statusEl.textContent='';
+    try{
+      const updated=await api('/api/account/profile',{
+        method:'PATCH',
+        owner,
+        body:{
+          displayName:profile.display_name||'Observer',
+          locale:profile.primary_locale||locale||'zh',
+          avatar:'keep',
+          version:Number(profile.profile_version||0),
+          publicCreditsVisible:creditToggle.checked,
+        },
+      });
+      if(state.viewer?.userId===owner){
+        state.account={...updated,currentProvider:state.account?.currentProvider};
+        resetProfile(profileHost);
+        if(statusEl)statusEl.textContent=c.saved;
+      }
+    }catch(error){
+      creditToggle.checked=Number(state.account?.profile?.public_credits_visible??1)!==0;
+      message('[data-credit-privacy-status]',error);
+      if(error?.message==='profile_conflict')await loadAccount();
+    }finally{
+      creditToggle.disabled=false;
+    }
+  });
   const authResult=new URL(location.href).searchParams.get('aiAuth');
   if(authResult)$('[data-account-action-status]').textContent=authResult==='success'?c.loginSuccess:new URL(location.href).searchParams.get('aiAuthCode')==='database_daily_limit'?serviceAvailabilityCopy(locale).databaseLimit:c.loginError;
   let inviteHandled=false;

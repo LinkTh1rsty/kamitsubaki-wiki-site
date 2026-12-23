@@ -5505,6 +5505,165 @@ html[data-theme='light'] .ai-chat__submit-btn:focus-visible {
 .contributor-roster__spectrum-seg[data-tier='5'] { background: color-mix(in oklab, var(--theme-fg) 20%, var(--theme-bg)); }
 .contributor-roster__spectrum-seg[data-tier='6'] { background: color-mix(in oklab, var(--theme-fg) 14%, var(--theme-bg)); }
 .contributor-roster__spectrum-seg[data-tier='other'] { background: rgb(var(--theme-fg-rgb) / 0.1); }
+.contributor-roster__spectrum-seg[data-cat='entry'] { background: #38bdf8; }
+.contributor-roster__spectrum-seg[data-cat='article'] { background: #a78bfa; }
+.contributor-roster__spectrum-seg[data-cat='gallery'] { background: #f472b6; }
+.contributor-roster__spectrum-seg[data-cat='timeline'] { background: #fbbf24; }
+.contributor-roster__spectrum-seg[data-cat='community'] { background: #34d399; }
+.contributor-roster__spectrum-seg[data-cat='code'] { background: color-mix(in oklab, var(--theme-fg) 54%, var(--theme-bg)); }
+
+/* Unified Observatory Track Tabs, Multi-dimensional Breakdown Pills & Identity Badges */
+.contributor-roster__tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.65rem 0 0.95rem;
+}
+
+.contributor-roster__tracks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 999px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.68));
+  font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.contributor-roster__tracks button small {
+  font: 500 10.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.contributor-roster__tracks button:hover {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.24));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.06));
+  color: var(--theme-fg);
+}
+
+.contributor-roster__tracks button[aria-selected='true'] {
+  border-color: var(--theme-fg);
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.contributor-roster__badges-row,
+.contributor-roster__inline-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.contributor-roster__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 500 10.5px/1.45 var(--font-sans);
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+
+.contributor-roster__badge--collab {
+  border: 1px solid color-mix(in oklab, var(--theme-accent-color) 38%, var(--obs-border, transparent));
+  background: color-mix(in oklab, var(--theme-accent-color) 11%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, var(--theme-accent-color) 84%, var(--theme-fg));
+}
+
+.contributor-roster__badge--supporter {
+  --tier-dot: var(--theme-accent-color);
+  border: 1px solid color-mix(in oklab, var(--tier-dot) 34%, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14)));
+  background: color-mix(in oklab, var(--tier-dot) 9%, var(--obs-surface-1, transparent));
+  color: rgb(var(--theme-fg-rgb) / 0.84);
+}
+
+.contributor-roster__badge--supporter > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tier-dot);
+  flex: none;
+}
+
+.contributor-roster__badge--supporter[data-supporter-tier='kaf'] { --tier-dot: #f48fb1; }
+.contributor-roster__badge--supporter[data-supporter-tier='rim'] { --tier-dot: #5cc8e6; }
+.contributor-roster__badge--supporter[data-supporter-tier='harusaruhi'] { --tier-dot: #f0625d; }
+.contributor-roster__badge--supporter[data-supporter-tier='isekaijoucho'] { --tier-dot: #a8c7fa; }
+.contributor-roster__badge--supporter[data-supporter-tier='koko'] { --tier-dot: #b388eb; }
+.contributor-roster__badge--supporter[data-supporter-tier='joint'] { --tier-dot: #6ee7b7; }
+.contributor-roster__badge--supporter[data-supporter-tier='long-term'] { --tier-dot: #f5c26b; }
+
+.contributor-roster__breakdown--pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.contributor-roster__cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.09));
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  font: 500 10.5px/1.35 var(--font-sans);
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.66));
+}
+
+.contributor-roster__cat-pill strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__feed-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 8px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+}
+
+.contributor-roster__feed-filter button {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.6));
+  font: 500 11px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.contributor-roster__feed-filter button[aria-pressed='true'] {
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.contributor-roster__sha--site {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+}
+
+.contributor-roster__type[data-kind='article'] { background: color-mix(in oklab, #a78bfa 16%, transparent); color: color-mix(in oklab, #a78bfa 82%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='gallery'] { background: color-mix(in oklab, #f472b6 16%, transparent); color: color-mix(in oklab, #f472b6 82%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='timeline'] { background: color-mix(in oklab, #fbbf24 18%, transparent); color: color-mix(in oklab, #d97706 78%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='community'],
+.contributor-roster__type[data-kind='community_group'] { background: color-mix(in oklab, #34d399 16%, transparent); color: color-mix(in oklab, #10b981 80%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='entry'] { background: color-mix(in oklab, #38bdf8 16%, transparent); color: color-mix(in oklab, #0284c7 80%, var(--theme-fg)); }
 
 /* GitHub-Style 52-Week Green Contribution Heatmap (Primer Palette, Light + Dark) */
 .contributor-roster__heatmap {

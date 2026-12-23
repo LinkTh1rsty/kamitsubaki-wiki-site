@@ -9,7 +9,10 @@ if(root){
  const sources=[
   {title:copy.tasks[0],type:'entry',href:`/${locale}/contribute/editor/`},
   {title:copy.tasks[1],type:'article',href:`/${locale}/articles/submit/`},
-  {title:copy.tasks[2],type:'gallery',href:`/${locale}/gallery/manage/`}
+  {title:copy.tasks[2],type:'gallery',href:`/${locale}/gallery/manage/`},
+  {title:copy.tasks[3],type:'timeline',href:`/${locale}/chronicle/submit/`},
+  {title:copy.tasks[4],type:'community',href:`/${locale}/community/activities/apply/`},
+  {title:copy.tasks[5],type:'community_group',href:`/${locale}/community/groups/apply/`},
  ];
  sources.forEach(source=>{source.load=async()=>{const data=await request(root.dataset.api,'/api/account/contributions?type='+source.type);return data.items.map(item=>({title:item.title,status:item.state,note:item.note,id:item.id,type:item.type}));};});
  const text=(tag,value,parent)=>{const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;};
@@ -23,7 +26,35 @@ if(root){
     if(state.auth!=='unavailable')results.append(createContextAction(copy.login,`/${locale}/account/?returnTo=${encodeURIComponent(location.href)}`,{tone:'primary'}));
     return;
    }
-   await Promise.allSettled(sources.map(async source=>{const section=document.createElement('section');results.append(section);text('h3',source.title,section);const status=text('p','',section);setLoadingStatus(status,copy.loading);try{const items=await source.load();status.textContent=items.length?'':copy.empty;for(const item of items){const card=document.createElement('article');text('strong',item.title,card);text('p',copy.states[item.status]||item.status,card);if(item.note)text('p',item.note,card);card.append(createContextAction(copy.open,`/${locale}/account/?recordType=${item.type}&record=${encodeURIComponent(item.id)}#creator`));section.append(card);}if(!items.length)section.append(createContextAction(copy.open,source.href));}catch(error){status.textContent=error.status===401?copy.login:copy.error;if(error.status===401)section.append(createContextAction(copy.login,`/${locale}/account/?returnTo=${encodeURIComponent(location.href)}`));}}));
+   const outcomes=await Promise.all(sources.map(async source=>{
+    try{return {source,items:await source.load(),error:null};}
+    catch(error){return {source,items:[],error};}
+   }));
+   outcomes.sort((a,b)=>Number(b.items.length>0)-Number(a.items.length>0));
+   for(const {source,items,error} of outcomes){
+    const section=document.createElement('section');
+    if(!items.length&&!error)section.dataset.empty='true';
+    results.append(section);
+    text('h3',`${source.title}${items.length?` (${items.length})`:''}`,section);
+    if(error){
+     text('p',error.status===401?copy.login:copy.error,section);
+     if(error.status===401)section.append(createContextAction(copy.login,`/${locale}/account/?returnTo=${encodeURIComponent(location.href)}`));
+     continue;
+    }
+    if(!items.length){
+     text('p',copy.empty,section);
+     section.append(createContextAction(copy.open,source.href));
+     continue;
+    }
+    for(const item of items){
+     const card=document.createElement('article');
+     text('strong',item.title,card);
+     text('p',copy.states[item.status]||item.status,card);
+     if(item.note)text('p',item.note,card);
+     card.append(createContextAction(copy.open,`/${locale}/account/?recordType=${item.type}&record=${encodeURIComponent(item.id)}#creator`));
+     section.append(card);
+    }
+   }
   }finally{button.disabled=false;}
  });
  // Preserve previously shared guide anchors without duplicating the documents.

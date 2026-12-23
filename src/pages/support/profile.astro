@@ -103,6 +103,8 @@ const apiBase =
           <dd data-done-name></dd>
           <dt>联系邮箱</dt>
           <dd data-done-email></dd>
+          <dt>观测者寄语</dt>
+          <dd data-done-message></dd>
         </dl>
         <p class="profile-done-verify" data-done-verify></p>
         <div class="profile-actions">
@@ -160,6 +162,20 @@ const apiBase =
             />
             <small>公开展示在项目支持页感谢名单中，请勿填写邮箱或手机号等隐私信息。</small>
           </div>
+        </div>
+
+        <div class="sp-field sp-field--full">
+          <label for="supporter-message">观测者寄语 <span class="sp-opt">选填 · 最多 60 字</span></label>
+          <input
+            id="supporter-message"
+            name="publicMessage"
+            type="text"
+            maxlength="60"
+            autocomplete="off"
+            placeholder="写一句留给观测站、花谱或同好们的话（审核通过后显示在感谢墙卡片上）"
+            class="dui-input"
+          />
+          <small>会随昵称与头像一同展示在发电感谢墙上；留空则仅展示昵称与观测者组别。</small>
         </div>
 
         <p class="sp-verified-banner" data-code-verified hidden role="status">
@@ -638,6 +654,10 @@ const apiBase =
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
+  }
+
+  .sp-field--full {
+    margin-top: 16px;
   }
 
   .sp-field label,

@@ -6,16 +6,19 @@ import ResponsiveImage from './ResponsiveImage.astro';
 import manualContributorData from '../data/manualContributors.json';
 import { resolveLocaleCopy } from '../lib/i18n.mjs';
 import { convertTraditionalChinese } from '../lib/traditionalChinese.mjs';
+import { classifyContactChannel, inferCollaboratorCategory } from '../lib/collaboratorsView.mjs';
 
 type ContributorLocale = 'zh' | 'ja' | 'en';
 type LocalizedContributorText = string | Partial<Record<ContributorLocale, string>>;
 
 interface ManualContributor {
   pinned?: boolean;
+  category?: string;
   id: string;
   collaboration: LocalizedContributorText;
   name: string;
   avatar?: string;
+  highlights?: Array<{ title: LocalizedContributorText; href?: string; period?: string }>;
   contacts: Array<{ label: string; href?: string }>;
   introduction: LocalizedContributorText;
   quote: LocalizedContributorText;
@@ -34,20 +37,25 @@ const contributors = (manualContributorData as ManualContributor[])
 
 const copy = resolveLocaleCopy({
   zh: {
-    kicker: 'SPECIAL COLLABORATORS',
+    kicker: 'SPECIAL CREDITS',
     title: '特别协力者',
-    subtitle: '感谢每一位以自己的方式支持观测站的朋友。点开名片，认识他们。',
-    contact: '联系方式',
+    subtitle: '致敬在宣传物料、视觉涂装、线下活动、翻译校对与社区推广中支持观测站的伙伴。',
+    contact: '社交与联络',
     quote: '寄语',
-    open: '查看名片',
-    close: '收起资料',
-    cardCta: '展开名片',
+    highlightsLabel: '协力成果',
+    wikiCreditsBadge: '站内共建 ×{n}',
+    wikiCreditsDetail: '同时在神椿观测站留下了 {n} 次公开共建记录',
+    open: '查看完整档案',
+    close: '关闭名片',
+    cardCta: '查看档案',
     contactsCount: '{n} 项联络',
     copied: '已复制',
     copyHint: '点击复制',
     featuredBadge: '特别致谢',
+    categoryAll: '全部',
+    categories: { promotion: '宣传协力', creative: '视觉与创作', event: '线下活动', translation: '翻译校对', research: '资料顾问', community: '社区运营', other: '其他协力' },
     showAll: '查看全部协力者',
-    search: '搜索姓名或协力类型',
+    search: '搜索姓名、角色或协力成果',
     previous: '上一页', next: '下一页',
     result: '{count} 位协力者 · {page} / {pages}',
     noResults: '没有找到匹配的协力者，试试其他关键词。',
@@ -56,18 +64,23 @@ const copy = resolveLocaleCopy({
     offline: '暂时无法更新，已保留现有名单。', retry: '重试',
   },
   ja: {
-    kicker: 'SPECIAL COLLABORATORS',
+    kicker: 'SPECIAL CREDITS',
     title: 'スペシャルサポーター',
-    subtitle: 'さまざまな形でこの観測拠点を支えてくださった皆さまに感謝します。名刺を開いてプロフィールをご覧ください。',
-    contact: '連絡先',
+    subtitle: '広報、デザイン・塗装制作、イベント協力、翻訳などでこの観測拠点を支えてくださった皆さまに感謝します。',
+    contact: 'リンク・連絡先',
     quote: 'ひとこと',
+    highlightsLabel: '主な協力実績',
+    wikiCreditsBadge: 'サイト貢献 ×{n}',
+    wikiCreditsDetail: '観測所でも {n} 件の公開貢献を記録しています',
     open: 'プロフィールを見る',
-    close: 'プロフィールを閉じる',
-    cardCta: '名刺を開く',
+    close: '閉じる',
+    cardCta: '詳細を見る',
     contactsCount: '{n} 件の連絡先',
     copied: 'コピー済み',
     copyHint: 'クリックでコピー',
     featuredBadge: '特別感謝',
+    categoryAll: 'すべて',
+    categories: { promotion: '広報協力', creative: '制作・デザイン', event: 'イベント', translation: '翻訳・校訂', research: '資料協力', community: 'コミュニティ', other: 'その他' },
     showAll: 'すべてのサポーター',
     search: '名前・協力内容で検索',
     previous: '前へ', next: '次へ',
@@ -78,20 +91,25 @@ const copy = resolveLocaleCopy({
     offline: '更新できません。現在の一覧を表示しています。', retry: '再試行',
   },
   en: {
-    kicker: 'SPECIAL COLLABORATORS',
+    kicker: 'SPECIAL CREDITS',
     title: 'Special collaborators',
-    subtitle: 'With thanks to everyone who supports this observatory in their own way. Open a card to meet them.',
-    contact: 'Contact',
+    subtitle: 'Honoring the partners supporting this observatory through outreach, creative works, events, translation, and community care.',
+    contact: 'Links & contact',
     quote: 'In their words',
+    highlightsLabel: 'Highlights',
+    wikiCreditsBadge: 'Wiki edits ×{n}',
+    wikiCreditsDetail: 'Also contributed {n} published observatory records',
     open: 'View profile',
     close: 'Close profile',
-    cardCta: 'Open card',
+    cardCta: 'Profile',
     contactsCount: '{n} links',
     copied: 'Copied',
     copyHint: 'Click to copy',
     featuredBadge: 'Featured',
+    categoryAll: 'All',
+    categories: { promotion: 'Outreach', creative: 'Creative', event: 'Events', translation: 'Translation', research: 'Research', community: 'Community', other: 'Other' },
     showAll: 'View all collaborators',
-    search: 'Search names or contributions',
+    search: 'Search names, roles or works',
     previous: 'Previous', next: 'Next',
     result: '{count} collaborators · {page} / {pages}',
     noResults: 'No matching collaborators. Try another search.',
@@ -136,12 +154,17 @@ function initials(name: string) {
   return Array.from(name.trim()).slice(0, 2).join('').toUpperCase() || '?';
 }
 
-function contactChannels(contacts: Array<{ label: string; href?: string }>) {
+function extractContactChannels(contacts: Array<{ label: string; href?: string }>) {
+  const seen = new Set<string>();
   return contacts
-    .map((item) => String(item.label || '').split(/[：:\s]/)[0].trim())
-    .filter(Boolean)
-    .filter((v, i, arr) => arr.indexOf(v) === i)
-    .slice(0, 3);
+    .map((contact) => classifyContactChannel(contact))
+    .filter((ch) => {
+      const key = `${ch.key}:${ch.name}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 4);
 }
 ---
 
@@ -169,6 +192,7 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
 
   {contributors.length > 0 ? (
     <>
+      <div class="manual-contributors__categories" data-category-tabs hidden role="tablist" aria-label={copy.title}></div>
       <div class="manual-contributors__directory-tools" data-directory-tools hidden>
         <label><span>{copy.search}</span><WorkspaceControl type="search" aria-label={copy.search} placeholder={copy.search} data-directory-search /></label>
         <p role="status" data-directory-result data-template={copy.result}></p>
@@ -179,9 +203,11 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
             const avatarSrc = safeAvatarSrc(contributor.avatar);
             const detailId = `manual-contributor-${contributor.id}`;
             const contacts = Array.isArray(contributor.contacts) ? contributor.contacts : [];
-            const channels = contactChannels(contacts);
-            const quoteText = localized(contributor.quote);
-            const introText = localized(contributor.introduction);
+            const channels = extractContactChannels(contacts);
+            const quoteText = localized(contributor.quote).trim();
+            const introText = localized(contributor.introduction).trim();
+            const category = inferCollaboratorCategory(contributor);
+            const highlights = Array.isArray(contributor.highlights) ? contributor.highlights.filter((h) => localized(h.title).trim()) : [];
             const isSpotlight = contributor.pinned === true && index === 0;
 
             return (
@@ -195,7 +221,8 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                 data-contributor-card={contributor.id}
                 data-pinned={String(contributor.pinned === true)}
                 data-spotlight={String(isSpotlight)}
-                data-search={`${contributor.name} ${localized(contributor.collaboration)}`}
+                data-category={category}
+                data-search={`${contributor.name} ${localized(contributor.collaboration)} ${highlights.map((h) => localized(h.title)).join(' ')}`}
               >
                 <span class="manual-contributors__card-inner">
                   <span class="manual-contributors__card-head">
@@ -215,8 +242,19 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                         )}
                       </span>
                     </span>
-                    <span class="manual-contributors__card-mark" aria-hidden="true"><Icon name="chevron-down" /></span>
+                    <span class="manual-contributors__card-mark" aria-hidden="true"><Icon name="arrow-up-right" /></span>
                   </span>
+
+                  {highlights.length > 0 && (
+                    <ul class="manual-contributors__highlights">
+                      {highlights.slice(0, 2).map((h) => (
+                        <li>
+                          <span>{localized(h.title)}</span>
+                          {h.period && <small>{h.period}</small>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
 
                   {isSpotlight && introText && introText !== quoteText && (
                     <span class="manual-contributors__card-intro">{introText}</span>
@@ -229,7 +267,7 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                   <span class="manual-contributors__card-foot">
                     <span class="manual-contributors__card-channels">
                       {channels.length > 0
-                        ? channels.map((ch) => <em>{ch}</em>)
+                        ? channels.map((ch) => <em title={ch.name}><Icon name={ch.icon} size={12} /><span>{ch.name}</span></em>)
                         : <em>{localized(contributor.collaboration)}</em>}
                       {contacts.length > channels.length && <em class="is-more">+{contacts.length - channels.length}</em>}
                     </span>
@@ -258,13 +296,17 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
         <span>{copy.showAll}</span><i aria-hidden="true"><Icon name="chevron-down" /></i>
       </WorkspaceButton>
 
-      <div class="manual-contributors__drawer" data-contributor-drawer inert hidden>
+      <dialog class="manual-contributors__drawer" data-contributor-drawer aria-label={copy.title}>
         <div class="manual-contributors__drawer-clip">
           <div class="manual-contributors__drawer-surface">
             <button class="manual-contributors__drawer-close" type="button" data-ui-custom aria-label={copy.close} data-contributor-close><Icon name="x" /></button>
             {contributors.map((contributor) => {
               const avatarSrc = safeAvatarSrc(contributor.avatar);
               const contacts = Array.isArray(contributor.contacts) ? contributor.contacts : [];
+              const introText = localized(contributor.introduction).trim();
+              const quoteText = localized(contributor.quote).trim();
+              const showIntro = Boolean(introText && introText !== quoteText);
+              const highlights = Array.isArray(contributor.highlights) ? contributor.highlights.filter((h) => localized(h.title).trim()) : [];
 
               return (
                 <article id={`manual-contributor-${contributor.id}`} class="manual-contributors__detail" hidden data-contributor-detail={contributor.id}>
@@ -282,13 +324,41 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                         <h4>{contributor.name}</h4>
                       </div>
                     </div>
-                    <p class="manual-contributors__detail-intro">{localized(contributor.introduction)}</p>
+                    {showIntro && <p class="manual-contributors__detail-intro">{introText}</p>}
+                    {highlights.length > 0 && (
+                      <div class="manual-contributors__detail-highlights">
+                        <span>{copy.highlightsLabel}</span>
+                        <ul>
+                          {highlights.map((h) => {
+                            const href = safeContactHref(h.href);
+                            return (
+                              <li>
+                                {href ? (
+                                  <a href={href} target="_blank" rel="noopener noreferrer">
+                                    <span>{localized(h.title)}</span>
+                                    {h.period && <small>{h.period}</small>}
+                                    <Icon name="arrow-up-right" size={12} />
+                                  </a>
+                                ) : (
+                                  <>
+                                    <span>{localized(h.title)}</span>
+                                    {h.period && <small>{h.period}</small>}
+                                  </>
+                                )}
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    )}
                   </div>
 
-                  <blockquote class="manual-contributors__detail-quote">
-                    <span>{copy.quote}</span>
-                    <p>“{localized(contributor.quote)}”</p>
-                  </blockquote>
+                  {quoteText && (
+                    <blockquote class="manual-contributors__detail-quote">
+                      <span>{copy.quote}</span>
+                      <p>“{quoteText}”</p>
+                    </blockquote>
+                  )}
 
                   {contacts.length > 0 && (
                     <div class="manual-contributors__contacts">
@@ -296,8 +366,10 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                       <div>
                         {contacts.map((contact) => {
                           const contactHref = safeContactHref(contact.href);
+                          const ch = classifyContactChannel(contact);
                           return contactHref ? (
                             <a href={contactHref} target={contactHref.startsWith('mailto:') ? undefined : '_blank'} rel={contactHref.startsWith('mailto:') ? undefined : 'noopener noreferrer'}>
+                              <Icon name={ch.icon} size={13} />
                               <span>{contact.label}</span>
                               <span class="manual-contributors__contact-icon" aria-hidden="true">
                                 <Icon name={contactHref.startsWith('mailto:') ? 'mail' : 'arrow-up-right'} />
@@ -305,6 +377,7 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
                             </a>
                           ) : (
                             <button type="button" class="manual-contributors__contact-copy" data-ui-custom data-copy-contact={contact.label} title={copy.copyHint}>
+                              <Icon name={ch.icon} size={13} />
                               <strong>{contact.label}</strong>
                               <span class="manual-contributors__contact-icon" aria-hidden="true"><Icon name="copy" /></span>
                             </button>
@@ -318,7 +391,7 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
             })}
           </div>
         </div>
-      </div>
+      </dialog>
     </>
   ) : (
     <p class="manual-contributors__empty">{copy.empty}</p>
@@ -326,7 +399,6 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
 </section>
 
 <script>
-  import { createDisclosureMotion } from '../lib/disclosureMotion.mjs';
   import { orderSupporters } from '../lib/supporterOrder.mjs';
   import { loadCollaborators } from '../scripts/collaborators.js';
   import { directoryPage } from '../lib/collaboratorDirectory.mjs';
@@ -341,7 +413,7 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
       const closeButton = root.querySelector<HTMLButtonElement>('[data-contributor-close]');
       const cards = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-contributor-card]'));
       const details = Array.from(root.querySelectorAll<HTMLElement>('[data-contributor-detail]'));
-      const drawer = root.querySelector<HTMLElement>('[data-contributor-drawer]');
+      const drawer = root.querySelector<HTMLDialogElement>('[data-contributor-drawer]');
       const search = root.querySelector<HTMLInputElement>('[data-directory-search]');
       const tools = root.querySelector<HTMLElement>('[data-directory-tools]');
       const result = root.querySelector<HTMLElement>('[data-directory-result]');
@@ -349,9 +421,9 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
       const pagination = root.querySelector<HTMLElement>('[data-directory-pagination]');
       const previous = root.querySelector<HTMLButtonElement>('[data-directory-previous]');
       const next = root.querySelector<HTMLButtonElement>('[data-directory-next]');
-      const drawerMotion = drawer ? createDisclosureMotion(drawer) : null;
-      let detailIntent = 0;
+      const categoryHost = root.querySelector<HTMLElement>('[data-category-tabs]');
       let page = 0;
+      let activeCategory = 'all';
       let selectedId = '';
       let activeCard: HTMLButtonElement | undefined;
 
@@ -361,39 +433,67 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
         grid?.append(card);
       });
 
-      const closeDetail = (restoreFocus = true) => {
-        detailIntent++;
+      const distinctCategories = [...new Set(shuffledCards.map((c) => c.dataset.category || 'other'))];
+      if (categoryHost && distinctCategories.length > 1) {
+        categoryHost.hidden = false;
+        const catLabels = copyData.categories || {};
+        const tabs = ['all', ...distinctCategories];
+        categoryHost.replaceChildren();
+        tabs.forEach((cat) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'tab');
+          btn.dataset.uiCustom = '';
+          btn.dataset.categoryFilter = cat;
+          btn.setAttribute('aria-selected', String(cat === activeCategory));
+          const count = cat === 'all' ? shuffledCards.length : shuffledCards.filter((c) => (c.dataset.category || 'other') === cat).length;
+          btn.textContent = `${cat === 'all' ? (copyData.categoryAll || 'All') : (catLabels[cat] || cat)} · ${count}`;
+          btn.addEventListener('click', () => {
+            if (activeCategory === cat) return;
+            activeCategory = cat;
+            page = 0;
+            categoryHost.querySelectorAll('button').forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+            updateDirectory();
+          });
+          categoryHost.append(btn);
+        });
+      }
+
+      const resetDetailState = (restoreFocus = true) => {
         root.dataset.detailOpen = 'false';
         cards.forEach(card => card.setAttribute('aria-expanded', 'false'));
         selectedId = '';
-        if (drawer) { drawer.inert = true; void drawerMotion?.setOpen(false, { immediate: !restoreFocus }); }
         if (restoreFocus) activeCard?.focus({ preventScroll: true });
       };
 
-      const positionDetail = () => {
-        if (!drawer || !grid || !activeCard || !selectedId) return;
-        const visible = shuffledCards.filter(card => !card.hidden);
-        const index = visible.indexOf(activeCard);
-        if (index < 0) return;
-        const activeTop = activeCard.offsetTop;
-        let end = index;
-        for (let i = index + 1; i < visible.length; i++) {
-          if (Math.abs(visible[i].offsetTop - activeTop) <= 8) end = i;
-          else break;
+      const closeDetail = (restoreFocus = true) => {
+        if (drawer?.open) {
+          drawer.dataset.restoreFocus = restoreFocus ? 'true' : 'false';
+          drawer.close();
+        } else {
+          resetDetailState(restoreFocus);
         }
-        if (visible[end] && visible[end].nextElementSibling !== drawer) visible[end].after(drawer);
       };
+
+      drawer?.addEventListener('close', () => {
+        const shouldRestore = drawer.dataset.restoreFocus !== 'false';
+        delete drawer.dataset.restoreFocus;
+        resetDetailState(shouldRestore);
+      });
 
       const updateDirectory = () => {
         const expanded = root.dataset.listExpanded === 'true';
-        const output = directoryPage(shuffledCards.map(card => ({ card, search: card.dataset.search })), { expanded, query: search?.value || '', page });
+        const filteredPool = activeCategory === 'all'
+          ? shuffledCards
+          : shuffledCards.filter((card) => (card.dataset.category || 'other') === activeCategory);
+        const output = directoryPage(filteredPool.map(card => ({ card, search: card.dataset.search })), { expanded: expanded || activeCategory !== 'all', query: search?.value || '', page });
         page = output.page;
         const visible = new Set(output.items.map(item => item.card));
-        root.dataset.hasOverflow = String(cards.length > 6);
+        root.dataset.hasOverflow = String(filteredPool.length > 6 && activeCategory === 'all');
         shuffledCards.forEach(card => { card.hidden = !visible.has(card); });
         if (tools) tools.hidden = !expanded;
         if (empty) empty.hidden = output.total > 0;
-        if (pagination) pagination.hidden = !expanded || output.pages < 2;
+        if (pagination) pagination.hidden = (!expanded && activeCategory === 'all') || output.pages < 2;
         if (previous) previous.disabled = page === 0;
         if (next) next.disabled = page + 1 >= output.pages;
         if (result) result.textContent = (result.dataset.template || '').replace('{count}', String(output.total)).replace('{page}', String(page + 1)).replace('{pages}', String(output.pages));
@@ -402,24 +502,27 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
       };
 
       cards.forEach((card) => {
-        card.addEventListener('click', async () => {
+        card.addEventListener('click', () => {
           const id = card.dataset.contributorCard || '';
           if (selectedId === id && root.dataset.detailOpen === 'true') {
             closeDetail();
             return;
           }
-
-          const intent = ++detailIntent;
-          const switching = Boolean(selectedId && activeCard !== card);
-          if (switching && drawer) { drawer.inert = true; await drawerMotion?.setOpen(false); if (intent !== detailIntent) return; }
           details.forEach(detail => detail.hidden = detail.dataset.contributorDetail !== id);
           cards.forEach(item => item.setAttribute('aria-expanded', String(item === card)));
           selectedId = id; activeCard = card;
-          positionDetail();
-          if (drawer) drawer.inert = false;
           root.dataset.detailOpen = 'true';
-          await drawerMotion?.setOpen(true);
+          if (drawer) {
+            if (!drawer.open) drawer.showModal();
+          }
+          closeButton?.focus({ preventScroll: true });
         });
+      });
+
+      drawer?.addEventListener('click', (event) => {
+        if (event.target === drawer) {
+          closeDetail();
+        }
       });
 
       root.querySelectorAll<HTMLButtonElement>('[data-copy-contact]').forEach((btn) => {
@@ -442,7 +545,8 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
       });
 
       closeButton?.addEventListener('click', () => closeDetail());
-      root.addEventListener('keydown', (event) => { if (event.key === 'Escape' && selectedId) { event.preventDefault(); closeDetail(); } });
+      const onKeydown = (event: KeyboardEvent) => { if (event.key === 'Escape' && selectedId) { event.preventDefault(); closeDetail(); } };
+      document.addEventListener('keydown', onKeydown);
 
       listToggle?.addEventListener('click', () => {
         const expanded = root.dataset.listExpanded !== 'true';
@@ -457,10 +561,9 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
       search?.addEventListener('input', () => { closeDetail(false); page = 0; updateDirectory(); });
       previous?.addEventListener('click', () => { closeDetail(false); page -= 1; updateDirectory(); });
       next?.addEventListener('click', () => { closeDetail(false); page += 1; updateDirectory(); });
-      const resizeObserver = new ResizeObserver(positionDetail);
-      if (grid) resizeObserver.observe(grid);
-      root.addEventListener('collaborators:dispose', () => { resizeObserver.disconnect(); drawerMotion?.dispose(); }, { once: true });
-      document.addEventListener('astro:before-swap', () => { resizeObserver.disconnect(); drawerMotion?.dispose(); }, { once: true });
+      const cleanup = () => { document.removeEventListener('keydown', onKeydown); };
+      root.addEventListener('collaborators:dispose', cleanup, { once: true });
+      document.addEventListener('astro:before-swap', cleanup, { once: true });
       updateDirectory();
       loadCollaborators(root, initializeManualContributors);
     });
@@ -703,24 +806,128 @@ function contactChannels(contacts: Array<{ label: string; href?: string }>) {
   .manual-contributors[data-list-expanded='true'] .manual-contributors__toggle i { transform:rotate(180deg); }
   .manual-contributors [hidden] { display:none !important; }
 
-  /* Full-Row Inline Profile Drawer */
-  .manual-contributors__drawer {
-    grid-column:1 / -1;
-    width:100%;
-    display:block;
-    overflow:hidden;
-    opacity:1;
-    overflow-anchor:none;
+  /* Lightweight Centered Profile Modal (Replaces grid-shifting inline drawer) */
+  .manual-contributors__categories {
+    display:flex;
+    flex-wrap:wrap;
+    gap:6px;
+    margin:0 0 16px;
   }
-  .manual-contributors__drawer-clip { min-height:0; overflow:hidden; }
+  .manual-contributors__categories button {
+    min-height:30px;
+    padding:4px 11px;
+    border:1px solid var(--obs-border,rgb(var(--theme-fg-rgb)/.12));
+    border-radius:999px;
+    background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.025));
+    color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.68));
+    font:500 12px/1.2 var(--font-sans);
+    cursor:pointer;
+    transition:background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+  }
+  .manual-contributors__categories button:hover { border-color:var(--obs-border-strong); color:var(--theme-fg); }
+  .manual-contributors__categories button[aria-selected='true'] { background:var(--theme-fg); border-color:var(--theme-fg); color:var(--theme-bg); }
+  .manual-contributors__wiki-badge {
+    display:inline-flex;
+    align-items:center;
+    padding:2px 8px;
+    border-radius:999px;
+    background:color-mix(in oklab,#34d399 12%,var(--obs-surface-2,transparent));
+    font:500 10.5px/1.4 var(--font-mono);
+    color:color-mix(in oklab,#10b981 82%,var(--theme-fg));
+  }
+  .manual-contributors__highlights {
+    list-style:none;
+    margin:0;
+    padding:0;
+    display:grid;
+    gap:5px;
+  }
+  .manual-contributors__highlights li {
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:8px;
+    padding:5px 9px;
+    border-radius:8px;
+    background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.03));
+    border:1px solid var(--obs-border,rgb(var(--theme-fg-rgb)/.07));
+    font:500 12px/1.45 var(--font-sans);
+    color:rgb(var(--theme-fg-rgb)/.86);
+  }
+  .manual-contributors__highlights li small {
+    flex:none;
+    font:500 10.5px/1 var(--font-mono);
+    color:var(--ui-color-muted);
+  }
+  .manual-contributors__card-channels em {
+    display:inline-flex;
+    align-items:center;
+    gap:4px;
+  }
+  .manual-contributors__detail-wiki {
+    margin:0;
+    padding:8px 12px;
+    border-radius:9px;
+    background:color-mix(in oklab,#34d399 10%,var(--obs-surface-1,transparent));
+    border:1px solid color-mix(in oklab,#34d399 30%,var(--obs-border));
+    font:500 12.5px/1.5 var(--font-sans);
+    color:rgb(var(--theme-fg-rgb)/.86);
+  }
+  .manual-contributors__detail-highlights { display:grid; gap:8px; }
+  .manual-contributors__detail-highlights > span { font:500 11px var(--font-mono); letter-spacing:.1em; color:var(--ui-color-muted); }
+  .manual-contributors__detail-highlights ul { list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+  .manual-contributors__detail-highlights li,
+  .manual-contributors__detail-highlights a {
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:8px;
+    font:500 13px/1.5 var(--font-sans);
+    color:var(--theme-fg);
+    text-decoration:none;
+  }
+  .manual-contributors__detail-highlights li {
+    padding:8px 12px;
+    border-radius:10px;
+    border:1px solid var(--obs-border);
+    background:var(--theme-bg);
+  }
+  .manual-contributors__detail-highlights a { width:100%; }
+  .manual-contributors__detail-highlights a:hover { color:var(--theme-accent-color); }
+  .manual-contributors__detail-highlights small { margin-left:auto; font:500 11px var(--font-mono); color:var(--ui-color-muted); }
+
+  dialog.manual-contributors__drawer {
+    position:fixed;
+    inset:0;
+    margin:auto;
+    padding:0;
+    border:0;
+    background:transparent;
+    color:var(--theme-fg);
+    width:min(760px, calc(100vw - 32px));
+    max-width:none;
+    max-height:calc(100dvh - 32px);
+    overflow:visible;
+  }
+  dialog.manual-contributors__drawer:not([open]) { display:none; }
+  dialog.manual-contributors__drawer::backdrop {
+    background:rgb(0 0 0 / .62);
+    backdrop-filter:blur(10px);
+    -webkit-backdrop-filter:blur(10px);
+  }
+  .manual-contributors__drawer-clip {
+    width:100%;
+    max-height:calc(100dvh - 32px);
+    overflow:auto;
+    border-radius:18px;
+  }
   .manual-contributors__drawer-surface {
     position:relative;
-    margin-top:2px;
-    padding:24px 26px;
+    padding:28px 30px;
     border:1px solid color-mix(in oklab,var(--theme-accent-color) 32%,var(--obs-border-strong));
-    border-radius:16px;
-    background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.028));
-    box-shadow:var(--obs-card-shadow, 0 8px 24px rgb(0 0 0/.06));
+    border-radius:18px;
+    background:var(--theme-panel-solid, var(--theme-bg));
+    box-shadow:0 24px 64px rgb(0 0 0 / .44);
   }
   .manual-contributors__drawer-close {
     position:absolute;

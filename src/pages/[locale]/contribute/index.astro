@@ -15,6 +15,7 @@ copy.tasks.push(chronicleTask.title);copy.notes.push(chronicleTask.note);
 const activityTask=resolveLocaleCopy({zh:{title:'提交观测者企划',note:'登记聚会、应援与创作企划，补充日程、地区与来源。'},ja:{title:'観測者企画を投稿',note:'集まりや応援、創作企画の日程・地域・出典を登録します。'},en:{title:'Submit an observer project',note:'List meetups, support campaigns and creative projects with schedule, region and sources.'}},locale);
 copy.tasks.push(activityTask.title);copy.notes.push(activityTask.note);
 const groupTask=resolveLocaleCopy({zh:{title:'登记地区同好群',note:'提交或更新地区同好交流群，经站内审阅后展示在观测地图中。'},ja:{title:'地域ファングループを登録',note:'地域の交流グループを新規登録・更新し、審査後に観測マップへ掲載します。'},en:{title:'Register a regional fan group',note:'Submit or update a local fan community group for the observer map after review.'}},locale);
+copy.tasks.push(groupTask.title);copy.notes.push(groupTask.note);
 const paths=['contribute/editor/','articles/submit/','media/','chronicle/submit/','community/activities/apply/'];
 const radar=completionRadarCopy(locale);
 const flows=contributionFlowCopy(locale);

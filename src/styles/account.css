@@ -627,6 +627,172 @@ h2.account-overview-identity {
 .account-benefit-application { padding: 12px 0 18px; border-bottom: 1px solid var(--obs-border); margin-bottom: 14px; }
 .account-benefit-application p { white-space: pre-wrap; overflow-wrap: anywhere; }
 
+/* Public contribution credit privacy toggle */
+.account-credit-privacy {
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--obs-border, var(--workspace-line));
+}
+.account-credit-privacy__toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 680px;
+  padding: 14px 16px;
+  border: 1px solid var(--obs-border);
+  border-radius: var(--obs-radius-control, 8px);
+  background: var(--obs-surface-2);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.account-credit-privacy__toggle:hover {
+  border-color: var(--obs-border-strong);
+  background: var(--obs-surface-hover);
+}
+.account-credit-privacy__toggle input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  accent-color: var(--ui-accent-color, var(--theme-fg));
+}
+.account-credit-privacy__toggle strong {
+  display: block;
+  font: 600 13.5px/1.45 var(--font-sans);
+  color: var(--theme-fg);
+}
+.account-credit-privacy__toggle small {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--ui-color-muted);
+}
+
+/* Supporter wall self-service display profile editor */
+.account-supporter-card {
+  margin: 18px 0 22px;
+  padding: 18px 20px;
+  border: 1px solid var(--obs-border-strong, var(--obs-border));
+  border-radius: var(--obs-radius-card, 12px);
+  background: var(--obs-surface-2);
+}
+.account-supporter-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.account-supporter-card__head h3 { margin: 0 !important; font-size: 15px; }
+.account-supporter-card__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  font: 500 11px/1.5 var(--font-sans);
+  color: var(--ui-color-muted);
+}
+.account-supporter-card__badge[data-state='approved'],
+.account-supporter-card__badge[data-state='published'] {
+  border-color: color-mix(in oklab, var(--ui-color-success, #3fb950) 45%, transparent);
+  color: var(--ui-color-success, var(--theme-fg));
+}
+.account-supporter-card__badge[data-state='pending'] {
+  border-color: color-mix(in oklab, var(--ui-accent-color) 45%, transparent);
+  color: var(--ui-accent-color);
+}
+.account-supporter-card__badge[data-state='rejected'] {
+  border-color: color-mix(in oklab, var(--ui-color-error) 50%, transparent);
+  color: var(--ui-color-error);
+}
+.account-supporter-card__intro {
+  margin: 8px 0 14px;
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: var(--ui-color-muted);
+}
+.account-supporter-card__reject {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border-radius: var(--obs-radius-control, 8px);
+  border: 1px solid color-mix(in oklab, var(--ui-color-error) 40%, transparent);
+  background: color-mix(in oklab, var(--ui-color-error) 8%, var(--obs-surface-1));
+  color: var(--ui-color-error);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+.account-supporter-form { display: grid; gap: 14px; }
+.account-supporter-avatar-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+.account-supporter-avatar-ring {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  overflow: hidden;
+  border: 1.5px solid var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  color: var(--theme-fg);
+  font: 500 20px var(--font-serif);
+  flex: none;
+}
+.account-supporter-avatar-ring img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.account-supporter-file {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  color: var(--ui-color-muted);
+}
+.account-supporter-file input[type='file'] {
+  font-size: 12px;
+  color: var(--ui-color-muted);
+  max-width: 100%;
+}
+.account-supporter-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.account-supporter-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--theme-fg);
+}
+.account-supporter-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.account-supporter-feedback {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--ui-color-muted);
+}
+.account-supporter-feedback:empty { display: none; }
+@media (max-width: 760px) {
+  .account-supporter-fields { grid-template-columns: minmax(0, 1fr); }
+}
+
 /* Official CloudMail domain mailboxes */
 .account-cloudmail-list {
   list-style: none;
