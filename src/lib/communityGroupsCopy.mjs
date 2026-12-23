@@ -180,12 +180,19 @@ const phrases = {
   errAvatar: ['群头像链接必须为有效的 HTTPS 地址。', 'アイコン URL は有効な HTTPS アドレスを指定してください。', 'Avatar URL must be a valid HTTPS link.'],
 };
 
-export const communityGroupsDictionaries = Object.freeze(Object.fromEntries(GROUP_LOCALES.map(locale => [
-  locale, Object.freeze(Object.fromEntries(Object.entries(phrases).map(([key, [zh, ja, en]]) => [
-    key, locale === 'ja' ? ja : locale === 'en' ? en : isTraditionalChineseLocale(locale) ? convertChineseValue(zh, locale, {ui: true}) : zh,
-  ]))),
+const buildLocaleDictionary = (locale) => Object.freeze(Object.fromEntries(Object.entries(phrases).map(([key, [zh, ja, en]]) => [
+  key, locale === 'ja' ? ja : locale === 'en' ? en : isTraditionalChineseLocale(locale) ? convertChineseValue(zh, locale, {ui: true}) : zh,
 ])));
-export const communityGroupsCopy = locale => communityGroupsDictionaries[locale] || communityGroupsDictionaries.zh;
+
+export const communityGroupsDictionaries = Object.freeze(Object.fromEntries(GROUP_LOCALES.map(locale => [
+  locale, buildLocaleDictionary(locale),
+])));
+export const communityGroupsCopy = locale => {
+  if (typeof window !== 'undefined' && isTraditionalChineseLocale(locale)) {
+    return buildLocaleDictionary(locale);
+  }
+  return communityGroupsDictionaries[locale] || communityGroupsDictionaries.zh;
+};
 
 export function communityGroupRegionNames(locale) {
   const {taiwan} = communityGroupsCopy(locale);

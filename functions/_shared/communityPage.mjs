@@ -11,6 +11,8 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const apiBase=env=>String(env.COMMUNITY_API_URL||env.PUBLIC_COMMUNITY_API_URL||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 const canonical=(locale,kind,id)=>`https://kamitsubaki.wiki/${locale}/community/${kind==='series'?'series':'activities'}/${encodeURIComponent(id)}/`;
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const publicHtmlCache={'Cache-Control':'public, max-age=60, s-maxage=300, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff'};
+const edgeCache=()=>typeof caches!=='undefined'&&caches?.default?caches.default:null;
 async function unavailablePage({request,env},locale,kind,status){
  const c=communityCopy(locale),title=status===404?c.notAvailable:c.serviceUnavailable,back=`/${locale}/community/activities/`;
  let html=`<!doctype html><html lang="${escape(locale)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${escape(title)}</title></head><body><main><h1>${escape(title)}</h1><a href="${back}">${escape(c.back)}</a></main></body></html>`;
@@ -19,14 +21,29 @@ async function unavailablePage({request,env},locale,kind,status){
  return new Response(html,{status,headers:{...noStore,'Content-Type':'text/html; charset=utf-8'}});
 }
 export async function renderCommunityPage(context,kind='activity'){
- const {request,env,params}=context,locale=String(params.locale||''),id=String(params.id||'');
+ const {request,env,params,waitUntil}=context,locale=String(params.locale||''),id=String(params.id||'');
  if(!languages.includes(locale)||!/^[-a-z0-9]{1,100}$/.test(id))return new Response('Not found',{status:404,headers:noStore});
- let data;
- try{const response=await fetch(apiBase(env)+'/api/community-activities/'+(kind==='series'?'series/':'items/')+encodeURIComponent(id),{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}});if(response.status===404)return unavailablePage(context,locale,kind,404);if(!response.ok)throw Error();data=await response.json();}catch{return unavailablePage(context,locale,kind,503);}
+ const cache=request.method==='GET'?edgeCache():null;
+ const cacheKey=cache?new Request(canonical(locale,kind,id),{method:'GET'}):null;
+ if(cache&&cacheKey){
+  try{const cached=await cache.match(cacheKey);if(cached)return cached;}catch{}
+ }
+ const templatePath=`/${locale}/community/${kind==='series'?'series':'activities'}/read/`;
+ let data,asset;
+ try{
+  const [response,assetResponse]=await Promise.all([
+   fetch(apiBase(env)+'/api/community-activities/'+(kind==='series'?'series/':'items/')+encodeURIComponent(id),{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}}),
+   env.ASSETS.fetch(new Request(new URL(templatePath,request.url))),
+  ]);
+  if(response.status===404)return unavailablePage(context,locale,kind,404);
+  if(!response.ok)throw Error();
+  data=await response.json();
+  asset=assetResponse;
+ }catch{return unavailablePage(context,locale,kind,503);}
  const doc=data?.[kind];
  if(!doc||typeof doc.title!=='string'||!languages.includes(doc.sourceLocale))return unavailablePage(context,locale,kind,503);
  const c=communityCopy(locale),value=v=>doc.sourceLocale==='zh'&&isTraditionalChineseLocale(locale)?convertChineseValue(String(v||''),locale):String(v||'');
- const templatePath=`/${locale}/community/${kind==='series'?'series':'activities'}/read/`,asset=await env.ASSETS.fetch(new Request(new URL(templatePath,request.url)));if(!asset.ok)return new Response('Project template unavailable',{status:503,headers:noStore});
+ if(!asset||!asset.ok)return new Response('Project template unavailable',{status:503,headers:noStore});
  const facts=[],fact=(label,v)=>{if(v)facts.push(`<div><dt>${escape(label)}</dt><dd>${escape(v)}</dd></div>`);};
  fact(c.organizer,value(doc.organizer),doc.organizerUrl);if(kind==='activity'&&doc.schedule?.kind==='allDay')fact(c.timeZone,doc.schedule.timeZone);if(kind!=='activity'){fact(c.timeZone,doc.schedule?.timeZone);if(doc.status)fact(c.eventStatus,c[doc.status]||doc.status);fact(c.venue,doc.locationPrecision==='pending'?c.pending:formatCommunityLocation(doc,locale,value));}fact(c.edition,value(doc.edition));fact(c.updated,doc.updatedAt?.slice(0,10));if(kind!=='activity')fact(c.changeNote,value(doc.changeNote));if(doc.originalSchedule){const s=doc.originalSchedule;fact(c.originalSchedule,scheduleText({schedule:s},locale,activityCopy(locale)));}
  const times=[];for(const p of data.points||[]){if(kind==='activity')continue;const label=value(p.label)||(p.type==='support'?c.supportDeadline:c[p.type]);fact(label,scheduleText({schedule:p.schedule},locale,activityCopy(locale)));if(p.schedule.kind==='timed')times.push(`<p data-community-local-time="${escape(p.schedule.startAt)}"></p>`);}
@@ -57,7 +74,12 @@ export async function renderCommunityPage(context,kind='activity'){
  html=html.replace(/<link rel="alternate" hreflang="([^"]+)" href="[^"]+"[^>]*>/g,(_,lang)=>{const mapped=languages.find(l=>l===lang||l==='zh'&&lang==='zh-Hans-CN'||l==='zh-tw'&&lang==='zh-Hant-TW'||l==='zh-hk'&&lang==='zh-Hant-HK');return mapped?`<link rel="alternate" hreflang="${escape(lang)}" href="${canonical(mapped,kind,id)}">`:'';});
  const structured={'@context':'https://schema.org','@type':'WebPage',name:value(doc.title),description:value(doc.summary),url,dateModified:doc.updatedAt,inLanguage:locale,...(poster?{image:poster}:{})};
  html=html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,()=>`<script type="application/ld+json">${JSON.stringify(structured).replace(/</g,'\\u003c')}</script>`);
- return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'}});
+ const out=new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8',...publicHtmlCache}});
+ if(cache&&cacheKey){
+  const put=cache.put(cacheKey,out.clone()).catch(()=>{});
+  if(typeof waitUntil==='function')waitUntil(put);
+ }
+ return out;
 }
 export async function communitySitemap({env}){
  const entries=[];let offset=0;

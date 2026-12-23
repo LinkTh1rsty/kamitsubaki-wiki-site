@@ -3,7 +3,7 @@
 // request, DOM update or storage write.
 import { formatDistance, quantizeToCell } from '../lib/nearby/privacy.mjs';
 import { formatNearbyCopy } from '../lib/nearbyCopy.mjs';
-import { getLanguageTag } from '../lib/i18n.mjs';
+import { getLanguageTag } from '../lib/localeMeta.mjs';
 import { confirmDialog } from '../lib/confirmDialog.mjs';
 
 function bootNearbyPage() {

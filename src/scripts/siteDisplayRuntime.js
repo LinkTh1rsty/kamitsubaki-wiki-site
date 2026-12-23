@@ -240,24 +240,32 @@ export function initSiteDisplayRuntime() {
     }
   } catch {}
 
-  fetch(endpoint, {
-    credentials: 'omit',
-    cache: 'no-cache',
-    signal: AbortSignal.timeout(4500),
-  })
-    .then((res) => (res.ok ? res.json() : null))
-    .then((envelope) => {
-      if (!envelope || envelope.ok !== true || !envelope.data) return;
-      applySiteBootstrap(envelope.data, apiOrigin);
-      safeStorageSet(
-        window.sessionStorage,
-        cacheKey,
-        JSON.stringify({ savedAt: Date.now(), data: envelope.data }),
-      );
+  const fetchRemote = () => {
+    fetch(endpoint, {
+      credentials: 'omit',
+      cache: 'no-cache',
+      signal: AbortSignal.timeout(4500),
     })
-    .catch((err) => {
-      console.warn('[siteDisplayRuntime] bootstrap failed:', err);
-    });
+      .then((res) => (res.ok ? res.json() : null))
+      .then((envelope) => {
+        if (!envelope || envelope.ok !== true || !envelope.data) return;
+        applySiteBootstrap(envelope.data, apiOrigin);
+        safeStorageSet(
+          window.sessionStorage,
+          cacheKey,
+          JSON.stringify({ savedAt: Date.now(), data: envelope.data }),
+        );
+      })
+      .catch((err) => {
+        console.warn('[siteDisplayRuntime] bootstrap failed:', err);
+      });
+  };
+
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(fetchRemote, { timeout: 2200 });
+  } else {
+    window.setTimeout(fetchRemote, 500);
+  }
 }
 
 if (document.readyState === 'loading') {

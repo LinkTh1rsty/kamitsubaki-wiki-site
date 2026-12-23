@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile,readdir,stat} from 'node:fs/promises';
 import {resolve} from 'node:path';
+import {gzipSync} from 'node:zlib';
 
 const root=resolve('dist'),api='https://api.kamitsubaki.wiki';
 for(const locale of ['zh','zh-tw','zh-hk','ja','en']){
@@ -26,3 +27,31 @@ const workbench=await readFile(resolve(root,'zh/contribute/editor/index.html'),'
 const assets=(await readdir(root,{recursive:true,withFileTypes:true})).filter(entry=>entry.isFile()).length;
 assert.ok(assets<=20000,`Pages file budget exceeded: ${assets}/20000. Preserve functionality while reducing generated file count.`);
 console.log(`Pages file budget passed: ${assets}/20000.`);
+
+// Performance budget guardrails: prevent regressions in Core Web Vitals & bundle weight.
+const astroDir = resolve(root, '_astro');
+const astroFiles = await readdir(astroDir);
+for (const file of astroFiles) {
+  if (/^traditionalChinese\..*\.js$/i.test(file)) {
+    const { size } = await stat(resolve(astroDir, file));
+    assert.ok(size < 100 * 1024, `Full opencc-js leaked into client bundle: _astro/${file} is ${(size / 1024).toFixed(1)} KB.`);
+  }
+}
+const homeNoNoscript = home.replace(/<noscript>[\s\S]*?<\/noscript>/gi, '');
+const blockingCssHrefs = [...homeNoNoscript.matchAll(/<link\b[^>]*rel="stylesheet"[^>]*>/gi)]
+  .filter((m) => !/\bmedia="print"/i.test(m[0]))
+  .map((m) => m[0].match(/\bhref="([^"]+)"/i)?.[1])
+  .filter(Boolean);
+let blockingCssGz = 0;
+for (const href of blockingCssHrefs) {
+  const clean = href.split('?')[0].replace(/^\//, '');
+  const buf = await readFile(resolve(root, clean));
+  blockingCssGz += gzipSync(buf).length;
+}
+assert.ok(
+  blockingCssGz <= 85 * 1024,
+  `Home render-blocking CSS gzip budget exceeded: ${(blockingCssGz / 1024).toFixed(1)} KB across ${blockingCssHrefs.length} files (limit: 85 KB).`,
+);
+const distHeaders = await readFile(resolve(root, '_headers'), 'utf8');
+assert.match(distHeaders, /^\/_astro\/\*\r?\n\s+Cache-Control:\s*public,\s*max-age=31536000,\s*immutable/m, '_headers must mark /_astro/* as 1-year immutable.');
+console.log(`Performance budget passed: home blocking CSS ${(blockingCssGz / 1024).toFixed(1)} KB gz (${blockingCssHrefs.length} files), zero full opencc-js client leak.`);

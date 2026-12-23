@@ -1,6 +1,7 @@
 ---
 import LoadingStatus from './LoadingStatus.astro';
 import ManualContributors from './ManualContributors.astro';
+import contributorRosterCssUrl from '../styles/contributorRoster.css?url';
 import { getEditableLocale, resolveLocaleCopy } from '../lib/i18n.mjs';
 
 interface Props {
@@ -354,8 +355,10 @@ const copy = {
   data-format-href={formatHref}
   data-edit-href={editHref}
   data-owner-login={ownerLogin}
+  data-css-url={contributorRosterCssUrl}
   data-copy={JSON.stringify(copy)}
 >
+  {mode === 'full' && <link rel="stylesheet" href={contributorRosterCssUrl} />}
   {mode !== 'full' && (
     <header class="contributor-roster__header">
       <div class="contributor-roster__header-copy">
@@ -375,5 +378,30 @@ const copy = {
 </section>
 
 <script>
-  import '../scripts/contributorRoster.js';
+  import { ensureStylesheet } from '../lib/lazyAsset.js';
+  const roots = [...document.querySelectorAll<HTMLElement>('[data-contributor-roster]')];
+  if (roots.length) {
+    let loaded = false;
+    const cssUrl = roots[0].dataset.cssUrl || '';
+    const isFull = roots.some((el) => el.dataset.mode === 'full');
+    const boot = () => {
+      if (loaded) return;
+      loaded = true;
+      void Promise.all([
+        cssUrl ? ensureStylesheet(cssUrl, 'contributor-roster') : Promise.resolve(),
+        import('../scripts/contributorRoster.js'),
+      ]);
+    };
+    if (isFull || !('IntersectionObserver' in window)) {
+      boot();
+    } else {
+      const io = new IntersectionObserver((entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          io.disconnect();
+          boot();
+        }
+      }, { rootMargin: '360px' });
+      roots.forEach((el) => io.observe(el));
+    }
+  }
 </script>

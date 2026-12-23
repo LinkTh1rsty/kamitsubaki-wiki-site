@@ -10,29 +10,50 @@ const copy = resolveLocaleCopy(
     zh: {
       heading: '档案导读',
       relatedLabel: '关联档案',
-      expand: '章节提要',
-      collapse: '收起提要',
+      expand: '展开导读',
+      collapse: '收起导读',
+      notesExpand: '章节提要',
+      notesCollapse: '收起提要',
       openRail: '观测追问',
       promptsLabel: '延伸追问',
       jump: '跳转章节',
+      loading: '正在生成本页导读…',
+      unavailable: '本页暂无预设导读，可直接发起观测追问。',
+      readyHighlights: '{n} 条要点',
+      readyRelated: '{n} 个关联档案',
+      readySummary: '导读已就绪',
     },
     ja: {
       heading: '記事ガイド',
       relatedLabel: '関連資料',
-      expand: '章立て要点',
-      collapse: '要点を閉じる',
+      expand: 'ガイドを開く',
+      collapse: 'ガイドを閉じる',
+      notesExpand: '章立て要点',
+      notesCollapse: '要点を閉じる',
       openRail: '観測質問',
       promptsLabel: '関連する問い',
       jump: '該当箇所へ',
+      loading: 'ガイドを読み込み中…',
+      unavailable: 'このページの要約ガイドは未登録です。観測質問から尋ねられます。',
+      readyHighlights: '要点 {n} 件',
+      readyRelated: '関連 {n} 件',
+      readySummary: 'ガイド準備完了',
     },
     en: {
       heading: 'Editorial Guide',
       relatedLabel: 'Linked records',
-      expand: 'Section notes',
-      collapse: 'Hide notes',
+      expand: 'Open guide',
+      collapse: 'Hide guide',
+      notesExpand: 'Section notes',
+      notesCollapse: 'Hide notes',
       openRail: 'Ask Observer',
       promptsLabel: 'Inquiries',
       jump: 'Jump to section',
+      loading: 'Loading guide…',
+      unavailable: 'No preset guide for this entry yet. Ask Observer directly.',
+      readyHighlights: '{n} notes',
+      readyRelated: '{n} linked',
+      readySummary: 'Guide ready',
     },
   },
   locale,
@@ -40,18 +61,21 @@ const copy = resolveLocaleCopy(
 ---
 
 <section
-  class="obs-brief"
+  class="obs-brief obs-brief--capsule"
   data-obs-brief-card
   data-ui-custom
   data-locale={locale}
   data-api-base={apiBase}
   data-copy={JSON.stringify(copy)}
+  data-state="idle"
   lang={languageTag}
   aria-label={copy.heading}
-  hidden
 >
   <header class="obs-brief__head">
-    <h2 class="obs-brief__title">{copy.heading}</h2>
+    <div class="obs-brief__lead">
+      <h2 class="obs-brief__title">{copy.heading}</h2>
+      <span class="obs-brief__meta" data-obs-brief-meta aria-live="polite"></span>
+    </div>
     <div class="obs-brief__actions">
       <button
         type="button"
@@ -74,17 +98,137 @@ const copy = resolveLocaleCopy(
     </div>
   </header>
 
-  <p class="obs-brief__summary" data-obs-brief-summary></p>
+  <div class="obs-brief__panel" data-obs-brief-panel hidden>
+    <p class="obs-brief__summary" data-obs-brief-summary></p>
 
-  <nav class="obs-brief__links" data-obs-brief-chips aria-label={copy.relatedLabel} hidden></nav>
+    <nav class="obs-brief__links" data-obs-brief-chips aria-label={copy.relatedLabel} hidden></nav>
 
-  <div class="obs-brief__quick-prompts" data-obs-brief-followups hidden></div>
+    <div class="obs-brief__quick-prompts" data-obs-brief-followups hidden></div>
 
-  <div class="obs-brief__expanded" data-obs-brief-expanded hidden>
-    <ol class="obs-notes" data-obs-brief-highlights></ol>
+    <div class="obs-brief__expanded" data-obs-brief-expanded hidden>
+      <ol class="obs-notes" data-obs-brief-highlights></ol>
+    </div>
   </div>
 </section>
 
 <script>
   import '../scripts/observerPageBriefCard.js';
 </script>
+
+<style is:global>
+  /* Critical fixed-height capsule geometry stays in entry stylesheet so CLS is strictly 0. */
+  .obs-brief.obs-brief--capsule {
+    margin: 0 0 1.65rem;
+    padding: 0.65rem 0;
+    border-top: 1px solid var(--reader-line, rgb(var(--theme-fg-rgb) / 0.12));
+    border-bottom: 1px solid var(--reader-line, rgb(var(--theme-fg-rgb) / 0.12));
+    background: transparent;
+    color: var(--reader-text, var(--theme-body));
+    font-family: var(--font-sans);
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 14px;
+    min-height: 30px;
+    margin-bottom: 0;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__lead {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__title {
+    margin: 0;
+    flex: none;
+    font: 500 14px/1.4 var(--font-serif);
+    letter-spacing: 0.05em;
+    color: var(--theme-fg);
+    white-space: nowrap;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__meta {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 400 11.5px/1.4 var(--font-mono);
+    color: var(--reader-muted, rgb(var(--theme-fg-rgb) / 0.56));
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__sep {
+    width: 1px;
+    height: 12px;
+    background: var(--reader-line, rgb(var(--theme-fg-rgb) / 0.16));
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__action {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 28px;
+    padding: 2px 0;
+    border: 0;
+    background: transparent;
+    color: var(--reader-muted, rgb(var(--theme-fg-rgb) / 0.68));
+    font: 500 12.5px/1.3 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color 150ms ease;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__action:hover,
+  .obs-brief.obs-brief--capsule .obs-brief__action[aria-expanded='true'] {
+    color: var(--theme-fg);
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__action--rail {
+    padding: 5px 11px;
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.18));
+    border-radius: var(--obs-radius-control, 7px);
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.035));
+    color: var(--theme-fg);
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__plus {
+    position: relative;
+    width: 9px;
+    height: 9px;
+    flex: none;
+    opacity: 0.75;
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__plus::before,
+  .obs-brief.obs-brief--capsule .obs-brief__plus::after {
+    content: '';
+    position: absolute;
+    top: 4px;
+    left: 0;
+    width: 9px;
+    height: 1px;
+    background: currentColor;
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .obs-brief.obs-brief--capsule .obs-brief__plus::after {
+    transform: rotate(90deg);
+  }
+  .obs-brief.obs-brief--capsule[data-expanded='true'] .obs-brief__plus::after {
+    transform: rotate(0deg);
+  }
+  .obs-brief__panel {
+    margin-top: 0.75rem;
+    padding-top: 0.75rem;
+    border-top: 1px dashed var(--reader-line, rgb(var(--theme-fg-rgb) / 0.1));
+  }
+  .obs-brief__panel[hidden] {
+    display: none !important;
+  }
+  @media (max-width: 520px) {
+    .obs-brief.obs-brief--capsule .obs-brief__meta {
+      display: none;
+    }
+  }
+</style>

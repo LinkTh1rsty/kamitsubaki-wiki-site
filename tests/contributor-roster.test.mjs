@@ -10,7 +10,7 @@ async function readProjectFile(path) {
 test('contributor roster fetches public summary and entry contribution APIs', async () => {
   const component = await readProjectFile('../src/components/ContributorRoster.astro');
   const script = await readProjectFile('../src/scripts/contributorRoster.js');
-  const css = await readProjectFile('../src/styles/global.css');
+  const css = await readProjectFile('../src/styles/contributorRoster.css');
 
   assert.match(component, /data-contributor-roster/);
   assert.match(component, /PUBLIC_AI_OBSERVER_API_BASE/);
@@ -362,7 +362,7 @@ test('contributor renderer builds honor wall cards, readable activity, and retry
 });
 
 test('contributor honor wall styles cover cards, actions, activity, focus, and mobile layouts', async () => {
-  const css = await readProjectFile('../src/styles/global.css');
+  const css = await readProjectFile('../src/styles/contributorRoster.css');
 
   assert.match(css, /\.contributor-roster__rank/);
   assert.match(css, /\.contributor-roster__owner/);

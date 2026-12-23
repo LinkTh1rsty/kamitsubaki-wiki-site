@@ -1,0 +1,1676 @@
+/* ── Contributor Roster: Official GitHub API Telemetry & Editorial Honor Wall ── */
+.contributor-roster {
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  border: 0;
+  background: transparent;
+}
+
+.contributor-roster--summary {
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 5.25rem 1.5rem 4.25rem;
+  overflow: visible;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+}
+
+.contributor-roster--full {
+  max-width: none;
+  margin: 0;
+  padding: 0 0 3rem;
+  border-bottom: 0;
+}
+
+.contributor-roster--entry {
+  margin-top: 1.25rem;
+  padding: 0 1rem;
+  border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  background: rgb(var(--theme-panel-rgb) / 0.22);
+  overflow: hidden;
+}
+
+.contributor-roster__header {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem 2rem;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 0 1.75rem;
+}
+
+.contributor-roster__header-copy {
+  min-width: 0;
+  flex: 1 1 22rem;
+}
+
+.contributor-roster__kicker {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  line-height: 1.4;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: color-mix(in srgb, var(--theme-accent-color) 76%, var(--theme-fg) 24%);
+}
+
+.contributor-roster__header h2 {
+  margin: 0.45rem 0 0;
+  max-width: 38rem;
+  font-family: var(--font-serif, ui-serif), serif;
+  font-size: clamp(1.65rem, 3vw, 2.25rem);
+  font-weight: 500;
+  line-height: 1.24;
+  letter-spacing: 0.02em;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__header p.contributor-roster__subtitle,
+.contributor-roster__header > p {
+  max-width: 36rem;
+  margin: 0.65rem 0 0;
+  font-size: 0.875rem;
+  line-height: 1.72;
+  text-align: left;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.6));
+}
+
+/* Official GitHub Repository Live Pill */
+.contributor-roster__repo-slot,
+.contributor-roster__repo-bar {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.contributor-roster__repo-bar {
+  margin-bottom: 1.25rem;
+}
+
+.contributor-roster__repo-bar:empty,
+.contributor-roster__repo-slot:empty {
+  display: none;
+}
+
+.contributor-roster__repo-pill {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.85rem;
+  padding: 0.55rem 0.7rem 0.55rem 0.85rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 14px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.026));
+  box-shadow: var(--obs-card-shadow, none);
+}
+
+.contributor-roster__repo-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: var(--theme-fg);
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-weight: 500;
+  transition: color 150ms ease;
+}
+
+.contributor-roster__repo-link:hover {
+  color: var(--theme-accent-color);
+}
+
+.contributor-roster__gh-mark {
+  flex: none;
+  opacity: 0.86;
+}
+
+.contributor-roster__repo-arrow {
+  display: inline-flex;
+  opacity: 0.45;
+  transition: transform 160ms var(--ui-ease, ease), opacity 160ms ease;
+}
+
+.contributor-roster__repo-link:hover .contributor-roster__repo-arrow {
+  opacity: 1;
+  transform: translate(2px, -2px);
+}
+
+.contributor-roster__repo-meta {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+  padding-left: 0.75rem;
+  border-left: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.58));
+}
+
+.contributor-roster__repo-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.contributor-roster__repo-meta strong {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__repo-branch {
+  padding: 0.12rem 0.42rem;
+  border-radius: 6px;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+}
+
+.contributor-roster__repo-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 500;
+  background: color-mix(in oklab, #1a7f37 11%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, #1a7f37 82%, var(--theme-fg));
+}
+
+.contributor-roster__repo-status[data-live='false'] {
+  background: color-mix(in oklab, #9a6700 12%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, #9a6700 84%, var(--theme-fg));
+}
+
+.contributor-roster__repo-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.contributor-roster__repo-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 8px;
+  background: var(--obs-surface-2, transparent);
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.65));
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.contributor-roster__repo-refresh:hover {
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.08));
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.24));
+  color: var(--theme-fg);
+}
+
+.contributor-roster__repo-refresh.is-spinning svg {
+  animation: contributor-spin 650ms linear infinite;
+}
+
+@keyframes contributor-spin {
+  to { transform: rotate(360deg); }
+}
+
+.contributor-roster__state,
+.contributor-roster__empty {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 3.5rem;
+  padding: 1rem 0;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__state button {
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
+  border-radius: var(--obs-radius-control, 8px);
+  background: transparent;
+  padding: 0.45rem 0.85rem;
+  color: rgb(var(--theme-fg-rgb) / 0.86);
+  font: 500 0.78rem var(--font-sans);
+  cursor: pointer;
+}
+
+.contributor-roster__content {
+  padding: 0;
+}
+
+.contributor-roster__content [data-roster-animate] {
+  opacity: 0;
+  transform: translateY(0.55rem);
+}
+
+.contributor-roster__content[data-animated='true'] [data-roster-animate] {
+  animation: contributor-roster-reveal 440ms cubic-bezier(0.22, 1, 0.36, 1) var(--roster-delay, 0ms) both;
+}
+
+@keyframes contributor-roster-reveal {
+  from { opacity: 0; transform: translateY(0.55rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Double-bezel Telemetry Strip + Spectrum Bar */
+.contributor-roster__stats-shell {
+  padding: 6px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 16px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+}
+
+.contributor-roster__stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  border: 0;
+}
+
+.contributor-roster__stats div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  margin: 0;
+  padding: 0.95rem 1.15rem;
+  border: 1px solid color-mix(in oklab, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.08)) 85%, transparent);
+  border-radius: 11px;
+  background: var(--theme-bg);
+}
+
+.contributor-roster__stats strong {
+  font-family: var(--font-mono);
+  font-size: clamp(1.45rem, 2.3vw, 1.95rem);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__stats span {
+  margin: 0.35rem 0 0;
+  font-size: 0.74rem;
+  letter-spacing: 0.03em;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__spectrum {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin: 8px 6px 4px;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.contributor-roster__spectrum-seg {
+  display: block;
+  min-width: 4px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--theme-accent-color);
+  transition: opacity 150ms ease, transform 150ms ease;
+}
+
+.contributor-roster__spectrum-seg[data-tier='1'] { background: color-mix(in oklab, var(--theme-accent-color) 88%, var(--theme-fg)); }
+.contributor-roster__spectrum-seg[data-tier='2'] { background: color-mix(in oklab, var(--theme-accent-color) 56%, var(--theme-bg)); }
+.contributor-roster__spectrum-seg[data-tier='3'] { background: color-mix(in oklab, var(--theme-fg) 42%, var(--theme-bg)); }
+.contributor-roster__spectrum-seg[data-tier='4'] { background: color-mix(in oklab, var(--theme-fg) 28%, var(--theme-bg)); }
+.contributor-roster__spectrum-seg[data-tier='5'] { background: color-mix(in oklab, var(--theme-fg) 20%, var(--theme-bg)); }
+.contributor-roster__spectrum-seg[data-tier='6'] { background: color-mix(in oklab, var(--theme-fg) 14%, var(--theme-bg)); }
+.contributor-roster__spectrum-seg[data-tier='other'] { background: rgb(var(--theme-fg-rgb) / 0.1); }
+.contributor-roster__spectrum-seg[data-cat='entry'] { background: #38bdf8; }
+.contributor-roster__spectrum-seg[data-cat='article'] { background: #a78bfa; }
+.contributor-roster__spectrum-seg[data-cat='gallery'] { background: #f472b6; }
+.contributor-roster__spectrum-seg[data-cat='timeline'] { background: #fbbf24; }
+.contributor-roster__spectrum-seg[data-cat='community'] { background: #34d399; }
+.contributor-roster__spectrum-seg[data-cat='code'] { background: color-mix(in oklab, var(--theme-fg) 54%, var(--theme-bg)); }
+
+/* Unified Observatory Track Tabs, Multi-dimensional Breakdown Pills & Identity Badges */
+.contributor-roster__tracks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0.65rem 0 0.95rem;
+}
+
+.contributor-roster__tracks button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 999px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.68));
+  font: 500 12px/1.2 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.contributor-roster__tracks button small {
+  font: 500 10.5px/1 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  opacity: 0.72;
+}
+
+.contributor-roster__tracks button:hover {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.24));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.06));
+  color: var(--theme-fg);
+}
+
+.contributor-roster__tracks button[aria-selected='true'] {
+  border-color: var(--theme-fg);
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.contributor-roster__badges-row,
+.contributor-roster__inline-badges {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.contributor-roster__badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 500 10.5px/1.45 var(--font-sans);
+  letter-spacing: 0.01em;
+  vertical-align: middle;
+}
+
+.contributor-roster__badge--collab {
+  border: 1px solid color-mix(in oklab, var(--theme-accent-color) 38%, var(--obs-border, transparent));
+  background: color-mix(in oklab, var(--theme-accent-color) 11%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, var(--theme-accent-color) 84%, var(--theme-fg));
+}
+
+.contributor-roster__badge--supporter {
+  --tier-dot: var(--theme-accent-color);
+  border: 1px solid color-mix(in oklab, var(--tier-dot) 34%, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14)));
+  background: color-mix(in oklab, var(--tier-dot) 9%, var(--obs-surface-1, transparent));
+  color: rgb(var(--theme-fg-rgb) / 0.84);
+}
+
+.contributor-roster__badge--supporter > i {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--tier-dot);
+  flex: none;
+}
+
+.contributor-roster__badge--supporter[data-supporter-tier='kaf'] { --tier-dot: #f48fb1; }
+.contributor-roster__badge--supporter[data-supporter-tier='rim'] { --tier-dot: #5cc8e6; }
+.contributor-roster__badge--supporter[data-supporter-tier='harusaruhi'] { --tier-dot: #f0625d; }
+.contributor-roster__badge--supporter[data-supporter-tier='isekaijoucho'] { --tier-dot: #a8c7fa; }
+.contributor-roster__badge--supporter[data-supporter-tier='koko'] { --tier-dot: #b388eb; }
+.contributor-roster__badge--supporter[data-supporter-tier='joint'] { --tier-dot: #6ee7b7; }
+.contributor-roster__badge--supporter[data-supporter-tier='long-term'] { --tier-dot: #f5c26b; }
+
+.contributor-roster__breakdown--pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 6px;
+}
+
+.contributor-roster__cat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.09));
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  font: 500 10.5px/1.35 var(--font-sans);
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.66));
+}
+
+.contributor-roster__cat-pill strong {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__feed-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 8px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+}
+
+.contributor-roster__feed-filter button {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.6));
+  font: 500 11px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.contributor-roster__feed-filter button[aria-pressed='true'] {
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.contributor-roster__sha--site {
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+}
+
+.contributor-roster__type[data-kind='article'] { background: color-mix(in oklab, #a78bfa 16%, transparent); color: color-mix(in oklab, #a78bfa 82%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='gallery'] { background: color-mix(in oklab, #f472b6 16%, transparent); color: color-mix(in oklab, #f472b6 82%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='timeline'] { background: color-mix(in oklab, #fbbf24 18%, transparent); color: color-mix(in oklab, #d97706 78%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='community'],
+.contributor-roster__type[data-kind='community_group'] { background: color-mix(in oklab, #34d399 16%, transparent); color: color-mix(in oklab, #10b981 80%, var(--theme-fg)); }
+.contributor-roster__type[data-kind='entry'] { background: color-mix(in oklab, #38bdf8 16%, transparent); color: color-mix(in oklab, #0284c7 80%, var(--theme-fg)); }
+
+/* GitHub-Style 52-Week Green Contribution Heatmap (Primer Palette, Light + Dark) */
+.contributor-roster__heatmap {
+  position: relative;
+  z-index: 20;
+  --hm-l0: #ebedf0;
+  --hm-l1: #9be9a8;
+  --hm-l2: #40c463;
+  --hm-l3: #30a14e;
+  --hm-l4: #216e39;
+  --hm-cell-stroke: rgb(27 31 35 / 0.06);
+  margin-top: 1.05rem;
+  padding: 6px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 16px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+}
+
+html:not([data-theme='light']) .contributor-roster__heatmap {
+  --hm-l0: #161b22;
+  --hm-l1: #0e4429;
+  --hm-l2: #006d32;
+  --hm-l3: #26a641;
+  --hm-l4: #39d353;
+  --hm-cell-stroke: rgb(255 255 255 / 0.05);
+}
+
+.contributor-roster__heatmap-core {
+  position: relative;
+  padding: 1rem 1.2rem 0.95rem;
+  border: 1px solid color-mix(in oklab, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.08)) 85%, transparent);
+  border-radius: 11px;
+  background: var(--theme-bg);
+}
+
+.contributor-roster__heatmap-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 1.25rem;
+  margin-bottom: 0.8rem;
+}
+
+.contributor-roster__heatmap-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.85rem;
+}
+
+.contributor-roster__heatmap-title h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__heatmap-title span {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__heatmap-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+}
+
+.contributor-roster__heatmap-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2.5px;
+  border: 1px solid var(--hm-cell-stroke);
+  box-sizing: border-box;
+}
+
+.contributor-roster__heatmap-legend i[data-level='0'] { background: var(--hm-l0); }
+.contributor-roster__heatmap-legend i[data-level='1'] { background: var(--hm-l1); }
+.contributor-roster__heatmap-legend i[data-level='2'] { background: var(--hm-l2); }
+.contributor-roster__heatmap-legend i[data-level='3'] { background: var(--hm-l3); }
+.contributor-roster__heatmap-legend i[data-level='4'] { background: var(--hm-l4); }
+
+.contributor-roster__heatmap-scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+
+.contributor-roster__heatmap-svg {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  height: auto;
+}
+
+.contributor-roster__hm-label {
+  fill: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.5));
+  font-family: var(--font-mono);
+  font-size: 9px;
+  user-select: none;
+}
+
+.contributor-roster__hm-cell {
+  stroke: var(--hm-cell-stroke);
+  stroke-width: 1;
+  shape-rendering: geometricPrecision;
+  cursor: pointer;
+  transition: opacity 120ms ease, stroke 120ms ease;
+}
+
+.contributor-roster__hm-cell[data-level='0'] { fill: var(--hm-l0); }
+.contributor-roster__hm-cell[data-level='1'] { fill: var(--hm-l1); }
+.contributor-roster__hm-cell[data-level='2'] { fill: var(--hm-l2); }
+.contributor-roster__hm-cell[data-level='3'] { fill: var(--hm-l3); }
+.contributor-roster__hm-cell[data-level='4'] { fill: var(--hm-l4); }
+
+.contributor-roster__hm-cell:hover,
+.contributor-roster__hm-cell:focus-visible,
+.contributor-roster__hm-cell.is-active {
+  stroke: var(--theme-fg);
+  stroke-width: 1.4;
+  outline: none;
+}
+
+.contributor-roster__heatmap-tip {
+  position: absolute;
+  z-index: 12;
+  pointer-events: none;
+  padding: 0.34rem 0.62rem;
+  border-radius: 7px;
+  background: #1b1f23;
+  color: #f6f8fa;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: 0 8px 22px rgb(0 0 0 / 0.22);
+}
+
+html:not([data-theme='light']) .contributor-roster__heatmap-tip {
+  background: #f0f6fc;
+  color: #0d1117;
+}
+
+/* Interactive Rich Day Hovercard */
+.contributor-roster__heatmap-tip[data-rich='true'] {
+  pointer-events: auto;
+  width: min(328px, calc(100% - 16px));
+  padding: 0.78rem 0.88rem;
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.18));
+  border-radius: 12px;
+  background: var(--theme-panel-solid, var(--theme-bg));
+  color: var(--theme-fg);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  line-height: 1.5;
+  white-space: normal;
+  box-shadow: 0 14px 36px rgb(0 0 0 / 0.2), 0 2px 6px rgb(0 0 0 / 0.08);
+  animation: hm-card-in 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html:not([data-theme='light']) .contributor-roster__heatmap-tip[data-rich='true'] {
+  background: #161b22;
+  border-color: rgb(255 255 255 / 0.14);
+  color: #e6edf3;
+  box-shadow: 0 16px 40px rgb(0 0 0 / 0.52);
+}
+
+@keyframes hm-card-in {
+  from { opacity: 0; transform: translateY(4px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.contributor-roster__hm-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+}
+
+.contributor-roster__hm-card-head time {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__hm-card-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.48rem;
+  border-radius: 999px;
+  background: color-mix(in oklab, #2da44e 14%, transparent);
+  color: #1a7f37;
+  font-family: var(--font-mono);
+  font-size: 0.67rem;
+  font-weight: 600;
+}
+
+html:not([data-theme='light']) .contributor-roster__hm-card-badge {
+  background: rgb(46 160 67 / 0.18);
+  color: #3fb950;
+}
+
+.contributor-roster__hm-card-loading {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 0 0.25rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.58));
+  font-size: 0.72rem;
+}
+
+.contributor-roster__hm-card-loading i {
+  width: 10px;
+  height: 10px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  border-right-color: transparent;
+  animation: contributor-spin 650ms linear infinite;
+}
+
+.contributor-roster__hm-authors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+}
+
+.contributor-roster__hm-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.16rem 0.48rem 0.16rem 0.22rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 999px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.035));
+  font-size: 0.7rem;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__hm-author img,
+.contributor-roster__hm-author em {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: none;
+}
+
+.contributor-roster__hm-author em {
+  display: inline-grid;
+  place-items: center;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.1));
+}
+
+.contributor-roster__hm-author b {
+  font-family: var(--font-mono);
+  font-weight: 600;
+  font-size: 0.64rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__hm-commits {
+  list-style: none;
+  margin: 0.55rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.32rem;
+}
+
+.contributor-roster__hm-commits li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+}
+
+.contributor-roster__hm-commit-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.contributor-roster__hm-commit-title > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: rgb(var(--theme-fg-rgb) / 0.88);
+}
+
+.contributor-roster__hm-commit-title > i {
+  flex: none;
+  font-style: normal;
+  padding: 0.04rem 0.34rem;
+  border-radius: 4px;
+  font-size: 0.62rem;
+  font-weight: 600;
+  background: color-mix(in oklab, var(--theme-accent-color) 12%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, var(--theme-accent-color) 85%, var(--theme-fg));
+}
+
+.contributor-roster__hm-commit-title > i[data-kind='fix'] { background: rgb(207 34 46 / 0.12); color: #cf222e; }
+.contributor-roster__hm-commit-title > i[data-kind='content'] { background: rgb(26 127 55 / 0.12); color: #1a7f37; }
+.contributor-roster__hm-commit-title > i[data-kind='design'] { background: rgb(130 80 223 / 0.12); color: #8250df; }
+.contributor-roster__hm-commit-title > i[data-kind='docs'] { background: rgb(154 103 0 / 0.12); color: #9a6700; }
+
+html:not([data-theme='light']) .contributor-roster__hm-commit-title > i[data-kind='fix'] { color: #ff7b72; }
+html:not([data-theme='light']) .contributor-roster__hm-commit-title > i[data-kind='content'] { color: #3fb950; }
+html:not([data-theme='light']) .contributor-roster__hm-commit-title > i[data-kind='design'] { color: #d2a8ff; }
+html:not([data-theme='light']) .contributor-roster__hm-commit-title > i[data-kind='docs'] { color: #e3b341; }
+
+.contributor-roster__hm-commits a,
+.contributor-roster__hm-commits code {
+  flex: none;
+  padding: 0.06rem 0.36rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 5px;
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.66));
+  text-decoration: none;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.contributor-roster__hm-commits a:hover {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.3));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.06));
+  color: var(--theme-fg);
+}
+
+.contributor-roster__hm-card-empty {
+  margin: 0.5rem 0 0;
+  font-size: 0.72rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__hm-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.58rem;
+  padding-top: 0.48rem;
+  border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.09));
+  font-size: 0.68rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+}
+
+.contributor-roster__hm-card-foot a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  color: var(--theme-fg);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 140ms ease;
+}
+
+.contributor-roster__hm-card-foot a:hover {
+  color: var(--theme-accent-color);
+}
+
+/* Top 3 Podium Cards (Double-Bezel Nested Hardware Feel) */
+.contributor-roster__podium {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 1.1rem;
+}
+
+.contributor-roster__podium-card {
+  display: block;
+  padding: 5px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 17px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease;
+}
+
+.contributor-roster__podium-card[data-rank='1'] {
+  border-color: color-mix(in oklab, var(--theme-accent-color) 32%, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12)));
+  background: color-mix(in oklab, var(--theme-accent-color) 5%, var(--obs-surface-1, transparent));
+}
+
+.contributor-roster__podium-card:hover,
+.contributor-roster__podium-card:focus-visible {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.24));
+  transform: translateY(-2px);
+  box-shadow: var(--obs-card-shadow-hover, 0 10px 26px rgb(0 0 0 / 0.08));
+  outline: none;
+}
+
+.contributor-roster__podium-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 1rem 1.15rem 1.05rem;
+  border: 1px solid color-mix(in oklab, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.08)) 80%, transparent);
+  border-radius: 12px;
+  background: var(--theme-bg);
+}
+
+.contributor-roster__podium-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.contributor-roster__podium-head .contributor-roster__profile-arrow {
+  margin-left: auto;
+}
+
+.contributor-roster__podium-person {
+  display: grid;
+  grid-template-columns: 3.1rem minmax(0, 1fr);
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.contributor-roster__avatar {
+  display: grid;
+  place-items: center;
+  width: 2.35rem;
+  height: 2.35rem;
+  overflow: hidden;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14));
+  border-radius: 10px;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.04));
+  color: rgb(var(--theme-fg-rgb) / 0.78);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+}
+
+.contributor-roster__avatar--podium {
+  width: 3.1rem;
+  height: 3.1rem;
+  border-radius: 12px;
+}
+
+.contributor-roster__avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.contributor-roster__handle {
+  display: block;
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.5));
+}
+
+.contributor-roster__podium-metric {
+  margin-top: auto;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.contributor-roster__podium-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+}
+
+.contributor-roster__podium-numbers strong {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__podium-numbers span {
+  font-size: 0.72rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+}
+
+.contributor-roster__podium-numbers em {
+  margin-left: auto;
+  font-style: normal;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+}
+
+.contributor-roster__bar {
+  display: block;
+  height: 4px;
+  width: 100%;
+  border-radius: 999px;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.08));
+  overflow: hidden;
+}
+
+.contributor-roster__bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--theme-accent-color) 75%, var(--theme-fg));
+}
+
+.contributor-roster__owner-inline {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--theme-accent-color) 14%, var(--obs-surface-2, transparent));
+  padding: 0.14rem 0.52rem;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: color-mix(in srgb, var(--theme-accent-color) 82%, var(--theme-fg) 18%);
+}
+
+/* Fallback Owner Card (kept for single-owner edge cases) */
+.contributor-roster__owner {
+  position: relative;
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr) auto auto;
+  gap: 1.25rem;
+  align-items: center;
+  margin-top: 1rem;
+  padding: 1.15rem 1.35rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  border-radius: 14px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  color: inherit;
+  text-decoration: none;
+}
+.contributor-roster__owner-avatar { width: 4rem; height: 4rem; }
+.contributor-roster__owner-avatar > img,
+.contributor-roster__owner-avatar > span { display: grid; width: 100%; height: 100%; place-items: center; border-radius: 12px; object-fit: cover; }
+.contributor-roster__owner-metrics { display: flex; align-items: center; gap: 1.5rem; }
+.contributor-roster__owner-metrics > span { display: grid; gap: 0.15rem; font-size: 0.72rem; color: var(--ui-color-muted); }
+.contributor-roster__owner-metrics strong { font-family: var(--font-mono); font-size: 1.3rem; color: var(--theme-fg); }
+.contributor-roster__owner-arrow { color: rgb(var(--theme-fg-rgb) / 0.36); }
+
+/* Asymmetric Main Stage: Roster Grid + GitHub Commit Timeline */
+.contributor-roster__grid {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: clamp(1.5rem, 3vw, 2.5rem);
+  padding: 2rem 0 1.25rem;
+  align-items: start;
+}
+
+.contributor-roster__section {
+  min-width: 0;
+}
+
+.contributor-roster__section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.9rem;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.09));
+}
+
+.contributor-roster__section-heading h3 {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__section-heading > span {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.12em;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.48));
+}
+
+/* Search & Sort Toolbar (Full Leaderboard Page) */
+.contributor-roster__toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 0.9rem;
+}
+
+.contributor-roster__search {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex: 1 1 13rem;
+  min-width: 0;
+  padding: 0 0.7rem;
+  height: 36px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14));
+  border-radius: 10px;
+  background: var(--obs-surface-input, var(--obs-surface-1));
+  color: var(--ui-color-muted);
+}
+
+.contributor-roster__search input {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--theme-fg);
+  font: 12.5px var(--font-sans);
+  outline: none;
+}
+
+.contributor-roster__sort {
+  display: inline-flex;
+  padding: 3px;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 10px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+}
+
+.contributor-roster__sort button {
+  height: 28px;
+  min-height: 28px;
+  padding: 0 0.65rem;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-color-muted);
+  font: 500 12px var(--font-sans);
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.contributor-roster__sort button[aria-pressed='true'] {
+  background: var(--theme-bg);
+  color: var(--theme-fg);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.08);
+}
+
+/* Compact 2-Column Roster Matrix */
+.contributor-roster__people {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.contributor-roster__person {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.75rem 2.35rem minmax(0, 1fr) auto;
+  gap: 0.65rem;
+  align-items: center;
+  min-height: 4.25rem;
+  padding: 0.72rem 0.8rem 0.85rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.09));
+  border-radius: 12px;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.022));
+  color: inherit;
+  text-decoration: none;
+  overflow: hidden;
+  transition: border-color 160ms ease, background-color 160ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.contributor-roster__person:hover,
+.contributor-roster__person:focus-visible {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.22));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.045));
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.contributor-roster__person-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: transparent;
+}
+
+.contributor-roster__person-track i {
+  display: block;
+  height: 100%;
+  background: color-mix(in oklab, var(--theme-accent-color) 50%, rgb(var(--theme-fg-rgb) / 0.16));
+}
+
+.contributor-roster__rank {
+  display: inline-flex;
+  align-items: center;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.48));
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.contributor-roster__rank small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.contributor-roster__identity {
+  min-width: 0;
+}
+
+.contributor-roster__identity strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.88rem;
+  font-weight: 500;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__identity small {
+  display: block;
+  margin-top: 0.16rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+}
+
+.contributor-roster__person-submeta {
+  display: block;
+  margin-top: 0.25rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.48));
+}
+
+.contributor-roster__person-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.contributor-roster__person-count strong {
+  padding: 0.16rem 0.45rem;
+  border-radius: 999px;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.06));
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__breakdown {
+  display: block;
+  margin-top: 0.4rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.08));
+}
+
+.contributor-roster__breakdown-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+}
+
+.contributor-roster__breakdown-labels > span {
+  font-family: var(--font-sans);
+  font-size: 0.69rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+}
+
+.contributor-roster__breakdown strong {
+  margin-left: 0.2rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__profile-arrow {
+  display: inline-flex;
+  color: rgb(var(--theme-fg-rgb) / 0.3);
+  transition: transform 160ms ease, color 160ms ease;
+}
+
+.contributor-roster__person:hover .contributor-roster__profile-arrow,
+.contributor-roster__podium-card:hover .contributor-roster__profile-arrow {
+  transform: translate(2px, -2px);
+  color: var(--theme-fg);
+}
+
+.contributor-roster__no-match {
+  margin: 0.5rem 0;
+  padding: 1.25rem;
+  border: 1px dashed var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14));
+  border-radius: 12px;
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--ui-color-muted);
+}
+
+/* GitHub Vertical Commit Timeline */
+.contributor-roster__recent {
+  position: relative;
+  display: grid;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contributor-roster__recent::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 14px;
+  bottom: 14px;
+  width: 1px;
+  background: var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+}
+
+.contributor-roster__activity {
+  position: relative;
+  display: grid;
+  grid-template-columns: 11px minmax(0, 1fr);
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.68rem 0;
+}
+
+.contributor-roster__timeline-dot {
+  position: relative;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border-radius: 999px;
+  border: 2px solid var(--theme-bg);
+  background: var(--theme-accent-color);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--theme-accent-color) 40%, transparent);
+}
+
+.contributor-roster__timeline-dot[data-kind='fix'] { background: #cf222e; box-shadow: 0 0 0 1px rgb(207 34 46 / 0.3); }
+.contributor-roster__timeline-dot[data-kind='content'] { background: #1a7f37; box-shadow: 0 0 0 1px rgb(26 127 55 / 0.3); }
+.contributor-roster__timeline-dot[data-kind='design'] { background: #8250df; box-shadow: 0 0 0 1px rgb(130 80 223 / 0.3); }
+.contributor-roster__timeline-dot[data-kind='docs'] { background: #9a6700; box-shadow: 0 0 0 1px rgb(154 103 0 / 0.3); }
+
+.contributor-roster__activity-body {
+  min-width: 0;
+  padding-bottom: 0.68rem;
+  border-bottom: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.07));
+}
+
+.contributor-roster__activity:last-child .contributor-roster__activity-body {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+
+.contributor-roster__activity-main {
+  min-width: 0;
+}
+
+.contributor-roster__activity-main strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: rgb(var(--theme-fg-rgb) / 0.9);
+}
+
+.contributor-roster__type {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: 1px;
+  margin-right: 0.45rem;
+  padding: 0.08rem 0.42rem;
+  border-radius: 5px;
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  background: color-mix(in oklab, var(--theme-accent-color) 12%, var(--obs-surface-2, transparent));
+  color: color-mix(in oklab, var(--theme-accent-color) 85%, var(--theme-fg));
+}
+
+.contributor-roster__type[data-kind='fix'] { background: rgb(207 34 46 / 0.1); color: #cf222e; }
+.contributor-roster__type[data-kind='content'] { background: rgb(26 127 55 / 0.1); color: #1a7f37; }
+.contributor-roster__type[data-kind='design'] { background: rgb(130 80 223 / 0.1); color: #8250df; }
+.contributor-roster__type[data-kind='docs'] { background: rgb(154 103 0 / 0.1); color: #9a6700; }
+
+html:not([data-theme='light']) .contributor-roster__type[data-kind='fix'] { color: #ff7b72; }
+html:not([data-theme='light']) .contributor-roster__type[data-kind='content'] { color: #3fb950; }
+html:not([data-theme='light']) .contributor-roster__type[data-kind='design'] { color: #d2a8ff; }
+html:not([data-theme='light']) .contributor-roster__type[data-kind='docs'] { color: #e3b341; }
+
+.contributor-roster__locales {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.25rem;
+}
+
+.contributor-roster__locale {
+  padding: 0.04rem 0.35rem;
+  border-radius: 4px;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.52));
+}
+
+.contributor-roster__activity-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.52));
+}
+
+.contributor-roster__activity-author {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38rem;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.contributor-roster__activity-author i {
+  font-style: normal;
+  opacity: 0.45;
+}
+
+.contributor-roster__mini-avatar {
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  object-fit: cover;
+  flex: none;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14));
+}
+
+.contributor-roster__mini-avatar--text {
+  display: inline-grid;
+  place-items: center;
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.08));
+  font-family: var(--font-mono);
+  font-size: 0.54rem;
+  color: var(--theme-fg);
+}
+
+.contributor-roster__sha {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  flex: none;
+  padding: 0.14rem 0.45rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+  border-radius: 6px;
+  background: var(--obs-surface-1, transparent);
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.66));
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-decoration: none;
+  transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+.contributor-roster__sha code {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+.contributor-roster__sha:hover {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.28));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.06));
+  color: var(--theme-fg);
+}
+
+/* Action Bar */
+.contributor-roster__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.75rem 0 2.5rem;
+}
+
+.contributor-roster__action {
+  display: inline-flex;
+  min-height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.15));
+  border-radius: 999px;
+  background: var(--obs-surface-1, transparent);
+  padding: 0.48rem 1.05rem;
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: rgb(var(--theme-fg-rgb) / 0.84);
+  text-decoration: none;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease, transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.contributor-roster__action-icon {
+  display: inline-flex;
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.contributor-roster__action:hover .contributor-roster__action-icon {
+  transform: translateX(2px);
+}
+
+.contributor-roster__action--primary {
+  border-color: var(--theme-fg);
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+}
+
+.contributor-roster__action:hover,
+.contributor-roster__action:focus-visible {
+  border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.3));
+  background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.06));
+  color: var(--theme-fg);
+  outline: 2px solid transparent;
+}
+
+.contributor-roster__action:focus-visible {
+  outline: 2px solid var(--theme-accent-color);
+  outline-offset: 2px;
+}
+
+.contributor-roster__action--primary:hover,
+.contributor-roster__action--primary:focus-visible {
+  background: color-mix(in oklab, var(--theme-fg) 88%, var(--theme-bg));
+  border-color: transparent;
+  color: var(--theme-bg);
+}
+
+/* Entry Sidebar Compact Mode */
+.contributor-roster--entry .contributor-roster__header {
+  display: block;
+  padding: 1.1rem 0 0.85rem;
+}
+
+.contributor-roster--entry .contributor-roster__header h2 {
+  font-size: 1.1rem;
+}
+
+.contributor-roster--entry .contributor-roster__stats {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.contributor-roster--entry .contributor-roster__grid {
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+  padding: 1.15rem 0;
+}
+
+.contributor-roster--entry .contributor-roster__people {
+  grid-template-columns: 1fr;
+}
+
+.contributor-roster--entry .contributor-roster__person {
+  grid-template-columns: 2.35rem minmax(0, 1fr) auto;
+  min-height: 3.6rem;
+  padding: 0.55rem 0.65rem;
+}
+
+.contributor-roster--entry .contributor-roster__actions {
+  display: grid;
+  grid-template-columns: 1fr;
+  padding-bottom: 1rem;
+}
+
+.contributor-roster__empty p {
+  margin: 0 0 1rem;
+}
+
+@media (max-width: 1024px) {
+  .contributor-roster__podium {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .contributor-roster__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+
+@media (max-width: 639px) {
+  .contributor-roster--summary {
+    margin: 0 auto;
+    padding: 3.5rem 1rem;
+  }
+
+  .contributor-roster__header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .contributor-roster__repo-pill {
+    width: 100%;
+  }
+
+  .contributor-roster__repo-meta {
+    padding-left: 0;
+    border-left: 0;
+    width: 100%;
+  }
+
+  .contributor-roster__stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .contributor-roster__stats div {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .contributor-roster__stats strong {
+    font-size: 1.3rem;
+  }
+
+  .contributor-roster__podium,
+  .contributor-roster__people,
+  .contributor-roster__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .contributor-roster__actions {
+    display: grid;
+    grid-template-columns: 1fr;
+    padding-right: calc(var(--floating-action-size) + var(--floating-action-gap) + 0.35rem);
+  }
+
+  .contributor-roster__action {
+    width: 100%;
+  }
+}
+

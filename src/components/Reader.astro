@@ -19,7 +19,7 @@ const visibleHeadingCount = headings.filter(h => h.depth === 2 || h.depth === 3)
 const hasToc = hasContent && visibleHeadingCount > 0;
 const guide = variant === 'guide';
 ---
-{backgroundImage && <div class="reader-artwork" aria-hidden="true" style="position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none"><ResponsiveImage src={backgroundImage} widths={[480,960]} sizes="100vw" alt="" loading="eager" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:blur(40px) saturate(.85);transform:scale(1.14)" /></div>}
+{backgroundImage && <div class="reader-artwork" aria-hidden="true" style="position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none"><ResponsiveImage src={backgroundImage} widths={[192]} sizes="192px" alt="" loading="lazy" fetchpriority="low" style="width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:blur(40px) saturate(.85);transform:scale(1.14)" /></div>}
 <div data-reader data-reader-variant={variant} class:list={[
   guide ? 'hub-reading-layout' : 'reader-layout grid items-start gap-8',
   variant === 'essay' && 'reader-layout--essay',

@@ -140,7 +140,7 @@ export function previewBlock(b, copy, depth = 0, document = globalThis.document)
   }
 }
 export function loadPreviewMedia(button, { youtubeApi = false, origin = '' } = {}) {
-  const html=renderMediaEmbed(button.dataset.provider,button.dataset.url);
+  const html=renderMediaEmbed(button.dataset.provider,button.dataset.url,'',{eager:true});
   if(!html)return null;
   const template=document.createElement('template');template.innerHTML=html;
   const figure=template.content.firstElementChild;

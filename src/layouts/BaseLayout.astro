@@ -206,7 +206,6 @@ const liveEventsCopy = siteContent?.liveEvents;
           if (shouldPlayIntro) document.documentElement.classList.add('site-intro-enabled');
         }
 
-        if (!shouldPlayIntro) document.documentElement.classList.add('site-page-transition-enabled');
         document.documentElement.classList.add('has-js');
       })();
     </script>
@@ -247,22 +246,39 @@ const liveEventsCopy = siteContent?.liveEvents;
       <meta name="twitter:image:alt" content={metadata.imageAlt || pageTitle} />
     </>}
     <script type="application/ld+json" is:inline set:html={serializeStructuredData(structuredData)} />
-    {lang === 'zh' && <link rel="stylesheet" href={fontZhUrl} />}
-    {(lang === 'zh-tw' || lang === 'zh-hk') && <link rel="stylesheet" href={fontZhHantUrl} />}
-    {lang === 'ja' && <link rel="stylesheet" href={fontJaUrl} />}
-    {reading && <link rel="stylesheet" href={katexCssUrl} />}
+    {lang === 'zh' && <><link rel="stylesheet" href={fontZhUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontZhUrl} /></noscript></>}
+    {(lang === 'zh-tw' || lang === 'zh-hk') && <><link rel="stylesheet" href={fontZhHantUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontZhHantUrl} /></noscript></>}
+    {lang === 'ja' && <><link rel="stylesheet" href={fontJaUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontJaUrl} /></noscript></>}
+    {reading && <link rel="stylesheet" href={katexCssUrl} media="print" onload="this.media='all'" />}
+    {!isPreview && (
+      <script type="speculationrules" is:inline>
+        {
+          "prefetch": [
+            {
+              "where": {
+                "and": [
+                  { "href_matches": "/*" },
+                  { "not": { "href_matches": "/api/*" } },
+                  { "not": { "href_matches": "/auth/*" } },
+                  { "not": { "href_matches": "/admin/*" } },
+                  { "not": { "href_matches": "/*/account*" } },
+                  { "not": { "href_matches": "/*/contribute/editor*" } },
+                  { "not": { "href_matches": "/*/articles/submit*" } },
+                  { "not": { "href_matches": "/*/gallery/manage*" } },
+                  { "not": { "href_matches": "/*/unsubscribe*" } },
+                  { "not": { "selector_matches": "[download], [target=_blank], [data-no-prefetch]" } }
+                ]
+              },
+              "eagerness": "moderate"
+            }
+          ]
+        }
+      </script>
+    )}
 
   </head>
   <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-locale={lang} data-katex-css={katexCssUrl}>
     {isLocalizedHome && <SiteIntro locale={lang} />}
-    <div id="preloader" data-page-transition aria-hidden="true">
-      <div class="flex flex-col items-center">
-        <div class="preloader-line mb-4"></div>
-        <p class="animate-pulse font-mono text-[8px] tracking-[0.5em] text-white/50">
-          CONNECTING TO KAMITSUBAKI_CITY...
-        </p>
-      </div>
-    </div>
 
     <div class="noise-bg"></div>
 
