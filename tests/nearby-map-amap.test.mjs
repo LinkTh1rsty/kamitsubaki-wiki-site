@@ -184,6 +184,14 @@ test('AMap controller converts WGS84 to GCJ-02 at the SDK boundary and keeps WGS
     });
     assert.equal(amapFake.calls.projections.length, 1);
     approxPoint(amapFake.calls.projections[0], wgs84ToGcj02(WGS_BEIJING), 1e-9, 'projection input is GCJ-02');
+
+    // Event names as fired by the real 2.0 SDK while a pan or zoom is still running.
+    for (const type of ['mapmove', 'dragging', 'zoomchange']) {
+      const before = amapFake.calls.projections.length;
+      map.emit(type);
+      await new Promise((resolve) => setTimeout(resolve, 40));
+      assert.ok(amapFake.calls.projections.length > before, `${type} keeps markers on the map`);
+    }
     controller.destroy();
   } finally {
     sandbox.close();

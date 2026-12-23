@@ -169,6 +169,15 @@ test('nearest ignores the radius for selection and reports outsideRadius without
   assert.equal(onlineOnly.outsideRadius, true);
 });
 
+test('nearest finds users anywhere inside its 40 km search range', async () => {
+  const { service } = await harness();
+  await share(service, 'self', BASE);
+  await share(service, 'north', offset(BASE, 38000, 0));
+  const nearest = await service.nearest(ctx('self'), { radius: 1000 });
+  assert.equal(nearest.item?.displayName, 'north');
+  assert.equal(nearest.outsideRadius, true);
+});
+
 test('nearest reports missing self location and empty candidate states', async () => {
   const { service } = await harness();
   const noSelf = await service.nearest(ctx('self'), { radius: 1000 });

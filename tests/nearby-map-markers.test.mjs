@@ -81,6 +81,21 @@ function queryByUser(overlay, id) {
   return overlay.querySelector(`[data-marker-kind="user"][data-nearby-user-id="${id}"]`);
 }
 
+test('markers stack above the SDK layers and the container keeps its own styling', async () => {
+  const context = await setupTianditu();
+  try {
+    const { container } = context.sandbox;
+    const canvas = container.querySelector('.nearby-map-canvas');
+    const overlay = container.querySelector('[data-nearby-map-overlay]');
+    assert.equal(canvas.style.zIndex, '0', 'the canvas isolates SDK z-indexes');
+    assert.ok(Number(overlay.style.zIndex) > 0);
+    // nearby.css styles [data-map-attribution] as the corner badge.
+    assert.equal(container.hasAttribute('data-map-attribution'), false);
+  } finally {
+    context.close();
+  }
+});
+
 test('markers render avatar circles, grayscale offline badge, self label, cluster count and dedupe', async () => {
   const context = await setupTianditu();
   const { controller, sandbox } = context;

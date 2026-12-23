@@ -430,6 +430,7 @@ function initNearbyPage(root) {
 
   function renderNoLocation() {
     clear(elements.list);
+    setSync('idle');
     setHidden(elements.nearestResult, true);
     elements.resultCount.textContent = '';
     elements.onlineCount.textContent = '';
@@ -659,10 +660,16 @@ function initNearbyPage(root) {
     }
   }
 
+  function clearClusterHighlight() {
+    state.highlightCell = null;
+    for (const button of $$('[data-cluster-highlight]')) delete button.dataset.clusterHighlight;
+  }
+
   function selectItem(item, { center = true, openCard = true } = {}) {
     if (!item) return;
     state.focusedOutside = null;
     state.selectedId = item.id;
+    clearClusterHighlight();
     for (const button of $$('[data-user-id]')) {
       const selected = button.dataset.userId === item.id;
       button.dataset.selected = String(selected);
@@ -949,10 +956,6 @@ function initNearbyPage(root) {
       applyMe(me);
       if (state.share) {
         setPanelExpanded(window.matchMedia('(max-width: 959px)').matches ? false : state.panelExpanded);
-        if (state.mapReady) {
-          setMapStatus('ready', t('mapReady'));
-          hideMapUnavailable();
-        }
         await Promise.all([initMap(), refreshList()]);
       } else {
         renderNoLocation();
@@ -963,7 +966,10 @@ function initNearbyPage(root) {
       if (revision !== state.locationRevision) return;
       if (error.status === 401) {
         renderLogin();
-      } else if (error.code === 'not_configured' || error.status === 503) {
+        return;
+      }
+      setSync('error');
+      if (error.code === 'not_configured' || error.status === 503) {
         renderStatus('error', {
           title: t('errorService'),
           note: errorMessage(error),
@@ -1010,8 +1016,11 @@ function initNearbyPage(root) {
       state.lastSync = Date.now();
       setSync('ok');
       renderSyncTime();
-      announce(formatNearbyCopy(t('listAnnounce'), { count: state.total }));
-      announce(formatNearbyCopy(t('onlineCountAnnounce'), { count: state.onlineCount }));
+      // One message: a second announce() replaces the first before it is read.
+      announce([
+        formatNearbyCopy(t('listAnnounce'), { count: state.total }),
+        formatNearbyCopy(t('onlineCountAnnounce'), { count: state.onlineCount }),
+      ].join(' · '));
     } catch (error) {
       if (controller.signal.aborted || sequence !== state.refreshSeq || !usersActive()) return;
       if (error.status === 401) {
@@ -1108,7 +1117,12 @@ function initNearbyPage(root) {
 
   async function initMap(force = false) {
     if (!usersActive() || !elements.mapContainer || state.mapLoading) return;
-    if (state.mapReady && !force) return;
+    if (state.mapReady && !force) {
+      // Signing out covers the map with a notice; clear it for the next session.
+      setMapStatus('ready', t('mapReady'));
+      hideMapUnavailable();
+      return;
+    }
     const country = String(state.me?.region?.country || '').toUpperCase();
     const order = country === 'CN' ? ['amap', 'google', 'tianditu'] : ['google', 'amap', 'tianditu'];
     const keys = { amap: amapKey, google: googleKey, tianditu: tiandituKey };
@@ -1339,6 +1353,7 @@ function initNearbyPage(root) {
             quantized = quantizeToCell({ latitude, longitude });
           } catch {
             state.locating = false;
+            state.lastLocateAttempt = 0;
             renderLocationError('failed');
             return;
           }
@@ -1347,6 +1362,8 @@ function initNearbyPage(root) {
         (error) => {
           if (revision !== state.locationRevision) return;
           state.locating = false;
+          // The interval limits repeated updates; the retry button must work after a failure.
+          state.lastLocateAttempt = 0;
           const kind = error?.code === 1 ? 'denied' : error?.code === 3 ? 'timeout' : 'unavailable';
           renderLocationError(kind);
           announce(kind === 'denied' ? t('locationDenied') : t('locationUnavailable'));
@@ -1355,6 +1372,7 @@ function initNearbyPage(root) {
       );
     } catch {
       state.locating = false;
+      state.lastLocateAttempt = 0;
       renderLocationError('failed');
     }
   }
@@ -1397,6 +1415,7 @@ function initNearbyPage(root) {
     } catch (error) {
       if (revision !== state.locationRevision) return;
       state.locating = false;
+      state.lastLocateAttempt = 0;
       renderStatus('error', {
         title: t('errorGeneric'),
         note: errorMessage(error),
@@ -1614,6 +1633,7 @@ function initNearbyPage(root) {
       state.map.setActiveCell(null);
       state.selectedId = null;
       state.focusedOutside = null;
+      clearClusterHighlight();
       for (const button of $$('[data-user-id]')) {
         button.dataset.selected = 'false';
         button.setAttribute('aria-selected', 'false');
@@ -1724,9 +1744,12 @@ function initNearbyPage(root) {
     });
 
     window.addEventListener('kamitsubaki-account-state', (event) => {
+      // The local demo identity is independent of the site account.
+      if (state.dev) return;
       const viewer = event.detail?.viewer;
       if (!viewer) {
-        if (event.detail && event.detail.auth !== 'checking' && usersActive()) renderLogin();
+        // An unreachable account service says nothing about whether the user is signed in.
+        if (event.detail && !['checking', 'unavailable'].includes(event.detail.auth) && usersActive()) renderLogin();
       } else if (state.viewer?.id && viewer.userId !== state.viewer.id) {
         renderLogin();
         window.location.reload();
@@ -1737,7 +1760,7 @@ function initNearbyPage(root) {
     }, {signal: pageEvents.signal});
 
     document.addEventListener('visibilitychange', () => {
-      if (!state.viewer || !usersActive()) return;
+      if (!state.viewer || !state.share || !usersActive()) return;
       if (document.hidden) {
         if (state.refreshTimer) {
           window.clearTimeout(state.refreshTimer);
