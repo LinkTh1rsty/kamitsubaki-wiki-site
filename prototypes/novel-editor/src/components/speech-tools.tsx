@@ -1,7 +1,7 @@
 import {previewAssetUrl} from '@/lib/editor-host';
 import {useContext,useEffect,useRef,useState,type CSSProperties} from 'react';
 import type {Editor} from '@tiptap/core';
-import {Plus,Pencil,Download,Copy,UserRound,ExternalLink} from 'lucide-react';
+import {Plus,Pencil,Download,Copy,UserRound,ExternalLink,Upload,Link2,Unlink,Palette} from 'lucide-react';
 import {toast} from 'sonner';
 import {Button} from './ui/button';
 import {Input} from './ui/input';
@@ -35,24 +35,134 @@ export function RoleFields({role,onChange}:{role:SpeechRole;onChange:(r:SpeechRo
   }catch(error:any){if(mounted.current)toast.error(error.message);}
   finally{input.value='';if(mounted.current)setUploading(false);}
  };
- return <div className="speech-role-fields">
- <label>名字<Input value={role.name} maxLength={100} placeholder="输入发言者名字" onChange={e=>onChange({...role,name:e.target.value})}/></label>
- <details className="speech-role-options"><summary>头像、颜色与人物链接</summary><div className="speech-role-options-body">
- <div className="speech-role-summary"><SpeechAvatar role={role}/>{role.href?<a href={role.href} target="_blank" rel="noopener noreferrer">{role.name} <ExternalLink size={14}/></a>:<span>{role.name||'新角色'}</span>}</div>
- <div className="speech-role-kind"><Button size="sm" variant="outline" onClick={()=>setSearch(!search)}>{role.entityId?'更换人物':'关联站内人物'}</Button>{role.entityId?<Button size="sm" variant="ghost" onClick={()=>{onChange({...role,entityId:'',href:''});setSearch(false);}}>解除关联</Button>:null}</div>
- {search?<EntrySearch entityTypes={['person','virtual-avatar']} onSelect={entry=>{onChange({...role,entityId:entry.id,name:entry.title,href:entry.url||'',avatar:entry.image||''});setSearch(false);}}/>:null}
- <label>头像地址<Input value={role.avatar} placeholder="站内图片路径或 HTTPS 地址" onChange={e=>onChange({...role,avatar:e.target.value})}/></label>
- <label className="speech-file-label">{uploading?'正在上传头像…':'上传头像'}<input type="file" disabled={uploading} accept="image/png,image/jpeg,image/webp" onChange={e=>void uploadAvatar(e.currentTarget)}/></label>
- <label>颜色<span className="speech-colors">{speechColors.map(color=><button type="button" key={color} style={{background:color}} aria-label={`颜色 ${color}`} aria-pressed={role.color.toLowerCase()===color.toLowerCase()} onClick={()=>onChange({...role,color})}/>)}<input type="color" aria-label="自定义角色颜色" value={role.color} onChange={e=>onChange({...role,color:e.target.value})}/></span></label>
- </div></details></div>;
+ const isPreset=speechColors.some(c=>c.toLowerCase()===role.color.toLowerCase());
+ return (
+  <div className="speech-role-fields">
+   <div className="speech-role-preview-bar" style={{'--speech-color':role.color} as CSSProperties}>
+    <div className="speech-role-summary">
+     <SpeechAvatar role={role}/>
+     <div className="speech-role-summary-copy">
+      <strong className="speech-role-summary-name">{role.name.trim()||'新发言角色'}</strong>
+      {role.href ? (
+       <a className="speech-role-summary-link" href={role.href} target="_blank" rel="noopener noreferrer">
+        已关联站内词条 <ExternalLink className="size-3" />
+       </a>
+      ) : (
+       <span className="speech-role-summary-sub">自定义角色</span>
+      )}
+     </div>
+    </div>
+    <div className="speech-role-kind">
+     <Button type="button" size="xs" variant="outline" className="h-7 gap-1 px-2.5 text-xs" onClick={()=>setSearch(v=>!v)}>
+      <Link2 className="size-3" />
+      <span>{role.entityId?'更换人物':'关联站内人物'}</span>
+     </Button>
+     {role.entityId ? (
+      <Button type="button" size="xs" variant="ghost" className="h-7 gap-1 px-2 text-xs text-muted-foreground" onClick={()=>{onChange({...role,entityId:'',href:''});setSearch(false);}}>
+       <Unlink className="size-3" />
+       <span>解绑</span>
+      </Button>
+     ) : null}
+    </div>
+   </div>
+
+   {search ? (
+    <div className="speech-role-entity-search">
+     <EntrySearch entityTypes={['person','virtual-avatar']} onSelect={entry=>{onChange({...role,entityId:entry.id,name:entry.title,href:entry.url||'',avatar:entry.image||''});setSearch(false);}}/>
+    </div>
+   ) : null}
+
+   <div className="speech-role-grid">
+    <div className="speech-field">
+     <label className="speech-field-label" htmlFor={`speech-name-${role.id}`}>发言者名字</label>
+     <Input id={`speech-name-${role.id}`} className="h-8 text-[13px]" value={role.name} maxLength={100} placeholder="输入发言者名字" onChange={e=>onChange({...role,name:e.target.value})}/>
+    </div>
+    <div className="speech-field">
+     <label className="speech-field-label" htmlFor={`speech-avatar-${role.id}`}>头像地址（选填）</label>
+     <div className="speech-avatar-row">
+      <Input id={`speech-avatar-${role.id}`} className="h-8 flex-1 text-[13px]" value={role.avatar} placeholder="/images/... 或 https://..." onChange={e=>onChange({...role,avatar:e.target.value})}/>
+      <label className="speech-upload-btn" aria-disabled={uploading}>
+       <Upload className="size-3.5" aria-hidden="true" />
+       <span>{uploading?'上传中…':'上传'}</span>
+       <input type="file" disabled={uploading} accept="image/png,image/jpeg,image/webp" onChange={e=>void uploadAvatar(e.currentTarget)}/>
+      </label>
+     </div>
+    </div>
+   </div>
+
+   <div className="speech-color-row">
+    <span className="speech-field-label">识别色</span>
+    <div className="speech-colors">
+     {speechColors.map(color=>(
+      <button
+       type="button"
+       key={color}
+       className="speech-color-dot"
+       style={{background:color}}
+       aria-label={`颜色 ${color}`}
+       aria-pressed={role.color.toLowerCase()===color.toLowerCase()}
+       onClick={()=>onChange({...role,color})}
+      />
+     ))}
+     <label
+      className="speech-color-custom"
+      title="自定义识别色"
+      data-active={!isPreset || undefined}
+      style={!isPreset ? {background:role.color} : undefined}
+     >
+      <Palette className="size-3" aria-hidden="true" />
+      <input type="color" aria-label="自定义角色颜色" value={role.color} onChange={e=>onChange({...role,color:e.target.value})}/>
+     </label>
+     <span className="speech-color-hex">{role.color.toUpperCase()}</span>
+    </div>
+   </div>
+  </div>
+ );
 }
 function newSpeechRole(count:number):SpeechRole{return {id:'speaker_'+crypto.randomUUID().slice(0,8),name:'',color:speechColors[count%speechColors.length],entityId:'',href:'',avatar:''};}
 export function SpeechRoleSelect({editor,value,onChange}:{editor:Editor;value:string;onChange:(id:string)=>void}){
  const {roles,error}=useRoles(editor);const [editing,setEditing]=useState<SpeechRole|null>(()=>roles.length?null:newSpeechRole(0));const [formError,setFormError]=useState('');
  const selected=roles.find(role=>role.id===value);
  return <div className="speech-role-select">
- {roles.length?<div className="speech-role-select-row"><label className="speech-select-label">发言者<select value={value} onChange={e=>{onChange(e.target.value);setEditing(null);setFormError('');}}><option value="">选择发言者</option>{roles.map(role=><option value={role.id} key={role.id}>{role.name}</option>)}</select></label><Button variant="ghost" size="icon-sm" aria-label="编辑发言者" disabled={!selected||!!error} onClick={()=>{setEditing({...selected!});setFormError('');}}><Pencil/></Button><Button variant="ghost" size="icon-sm" aria-label="添加发言者" disabled={!!error} onClick={()=>{setEditing(newSpeechRole(roles.length));setFormError('');}}><Plus/></Button></div>:null}
- {editing?<div className="speech-inline-role-editor"><RoleFields key={editing.id} role={editing} onChange={setEditing}/><div className="speech-inline-role-actions">{roles.length?<Button size="sm" variant="ghost" onClick={()=>setEditing(null)}>取消</Button>:null}<Button size="sm" variant="outline" disabled={!editing.name.trim()||!!error} onClick={()=>{try{saveSpeechRoles(editor,roles.some(role=>role.id===editing.id)?roles.map(role=>role.id===editing.id?editing:role):[...roles,editing]);onChange(editing.id);setEditing(null);setFormError('');}catch(e:any){setFormError(e.message);}}}>{roles.some(role=>role.id===editing.id)?'保存修改':'使用此名字'}</Button></div></div>:null}
+ {roles.length ? (
+  <div className="speech-role-bar">
+   <div className="speech-role-chips" role="radiogroup" aria-label="切换发言角色">
+    {roles.map(role=>(
+     <button
+      key={role.id}
+      type="button"
+      role="radio"
+      aria-checked={role.id===value}
+      data-active={role.id===value || undefined}
+      className="speech-role-chip"
+      onClick={()=>{onChange(role.id);setEditing(null);setFormError('');}}
+     >
+      <span className="speech-role-chip-dot" style={{background:role.color}} aria-hidden="true" />
+      <span className="truncate">{role.name}</span>
+     </button>
+    ))}
+   </div>
+   <div className="speech-role-bar-actions">
+    <Button type="button" variant="outline" size="xs" className="h-7 gap-1 px-2 text-xs" aria-label="编辑发言者" disabled={!selected||!!error} onClick={()=>{setEditing({...selected!});setFormError('');}}>
+     <Pencil className="size-3" />
+     <span>编辑</span>
+    </Button>
+    <Button type="button" variant="outline" size="xs" className="h-7 gap-1 px-2 text-xs" aria-label="添加发言者" disabled={!!error} onClick={()=>{setEditing(newSpeechRole(roles.length));setFormError('');}}>
+     <Plus className="size-3" />
+     <span>新角色</span>
+    </Button>
+   </div>
+  </div>
+ ) : null}
+ {editing ? (
+  <div className="speech-inline-role-editor">
+   <RoleFields key={editing.id} role={editing} onChange={setEditing}/>
+   <div className="speech-inline-role-actions">
+    {roles.length ? <Button type="button" size="xs" variant="ghost" className="h-7 px-2.5 text-xs" onClick={()=>setEditing(null)}>取消</Button> : null}
+    <Button type="button" size="xs" variant="default" className="h-7 px-3 text-xs" disabled={!editing.name.trim()||!!error} onClick={()=>{try{saveSpeechRoles(editor,roles.some(role=>role.id===editing.id)?roles.map(role=>role.id===editing.id?editing:role):[...roles,editing]);onChange(editing.id);setEditing(null);setFormError('');}catch(e:any){setFormError(e.message);}}}>{roles.some(role=>role.id===editing.id)?'保存修改':'添加并使用'}</Button>
+   </div>
+  </div>
+ ) : null}
  {error||formError?<p role="alert" className="speech-error">{error||formError}</p>:null}
  </div>;
 }
