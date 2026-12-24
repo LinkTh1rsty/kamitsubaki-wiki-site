@@ -1,8 +1,13 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
+import '../../../public/ui-tokens.css';
+import '../../../src/styles/reader.css';
 import '../../../src/styles/readerFormats.css';
 import '../../../src/styles/readerInteractive.css';
 import '../../../src/styles/entityInfoBox.css';
+import '../../../src/styles/entityPresentation.css';
+import '../../../src/styles/speech.css';
+import '../../../src/styles/mediaSwitcher.css';
 import './index.css';
 import 'katex/dist/katex.min.css';
 import {editorHost,editorFetch} from './lib/editor-host';

@@ -45,20 +45,20 @@ import {
 } from '../../../../src/lib/mediaRightsPresets.mjs';
 import { formatMediaBytes } from '../../../../src/lib/mediaPreprocess.mjs';
 
-export function MediaDrawer({
-  open,
-  onOpenChange,
+export function MediaPanelContent({
+  active = true,
   editor,
   metadata,
   focusUrl,
   onNavigate,
+  onClose,
 }: {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  active?: boolean;
   editor: Editor | null;
   metadata: Record<string, any>;
   focusUrl?: string;
   onNavigate: (position: number) => void;
+  onClose?: () => void;
 }) {
   const scope = useContext(ImageUploadContext);
   const batchInputRef = useRef<HTMLInputElement>(null);
@@ -67,7 +67,7 @@ export function MediaDrawer({
   const [editingUrl, setEditingUrl] = useState<string>('');
 
   const tasks = useMediaTasks(scope?.key);
-  const usages = useMemo(() => extractDocumentImages(editor, metadata), [editor, metadata, open, tasks]);
+  const usages = useMemo(() => extractDocumentImages(editor, metadata), [editor, metadata, active, tasks]);
   const attachments = scope?.listAttachments() || [];
 
   const usageMap = useMemo(() => {
@@ -212,39 +212,36 @@ export function MediaDrawer({
   const uniqueUsages = [...usageMap.values()];
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="wiki-media-drawer">
-        <SheetHeader className="border-b pb-3">
-          <SheetTitle className="flex items-center justify-between gap-2 pr-6">
-            <span>本文配图总览 · {uniqueUsages.length} 张</span>
-            {incompletePrivateUrls.length > 0 ? (
-              <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
-                {incompletePrivateUrls.length} 张待补来源
-              </Badge>
-            ) : uniqueUsages.length > 0 ? (
-              <Badge variant="secondary" className="text-emerald-600 dark:text-emerald-400">
-                全部完备
-              </Badge>
-            ) : null}
-          </SheetTitle>
-        </SheetHeader>
+    <div className="wiki-media-panel">
+      <div className="wiki-media-panel-head">
+        <span className="text-xs font-medium text-muted-foreground">本文配图 · {uniqueUsages.length} 张</span>
+        {incompletePrivateUrls.length > 0 ? (
+          <Badge variant="outline" className="border-amber-500/50 text-amber-600 dark:text-amber-400">
+            {incompletePrivateUrls.length} 张待补来源
+          </Badge>
+        ) : uniqueUsages.length > 0 ? (
+          <Badge variant="secondary" className="text-emerald-600 dark:text-emerald-400">
+            全部完备
+          </Badge>
+        ) : null}
+      </div>
 
-        <input
-          ref={batchInputRef}
-          type="file"
-          multiple
-          className="hidden"
-          accept="image/png,image/jpeg,image/webp,image/gif,.heic,.heif,.avif"
-          onChange={(event) => {
-            if (editor && scope && event.currentTarget.files?.length) {
-              insertUploadingImages(editor, Array.from(event.currentTarget.files), scope);
-              setTab('list');
-            }
-            event.currentTarget.value = '';
-          }}
-        />
+      <input
+        ref={batchInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        accept="image/png,image/jpeg,image/webp,image/gif,.heic,.heif,.avif"
+        onChange={(event) => {
+          if (editor && scope && event.currentTarget.files?.length) {
+            insertUploadingImages(editor, Array.from(event.currentTarget.files), scope);
+            setTab('list');
+          }
+          event.currentTarget.value = '';
+        }}
+      />
 
-        <div className="wiki-media-drawer-body">
+      <div className="wiki-media-drawer-body">
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="secondary" disabled={!editor || !scope} onClick={() => batchInputRef.current?.click()}>
               <Upload className="size-3.5" data-icon="inline-start" />
@@ -380,7 +377,7 @@ export function MediaDrawer({
 
                       <div className="flex flex-wrap items-center gap-1.5 pt-1">
                         {typeof usage.position === 'number' ? (
-                          <Button type="button" size="xs" variant="ghost" onClick={() => { onNavigate(usage.position!); onOpenChange(false); }}>
+                          <Button type="button" size="xs" variant="ghost" onClick={() => { onNavigate(usage.position!); onClose?.(); }}>
                             <MapPin className="size-3" data-icon="inline-start" />定位正文
                           </Button>
                         ) : null}
@@ -501,6 +498,39 @@ export function MediaDrawer({
             </TabsContent>
           </Tabs>
         </div>
+      </div>
+  );
+}
+
+export function MediaDrawer({
+  open,
+  onOpenChange,
+  editor,
+  metadata,
+  focusUrl,
+  onNavigate,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  editor: Editor | null;
+  metadata: Record<string, any>;
+  focusUrl?: string;
+  onNavigate: (position: number) => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="wiki-media-drawer">
+        <SheetHeader className="border-b pb-3">
+          <SheetTitle>本文配图总览</SheetTitle>
+        </SheetHeader>
+        <MediaPanelContent
+          active={open}
+          editor={editor}
+          metadata={metadata}
+          focusUrl={focusUrl}
+          onNavigate={onNavigate}
+          onClose={() => onOpenChange(false)}
+        />
       </SheetContent>
     </Sheet>
   );

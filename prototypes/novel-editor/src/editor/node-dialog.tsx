@@ -336,7 +336,7 @@ export function NodeEditor({ target, onClose, locale, onDirty, onDraft }: { targ
                     imageSource: current.imageSource ?? asset.source,
                     imageNotes: asset.staged?.image || current.imageNotes,
                   }));
-                  toast.success(asset.gallery ? '已复用公共图库原图，点击完成编辑插入正文。' : '图片已暂存至 R2，点击完成编辑插入正文。');
+                  toast.success(asset.gallery ? '已复用公共图库原图，点击完成编辑插入正文。' : '图片已上传并暂存，点击完成编辑插入正文。');
                 }}
               />
             </Suspense>

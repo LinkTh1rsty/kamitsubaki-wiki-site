@@ -162,7 +162,7 @@ export function loadWikiDocument(editor: Editor, source: string, path = '', addT
   const origins = originsFor(editor);
   if (!addToHistory) origins.documents.clear();
   else if (origins.current) origins.documents.set(documentIdentity(editor), origins.current);
-  editor.chain().setContent(json, false).command(({ tr }) => { tr.setDocAttribute('wikiMetadata', structuredClone(draft.meta)); tr.setMeta('addToHistory', addToHistory); if (addToHistory) closeHistory(tr); return true; }).run();
+  editor.chain().setContent(json, { emitUpdate: false }).command(({ tr }) => { tr.setDocAttribute('wikiMetadata', structuredClone(draft.meta)); tr.setMeta('addToHistory', addToHistory); if (addToHistory) closeHistory(tr); return true; }).run();
   const actual = editor.getJSON();
   for (const group of groups) group.snapshot = contentSnapshot(actual.content?.filter(node => node.attrs?.wikiSourceId === group.id) ?? []);
   const metadata = structuredClone(draft.meta);

@@ -3,15 +3,17 @@ import {editorFetch as fetch,previewAssetUrl,previewHTML,restoreBrowserImages} f
 import { Extension, Node, Mark, mergeAttributes, nodeInputRule, type Editor } from '@tiptap/core';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
-import Table from '@tiptap/extension-table';
-import TableRow from '@tiptap/extension-table-row';
-import TableCell from '@tiptap/extension-table-cell';
-import TableHeader from '@tiptap/extension-table-header';
-import { Markdown } from 'tiptap-markdown';
-import { StarterKit, TiptapLink, TiptapUnderline, TiptapImage, HighlightExtension, TaskList, TaskItem, Placeholder, CharacterCount, GlobalDragHandle, UploadImagesPlugin } from 'novel';
+import StarterKit from '@tiptap/starter-kit';
+import Highlight from '@tiptap/extension-highlight';
+import TiptapImage from '@tiptap/extension-image';
+import { TaskList, TaskItem } from '@tiptap/extension-list';
+import { Table, TableRow, TableCell, TableHeader } from '@tiptap/extension-table';
+import { Placeholder, CharacterCount } from '@tiptap/extensions';
 import { useContext, useEffect, useRef, useState } from 'react';
-import Moveable from 'react-moveable';
 import {closeHistory} from '@tiptap/pm/history';
+import { WikiMarkdown } from './wiki-markdown';
+import { BlockDragHandle } from './drag-scrolling';
+import { InlineBlockView } from './inline-block-views';
 import {imageDimension, imageFigureAttributes, imageMarkdown, normalizeImageSize, publicImageAttributes, type ImageLayoutSize} from '@/lib/image-format';
 import { CatalogContext } from '@/components/entity-picker';
 import { ImageUploadContext } from '@/lib/image-upload-context';
@@ -48,7 +50,6 @@ import { splitShortcodeArguments } from '../../../../src/lib/shortcodeArguments.
 import { renderInlineShortcode } from '../../../../src/lib/wikiInlineShortcodes.mjs';
 import { resolveMediaEmbed } from '../../../../src/lib/mediaEmbed.mjs';
 import type { WikiBlockData } from '@/lib/wiki-document';
-import { WikiDragScrolling } from './drag-scrolling';
 
 export type EditNode = (editor: Editor, position: number) => void;
 const e = (value: any) => escapeHtml(String(value ?? ''));
@@ -94,9 +95,10 @@ function InlineView(props: NodeViewProps) {
   const entry = attrs.kind === 'wiki-link' ? entries.find(entry => entry.id === attrs.args[0] && entry.locale === locale) || entries.find(entry => entry.id === attrs.args[0]) : null;
   const rendered = renderInlineAttributes(attrs);
   const content = attrs.kind === 'wiki-link' ? `<span class="wiki-link">${e(attrs.args[1] || entry?.title || attrs.args[0])}</span>` : attrs.kind === 'math' ? katex.renderToString(attrs.args[0] || '', { throwOnError: false, trust: false }) : typeof rendered === 'string' ? rendered : e(rendered?.value || attrs.args[0] || serializeInline(attrs));
+  const triggerEdit = () => { const pos = props.getPos(); if (typeof pos !== 'number') return; props.editor.commands.setNodeSelection(pos); props.extension.options.onEdit?.(props.editor, pos); };
   return <NodeViewWrapper as="span" className={`wiki-inline wiki-inline-${attrs.kind}`} contentEditable={false}>
-    <span role="button" tabIndex={0} title={`${inlineLabels[attrs.kind] || '特殊语法'} · 点击编辑`} onClick={() => { props.editor.commands.setNodeSelection(props.getPos()); props.extension.options.onEdit?.(props.editor, props.getPos()); }}
-      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); props.extension.options.onEdit?.(props.editor, props.getPos()); } }} dangerouslySetInnerHTML={{ __html: content }} />
+    <span role="button" tabIndex={0} title={`${inlineLabels[attrs.kind] || '特殊语法'} · 点击编辑`} onClick={triggerEdit}
+      onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); triggerEdit(); } }} dangerouslySetInnerHTML={{ __html: content }} />
   </NodeViewWrapper>;
 }
 function MediaPanel({ provider, url, caption }: { provider: string; url: string; caption?: string }) {
@@ -120,7 +122,7 @@ function PreservedPreview({ source }: { source: string }) {
 }
 function BlockView(props: NodeViewProps) {
   const data = props.node.attrs.data as WikiBlockData;
-  const edit = () => { props.editor.commands.setNodeSelection(props.getPos()); props.extension.options.onEdit?.(props.editor, props.getPos()); };
+  const edit = () => { const pos = props.getPos(); if (typeof pos !== 'number') return; props.editor.commands.setNodeSelection(pos); props.extension.options.onEdit?.(props.editor, pos); };
   if(data.type==='speech-roles')return <NodeViewWrapper className="speech-registry-node" contentEditable={false} aria-hidden="true"/>;
   if(data.type==='speech')return <NodeViewWrapper className="speech-editor-block" contentEditable={false} data-wiki-block="speech"><SpeechBlockPreview editor={props.editor} roleId={data.roleId}><PreservedPreview source={data.text||''}/></SpeechBlockPreview><Button className="speech-edit-button" size="icon-sm" variant="ghost" aria-label="编辑发言" onClick={edit}><Pencil/></Button><div data-node-editor-slot/></NodeViewWrapper>;
   const Icon = data.type === 'lyrics' ? Music2 : data.type === 'math' ? Sigma : data.type === 'details' ? ChevronRight : data.type === 'preserved' ? FileText : Tv;
@@ -161,16 +163,53 @@ function ImageView(props: NodeViewProps) {
   const [editingCredit, setEditingCredit] = useState(false);
   const [creditDraft, setCreditDraft] = useState(String(attrs.credit || ''));
   const [quickEditing, setQuickEditing] = useState(false);
+  const [resizingWidth, setResizingWidth] = useState<number | null>(null);
   const replaceInputRef = useRef<HTMLInputElement>(null);
-  const moveable = useRef<Moveable | null>(null);
 
   useEffect(() => { setCaptionDraft(String(attrs.caption || '')); }, [attrs.caption]);
   useEffect(() => { setCreditDraft(String(attrs.credit || '')); }, [attrs.credit]);
-  useEffect(() => {
-    if (!props.selected || !image || !container) return;
-    const frame = requestAnimationFrame(() => moveable.current?.updateRect());
-    return () => cancelAnimationFrame(frame);
-  }, [props.selected, image, container]);
+
+  const startResize = (direction: -1 | 1) => (event: React.PointerEvent<HTMLDivElement>) => {
+    if (!image || !container) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const targetEl = event.currentTarget;
+    targetEl.setPointerCapture(event.pointerId);
+    const startX = event.clientX;
+    const startWidth = image.getBoundingClientRect().width;
+    const maxWidth = Math.max(200, container.getBoundingClientRect().width);
+    const minWidth = 120;
+    const naturalRatio =
+      image.naturalWidth > 0 && image.naturalHeight > 0
+        ? image.naturalHeight / image.naturalWidth
+        : image.getBoundingClientRect().height / Math.max(1, startWidth);
+    props.editor.view.dispatch(closeHistory(props.editor.state.tr));
+    let latestWidth = Math.round(startWidth);
+    const onMove = (moveEvent: PointerEvent) => {
+      const delta = (moveEvent.clientX - startX) * direction * 2;
+      latestWidth = Math.round(Math.max(minWidth, Math.min(maxWidth, startWidth + delta)));
+      setResizingWidth(latestWidth);
+    };
+    const onEnd = () => {
+      targetEl.removeEventListener('pointermove', onMove);
+      targetEl.removeEventListener('pointerup', onEnd);
+      targetEl.removeEventListener('pointercancel', onEnd);
+      setResizingWidth(null);
+      if (props.editor.isDestroyed) return;
+      const pos = props.getPos();
+      if (typeof pos !== 'number') return;
+      const current = props.editor.state.doc.nodeAt(pos);
+      if (current?.type.name !== 'image' || current.attrs.src !== attrs.src) return;
+      props.updateAttributes({
+        width: latestWidth,
+        height: Math.max(1, Math.round(latestWidth * naturalRatio)),
+      });
+      props.editor.view.dispatch(closeHistory(props.editor.state.tr));
+    };
+    targetEl.addEventListener('pointermove', onMove);
+    targetEl.addEventListener('pointerup', onEnd);
+    targetEl.addEventListener('pointercancel', onEnd);
+  };
 
   const size = normalizeImageSize(attrs.size);
   const src = String(attrs.src || '');
@@ -275,7 +314,7 @@ function ImageView(props: NodeViewProps) {
           <CheckCircle2 className="size-3" />图库复用
         </button>
       ) : isPrivate ? (
-        <button type="button" className="wiki-image-status-chip" data-tone={isComplete ? 'ready' : 'pending'} onClick={() => scope?.openMediaDrawer ? scope.openMediaDrawer(src) : props.extension.options.onEdit?.(props.editor, props.getPos())} title={isComplete ? '来源与使用依据已完备' : '点击补全来源与授权说明'}>
+        <button type="button" className="wiki-image-status-chip" data-tone={isComplete ? 'ready' : 'pending'} onClick={() => { if (scope?.openMediaDrawer) { scope.openMediaDrawer(src); return; } const pos = props.getPos(); if (typeof pos === 'number') props.extension.options.onEdit?.(props.editor, pos); }} title={isComplete ? '来源与使用依据已完备' : '点击补全来源与授权说明'}>
           {isComplete ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
           {isComplete ? '来源完备' : '待补来源'}
         </button>
@@ -284,15 +323,15 @@ function ImageView(props: NodeViewProps) {
       <div className="wiki-image-tool-actions">
         {safeUrl(src) ? <Button size="icon-xs" variant="ghost" title="旋转 / 裁剪 / 打码" aria-label="旋转裁剪打码" disabled={quickEditing} onClick={() => void handleQuickEdit()}>{quickEditing ? <Loader2 className="animate-spin" /> : <Scissors />}</Button> : null}
         <Button size="icon-xs" variant="ghost" title="更换本地图片" aria-label="更换图片" onClick={() => replaceInputRef.current?.click()}><Upload /></Button>
-        {canMergeNext ? <Button size="icon-xs" variant="ghost" title="与下方图片合并为并排画廊" aria-label="合并为并排画廊" onClick={() => { if (mergeImageWithNextIntoGrid(props.editor, props.getPos())) toast.success('已合并为多图并排画廊'); }}><LayoutGrid /></Button> : null}
+        {canMergeNext ? <Button size="icon-xs" variant="ghost" title="与下方图片合并为并排画廊" aria-label="合并为并排画廊" onClick={() => { const pos = props.getPos(); if (typeof pos === 'number' && mergeImageWithNextIntoGrid(props.editor, pos)) toast.success('已合并为多图并排画廊'); }}><LayoutGrid /></Button> : null}
         {scope?.purpose === 'entry' && scope.setAsCover && src && !isUploadingAssetUrl(src) ? (
           <Button size="icon-xs" variant={isCover ? 'secondary' : 'ghost'} title={isCover ? '当前词条封面图' : '设为词条封面图'} aria-label="设为词条封面" onClick={() => { scope.setAsCover?.(src); toast.success('已设为词条封面图'); }}><Star className={isCover ? 'fill-current' : ''} /></Button>
         ) : null}
-        <Button size="icon-xs" variant="ghost" title="编辑完整图片属性与版权" aria-label="编辑图片与来源" onClick={() => props.extension.options.onEdit?.(props.editor, props.getPos())}><Pencil /></Button>
+        <Button size="icon-xs" variant="ghost" title="编辑完整图片属性与版权" aria-label="编辑图片与来源" onClick={() => { const pos = props.getPos(); if (typeof pos === 'number') props.extension.options.onEdit?.(props.editor, pos); }}><Pencil /></Button>
       </div>
     </div>
 
-    <div className="wiki-image-frame">
+    <div className="wiki-image-frame" data-resizing={resizingWidth !== null || undefined}>
       {safeUrl(src) ? (
         <img
           ref={setImage}
@@ -301,30 +340,35 @@ function ImageView(props: NodeViewProps) {
           title={attrs.title || undefined}
           width={imageDimension(attrs.width) || undefined}
           height={imageDimension(attrs.height) || undefined}
-          style={{ width: size === 'default' && imageDimension(attrs.width) ? imageDimension(attrs.width)! : undefined, height: 'auto' }}
+          style={{ width: resizingWidth !== null ? resizingWidth : size === 'default' && imageDimension(attrs.width) ? imageDimension(attrs.width)! : undefined, height: 'auto' }}
           loading="lazy"
-          onLoad={() => moveable.current?.updateRect()}
           draggable={false}
           onClick={event => {
             event.preventDefault();
             event.stopPropagation();
-            props.editor.commands.setNodeSelection(props.getPos());
+            const pos = props.getPos();
+            if (typeof pos === 'number') props.editor.commands.setNodeSelection(pos);
             props.editor.view.focus();
-            requestAnimationFrame(() => moveable.current?.updateRect());
           }}
         />
       ) : (
-        <div className="wiki-media-placeholder" onClick={() => props.extension.options.onEdit?.(props.editor, props.getPos())}>
+        <div className="wiki-media-placeholder" onClick={() => { const pos = props.getPos(); if (typeof pos === 'number') props.extension.options.onEdit?.(props.editor, pos); }}>
           <ImageIcon /><span>点击上传图片或从公共图库选择</span>
         </div>
       )}
+      {props.selected && size === 'default' && safeUrl(src) ? (
+        <>
+          <div className="wiki-image-resize-handle" data-side="left" role="slider" aria-label="调整图片宽度" aria-orientation="horizontal" onPointerDown={startResize(-1)} />
+          <div className="wiki-image-resize-handle" data-side="right" role="slider" aria-label="调整图片宽度" aria-orientation="horizontal" onPointerDown={startResize(1)} />
+        </>
+      ) : null}
 
       {task && ['preparing', 'checking-dup', 'uploading'].includes(task.status) ? (
         <div className="wiki-image-upload-overlay">
           <div className="wiki-image-upload-pill">
             <Loader2 className="size-3.5 animate-spin" />
             <span>
-              {task.status === 'preparing' ? '正在预处理（剥离 GPS 隐私）…' : task.status === 'checking-dup' ? '正在检索公共图库查重…' : `正在直传 R2 暂存 · ${task.progress}%`}
+              {task.status === 'preparing' ? '正在预处理（剥离 GPS 隐私）…' : task.status === 'checking-dup' ? '正在检索公共图库查重…' : `正在上传图片 · ${task.progress}%`}
             </span>
           </div>
           <div className="wiki-upload-progress-track">
@@ -361,31 +405,6 @@ function ImageView(props: NodeViewProps) {
           </div>
         </div>
       </div>
-    ) : null}
-
-    {props.selected && size === 'default' && image && container ? (
-      <Moveable
-        ref={moveable}
-        target={image}
-        container={container}
-        origin={false}
-        resizable
-        keepRatio
-        useResizeObserver
-        useMutationObserver
-        renderDirections={['nw', 'ne', 'sw', 'se']}
-        stopPropagation
-        onResizeStart={() => props.editor.view.dispatch(closeHistory(props.editor.state.tr))}
-        onResize={({ target, width }) => { target.style.width = `${width}px`; target.style.height = 'auto'; }}
-        onResizeEnd={({ target, isDrag }) => {
-          if (!isDrag || props.editor.isDestroyed) return;
-          const current = props.editor.state.doc.nodeAt(props.getPos());
-          if (current?.type.name !== 'image' || current.attrs.src !== attrs.src) return;
-          const bounds = target.getBoundingClientRect();
-          props.updateAttributes({ width: Math.round(bounds.width), height: Math.round(bounds.height) });
-          props.editor.view.dispatch(closeHistory(props.editor.state.tr));
-        }}
-      />
     ) : null}
 
     <figcaption className="wiki-image-caption-bar">
@@ -671,7 +690,7 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
     addAttributes() { return { data: { default: {} }, source: { default: '' }, edited: { default: false } }; },
     parseHTML() { return [{ tag: 'div[data-wiki-block-data]', getAttrs: element => { try { return JSON.parse(decodeURIComponent((element as HTMLElement).dataset.wikiBlockData || '')); } catch { return false; } } }]; },
     renderHTML({ node }) { return ['div', { 'data-wiki-block-data': encodeURIComponent(JSON.stringify(node.attrs)) }, blockLabels[node.attrs.data.type] || 'Wiki 内容']; },
-    ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(BlockView) } : {}),
+    ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(InlineBlockView) } : {}),
     addStorage() { return { markdown: { serialize(state: any, node: any) {
       state.write(node.attrs.edited ? blockMarkdown(node.attrs.data, node.attrs.data.locale || 'zh') : node.attrs.source || blockMarkdown(node.attrs.data)); state.closeBlock(node);
     } } }; },
@@ -714,8 +733,8 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
       };
     },
   });
-  const image = TiptapImage.extend({
-    addOptions() { return { ...this.parent?.(), onEdit, allowBase64: false }; },
+  const image = TiptapImage.extend<{ onEdit?: EditNode }>({
+    addOptions() { return { inline: false, HTMLAttributes: {}, resize: false as const, ...this.parent?.(), onEdit, allowBase64: false }; },
     addAttributes() {
       return {
         ...this.parent?.(),
@@ -733,7 +752,6 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
     parseHTML() { return [{ tag: 'figure', priority: 100, getAttrs: element => imageFigureAttributes(element as HTMLElement) }, ...(this.parent?.() || [])]; },
     renderHTML({ node }) { const img: any = ['img', publicImageAttributes(node.attrs)]; return node.attrs.caption ? ['figure', img, ['figcaption', {}, node.attrs.caption]] : img; },
     ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(ImageView) } : {}),
-    addProseMirrorPlugins() { return [...(this.parent?.() || []), UploadImagesPlugin({ imageClass: 'wiki-image-uploading' })]; },
     addStorage() {
       return {
         markdown: {
@@ -781,14 +799,17 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
     state.closeBlock(node); state.inTable = false;
   } } }; } });
   return [
-    StarterKit.configure({ heading: { levels: [1, 2, 3, 4, 5, 6] } }),
-    TiptapLink.configure({ openOnClick: false, autolink: true }), TiptapUnderline, HighlightExtension.configure({ multicolor: false }),
+    StarterKit.configure({
+      heading: { levels: [1, 2, 3, 4, 5, 6] },
+      link: { openOnClick: false, autolink: true },
+    }),
+    Highlight.configure({ multicolor: false }),
     TaskList, TaskItem.configure({ nested: true }),
     table.configure({ resizable: true, allowTableNodeSelection: true }), TableRow, alignedCell(TableCell), alignedCell(TableHeader),
     Placeholder.configure({ placeholder: '输入 / 插入内容', includeChildren: true }), CharacterCount,
     SourceProvenance, inline, domain, imageGrid, image,
     semanticMark('wikiSpoiler', 'span'), semanticMark('wikiAbbr', 'abbr', 'title'), semanticMark('wikiKbd', 'kbd'), semanticMark('wikiTime', 'time', 'datetime'), semanticMark('wikiSmall', 'small'), semanticMark('wikiSub', 'sub'), semanticMark('wikiSup', 'sup'),
-    ...(withViews && withDragHandle ? [GlobalDragHandle.configure({ dragHandleWidth: 20, scrollTreshold: 0 }), WikiDragScrolling] : []),
-    Markdown.configure({ html: true, tightLists: true, transformPastedText: true, transformCopiedText: true }),
+    ...(withViews && withDragHandle ? [BlockDragHandle] : []),
+    WikiMarkdown.configure({ html: true, tightLists: true, transformPastedText: true, transformCopiedText: true }),
   ];
 }

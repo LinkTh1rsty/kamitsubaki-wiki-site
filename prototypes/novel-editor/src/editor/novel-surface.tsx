@@ -1,77 +1,208 @@
 import { memo, useContext, useEffect, useMemo, useRef } from 'react';
-import { EditorRoot, EditorContent, EditorCommand, EditorCommandEmpty, EditorCommandList, EditorCommandItem, EditorBubble, Command, createSuggestionItems, renderItems, handleCommandNavigation } from 'novel';
+import { useEditor, EditorContent } from '@tiptap/react';
+import { BubbleMenu } from '@tiptap/react/menus';
 import type { Editor } from '@tiptap/core';
-import { Heading2, Heading3, Type, List, ListOrdered, ListTodo, Quote, Code, Image, LayoutGrid, Table2, Tv, Music2, Sigma, ChevronRight, EyeOff } from 'lucide-react';
+import {
+  Heading2,
+  Heading3,
+  Type,
+  List,
+  ListOrdered,
+  ListTodo,
+  Quote,
+  Code,
+  Image,
+  LayoutGrid,
+  Table2,
+  Tv,
+  Music2,
+  Sigma,
+  ChevronRight,
+  EyeOff,
+  MessageSquare,
+  Link2,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import { createWikiExtensions, type EditNode } from './extensions';
+import { createSlashCommandExtension, type SlashMenuItem } from './slash-menu';
+import { createWikiLinkSuggestExtension } from './wiki-link-suggest';
+import { RubyInputRule } from './ruby-input-rule';
+import { SearchHighlightExtension } from './search-highlight';
+import { FloatingTableBar } from './floating-table-bar';
 import { loadWikiDocument, type LoadedWikiDocument } from '@/lib/wiki-document';
 import { FormatActions, openInline, openDomain, openImage, insertEmptyImageGrid } from './toolbar';
 import type { NodeEditTarget } from './node-dialog';
 import { ImageUploadContext } from '@/lib/image-upload-context';
+import { CatalogContext } from '@/components/entity-picker';
+import { RubyGlyphIcon } from '@/components/brand-assets';
 import { insertUploadingImages, isImageLikeFile } from '@/lib/editor-image-ops';
 
-export const NovelSurface = memo(function NovelSurface({ source, path, currentSource, onReady, onUpdate, onTransaction, open }: {
-  source: string; path: string; currentSource: () => string; onReady: (editor: Editor, loaded: LoadedWikiDocument) => void; onUpdate: (editor: Editor) => void; onTransaction: (editor: Editor, docChanged: boolean) => void; open: (target: NodeEditTarget) => void;
+export const NovelSurface = memo(function NovelSurface({
+  source,
+  path,
+  currentSource,
+  onReady,
+  onUpdate,
+  onTransaction,
+  open,
+}: {
+  source: string;
+  path: string;
+  currentSource: () => string;
+  onReady: (editor: Editor, loaded: LoadedWikiDocument) => void;
+  onUpdate: (editor: Editor) => void;
+  onTransaction: (editor: Editor, docChanged: boolean) => void;
+  open: (target: NodeEditTarget) => void;
 }) {
   const ready = useRef(false);
   const scope = useContext(ImageUploadContext);
   const scopeRef = useRef(scope);
   scopeRef.current = scope;
+  const catalog = useContext(CatalogContext);
+  const catalogRef = useRef(catalog);
+  catalogRef.current = catalog;
   const callbacks = useRef({ currentSource, onReady, onUpdate, onTransaction, open });
   callbacks.current = { currentSource, onReady, onUpdate, onTransaction, open };
-  const onEdit = useMemo<EditNode>(() => (editor, position) => {
-    const node = editor.state.doc.nodeAt(position);
-    if (!node || !['wikiInline', 'wikiBlock', 'image'].includes(node.type.name)) return;
-    callbacks.current.open({ editor, position, type: node.type.name as any, attrs: node.attrs, range: { from: position, to: position + node.nodeSize } });
-  }, []);
-  const items = useMemo(() => createSuggestionItems([
-    { title: '正文', description: '普通段落', searchTerms: ['text', 'paragraph'], icon: <Type />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setParagraph().run() },
-    { title: '标题 2', description: '章节标题', searchTerms: ['heading', 'h2'], icon: <Heading2 />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run() },
-    { title: '标题 3', description: '小节标题', searchTerms: ['heading', 'h3'], icon: <Heading3 />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setHeading({ level: 3 }).run() },
-    { title: '项目列表', description: '无序列表', searchTerms: ['list', 'bullet'], icon: <List />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBulletList().run() },
-    { title: '编号列表', description: '有序列表', searchTerms: ['list', 'ordered'], icon: <ListOrdered />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleOrderedList().run() },
-    { title: '任务列表', description: '可勾选的任务', searchTerms: ['task', 'todo'], icon: <ListTodo />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleTaskList().run() },
-    { title: '引用', description: '引用资料', searchTerms: ['quote'], icon: <Quote />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBlockquote().run() },
-    { title: '表格', description: '插入三列表格', searchTerms: ['table'], icon: <Table2 />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
-    { title: '图片', description: '上传原图、选公共图库或填链接', searchTerms: ['image', 'upload', 'gallery'], icon: <Image />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openImage(editor, callbacks.current.open); } },
-    { title: '多图并排画廊', description: '2~4 列并排展示多张图片', searchTerms: ['grid', 'gallery', 'image-grid', 'photo'], icon: <LayoutGrid />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); insertEmptyImageGrid(editor); } },
-    { title: '注音', description: '振假名与罗马字', searchTerms: ['ruby', 'furigana'], icon: <Type />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'ruby', callbacks.current.open); } },
-    { title: '剧透', description: '遮罩需要展开的文字', searchTerms: ['spoiler'], icon: <EyeOff />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'spoiler', callbacks.current.open); } },
-    ...(['media-switcher', 'media', 'lyrics', 'details', 'math'] as const).map(type => ({ title: ({ 'media-switcher': '媒体切换', media: '媒体', lyrics: '歌词时间轴', details: '折叠说明', math: '公式' })[type], description: ({ 'media-switcher': '组合多个官方平台', media: '嵌入官方平台内容', lyrics: '歌词、翻译和逐字时间', details: '可折叠的补充资料', math: 'LaTeX 数学公式' })[type], searchTerms: [type], icon: type === 'lyrics' ? <Music2 /> : type === 'math' ? <Sigma /> : type === 'details' ? <ChevronRight /> : <Tv />, command: ({ editor, range }: any) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, type, callbacks.current.open); } })),
-    { title: '代码块', description: '带语言标识的代码', searchTerms: ['code'], icon: <Code />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleCodeBlock().run() },
-  ]), []);
-  const extensions = useMemo(() => [...createWikiExtensions(onEdit), Command.configure({ suggestion: { items: () => items, render: renderItems } })], [onEdit, items]);
-  const instance = useRef<Editor | null>(null);
-  useEffect(() => () => { instance.current = null; }, []);
+  const tableBarTickRef = useRef(0);
 
-  return <EditorRoot><EditorContent initialContent={{ type: 'doc', content: [{ type: 'paragraph' }] }} extensions={extensions} className="wiki-novel-surface"
-    onCreate={({ editor }) => { instance.current = editor; try { const loaded = loadWikiDocument(editor, callbacks.current.currentSource() || source, path); ready.current = true; callbacks.current.onReady(editor, loaded); } catch (error: any) { toast.error(error.message); } }}
-    onUpdate={({ editor }) => { if (ready.current) callbacks.current.onUpdate(editor); }}
-    onTransaction={({ editor, transaction }) => { if (ready.current) callbacks.current.onTransaction(editor, transaction.docChanged); }}
-    editorProps={{
-      attributes: { class: 'wiki-prose', role: 'textbox', 'aria-multiline': 'true', 'aria-label': '词条正文', 'data-testid': 'novel-editor' },
-      handleDOMEvents: { keydown: (_view, event) => handleCommandNavigation(event) },
+  const onEdit = useMemo<EditNode>(
+    () => (editor, position) => {
+      const node = editor.state.doc.nodeAt(position);
+      if (!node || !['wikiInline', 'wikiBlock', 'image'].includes(node.type.name)) return;
+      callbacks.current.open({
+        editor,
+        position,
+        type: node.type.name as any,
+        attrs: node.attrs,
+        range: { from: position, to: position + node.nodeSize },
+      });
+    },
+    [],
+  );
+
+  const slashItems = useMemo<SlashMenuItem[]>(
+    () => [
+      { id: 'paragraph', title: '正文', description: '普通段落', searchTerms: ['text', 'paragraph', 'zw'], icon: <Type className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setParagraph().run() },
+      { id: 'h2', title: '标题 2', description: '章节主标题', searchTerms: ['heading', 'h2', 'bt'], icon: <Heading2 className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setHeading({ level: 2 }).run() },
+      { id: 'h3', title: '标题 3', description: '小节标题', searchTerms: ['heading', 'h3', 'bt'], icon: <Heading3 className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).setHeading({ level: 3 }).run() },
+      { id: 'image', title: '图片与来源', description: '上传本地图片、选公共图库或填链接', searchTerms: ['image', 'upload', 'gallery', 'tp'], icon: <Image className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openImage(editor, callbacks.current.open); } },
+      { id: 'image-grid', title: '多图并排画廊', description: '2~4 列并排展示多张图片', searchTerms: ['grid', 'gallery', 'image-grid', 'photo', 'hl'], icon: <LayoutGrid className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); insertEmptyImageGrid(editor); } },
+      { id: 'wiki-link', title: '站内词条链接', description: '引用站内词条（也可直接输入 [[ 或 @）', searchTerms: ['link', 'wiki', 'entity', 'ct'], icon: <Link2 className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'wiki-link', callbacks.current.open); } },
+      { id: 'ruby', title: '振假名注音', description: '为日文汉字注音（也可输入 [漢字]{かな}）', searchTerms: ['ruby', 'furigana', 'zy'], icon: <RubyGlyphIcon className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'ruby', callbacks.current.open); } },
+      { id: 'spoiler', title: '剧透遮罩', description: '遮罩需要点击展开的文字', searchTerms: ['spoiler', 'jt'], icon: <EyeOff className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'spoiler', callbacks.current.open); } },
+      { id: 'details', title: '折叠说明', description: '画布内直接编辑的可折叠补充资料', searchTerms: ['details', 'fold', 'zd'], icon: <ChevronRight className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'details', callbacks.current.open); } },
+      { id: 'speech', title: '对话发言', description: '带角色头像与色彩的对话块', searchTerms: ['speech', 'dialogue', 'fy', 'dh'], icon: <MessageSquare className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'speech', callbacks.current.open); } },
+      { id: 'media-switcher', title: '多源媒体切换', description: '组合 YouTube / Bilibili / Spotify 等官方源', searchTerms: ['media-switcher', 'media', 'mt'], icon: <Tv className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'media-switcher', callbacks.current.open); } },
+      { id: 'media', title: '单个官方媒体', description: '嵌入单个官方平台视听内容', searchTerms: ['media', 'video', 'audio', 'mt'], icon: <Tv className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'media', callbacks.current.open); } },
+      { id: 'lyrics', title: '歌词时间轴', description: '双语歌词、注音与音频同步时间轴', searchTerms: ['lyrics', 'lrc', 'gc'], icon: <Music2 className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'lyrics', callbacks.current.open); } },
+      { id: 'table', title: '表格', description: '插入带表头的三列表格', searchTerms: ['table', 'bg'], icon: <Table2 className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
+      { id: 'bullet', title: '项目列表', description: '无序列表', searchTerms: ['list', 'bullet', 'lb'], icon: <List className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBulletList().run() },
+      { id: 'ordered', title: '编号列表', description: '有序列表', searchTerms: ['list', 'ordered', 'bh'], icon: <ListOrdered className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleOrderedList().run() },
+      { id: 'task', title: '任务列表', description: '可勾选的清单', searchTerms: ['task', 'todo', 'rw'], icon: <ListTodo className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleTaskList().run() },
+      { id: 'quote', title: '引用资料', description: '引用官方发言或文献', searchTerms: ['quote', 'yy'], icon: <Quote className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleBlockquote().run() },
+      { id: 'math', title: '独立公式', description: 'KaTeX 数学公式', searchTerms: ['math', 'latex', 'gs'], icon: <Sigma className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'math', callbacks.current.open); } },
+      { id: 'code', title: '代码块', description: '带语法标识的代码', searchTerms: ['code', 'dm'], icon: <Code className="size-4" />, command: ({ editor, range }) => editor.chain().focus().deleteRange(range).toggleCodeBlock().run() },
+    ],
+    [],
+  );
+
+  const extensions = useMemo(
+    () => [
+      ...createWikiExtensions(onEdit),
+      RubyInputRule,
+      SearchHighlightExtension,
+      createSlashCommandExtension(() => slashItems),
+      createWikiLinkSuggestExtension(() => ({
+        entries: catalogRef.current.entries,
+        locale: catalogRef.current.locale,
+      })),
+    ],
+    [onEdit, slashItems],
+  );
+
+  const instanceRef = useRef<Editor | null>(null);
+  const initialSourceRef = useRef({ source, path });
+  initialSourceRef.current = { source, path };
+
+  const editor = useEditor({
+    immediatelyRender: true,
+    extensions,
+    content: { type: 'doc', content: [{ type: 'paragraph' }] },
+    onCreate: ({ editor: created }) => {
+      instanceRef.current = created;
+      try {
+        const loaded = loadWikiDocument(
+          created,
+          callbacks.current.currentSource() || initialSourceRef.current.source,
+          initialSourceRef.current.path,
+        );
+        ready.current = true;
+        callbacks.current.onReady(created, loaded);
+      } catch (error: any) {
+        toast.error(error?.message || '文档载入失败');
+      }
+    },
+    onUpdate: ({ editor: updated }) => {
+      if (ready.current) callbacks.current.onUpdate(updated);
+    },
+    onTransaction: ({ editor: active, transaction }) => {
+      tableBarTickRef.current += 1;
+      if (ready.current) callbacks.current.onTransaction(active, transaction.docChanged);
+    },
+    editorProps: {
+      attributes: {
+        class: 'wiki-prose',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        'aria-label': '词条正文',
+        'data-testid': 'novel-editor',
+      },
       handlePaste: (_view, event) => {
         const files = Array.from(event.clipboardData?.files || []).filter(isImageLikeFile);
-        if (!files.length || !instance.current || !scopeRef.current) return false;
+        if (!files.length || !instanceRef.current || !scopeRef.current) return false;
         event.preventDefault();
-        insertUploadingImages(instance.current, files, scopeRef.current);
+        insertUploadingImages(instanceRef.current, files, scopeRef.current);
         return true;
       },
       handleDrop: (view, event, _slice, moved) => {
         if (moved) return false;
         const files = Array.from(event.dataTransfer?.files || []).filter(isImageLikeFile);
-        if (!files.length || !instance.current || !scopeRef.current) return false;
+        if (!files.length || !instanceRef.current || !scopeRef.current) return false;
         event.preventDefault();
         const coords = view.posAtCoords({ left: event.clientX, top: event.clientY });
-        insertUploadingImages(instance.current, files, scopeRef.current, { insertAt: coords?.pos });
+        insertUploadingImages(instanceRef.current, files, scopeRef.current, { insertAt: coords?.pos });
         return true;
       },
-    }}
-    >
-    <EditorCommand className="wiki-slash-menu"><EditorCommandEmpty>没有匹配的内容</EditorCommandEmpty><EditorCommandList>{items.map(item => <EditorCommandItem key={item.title} value={item.title} onCommand={props => item.command?.(props)} className="wiki-slash-item"><span className="wiki-slash-icon">{item.icon}</span><span><strong>{item.title}</strong><small>{item.description}</small></span></EditorCommandItem>)}</EditorCommandList></EditorCommand>
-    <EditorBubble className="wiki-bubble-menu" tippyOptions={{ duration: 120 }}>
-      {instance.current ? <FormatActions editor={instance.current} open={target => callbacks.current.open(target)} /> : null}
-    </EditorBubble>
-  </EditorContent></EditorRoot>;
+    },
+  });
+
+  useEffect(() => {
+    return () => {
+      instanceRef.current = null;
+    };
+  }, []);
+
+  return (
+    <div className="wiki-novel-surface relative">
+      <EditorContent editor={editor} />
+      <FloatingTableBar editor={editor} version={tableBarTickRef.current} />
+      {editor ? (
+        <BubbleMenu
+          editor={editor}
+          options={{ placement: 'top', offset: 8 }}
+          shouldShow={({ editor: current, state }) =>
+            current.isEditable &&
+            !state.selection.empty &&
+            !current.isActive('codeBlock') &&
+            !current.isActive('image') &&
+            !current.isActive('wikiBlock') &&
+            !current.isActive('imageGrid')
+          }
+          className="wiki-bubble-menu"
+        >
+          <FormatActions editor={editor} open={open} />
+        </BubbleMenu>
+      ) : null}
+    </div>
+  );
 });

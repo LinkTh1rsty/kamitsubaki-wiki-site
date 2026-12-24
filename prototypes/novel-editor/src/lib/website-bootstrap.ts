@@ -89,8 +89,9 @@ export async function initializeWebsiteDocument(){
   host.initialDocument={key:s.path,path:s.path,source:s.content,baseSource:s.baseContent,create:s.create,attachments:[...legacyAttachments,...r2Attachments]};
  }else if(host.mode==='entry'&&draftPath){
   const d=await json('/api/editor/draft?path='+encodeURIComponent(draftPath));if(!d?.content)throw Error('账号草稿不存在。');host.initialTarget=undefined;
+  const isTempDraft=String(d.path||'').startsWith('draft:');
   const r2Attachments=(d.mediaRefs||[]).map((ref:any)=>ref.galleryId?{url:ref.src,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',gallery:{galleryId:ref.galleryId,src:ref.src,author:ref.author,sourceTitle:ref.sourceTitle,sourceUrl:ref.sourceUrl,rightsBasis:ref.rightsBasis,width:ref.width,height:ref.height}}:{url:ref.src||'/_private/entry-assets/'+ref.assetId,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',staged:{id:ref.assetId,purpose:'entry' as const,storage:'r2' as const,ownerId:host.ownerId||'',size:0,mime:'',width:ref.width,height:ref.height,image:ref}});
-  host.initialDocument={key:d.path,path:d.path,source:d.content,baseSource:d.baseContent,create:d.create,...(r2Attachments.length?{attachments:r2Attachments}:{})};
+  host.initialDocument={key:isTempDraft?d.path.slice(6):d.path,path:isTempDraft?'':d.path,source:d.content,baseSource:d.baseContent,create:d.create||isTempDraft,cloudPath:d.path,cloudVersion:typeof d.version==='number'?d.version:undefined,...(r2Attachments.length?{attachments:r2Attachments}:{})};
  }
  if(host.mode==='article'&&!host.initialDocument&&query.get('related'))host.initialDocument={key:crypto.randomUUID(),path:'',source:properties(newDocumentSource(host.contentLocale),{relatedEntities:[query.get('related')]})};
  const draft=host.initialDocument||readLastLocalDraft();if(draft){registerStagedImages(draft.attachments);await restoreBrowserImages(draft.source);}

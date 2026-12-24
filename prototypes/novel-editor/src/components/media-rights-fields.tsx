@@ -128,7 +128,8 @@ export function MediaRightsFields({
       <FieldGroup>
         {showAltField ? (
           <TextField
-            label="图片内容描述（alt）· 必填"
+            label="图片内容描述（alt）"
+            required
             value={value.alt || ''}
             onChange={(alt) => patch({ alt })}
             disabled={disabled}
@@ -137,14 +138,16 @@ export function MediaRightsFields({
         ) : null}
         <div className={compact ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
           <TextField
-            label="作者 / 权利人 · 必填"
+            label="作者 / 权利人"
+            required
             value={value.author || ''}
             onChange={(author) => patch({ author })}
             disabled={isLocked}
             placeholder="例如 KAMITSUBAKI STUDIO 或本人署名"
           />
           <TextField
-            label="来源名称 · 必填"
+            label="来源名称"
+            required
             value={value.sourceTitle || ''}
             onChange={(sourceTitle) => patch({ sourceTitle })}
             disabled={isLocked}
@@ -153,7 +156,8 @@ export function MediaRightsFields({
         </div>
         <div className={compact ? 'grid gap-3 sm:grid-cols-2' : 'grid gap-3'}>
           <ChoiceField
-            label="图片使用依据 · 必填"
+            label="图片使用依据"
+            required
             value={value.rightsBasis || ''}
             onChange={(rightsBasis) => patch({ rightsBasis })}
             disabled={isLocked}
@@ -165,7 +169,8 @@ export function MediaRightsFields({
             ]}
           />
           <TextField
-            label={value.rightsBasis === 'official' ? '原始来源链接 · 必填' : '原始来源链接（可选）'}
+            label={value.rightsBasis === 'official' ? '原始来源链接' : '原始来源链接（可选）'}
+            required={value.rightsBasis === 'official'}
             value={value.sourceUrl || ''}
             onChange={(sourceUrl) => patch({ sourceUrl })}
             disabled={isLocked}
@@ -174,7 +179,8 @@ export function MediaRightsFields({
         </div>
         {!readonlyGallery && value.rightsBasis === 'authorized' ? (
           <TextField
-            label="授权说明 · 必填"
+            label="授权说明"
+            required
             value={value.rightsEvidence || ''}
             onChange={(rightsEvidence) => patch({ rightsEvidence })}
             disabled={disabled}
@@ -187,7 +193,7 @@ export function MediaRightsFields({
             <label className="wiki-boolean-control cursor-pointer">
               <input
                 type="checkbox"
-                className="dui-checkbox workspace-control"
+                className="wiki-checkbox workspace-control"
                 data-ui-kit
                 checked={Boolean(value.syncToGallery)}
                 disabled={disabled}

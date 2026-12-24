@@ -29,8 +29,9 @@ const extra:Record<string,[string,string]>={
  '以下为旧版本 PR 保留的附件图片，可继续核对来源。':['Legacy attachments retained from earlier PRs.','旧バージョンの PR から引き継がれた添付画像です。'],
  '先检查内容与随稿配图版权，再填写修改说明。你的正文始终有本地草稿。':['Review your changes and media provenance before adding a summary. Local drafts remain saved.','変更内容と画像の出典を確認してから変更説明を入力してください。下書きは常にローカル保存されます。'],
  '先检查阅读效果与配图来源，再保存草稿或提交审核。':['Check the rendered preview and image sources before saving or submitting.','プレビューと画像の出典を確認してから下書き保存または提出を行ってください。'],
- '图片原图已私有暂存在站内 R2；提交审核前请补全来源信息，未通过审核的图片不会公开。':['Original images are privately staged in R2. Complete provenance before submitting; unapproved images stay private.','原本画像は R2 に非公開で仮保存されています。提出前に出典情報を補完してください。'],
- '含未暂存本机图片的草稿已保存在浏览器中；提交时会自动上传至 R2 私有暂存。':['Drafts with local images stay in this browser and will stage to R2 upon submission.','ローカル画像を含む下書きはブラウザーに保存され、提出時に R2 へ仮保存されます。'],
+ '图片原图已私有暂存在站内云端；提交审核前请补全来源信息，未通过审核的图片不会公开。':['Original images are privately staged in cloud storage. Complete provenance before submitting; unapproved images stay private.','原本画像はサイト内に非公開で仮保存されています。提出前に出典情報を補完してください。'],
+ '含未暂存本机图片的草稿已保存在浏览器中；提交时会自动上传并随稿暂存。':['Drafts with local images stay in this browser and will be uploaded automatically upon submission.','ローカル画像を含む下書きはブラウザーに保存され、提出時に自動で仮保存されます。'],
+ '保存':['Save','保存'],'已保存':['Saved','保存済み'],'保存当前草稿与版本快照':['Save draft and version snapshot','下書きと版スナップショットを保存'],'上传封面':['Upload cover','カバーをアップロード'],
 };
 const copies=new Map<string,Map<string,string>>();
 function translations(locale:string){let result=copies.get(locale);if(result)return result;result=new Map();const base=editorCopy('zh'),target=editorCopy(locale);function walk(a:any,b:any){for(const [key,value] of Object.entries(a)){if(typeof value==='string'&&typeof b?.[key]==='string')result!.set(value,b[key]);else if(value&&typeof value==='object')walk(value,b?.[key]);}}walk(base,target);for(const [zh,[en,ja]] of Object.entries(extra))result.set(zh,locale==='ja'?ja:locale==='en'?en:convertChineseText(zh,locale));copies.set(locale,result);return result;}

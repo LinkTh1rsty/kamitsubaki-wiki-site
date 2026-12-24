@@ -95,7 +95,7 @@ export function ImageUploader({
   return (
     <section className="wiki-image-upload" aria-label={t('上传图片')}>
       <p className="wiki-node-editor-help">
-        默认保留原图直传站内 R2 私有暂存（单张最高 20 MiB，支持 PNG / JPEG / WebP / GIF 及 HEIC 自动转换），上传前自动无损剥离 JPEG GPS 位置信息。
+        默认保留原图上传至站内私有暂存（单张最高 20 MiB，支持 PNG / JPEG / WebP / GIF 及 HEIC 自动转换），上传前自动无损剥离 JPEG GPS 位置信息。
       </p>
       <div
         className="wiki-dropzone"

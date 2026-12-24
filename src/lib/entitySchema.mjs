@@ -7,10 +7,10 @@ export function createEntitySchema(z){
  const text=z.string().min(1);
  const date=z.string().regex(/^\d{4}(?:-\d{2}(?:-\d{2})?)?$/);
  const url=z.string().refine(s=>/^https?:\/\/[^\s]+$/.test(s)||/^\/(?!\/)[^\s]*$/.test(s),'Expected HTTP URL or absolute site path');
- const roles=z.array(z.enum(['virtual-singer','singer-songwriter','vocalist','composer','lyricist','arranger','producer','illustrator','visual-director','scenario-writer','virtual-group','software-voice','mixer']));
+ const roles=z.array(text);
  const genres=z.array(z.enum(taxonomyGenres));
  const lifecycle=z.object({activity:z.enum(['active','hiatus','ended','unknown']),startedAt:date.optional(),endedAt:date.nullable().optional(),archive:z.object({mode:z.enum(['none','permanent']),archiveDate:date.nullable().optional(),archiveNote:z.string().nullable().optional()}).optional()});
- const relations=z.array(z.object({type:z.enum(Object.keys(authorableRelations)),target:id,startDate:date.optional(),endDate:date.optional()}));
+ const relations=z.array(z.object({type:text,target:id,startDate:date.optional(),endDate:date.optional()}));
  const affiliations=z.array(z.object({organization:id,current:z.boolean(),type:z.string().optional(),startDate:date.optional(),endDate:date.optional(),endReason:z.enum(['independent','completed','transferred']).optional()}));
  const track=z.object({songId:id.optional(),title:z.string().optional(),disc:z.number().int().positive().optional(),number:z.string().optional(),artist:z.string().optional(),duration:z.string().optional(),legacySongId:z.string().optional()});
  const license=z.object({code:z.enum(['CC-BY-NC-SA-4.0','CC-BY-NC-SA-3.0-CN','rights-reserved','authorized-use']),attribution:z.string().optional(),sourceTitle:z.string().optional(),sourceUrl:url.optional(),modifications:z.string().optional(),note:z.string().optional()}).superRefine((value,context)=>{
