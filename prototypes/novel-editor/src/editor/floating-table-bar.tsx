@@ -51,7 +51,7 @@ export function FloatingTableBar({ editor, version }: { editor: Editor | null; v
 
   useEffect(() => {
     if (!active || !editor || !barRef.current) {
-      setCoords(null);
+      setCoords((prev) => (prev === null ? prev : null));
       return;
     }
     const update = () => {
@@ -65,7 +65,7 @@ export function FloatingTableBar({ editor, version }: { editor: Editor | null; v
         tableEl = null;
       }
       if (!tableEl) {
-        setCoords(null);
+        setCoords((prev) => (prev === null ? prev : null));
         return;
       }
       void computePosition(tableEl, barRef.current, {
@@ -73,7 +73,9 @@ export function FloatingTableBar({ editor, version }: { editor: Editor | null; v
         strategy: 'fixed',
         middleware: [offset(8), flip({ padding: 12 }), shift({ padding: 12 })],
       }).then(({ x, y }) => {
-        setCoords({ x: Math.round(x), y: Math.round(y) });
+        const nx = Math.round(x);
+        const ny = Math.round(y);
+        setCoords((prev) => (prev && prev.x === nx && prev.y === ny ? prev : { x: nx, y: ny }));
       });
     };
 

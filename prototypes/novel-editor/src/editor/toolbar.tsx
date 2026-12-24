@@ -1,5 +1,5 @@
 import { SpeechImportDialog } from '@/components/speech-tools';
-import { documentSpeechRoles } from '@/lib/speech-editor';
+import { ensureSpeechRoleId } from '@/lib/speech-editor';
 import { workbenchText as t } from '@/lib/workbench-copy';
 import { useContext, useState } from 'react';
 import type { Editor } from '@tiptap/core';
@@ -100,10 +100,14 @@ export function openInline(editor: Editor, kind: string, open: OpenTarget) {
 }
 
 export function openDomain(editor: Editor, type: string, _open?: OpenTarget) {
+  let speechRoleId = '';
+  if (type === 'speech') {
+    speechRoleId = ensureSpeechRoleId(editor);
+  }
   const { from, to } = insertionRange(editor);
   const data = {
     ...createDomainBlock(type),
-    ...(type === 'speech' ? { roleId: documentSpeechRoles(editor)[0]?.id || '' } : {}),
+    ...(type === 'speech' ? { roleId: speechRoleId } : {}),
   };
   editor
     .chain()
@@ -199,16 +203,22 @@ export function EditorToolbar({
   editingContent = false,
   findActive = false,
   onOpenFind,
+  onOpenSpeechImport,
 }: {
   editor: Editor | null;
   open: OpenTarget;
   editingContent?: boolean;
   findActive?: boolean;
   onOpenFind?: () => void;
+  onOpenSpeechImport?: () => void;
 }) {
   const resolveTitle = useTitleResolver();
   const [tableOpen, setTableOpen] = useState(false);
-  const [speechImportOpen, setSpeechImportOpen] = useState(false);
+  const [localSpeechImportOpen, setLocalSpeechImportOpen] = useState(false);
+  const triggerSpeechImport = () => {
+    if (onOpenSpeechImport) onOpenSpeechImport();
+    else setLocalSpeechImportOpen(true);
+  };
   const { ref, width } = useContainerWidth<HTMLDivElement>();
   const visible = visibleToolbarShortcuts(width);
 
@@ -237,14 +247,14 @@ export function EditorToolbar({
     { id: 'image', label: '图片与来源', icon: Image, run: () => openImage(editor, open) },
     { id: 'image-grid', label: '多图并排画廊', icon: LayoutGrid, run: () => insertEmptyImageGrid(editor) },
     { id: 'table', label: '表格', icon: Table2, run: () => setTableOpen(true) },
-    { id: 'wiki-link', label: '站内词条链接 [[', icon: Link2, run: () => openInline(editor, 'wiki-link', open) },
-    { id: 'details', label: '折叠说明', icon: ChevronRight, run: () => openDomain(editor, 'details', open) },
     ...(!editingContent
       ? [
-          { id: 'speech', label: '对话发言', icon: MessageSquare, run: () => openDomain(editor, 'speech', open) },
-          { id: 'speech-import', label: '批量导入对话', icon: FileInput, run: () => setSpeechImportOpen(true) },
+          { id: 'speech', label: '对谈发言', icon: MessageSquare, run: () => openDomain(editor, 'speech', open) },
+          { id: 'speech-import', label: '批量导入对谈', icon: FileInput, run: triggerSpeechImport },
         ]
       : []),
+    { id: 'wiki-link', label: '站内词条链接 [[', icon: Link2, run: () => openInline(editor, 'wiki-link', open) },
+    { id: 'details', label: '折叠说明', icon: ChevronRight, run: () => openDomain(editor, 'details', open) },
     { id: 'media', label: '音视频媒体', icon: Tv, run: () => openDomain(editor, 'media', open) },
     { id: 'media-switcher', label: '多源媒体切换', icon: Tv, run: () => openDomain(editor, 'media-switcher', open) },
     { id: 'lyrics', label: '歌词时间轴', icon: Music2, run: () => openDomain(editor, 'lyrics', open) },
@@ -427,7 +437,9 @@ export function EditorToolbar({
         </div>
       </div>
 
-      <SpeechImportDialog editor={editor} open={speechImportOpen} onClose={() => setSpeechImportOpen(false)} />
+      {!onOpenSpeechImport ? (
+        <SpeechImportDialog editor={editor} open={localSpeechImportOpen} onClose={() => setLocalSpeechImportOpen(false)} />
+      ) : null}
       <TableInsertDialog editor={editor} open={tableOpen} onClose={() => setTableOpen(false)} />
     </div>
   );

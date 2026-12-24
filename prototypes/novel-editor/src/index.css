@@ -2174,10 +2174,88 @@ html:has(> body > #root > .wiki-workbench--calm) #root {
 
 .wiki-speech-inline-head {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed var(--calm-hairline);
+}
+.wiki-speech-inline-head .speech-role-select {
+  flex: 1;
+  min-width: 0;
+}
+.wiki-speech-inline-head .speech-role-select-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wiki-speech-inline-head .speech-select-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted-foreground);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.wiki-speech-inline-head .speech-select-label select {
+  min-height: 28px;
+  height: 28px;
+  padding: 0 26px 0 9px;
+  border-radius: 6px;
+  border: 1px solid var(--calm-hairline-strong);
+  background: var(--background);
+  color: var(--foreground);
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 210px;
+}
+.wiki-speech-inline-head .speech-role-select-row > button {
+  margin-bottom: 0;
+  width: 28px;
+  height: 28px;
+}
+.wiki-speech-inline-head .speech-inline-role-editor {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--calm-hairline-strong);
+  background: var(--background);
+}
+.wiki-speech-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.speech-editor-block.wiki-inline-block-card {
+  border-radius: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--calm-hairline);
+  background: color-mix(in srgb, var(--calm-surface) 55%, transparent);
+}
+.speech-editor-block.wiki-inline-block-card.ProseMirror-selectednode {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+}
+.speech-import-dialog[data-slot="dialog-content"] {
+  border-radius: 12px;
+  border: 1px solid var(--calm-hairline-strong);
+}
+.speech-import-dialog textarea {
+  border-radius: 8px;
+  border-color: var(--calm-hairline-strong);
+}
+.speech-file-label {
+  border-radius: 6px;
+  border-color: var(--calm-hairline-strong);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.speech-file-label:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
 }
 .wiki-inline-mini-input,
 .wiki-inline-mini-select,

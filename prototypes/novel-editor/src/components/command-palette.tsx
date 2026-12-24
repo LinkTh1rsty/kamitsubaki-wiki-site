@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Command } from 'cmdk';
 import {
-  Clock, Cloud, Code2, Columns2, Download, Eye, HardDrive, Images,
-  Languages, Maximize2, Moon, Search, Send, SlidersHorizontal, Sun, Trash2, Upload,
+  Clock, Cloud, Code2, Columns2, Download, Eye, FileInput, HardDrive, Images,
+  Languages, Maximize2, MessageSquare, Moon, Search, Send, SlidersHorizontal, Sun, Trash2, Upload,
 } from 'lucide-react';
 import { EntityTypeIcon } from './brand-assets';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from './ui/dialog';
@@ -36,6 +36,8 @@ export function CommandPalette({
   onToggleView,
   onOpenInspector,
   onOpenFind,
+  onInsertSpeech,
+  onOpenSpeechImport,
   onExport,
   onImport,
   onReview,
@@ -64,6 +66,8 @@ export function CommandPalette({
   onToggleView: (target: 'edit' | 'split' | 'source' | 'preview') => void;
   onOpenInspector: (tab: 'outline' | 'properties' | 'media' | 'history' | 'reference') => void;
   onOpenFind?: () => void;
+  onInsertSpeech?: () => void;
+  onOpenSpeechImport?: () => void;
   onExport: () => void;
   onImport: () => void;
   onReview: () => void;
@@ -144,8 +148,29 @@ export function CommandPalette({
             <Command.Empty className="wiki-cmdk-empty">没有找到匹配的词条或命令。</Command.Empty>
 
             {/* Quick workbench actions */}
-            {!query.trim() || '检查投稿源码预览大纲属性配图历史导入导出主题'.includes(query.trim()) || /^[a-z]+$/i.test(query.trim()) ? (
+            {!query.trim() || '检查投稿源码预览大纲属性配图历史导入导出主题对谈访谈对话发言'.includes(query.trim()) || /^[a-z]+$/i.test(query.trim()) ? (
               <Command.Group heading="工作台操作" className="wiki-cmdk-group">
+                {onInsertSpeech ? (
+                  <Command.Item
+                    value="action-speech 插入对谈 访谈 对话 发言 speech dialogue interview"
+                    className="wiki-cmdk-item"
+                    onSelect={() => runAndClose(onInsertSpeech)}
+                  >
+                    <MessageSquare className="size-4" />
+                    <span>插入对谈发言块</span>
+                    <kbd className="wiki-cmdk-kbd">/对谈</kbd>
+                  </Command.Item>
+                ) : null}
+                {onOpenSpeechImport ? (
+                  <Command.Item
+                    value="action-speech-import 批量导入对谈 访谈模板 对话导入 speech import"
+                    className="wiki-cmdk-item"
+                    onSelect={() => runAndClose(onOpenSpeechImport)}
+                  >
+                    <FileInput className="size-4" />
+                    <span>批量导入对谈 / 访谈文本</span>
+                  </Command.Item>
+                ) : null}
                 <Command.Item
                   value="action-review 检查与投稿 submit"
                   className="wiki-cmdk-item"

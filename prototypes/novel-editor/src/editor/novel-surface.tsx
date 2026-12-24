@@ -19,6 +19,7 @@ import {
   Sigma,
   ChevronRight,
   EyeOff,
+  FileInput,
   MessageSquare,
   Link2,
 } from 'lucide-react';
@@ -45,6 +46,7 @@ export const NovelSurface = memo(function NovelSurface({
   onUpdate,
   onTransaction,
   open,
+  onOpenSpeechImport,
 }: {
   source: string;
   path: string;
@@ -53,6 +55,7 @@ export const NovelSurface = memo(function NovelSurface({
   onUpdate: (editor: Editor) => void;
   onTransaction: (editor: Editor, docChanged: boolean) => void;
   open: (target: NodeEditTarget) => void;
+  onOpenSpeechImport?: () => void;
 }) {
   const ready = useRef(false);
   const scope = useContext(ImageUploadContext);
@@ -61,8 +64,8 @@ export const NovelSurface = memo(function NovelSurface({
   const catalog = useContext(CatalogContext);
   const catalogRef = useRef(catalog);
   catalogRef.current = catalog;
-  const callbacks = useRef({ currentSource, onReady, onUpdate, onTransaction, open });
-  callbacks.current = { currentSource, onReady, onUpdate, onTransaction, open };
+  const callbacks = useRef({ currentSource, onReady, onUpdate, onTransaction, open, onOpenSpeechImport });
+  callbacks.current = { currentSource, onReady, onUpdate, onTransaction, open, onOpenSpeechImport };
   const tableBarTickRef = useRef(0);
 
   const onEdit = useMemo<EditNode>(
@@ -91,7 +94,8 @@ export const NovelSurface = memo(function NovelSurface({
       { id: 'ruby', title: '振假名注音', description: '为日文汉字注音（也可输入 [漢字]{かな}）', searchTerms: ['ruby', 'furigana', 'zy'], icon: <RubyGlyphIcon className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'ruby', callbacks.current.open); } },
       { id: 'spoiler', title: '剧透遮罩', description: '遮罩需要点击展开的文字', searchTerms: ['spoiler', 'jt'], icon: <EyeOff className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openInline(editor, 'spoiler', callbacks.current.open); } },
       { id: 'details', title: '折叠说明', description: '画布内直接编辑的可折叠补充资料', searchTerms: ['details', 'fold', 'zd'], icon: <ChevronRight className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'details', callbacks.current.open); } },
-      { id: 'speech', title: '对话发言', description: '带角色头像与色彩的对话块', searchTerms: ['speech', 'dialogue', 'fy', 'dh'], icon: <MessageSquare className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'speech', callbacks.current.open); } },
+      { id: 'speech', title: '对谈发言', description: '访谈、节目对谈或带头像的角色发言块', searchTerms: ['speech', 'dialogue', 'interview', 'talk', '对谈', '访谈', '对话', '发言', 'dt', 'ft', 'dh', 'fy'], icon: <MessageSquare className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'speech', callbacks.current.open); } },
+      { id: 'speech-import', title: '批量导入对谈', description: '粘贴访谈对话文本或上传模板，批量识别角色并插入', searchTerms: ['speech-import', 'import', 'interview', 'dialogue', 'talk', '对谈', '访谈', '对话', '批量', '导入', 'dt', 'ft', 'dr'], icon: <FileInput className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); callbacks.current.onOpenSpeechImport?.(); } },
       { id: 'media-switcher', title: '多源媒体切换', description: '组合 YouTube / Bilibili / Spotify 等官方源', searchTerms: ['media-switcher', 'media', 'mt'], icon: <Tv className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'media-switcher', callbacks.current.open); } },
       { id: 'media', title: '单个官方媒体', description: '嵌入单个官方平台视听内容', searchTerms: ['media', 'video', 'audio', 'mt'], icon: <Tv className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'media', callbacks.current.open); } },
       { id: 'lyrics', title: '歌词时间轴', description: '双语歌词、注音与音频同步时间轴', searchTerms: ['lyrics', 'lrc', 'gc'], icon: <Music2 className="size-4" />, command: ({ editor, range }) => { editor.chain().focus().deleteRange(range).run(); openDomain(editor, 'lyrics', callbacks.current.open); } },

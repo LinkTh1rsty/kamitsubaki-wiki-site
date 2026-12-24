@@ -8,6 +8,7 @@ export const toolbarShortcutPriority = [
   'orderedList',
   'image',
   'table',
+  'speech',
   'underline',
   'highlight',
   'ruby',

@@ -8,6 +8,7 @@ import katex from 'katex';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { SpeechBlockPreview, SpeechRoleSelect } from '@/components/speech-tools';
+import { ensureSpeechRoleId } from '@/lib/speech-editor';
 import { InlineNestedEditor } from './inline-nested-editor';
 import { editorFetch as fetch, previewHTML, restoreBrowserImages } from '@/lib/editor-host';
 import { resolveMediaEmbed } from '../../../../src/lib/mediaEmbed.mjs';
@@ -313,8 +314,26 @@ export function InlineBlockView(props: NodeViewProps) {
     return <NodeViewWrapper className="speech-registry-node" contentEditable={false} aria-hidden="true" />;
   }
 
-  // 1. Speech block: inline role switcher + direct borderless prose editing
+  // 1. Speech block: inline role switcher + direct borderless prose editing + one-click next turn
   if (data.type === 'speech') {
+    const insertNextSpeech = () => {
+      const pos = props.getPos();
+      if (typeof pos !== 'number') return;
+      const nextRoleId = ensureSpeechRoleId(props.editor, String(data.roleId || ''));
+      const insertAt = pos + props.node.nodeSize;
+      props.editor
+        .chain()
+        .focus()
+        .insertContentAt(insertAt, {
+          type: 'wikiBlock',
+          attrs: {
+            data: { type: 'speech', roleId: nextRoleId, text: '' },
+            source: '',
+            edited: true,
+          },
+        })
+        .run();
+    };
     return (
       <NodeViewWrapper className="speech-editor-block wiki-inline-block-card" contentEditable={false} data-wiki-block="speech">
         <div className="wiki-speech-inline-head" onMouseDown={(e) => e.stopPropagation()}>
@@ -323,15 +342,28 @@ export function InlineBlockView(props: NodeViewProps) {
             value={data.roleId || ''}
             onChange={(roleId) => patchData({ roleId })}
           />
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            aria-label="删除发言块"
-            onClick={() => props.deleteNode()}
-          >
-            <Trash2 className="size-3.5" />
-          </Button>
+          <div className="wiki-speech-inline-actions">
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              className="h-7 gap-1 px-2 text-[11px]"
+              title="在下方继续插入下一段对谈（多角色自动轮换）"
+              onClick={insertNextSpeech}
+            >
+              <Plus className="size-3" />
+              下一段
+            </Button>
+            <Button
+              type="button"
+              size="icon-xs"
+              variant="ghost"
+              aria-label="删除对谈发言块"
+              onClick={() => props.deleteNode()}
+            >
+              <Trash2 className="size-3.5" />
+            </Button>
+          </div>
         </div>
         <SpeechBlockPreview editor={props.editor} roleId={data.roleId}>
           <InlineNestedEditor

@@ -31,7 +31,8 @@ import {
 import { CatalogContext } from '@/components/entity-picker';
 import { SourceEditor } from '@/components/source-editor';
 import { NovelSurface } from '@/editor/novel-surface';
-import { EditorToolbar } from '@/editor/toolbar';
+import { EditorToolbar, openDomain } from '@/editor/toolbar';
+import { SpeechImportDialog } from '@/components/speech-tools';
 import { InlineNodePopover } from '@/editor/inline-popover';
 import type { NodeEditTarget } from '@/editor/node-dialog';
 import { entityTypeLabels, type OutlineItem } from '@/components/properties-panel';
@@ -437,9 +438,10 @@ export default function App() {
     return () => window.removeEventListener('message', onMessage);
   }, []);
 
-  // Floating Find & Replace bar (⌘F / ⌘H) & Property Field Jump state
+  // Floating Find & Replace bar (⌘F / ⌘H), Speech Import dialog & Property Field Jump state
   const [findOpen, setFindOpen] = useState(false);
   const [findReplaceMode, setFindReplaceMode] = useState(false);
+  const [speechImportOpen, setSpeechImportOpen] = useState(false);
   const [focusPropField, setFocusPropField] = useState<{ field: string; seq: number } | null>(null);
   const openPropertyField = useCallback(
     (field?: string) => {
@@ -2465,6 +2467,7 @@ export default function App() {
                             setFindReplaceMode(false);
                             setFindOpen((prev) => !prev);
                           }}
+                          onOpenSpeechImport={() => setSpeechImportOpen(true)}
                         />
                       </div>
                     ) : null}
@@ -2551,6 +2554,7 @@ export default function App() {
                           onUpdate={documentUpdated}
                           onTransaction={refreshOutline}
                           open={openPopover}
+                          onOpenSpeechImport={() => setSpeechImportOpen(true)}
                         />
 
                         <button
@@ -2723,6 +2727,11 @@ export default function App() {
             {/* Floating UI non-blocking popover for inline nodes, links, and image insertion */}
             <InlineNodePopover target={popoverTarget} locale={metadata.locale || 'zh'} onClose={closePopover} />
 
+            {/* Shared Dialogue / Interview Batch Import Dialog */}
+            {editor ? (
+              <SpeechImportDialog editor={editor} open={speechImportOpen} onClose={() => setSpeechImportOpen(false)} />
+            ) : null}
+
             {/* ⌘K Global Command & Document Switcher Palette */}
             <CommandPalette
               open={paletteOpen}
@@ -2769,6 +2778,14 @@ export default function App() {
                 if (view !== 'edit' && view !== 'split') setView('edit');
                 setFindReplaceMode(false);
                 setFindOpen(true);
+              }}
+              onInsertSpeech={() => {
+                if (view !== 'edit' && view !== 'split') setView('edit');
+                if (editorRef.current) openDomain(editorRef.current, 'speech', openPopover);
+              }}
+              onOpenSpeechImport={() => {
+                if (view !== 'edit' && view !== 'split') setView('edit');
+                setSpeechImportOpen(true);
               }}
               onExport={exportDocument}
               onImport={() => fileInput.current?.click()}

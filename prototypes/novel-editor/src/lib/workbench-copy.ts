@@ -32,6 +32,7 @@ const extra:Record<string,[string,string]>={
  '图片原图已私有暂存在站内云端；提交审核前请补全来源信息，未通过审核的图片不会公开。':['Original images are privately staged in cloud storage. Complete provenance before submitting; unapproved images stay private.','原本画像はサイト内に非公開で仮保存されています。提出前に出典情報を補完してください。'],
  '含未暂存本机图片的草稿已保存在浏览器中；提交时会自动上传并随稿暂存。':['Drafts with local images stay in this browser and will be uploaded automatically upon submission.','ローカル画像を含む下書きはブラウザーに保存され、提出時に自動で仮保存されます。'],
  '保存':['Save','保存'],'已保存':['Saved','保存済み'],'保存当前草稿与版本快照':['Save draft and version snapshot','下書きと版スナップショットを保存'],'上传封面':['Upload cover','カバーをアップロード'],
+ '对谈发言':['Dialogue / Speech','対談・発言'],'批量导入对谈':['Batch import dialogue','対談を一括取り込み'],'下一段':['Next turn','次の発言'],
 };
 const copies=new Map<string,Map<string,string>>();
 function translations(locale:string){let result=copies.get(locale);if(result)return result;result=new Map();const base=editorCopy('zh'),target=editorCopy(locale);function walk(a:any,b:any){for(const [key,value] of Object.entries(a)){if(typeof value==='string'&&typeof b?.[key]==='string')result!.set(value,b[key]);else if(value&&typeof value==='object')walk(value,b?.[key]);}}walk(base,target);for(const [zh,[en,ja]] of Object.entries(extra))result.set(zh,locale==='ja'?ja:locale==='en'?en:convertChineseText(zh,locale));copies.set(locale,result);return result;}
