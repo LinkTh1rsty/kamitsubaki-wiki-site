@@ -156,11 +156,12 @@ const cloudmailUi = locale === 'ja'
             <div class="account-home-identity-wrap">
               <p class="account-kicker">OBSERVER PROFILE</p>
               <h2 class="account-overview-identity" data-account-identity data-guest-title={ui.welcome}>{ui.welcome}</h2>
-              <p class="account-note">{ui.welcomeNote}</p>
+              <div class="account-overview-badges" data-account-overview-badges hidden></div>
+              <p class="account-note" data-account-overview-bio data-default-note={ui.welcomeNote}>{ui.welcomeNote}</p>
             </div>
             <div class="account-home-header-actions">
               <a class="account-overview-primary" href={`/${locale}/contribute/`}><span>{ui.newSubmission}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
-              <a class="account-overview-secondary" href="#creator"><span>{ui.openCreator}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+              <a class="account-overview-secondary" href="#profile"><span>{shortcutCopy.profile}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
             </div>
           </header>
 
@@ -342,51 +343,53 @@ const cloudmailUi = locale === 'ja'
           </details>
         </section>
 
-        <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden>
-          <header class="account-panel-heading">
-            <span class="account-kicker">01 / PROFILE</span>
-            <h2>{c.profile}</h2>
-            <p>{ui.profileNote}</p>
-          </header>
-          <div data-profile-component></div>
-          <p class="account-inline-status" data-profile-status role="status"></p>
-          <div class="account-credit-privacy" data-credit-privacy>
-            <label class="account-credit-privacy__toggle">
-              <input type="checkbox" data-credit-visible checked />
-              <span>
-                <strong>{locale === 'en' ? 'Show my profile on the public contributors list' : locale === 'ja' ? '公開貢献者名簿に自分のプロフィールを表示する' : '在公开共建者名录中展示我的署名与头像'}</strong>
-                <small>{locale === 'en' ? 'When enabled, your approved public edits, articles, gallery sets, events and fan groups appear under your display name. Turn off to stay anonymous.' : locale === 'ja' ? '有効にすると、承認・公開された項目編集、記事、ギャラリー、企画・グループ投稿があなたの表示名で掲載されます。オフにすると匿名になります。' : '开启后，你已过审并公开的词条、文章、图库、时间轴、企划与同好群贡献将以你的公开昵称上榜；关闭后公开榜与动态流将隐去你的署名。'}</small>
-              </span>
-            </label>
-            <p class="account-inline-status" data-credit-privacy-status role="status"></p>
+        <div data-account-panel="profile" class="account-profile-shell" data-account-member hidden>
+          <div class="account-profile-subtabs" role="tablist" aria-label={c.profile} data-profile-subtabs>
+            <button type="button" role="tab" aria-selected="true" class="account-profile-subtab" data-profile-tab="basic">
+              <Icon name="user-round" size={14} />
+              <span>{locale === 'en' ? 'Profile & identity' : locale === 'ja' ? '基本プロフィール' : '基本资料与名片'}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="account-profile-subtab" data-profile-tab="benefits">
+              <Icon name="sparkles" size={14} />
+              <span>{benefitsCopy(locale).title}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="account-profile-subtab" data-profile-tab="cloudmail" data-account-cloudmail-tab hidden>
+              <Icon name="mail" size={14} />
+              <span>{cloudmailUi.title}</span>
+            </button>
           </div>
-        </section>
 
-        <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden>
-          <header class="account-panel-heading">
-            <span class="account-kicker">02 / BENEFITS</span>
-            <h2>{benefitsCopy(locale).title}</h2>
-            <p>{benefitsCopy(locale).intro}</p>
-          </header>
-          <div data-account-benefits>
-            <WorkspaceButton type="button" class="account-button" data-benefit-refresh>{benefitsCopy(locale).refresh}</WorkspaceButton>
-            <p data-benefit-status role="status"></p>
-            <div data-benefit-view></div>
-          </div>
-        </section>
+          <section class="account-section account-profile-panel" data-profile-tab-panel="basic">
+            <div data-profile-component></div>
+            <p class="account-inline-status" data-profile-status role="status"></p>
+          </section>
 
-        <section data-account-panel="profile" class="account-section account-surface" data-account-member data-account-cloudmail hidden>
-          <header class="account-panel-heading">
-            <span class="account-kicker">{cloudmailUi.kicker}</span>
-            <h2>{cloudmailUi.title}</h2>
-            <p>{cloudmailUi.intro}</p>
-          </header>
-          <ul class="account-cloudmail-list" data-account-cloudmail-list data-copy-label={cloudmailUi.copy} data-copied-label={cloudmailUi.copied} data-note-fallback={cloudmailUi.noteFallback}></ul>
-          <div class="account-actions">
-            <a class="account-overview-secondary account-inline-cta" data-account-cloudmail-portal href="#" target="_blank" rel="noopener noreferrer" hidden><span>{cloudmailUi.openPortal}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
-          </div>
-          <p data-account-cloudmail-status role="status"></p>
-        </section>
+          <section class="account-section account-surface" data-profile-tab-panel="benefits" hidden>
+            <header class="account-panel-heading">
+              <span class="account-kicker">SUPPORTER BENEFITS</span>
+              <h2>{benefitsCopy(locale).title}</h2>
+              <p>{benefitsCopy(locale).intro}</p>
+            </header>
+            <div data-account-benefits>
+              <WorkspaceButton type="button" class="account-button" data-benefit-refresh>{benefitsCopy(locale).refresh}</WorkspaceButton>
+              <p data-benefit-status role="status"></p>
+              <div data-benefit-view></div>
+            </div>
+          </section>
+
+          <section class="account-section account-surface" data-profile-tab-panel="cloudmail" data-account-cloudmail hidden>
+            <header class="account-panel-heading">
+              <span class="account-kicker">{cloudmailUi.kicker}</span>
+              <h2>{cloudmailUi.title}</h2>
+              <p>{cloudmailUi.intro}</p>
+            </header>
+            <ul class="account-cloudmail-list" data-account-cloudmail-list data-copy-label={cloudmailUi.copy} data-copied-label={cloudmailUi.copied} data-note-fallback={cloudmailUi.noteFallback}></ul>
+            <div class="account-actions">
+              <a class="account-overview-secondary account-inline-cta" data-account-cloudmail-portal href="#" target="_blank" rel="noopener noreferrer" hidden><span>{cloudmailUi.openPortal}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+            </div>
+            <p data-account-cloudmail-status role="status"></p>
+          </section>
+        </div>
 
         <section data-account-panel="security" class="account-section account-security-panel" data-account-member hidden>
           <header class="account-panel-heading account-security-heading">

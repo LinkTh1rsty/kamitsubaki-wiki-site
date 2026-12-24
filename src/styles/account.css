@@ -825,6 +825,105 @@ h2.account-overview-identity {
 [data-account-cloudmail-status] { margin: 12px 0 0; font-size: 12.5px; color: var(--ui-color-muted); }
 [data-account-cloudmail-status]:empty { display: none; }
 
+/* Profile Sub-Tabs & Overview Identity Badges */
+.account-profile-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.account-profile-shell[hidden] {
+  display: none !important;
+}
+.account-profile-panel {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.account-profile-subtabs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  align-self: flex-start;
+  border-radius: 10px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+}
+.account-profile-subtab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--ui-color-muted);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+}
+.account-profile-subtab[hidden] {
+  display: none;
+}
+.account-profile-subtab:hover {
+  color: var(--theme-fg);
+}
+.account-profile-subtab[aria-selected='true'] {
+  background: var(--theme-panel-solid, var(--theme-bg));
+  color: var(--theme-fg);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgb(0 0 0 / .1);
+}
+.account-overview-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.account-overview-badges[hidden] {
+  display: none;
+}
+.account-ov-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--obs-border);
+  background: var(--obs-surface-2);
+  color: var(--ui-color-muted);
+  font-size: 11px;
+  font-weight: 500;
+}
+.account-ov-chip.is-mono {
+  font-family: var(--ui-font-terminal, var(--font-mono));
+  color: var(--theme-fg);
+}
+.account-ov-chip.is-admin {
+  border-color: color-mix(in srgb, #0969da 36%, var(--obs-border));
+  background: color-mix(in srgb, #0969da 10%, var(--obs-surface-2));
+  color: #0969da;
+}
+:root[data-theme='dark'] .account-ov-chip.is-admin { color: #58a6ff; }
+.account-ov-chip.is-collab {
+  border-color: color-mix(in srgb, #8250df 36%, var(--obs-border));
+  background: color-mix(in srgb, #8250df 10%, var(--obs-surface-2));
+  color: #8250df;
+}
+:root[data-theme='dark'] .account-ov-chip.is-collab { color: #c297ff; }
+.account-ov-chip.is-supporter {
+  border-color: color-mix(in srgb, #cf222e 34%, var(--obs-border));
+  background: color-mix(in srgb, #cf222e 9%, var(--obs-surface-2));
+  color: #cf222e;
+}
+:root[data-theme='dark'] .account-ov-chip.is-supporter { color: #ff8aa1; }
+
 /* Responsive */
 @media (max-width: 1200px) {
   .account-shell .personal-tools.library-workspace { grid-template-columns: minmax(0, 1fr); gap: 18px; }

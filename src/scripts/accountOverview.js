@@ -1,13 +1,63 @@
 import {setLoadingStatus} from '../lib/loadingStatus.mjs';
-import {api,state,renderAccountIdentity} from './accountStore.js';
+import {api,locale,state,renderAccountIdentity} from './accountStore.js';
 
 const root=document.querySelector('[data-account-page]');
 if(root){
   const guest=root.querySelector('[data-account-overview-guest]');
   const progress=root.querySelector('[data-account-overview-progress]');
   const identity=root.querySelector('[data-account-identity]');
+  const badgesHost=root.querySelector('[data-account-overview-badges]');
+  const bioHost=root.querySelector('[data-account-overview-bio]');
   const status=root.querySelector('[data-account-overview-summary-status]');
   let owner=null,requestId=0,lastFetchedAt=0;
+  function renderMeta(){
+    const viewer=state.viewer,account=state.account,profile=account?.profile,badges=account?.badges||{};
+    if(badgesHost){
+      badgesHost.replaceChildren();
+      if(!viewer){
+        badgesHost.hidden=true;
+      }else{
+        const chips=[];
+        const email=viewer.email||profile?.email||'';
+        if(email){
+          const tag=document.createElement('span');
+          tag.className='account-ov-chip is-mono';
+          tag.textContent=email;
+          chips.push(tag);
+        }
+        if(Array.isArray(badges.adminRoles)&&badges.adminRoles.length){
+          const tag=document.createElement('span');
+          tag.className='account-ov-chip is-admin';
+          tag.textContent=badges.adminRoles.includes('superadmin')
+            ?(locale==='en'?'Superadmin':locale==='ja'?'最高管理者':'超级管理员')
+            :(locale==='en'?'Admin':locale==='ja'?'管理者':'管理员');
+          chips.push(tag);
+        }
+        if(badges.isCollaborator){
+          const tag=document.createElement('span');
+          tag.className='account-ov-chip is-collab';
+          tag.textContent=locale==='en'?'Collaborator':locale==='ja'?'特別協力者':'特别协作者';
+          chips.push(tag);
+        }
+        if(badges.isSupporter){
+          const tag=document.createElement('span');
+          tag.className='account-ov-chip is-supporter';
+          tag.textContent=locale==='en'?'Supporter':locale==='ja'?'サポーター':'发电支持者';
+          chips.push(tag);
+        }
+        if(chips.length){
+          badgesHost.append(...chips);
+          badgesHost.hidden=false;
+        }else{
+          badgesHost.hidden=true;
+        }
+      }
+    }
+    if(bioHost){
+      const bio=typeof profile?.bio==='string'?profile.bio.trim():'';
+      bioHost.textContent=viewer&&bio?bio:(bioHost.dataset.defaultNote||'');
+    }
+  }
   async function loadSummary(next){
     const current=++requestId;
     status.textContent='';
@@ -32,6 +82,7 @@ if(root){
     guest.querySelector('[data-account-login]').hidden=state.auth==='checking'||state.auth==='unavailable';
     progress.hidden=!next;
     if(next)renderAccountIdentity(identity);else identity.textContent=identity.dataset.guestTitle||'';
+    renderMeta();
     if(owner===next&&!force)return;
     owner=next;
     if(!next){lastFetchedAt=0;return;}

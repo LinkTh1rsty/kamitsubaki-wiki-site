@@ -4,7 +4,7 @@ import {state,copy,locale,api,apiBase,loadAccount,refreshAuth,logout,securityUrl
 let reset=0,snapshot,listeners=new Set();
 const dirtyByHost=new WeakMap();
 const securityByHost=new WeakMap();
-function update(){snapshot={viewer:state.viewer,profile:state.account?.profile||null,reset};for(const listener of listeners)listener();}
+function update(){snapshot={viewer:state.viewer,profile:state.account?.profile||null,badges:state.account?.badges||null,identities:state.account?.identities||[],reset};for(const listener of listeners)listener();}
 window.addEventListener('kamitsubaki-account-state',update);update();
 const subscribe=listener=>{listeners.add(listener);return()=>listeners.delete(listener);};
 export function profileDirty(host){return dirtyByHost.get(host)||false;}
