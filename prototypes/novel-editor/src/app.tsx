@@ -6,7 +6,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import { createPortal } from 'react-dom';
 import TextareaAutosize from 'react-textarea-autosize';
 import type { Editor } from '@tiptap/core';
-import { Check, Eye, Download, Moon, Sun, SlidersHorizontal, Menu, Code2, FileText, AlertCircle, Pencil, Loader2, MoreHorizontal, Save, Send } from 'lucide-react';
+import { Check, Eye, Download, Moon, Sun, SlidersHorizontal, Menu, Code2, FileText, AlertCircle, Pencil, Loader2, MoreHorizontal, Save, Send, Images } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
@@ -33,11 +33,15 @@ import { cn } from '@/lib/utils';
 import { useContainerWidth } from '@/lib/use-container-width';
 import { restoreNodeEdit, type StoredNodeEdit } from '@/lib/node-edit-draft';
 import { reviewSnapshot, type ReviewSnapshot, type ReviewSubmission, type ReviewAttachment, type ReviewResolution } from '@/lib/review-service';
-import { canAdoptSubmission } from '@/lib/review-attachments';
+import { canAdoptSubmission, isPrivateArticleAssetUrl, isPrivateEntryAssetUrl, isUploadingAssetUrl } from '@/lib/review-attachments';
 import { ImageUploadContext, type ImageUploadScope } from '@/lib/image-upload-context';
-import { articleSnapshot, articleSourceWithContent, type ArticleBinding, type ArticleSnapshot } from '@/lib/article-document';
+import { articleSnapshot, articleSourceWithContent, type ArticleBinding, type ArticleImage, type ArticleSnapshot } from '@/lib/article-document';
 import type { ArticleReceipt, ArticleRevision } from '@/lib/article-service';
 import { PreviewPane } from '@/components/reader-preview';
+import { MediaDrawer } from '@/components/media-drawer';
+import { clearMediaTasksForScope, hasPendingMediaUploads, useMediaTasks } from '@/lib/media-workbench-client';
+import { extractDocumentImages } from '@/lib/editor-image-ops';
+import { isMediaRefComplete } from '../../../src/lib/mediaRightsPresets.mjs';
 
 const ArticleReviewPane = lazy(() => import('@/components/article-review-pane'));
 const ReviewPane = lazy(() => import('@/components/review-pane'));
@@ -179,6 +183,8 @@ export default function App() {
   const [outline, setOutline] = useState<OutlineItem[]>([]);
   const [, updateToolbar] = useState(0);
   const [draftsOpen, setDraftsOpen] = useState(false);
+  const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
+  const [mediaDrawerFocusUrl, setMediaDrawerFocusUrl] = useState<string>('');
   const [newDocumentOpen,setNewDocumentOpen]=useState(Boolean(editorHost()?.mode==='entry'&&!editorHost()?.initialDocument&&!readLastLocalDraft()&&!editorHost()?.initialTarget));
   const [drafts, setDrafts] = useState<LocalDraft[]>([]);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -215,6 +221,11 @@ export default function App() {
     instance.state.doc.descendants((node, position) => {
       if (node.type.name === 'heading') next.push({ text: node.textContent, level: node.attrs.level, position });
       if (node.type.name === 'image') assets.push({ label: node.attrs.caption || node.attrs.alt || '图片', kind: 'image', position, url: node.attrs.src });
+      if (node.type.name === 'imageGrid' && Array.isArray(node.attrs.items)) {
+        for (const item of node.attrs.items) {
+          if (item?.url) assets.push({ label: item.caption || item.text || '画廊图片', kind: 'image', position, url: item.url });
+        }
+      }
       if (node.type.name === 'wikiBlock' && ['media', 'media-switcher'].includes(node.attrs.data.type)) assets.push({ label: node.attrs.data.title || node.attrs.data.caption || '媒体', kind: 'media', position, url: node.attrs.data.url });
       const link = node.marks.find(mark => mark.type.name === 'link');
       if (link) assets.push({ label: node.textContent || link.attrs.href, kind: 'link', position, url: link.attrs.href });
@@ -259,9 +270,9 @@ export default function App() {
     if (window.location.hash) {
       window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
     }
-    clearTimeout(timer.current); contextRef.current = null; editorRef.current = null;
+    clearTimeout(timer.current); clearMediaTasksForScope(currentImageScope.current); contextRef.current = null; editorRef.current = null;
     pendingRef.current = next.pendingSource; pendingNode.current = next.pendingNode; setPending(Boolean(next.pendingSource)); setSourceValue(next.pendingSource || next.source);
-    setEditor(null); setTarget(null); setOutline([]); setActiveOutline(null); setMetadata({}); setReview(null); setArticleReview(null); setRecord(next); recordRef.current = next;
+    setEditor(null); setTarget(null); setOutline([]); setActiveOutline(null); setMetadata({}); setReview(null); setArticleReview(null); setMediaDrawerOpen(false); setMediaDrawerFocusUrl(''); setRecord(next); recordRef.current = next;
     setRevision(value => value + 1); setView(next.pendingSource ? 'source' : 'edit'); setMobileLibrary(false); setNavigationOpen(false); setNewDocumentOpen(false); setDraftsOpen(false); setOpening(false); setStatus(t("正在打开词条…")); setLoadError('');
     return true;
   }, [hasUnsavedChanges, persist]);
@@ -363,10 +374,11 @@ export default function App() {
   const nodeEditor = target ? <NodeEditor target={target} locale={metadata.locale || 'zh'} onClose={closeTarget} onDirty={markTargetDirty} onDraft={saveNodeDraft} /> : null;
   const catalogContext = useMemo(() => ({ entries: catalog, locale: metadata.locale || 'zh', loading: catalogLoading }), [catalog, metadata.locale, catalogLoading]);
   const title = metadata.name ?? metadata.title ?? '';
-  const articleBodyImages=()=>{const images:{src:string;alt?:string;caption?:string}[]=[];editorRef.current?.state.doc.descendants(node=>{if(node.type.name==='image')images.push(node.attrs as {src:string;alt?:string;caption?:string});});return images;};
+  const articleBodyImages=()=>{const images:{src:string;alt?:string;caption?:string}[]=[];editorRef.current?.state.doc.descendants(node=>{if(node.type.name==='image')images.push(node.attrs as {src:string;alt?:string;caption?:string});if(node.type.name==='imageGrid'&&Array.isArray(node.attrs.items))for(const item of node.attrs.items)if(item?.url)images.push({src:item.url,alt:item.text||'',caption:item.caption||''});});return images;};
   const exportDocument = () => { if (targetDirty.current) { toast.info('请先完成或取消当前内容编辑，再导出 Markdown。'); return; } try { persist(); downloadMarkdown(liveSource(), title, metadata.locale); toast.success('Markdown 已导出'); } catch (error: any) { toast.error(error.message); } };
   const openReview = useCallback(async (options?: { initialTab?: 'check' | 'records'; initialSubmissionId?: string }) => {
     if (pendingRef.current || targetDirty.current || pendingNode.current) { toast.info('请先完成或取消尚未应用的填写内容，再检查修改。'); return; }
+    if (hasPendingMediaUploads(currentImageScope.current)) { setMediaDrawerOpen(true); toast.info('仍有图片正在上传或等待处理，请先在配图总览中完成后再检查与投稿。'); return; }
     if (!persist()) return;
     const selectedKey = recordRef.current.key;
     try {
@@ -452,12 +464,154 @@ export default function App() {
     if (!adopt) toast.info('已恢复上次提交结果。之后新增的本地修改也已保留，可检查后更新同一份投稿。');
   };
   const currentImageScope = useRef(record.key + ':' + revision); currentImageScope.current = record.key + ':' + revision;
+  const activeMediaTasks = useMediaTasks(currentImageScope.current);
   const imageScope = useMemo<ImageUploadScope>(() => ({
-    key: record.key + ':' + revision, purpose: metadata.entityType === 'editorial-article' ? 'article' : 'entry',
+    key: record.key + ':' + revision,
+    purpose: metadata.entityType === 'editorial-article' ? 'article' : 'entry',
+    locale: metadata.locale || editorHost()?.locale || 'zh',
+    documentTitle: title || '',
+    authorName: editorHost()?.accountName || '',
     isCurrent: () => currentImageScope.current === record.key + ':' + revision && !editorRef.current?.isDestroyed,
-    lookup: url => { const attachment = recordRef.current.attachments?.find(asset => asset.url === url || asset.originalUrl === url); return { attachment, image: attachment?.staged?.image || metadataRef.current.articleMediaRefs?.find((image: any) => (image.src || '/_private/article-assets/' + image.assetId) === url) }; },
-    remember: attachment => { if (recordRef.current.key !== record.key) return; recordRef.current = { ...recordRef.current, attachments: [...(recordRef.current.attachments || []).filter(asset => asset.url !== attachment.url), attachment] }; setRecord(recordRef.current); changed(); },
-  }), [record.key, revision, metadata.entityType, changed]);
+    lookup: url => {
+      const attachment = recordRef.current.attachments?.find(asset => asset.url === url || asset.originalUrl === url);
+      const fromMeta = metadataRef.current.articleMediaRefs?.find((image: any) => (image.src || '/_private/article-assets/' + image.assetId) === url);
+      const fromGallery: ArticleImage | undefined = attachment?.gallery ? {
+        galleryId: attachment.gallery.galleryId,
+        src: attachment.gallery.src,
+        alt: attachment.alt || attachment.gallery.title || '',
+        caption: '',
+        author: attachment.gallery.author || '',
+        sourceTitle: attachment.gallery.sourceTitle || '',
+        sourceUrl: attachment.gallery.sourceUrl || '',
+        rightsBasis: attachment.gallery.rightsBasis || 'official',
+        rightsEvidence: '',
+        width: attachment.gallery.width,
+        height: attachment.gallery.height,
+      } : undefined;
+      return { attachment, image: attachment?.staged?.image || fromGallery || fromMeta };
+    },
+    listAttachments: () => recordRef.current.attachments || [],
+    remember: attachment => {
+      if (recordRef.current.key !== record.key) return;
+      recordRef.current = { ...recordRef.current, attachments: [...(recordRef.current.attachments || []).filter(asset => asset.url !== attachment.url), attachment] };
+      setRecord(recordRef.current);
+      changed();
+    },
+    forget: url => {
+      if (recordRef.current.key !== record.key) return;
+      recordRef.current = { ...recordRef.current, attachments: (recordRef.current.attachments || []).filter(asset => asset.url !== url) };
+      setRecord(recordRef.current);
+      changed();
+    },
+    updateMediaNote: (url, patch) => {
+      if (recordRef.current.key !== record.key) return;
+      const existing = recordRef.current.attachments?.find(asset => asset.url === url || asset.originalUrl === url);
+      if (existing) {
+        const currentImg: ArticleImage = {
+          alt: existing.alt || '',
+          caption: '',
+          author: '',
+          sourceTitle: '',
+          sourceUrl: '',
+          rightsBasis: '',
+          rightsEvidence: '',
+          syncToGallery: false,
+          ...(existing.staged?.image || {}),
+          ...patch,
+        };
+        const updated: ReviewAttachment = {
+          ...existing,
+          alt: currentImg.alt || existing.alt,
+          source: currentImg.sourceUrl || currentImg.sourceTitle || existing.source,
+          ...(existing.staged ? {
+            staged: {
+              ...existing.staged,
+              alt: currentImg.alt || existing.staged.alt,
+              source: currentImg.sourceUrl || currentImg.sourceTitle || existing.staged.source,
+              image: { ...currentImg, assetId: existing.staged.id },
+            },
+          } : {}),
+        };
+        recordRef.current = { ...recordRef.current, attachments: [...(recordRef.current.attachments || []).filter(asset => asset.url !== existing.url), updated] };
+        setRecord(recordRef.current);
+        changed();
+      } else if (isPrivateEntryAssetUrl(url) || isPrivateArticleAssetUrl(url)) {
+        const entryMatch = url.match(/\/([a-f0-9]{64})$/);
+        if (entryMatch) {
+          const isEntry = isPrivateEntryAssetUrl(url);
+          const createdImg: ArticleImage = {
+            assetId: entryMatch[1],
+            alt: '',
+            caption: '',
+            author: '',
+            sourceTitle: '',
+            sourceUrl: '',
+            rightsBasis: '',
+            rightsEvidence: '',
+            syncToGallery: false,
+            ...patch,
+          };
+          const created: ReviewAttachment = {
+            url,
+            alt: createdImg.alt,
+            source: createdImg.sourceUrl || createdImg.sourceTitle || '',
+            staged: {
+              purpose: isEntry ? 'entry' : 'article',
+              storage: 'r2',
+              id: entryMatch[1],
+              ownerId: editorHost()?.ownerId || '',
+              size: 0,
+              mime: '',
+              image: createdImg,
+            },
+          };
+          recordRef.current = { ...recordRef.current, attachments: [...(recordRef.current.attachments || []), created] };
+          setRecord(recordRef.current);
+          changed();
+        }
+      }
+    },
+    openMediaDrawer: (focusUrl?: string) => {
+      setMediaDrawerFocusUrl(focusUrl || '');
+      setMediaDrawerOpen(true);
+    },
+    setAsCover: (url: string) => {
+      if (metadataRef.current.entityType === 'editorial-article') return;
+      const meta = metadataRef.current;
+      if (meta.schemaVersion === 2) {
+        changeMetadata({ ...meta, presentation: { ...(meta.presentation || {}), image: url } });
+      } else {
+        changeMetadata({ ...meta, image: url });
+      }
+    },
+    getCoverUrl: () => String(metadataRef.current?.presentation?.image || metadataRef.current?.image || ''),
+  }), [record.key, revision, metadata.entityType, metadata.locale, title, changed]);
+  const mediaSummary = useMemo(() => {
+    const usages = extractDocumentImages(editor, metadata);
+    const uniqueUrls = [...new Set(usages.map(u => u.url))];
+    const uploading = activeMediaTasks.some(task => ['preparing', 'checking-dup', 'uploading'].includes(task.status));
+    const attention = activeMediaTasks.some(task => ['duplicate', 'oversized', 'error'].includes(task.status));
+    let missingCount = 0;
+    for (const url of uniqueUrls) {
+      if (isUploadingAssetUrl(url)) continue;
+      const isPrivate = isPrivateEntryAssetUrl(url) || isPrivateArticleAssetUrl(url) || url.startsWith('/images/novel-prototype/');
+      if (!isPrivate) continue;
+      const found = imageScope.lookup(url);
+      if (found.attachment?.gallery?.galleryId || found.image?.galleryId) continue;
+      const usage = usages.find(u => u.url === url);
+      const note = {
+        alt: usage?.alt || found.image?.alt || found.attachment?.alt || '',
+        caption: usage?.caption || found.image?.caption || '',
+        author: found.image?.author || '',
+        sourceTitle: found.image?.sourceTitle || '',
+        sourceUrl: found.image?.sourceUrl || '',
+        rightsBasis: found.image?.rightsBasis || '',
+        rightsEvidence: found.image?.rightsEvidence || '',
+      };
+      if (!isMediaRefComplete(note)) missingCount += 1;
+    }
+    return { count: uniqueUrls.length, uploading, attention, missingCount };
+  }, [editor, metadata, contentVersion, record.attachments, activeMediaTasks, imageScope]);
   return <CatalogContext.Provider value={catalogContext}><ImageUploadContext.Provider value={imageScope}><TooltipProvider delayDuration={350}><div className="wiki-workbench" data-properties={showProperties} data-view={view} data-embedded={editorHost()?.embedded ? 'true' : undefined}>
     <div className="wiki-desktop-library">{navigator}</div>
     <div className="wiki-workbench-main"><header ref={headerSize.ref} className="wiki-workbench-header">
@@ -468,6 +622,11 @@ export default function App() {
         {headerSize.width >= 1120 ? <Button variant="ghost" onClick={() => { if (persist()) toast.success('草稿已保存到本地'); }}><Save data-icon="inline-start" />{t("保存")}</Button> : null}
         {headerSize.width >= 900 ? <Button variant="ghost" disabled={!editor || pending} onClick={exportDocument}><Download data-icon="inline-start" />{t("导出")}</Button> : null}
         {headerSize.width >= 620 ? <Button variant="default" disabled={!editor || pending || view === 'review'} onClick={() => void openReview()}><Send data-icon="inline-start" />{t("检查与投稿")}</Button> : null}
+        <Button variant="ghost" disabled={view === 'review'} aria-label={t("本文配图")} onClick={() => { setMediaDrawerFocusUrl(''); setMediaDrawerOpen(true); }} className="wiki-media-header-btn">
+          {mediaSummary.uploading ? <Loader2 className="animate-spin" data-icon="inline-start" /> : <Images data-icon="inline-start" />}
+          <span>{t("配图")}{mediaSummary.count > 0 ? ` (${mediaSummary.count})` : ''}</span>
+          {mediaSummary.attention || mediaSummary.missingCount > 0 ? <span className="wiki-media-dot" data-tone="warn" aria-label="存在待处理配图" /> : mediaSummary.count > 0 ? <span className="wiki-media-dot" data-tone="ok" aria-label="配图来源已完备" /> : null}
+        </Button>
         <Button variant="outline" aria-label={view === 'preview' ? t("继续编辑") : t("预览")} aria-pressed={view === 'preview'} disabled={pending} onClick={() => changeView(view === 'preview' ? 'edit' : 'preview')}>{view === 'preview' ? <Pencil data-icon="inline-start" /> : <Eye data-icon="inline-start" />}<span>{view === 'preview' ? t("编辑") : t("预览")}</span></Button>
         <Button variant="ghost" disabled={view === 'review'} aria-label={t("词条属性")} aria-expanded={compactLayout ? mobileProperties : showProperties && view !== 'preview'} aria-haspopup={compactLayout ? 'dialog' : undefined} onClick={() => { if (view === 'preview') { setView('edit'); setShowProperties(true); if (compactLayout) setMobileProperties(true); } else compactLayout ? setMobileProperties(true) : setShowProperties(!showProperties); }}><SlidersHorizontal data-icon="inline-start" /><span>{t("属性")}</span></Button>
         <DropdownMenu><DropdownMenuTrigger asChild><Button variant="ghost" size="icon" aria-label={t("文档操作")}><MoreHorizontal /></Button></DropdownMenuTrigger><DropdownMenuContent align="end" className="min-w-44"><DropdownMenuGroup>
@@ -507,6 +666,7 @@ export default function App() {
     <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}><SheetContent side="left" className="wiki-library-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("写作导航")}</SheetTitle></SheetHeader>{navigator}</SheetContent></Sheet>
     <Sheet open={mobileLibrary} onOpenChange={setMobileLibrary}><SheetContent side="left" className="wiki-library-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("词条库")}</SheetTitle></SheetHeader>{sidebar}</SheetContent></Sheet>
     <Sheet open={mobileProperties} onOpenChange={setMobileProperties}><SheetContent side="right" showCloseButton={false} className="wiki-properties-sheet"><SheetHeader className="sr-only"><SheetTitle>{t("词条属性")}</SheetTitle></SheetHeader>{properties}</SheetContent></Sheet>
+    <MediaDrawer open={mediaDrawerOpen} onOpenChange={setMediaDrawerOpen} editor={editor} metadata={metadata} focusUrl={mediaDrawerFocusUrl} onNavigate={onNavigate} />
     {nodeEditorHost && nodeEditor ? createPortal(nodeEditor, nodeEditorHost) : null}
     {newDocumentOpen?<NewDocumentDialog open onOpenChange={setNewDocumentOpen} initialLocale={metadata.locale||'zh'} onCreate={createDocument}/>:null}
     <Dialog open={draftsOpen} onOpenChange={setDraftsOpen}><DialogContent><DialogHeader><DialogTitle>{t("本地草稿")}</DialogTitle><DialogDescription>{t("这些草稿保存在当前浏览器中，可继续编辑或导出。")}</DialogDescription></DialogHeader><div className="wiki-draft-list">{drafts.length ? drafts.map(draft => <Button variant="ghost" className="wiki-draft-row" key={draft.key} onClick={() => { if (replaceDocument({ key: draft.key, path: draft.path, source: draft.source, baseSource: draft.baseSource, create: draft.create, attachments: draft.attachments, resolution: draft.resolution, article: draft.article, articleBase:draft.articleBase, pendingSource: draft.pendingSource, pendingNode: draft.pendingNode })) setDraftsOpen(false); }}><FileText data-icon="inline-start" /><span><strong>{draft.title}</strong><small>{new Date(draft.savedAt).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}</small></span></Button>) : <p>{t("还没有本地草稿。")}</p>}</div></DialogContent></Dialog>

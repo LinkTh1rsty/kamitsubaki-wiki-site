@@ -4,7 +4,7 @@ import {workbenchText as t} from '@/lib/workbench-copy';
 import { useContext, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { NodeSelection } from '@tiptap/pm/state';
-import { Bold, Italic, Strikethrough, Underline, Code, Link, Image, List, ListOrdered, ListTodo, Quote, Table2, Undo2, Redo2, Plus, Highlighter, Type, EyeOff, ChevronDown, Music2, Tv, Sigma, ChevronRight, Eraser, MessageSquare, FileInput } from 'lucide-react';
+import { Bold, Italic, Strikethrough, Underline, Code, Link, Image, LayoutGrid, List, ListOrdered, ListTodo, Quote, Table2, Undo2, Redo2, Plus, Highlighter, Type, EyeOff, ChevronDown, Music2, Tv, Sigma, ChevronRight, Eraser, MessageSquare, FileInput } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectGroup, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from '@/components/ui/dropdown-menu';
@@ -37,7 +37,11 @@ export function openDomain(editor: Editor, type: string, open: OpenTarget) {
 }
 export function openImage(editor: Editor, open: OpenTarget) {
   const { from, to } = insertionRange(editor);
-  open({ editor, type: 'image', range: { from, to }, attrs: { src: '', alt: '', caption: '', title: null } });
+  open({ editor, type: 'image', range: { from, to }, attrs: { src: '', alt: '', caption: '', title: null, size: 'default', credit: '', creditUrl: '' } });
+}
+export function insertEmptyImageGrid(editor: Editor) {
+  const { to } = insertionRange(editor);
+  editor.chain().focus().insertContentAt(to, { type: 'imageGrid', attrs: { cols: 2, caption: '', items: [] } }).run();
 }
 export function openLink(editor: Editor, open: OpenTarget) {
   if (editor.isActive('link') && editor.state.selection.empty) editor.commands.extendMarkRange('link');
@@ -91,6 +95,7 @@ export function EditorToolbar({ editor, open, editingContent = false }: { editor
     ] : []),
     { id: 'table', label: '表格', icon: Table2, run: () => setTableOpen(true) },
     { id: 'image', label: '图片与来源', icon: Image, run: () => openImage(editor, open) },
+    { id: 'image-grid', label: '多图并排画廊', icon: LayoutGrid, run: () => insertEmptyImageGrid(editor) },
     { id: 'ruby', label: '振假名注音', icon: Type, run: () => openInline(editor, 'ruby', open) },
     { id: 'spoiler', label: '剧透遮罩', icon: EyeOff, run: () => openInline(editor, 'spoiler', open) },
     { id: 'details', label: '折叠说明', icon: ChevronRight, run: () => openDomain(editor, 'details', open) },

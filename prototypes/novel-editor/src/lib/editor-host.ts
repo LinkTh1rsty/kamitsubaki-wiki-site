@@ -6,17 +6,38 @@ export const editorHost=()=>typeof window==='undefined'?undefined:window.__WIKI_
 export const localEditorHost=()=>!editorHost()||editorHost()!.transport==='local';
 export const editorApiUrl=(path:string)=>editorHost()?editorHost()!.apiBase.replace(/\/$/,'')+path:path;
 const localImages=new Map<string,string>();
+const localBlobs=new Map<string,File>();
 const stagedImages=new Set<string>();
 const staticSourceBuckets=new Map<string,Promise<Record<string,string>|null>>();
 export const registerStagedImage=(id:string)=>stagedImages.add(id);
 export function registerStagedImages(assets:{url:string;staged?:{id:string}}[]=[]){stagedImages.clear();for(const asset of assets)if(asset.staged)stagedImages.add(asset.staged.id);}
+export function registerLocalPreview(url:string,file:Blob){
+ if(!url||!file)return '';
+ const previous=localImages.get(url);
+ if(previous&&previous.startsWith('blob:'))try{URL.revokeObjectURL(previous);}catch{}
+ const preview=URL.createObjectURL(file);
+ localImages.set(url,preview);
+ if(file instanceof File)localBlobs.set(url,file);
+ else localBlobs.set(url,new File([file],'image',{type:file.type||'image/png'}));
+ return preview;
+}
+export function getLocalPreviewFile(url:string):File|null{return localBlobs.get(url)||null;}
+export function revokeLocalPreview(url:string){
+ const previous=localImages.get(url);
+ if(previous&&previous.startsWith('blob:'))try{URL.revokeObjectURL(previous);}catch{}
+ localImages.delete(url);
+ localBlobs.delete(url);
+}
 export function previewAssetUrl(url:string){
+ if(!url)return url;
+ if(localImages.has(url))return localImages.get(url)!;
  const host=editorHost();
  if(!host)return url;
- if(localImages.has(url))return localImages.get(url)!;
+ const privateEntry=url.match(/^\/_private\/entry-assets\/([a-f0-9]{64})/);
+ if(privateEntry)return editorApiUrl(host.admin?`/api/admin/v1/editor/entry-media/${privateEntry[1]}`:`/api/editor/media/${privateEntry[1]}/image`);
  const privateArticle=url.match(/^\/_private\/article-assets\/([a-f0-9]{64})/);
  if(privateArticle)return editorApiUrl((host.admin?'/api/admin/articles/assets/':'/api/articles/assets/')+privateArticle[1]+'/image');
- if(url.startsWith('/gallery/article-assets/'))return editorApiUrl(url);
+ if(url.startsWith('/gallery/article-assets/')||url.startsWith('/gallery/entry-assets/'))return editorApiUrl(url);
  const entry=url.match(/^\/images\/contributions\/([a-f0-9]{64})\./);
  if(entry&&stagedImages.has(entry[1]))return editorApiUrl('/api/editor/assets/'+entry[1]);
  if(host.siteOrigin&&url.startsWith('/images/')&&!url.startsWith('/images/novel-prototype/'))return host.siteOrigin.replace(/\/$/,'')+url;
@@ -27,18 +48,18 @@ export async function restoreBrowserImages(source:string){
  for(const url of new Set(source.match(/\/images\/novel-prototype\/[a-f0-9]{64}\.(?:png|jpg|webp|gif)/g)||[])){
   if(localImages.has(url))continue;
   const file=await attachmentFile('novel:'+editorHost()!.ownerId+':'+url).catch(()=>null);
-  if(file instanceof Blob)localImages.set(url,URL.createObjectURL(file));
+  if(file instanceof Blob)registerLocalPreview(url,file);
  }
 }
 export function previewHTML(html:string){return html.replace(/src="([^"<>]+)"/g,(_match,url)=>'src="'+previewAssetUrl(url)+'"');}
 export async function retainBrowserImage(file:File){
- if(file.size>10*1024*1024||!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type))throw Error('请选择10 MiB以内的PNG、JPEG、WebP或GIF。');
+ if(file.size>20*1024*1024||!['image/png','image/jpeg','image/webp','image/gif'].includes(file.type))throw Error('请选择 20 MiB 以内的 PNG、JPEG、WebP 或 GIF。');
  const bytes=await file.arrayBuffer(),head=new Uint8Array(bytes),ext={'image/png':'png','image/jpeg':'jpg','image/webp':'webp','image/gif':'gif'}[file.type];
  const valid=file.type==='image/png'?[137,80,78,71,13,10,26,10].every((b,i)=>head[i]===b):file.type==='image/jpeg'?head[0]===255&&head[1]===216&&head[2]===255:file.type==='image/gif'?String.fromCharCode(...head.slice(0,6)).match(/^GIF8[79]a$/):String.fromCharCode(...head.slice(0,4))==='RIFF'&&String.fromCharCode(...head.slice(8,12))==='WEBP';
  if(!valid)throw Error('图片文件内容与格式不符。');
  const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))].map(v=>v.toString(16).padStart(2,'0')).join('');
  const url='/images/novel-prototype/'+hash+'.'+ext;
- await attachmentFile('novel:'+editorHost()!.ownerId+':'+url,file);localImages.set(url,URL.createObjectURL(file));return url;
+ await attachmentFile('novel:'+editorHost()!.ownerId+':'+url,file);registerLocalPreview(url,file);return url;
 }
 async function readJsonSafe(response:Response){
  const text=await response.text();

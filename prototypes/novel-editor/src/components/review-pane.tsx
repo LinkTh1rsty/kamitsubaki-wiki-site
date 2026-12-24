@@ -1,17 +1,26 @@
 import {HelpTip} from './help-tip';
 import {workbenchText as t} from '@/lib/workbench-copy';
-import {editorHost, localEditorHost} from '@/lib/editor-host';
+import {editorHost, localEditorHost, previewAssetUrl} from '@/lib/editor-host';
 import { useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, Cloud, ExternalLink, Loader2, RefreshCw, Send, XCircle, Clock } from 'lucide-react';
+import { ArrowLeft, Check, Cloud, ExternalLink, Loader2, RefreshCw, Send, XCircle, Clock, CopyCheck, AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Alert, AlertDescription } from './ui/alert';
 import { Badge } from './ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from './ui/tabs';
 import { FieldGroup } from './ui/field';
 import { TextField } from './form-fields';
-import { LocalReviewService, type ReviewSnapshot, type ReviewState, type ReviewSubmission } from '@/lib/review-service';
+import { MediaRightsFields } from './media-rights-fields';
+import { LocalReviewService, buildEntryMediaRef, type ReviewSnapshot, type ReviewState, type ReviewSubmission } from '@/lib/review-service';
+import { isPrivateEntryAssetUrl, type ReviewAttachment } from '@/lib/review-attachments';
+import type { ArticleImage } from '@/lib/article-document';
 import { diffLines, submissionLabels } from '../../../../src/lib/editorPrDemo.mjs';
 import { importMarkdown } from '../../../../src/lib/visualEditor.mjs';
+import {
+  formatMissingMediaFields,
+  loadLastMediaRights,
+  missingMediaRefFields,
+  rememberLastMediaRights,
+} from '../../../../src/lib/mediaRightsPresets.mjs';
 import { ReviewConflictPanel } from './review-conflict';
 import type { ReviewResolution } from '@/lib/review-service';
 import { PreviewPane } from './reader-preview';
@@ -38,6 +47,30 @@ function ChangePreview({ before, after }: { before: string; after: string }) {
   </div>;
 }
 
+function isModernEntryAttachment(asset: ReviewAttachment): boolean {
+  return Boolean(
+    isPrivateEntryAssetUrl(asset.url) ||
+    asset.staged?.storage === 'r2' ||
+    asset.gallery?.galleryId ||
+    (!localEditorHost() && asset.url.startsWith('/images/novel-prototype/')),
+  );
+}
+
+function defaultEntryNote(asset: ReviewAttachment): ArticleImage {
+  const built = buildEntryMediaRef(asset);
+  if (built) return built;
+  return {
+    alt: asset.alt || '',
+    caption: '',
+    author: '',
+    sourceTitle: '',
+    sourceUrl: /^https?:\/\//.test(asset.source || '') ? asset.source : '',
+    rightsBasis: '',
+    rightsEvidence: '',
+    syncToGallery: false,
+  };
+}
+
 export default function ReviewPane({ snapshot, initialTab = 'check', initialSubmissionId, onBack, onRestore, onSubmitted, onReconcile }: { snapshot: ReviewSnapshot; initialTab?: 'check' | 'records'; initialSubmissionId?: string; onBack: () => void; onRestore: (source: string, base: string | undefined) => void; onSubmitted: (result: ReviewSubmission) => void; onReconcile: (source: string, base: string, resolution: ReviewResolution) => void }) {
   const [service] = useState(() => new LocalReviewService());
   const [state, setState] = useState<ReviewState | null>(null);
@@ -52,16 +85,134 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
   const [summary, setSummary] = useState('');
   const [source, setSource] = useState('');
   const [imageSources, setImageSources] = useState<Record<string, string>>({});
+  const [entryMediaNotes, setEntryMediaNotes] = useState<Record<string, ArticleImage>>({});
   const [tab, setTab] = useState<string>(initialTab);
   const [item, setItem] = useState<ReviewSubmission | null>(null);
   const [withdrawConfirm, setWithdrawConfirm] = useState(false);
   const [restoreConfirm, setRestoreConfirm] = useState(false);
-  useEffect(() => { if (!state) return; const notes = service.notes(state.account.id, snapshot.path); setSummary(notes.summary); setSource(notes.source); setImageSources(notes.imageSources || {}); }, [state?.account.id, snapshot.path, service]);
-  const updateNotes = (nextSummary: string, nextSource: string, nextImages = imageSources) => {
-    setSummary(nextSummary); setSource(nextSource);
+
+  const modernAttachments = useMemo(
+    () => (snapshot.attachments || []).filter(isModernEntryAttachment),
+    [snapshot.attachments],
+  );
+  const legacyAttachments = useMemo(
+    () => (snapshot.attachments || []).filter(asset => !isModernEntryAttachment(asset)),
+    [snapshot.attachments],
+  );
+
+  useEffect(() => {
     if (!state) return;
-    try { service.saveNotes(state.account.id, snapshot.path, { summary: nextSummary, source: nextSource, imageSources: nextImages }); } catch (error: any) { setError(error.message); }
+    const notes = service.notes(state.account.id, snapshot.path);
+    setSummary(notes.summary);
+    setSource(notes.source);
+    setImageSources(notes.imageSources || {});
+    const merged: Record<string, ArticleImage> = {};
+    for (const asset of modernAttachments) {
+      const base = defaultEntryNote(asset);
+      const saved = notes.entryMediaNotes?.[asset.url];
+      merged[asset.url] = saved
+        ? {
+            ...base,
+            ...saved,
+            alt: saved.alt || base.alt,
+            author: saved.author || base.author,
+            sourceTitle: saved.sourceTitle || base.sourceTitle,
+            sourceUrl: saved.sourceUrl || base.sourceUrl,
+            rightsBasis: saved.rightsBasis || base.rightsBasis,
+            rightsEvidence: saved.rightsEvidence || base.rightsEvidence,
+            syncToGallery: saved.syncToGallery ?? base.syncToGallery ?? false,
+          }
+        : base;
+    }
+    setEntryMediaNotes(merged);
+  }, [state?.account.id, snapshot.path, service, modernAttachments]);
+
+  const updateNotes = (
+    nextSummary: string,
+    nextSource: string,
+    nextImages = imageSources,
+    nextEntryMedia = entryMediaNotes,
+  ) => {
+    setSummary(nextSummary);
+    setSource(nextSource);
+    if (!state) return;
+    try {
+      service.saveNotes(state.account.id, snapshot.path, {
+        summary: nextSummary,
+        source: nextSource,
+        imageSources: nextImages,
+        entryMediaNotes: nextEntryMedia,
+      });
+    } catch (error: any) {
+      setError(error.message);
+    }
   };
+
+  const updateEntryMediaNote = (url: string, nextNote: ArticleImage) => {
+    const next = { ...entryMediaNotes, [url]: nextNote };
+    setEntryMediaNotes(next);
+    updateNotes(summary, source, imageSources, next);
+  };
+
+  const scopeKey = `entry-review:${snapshot.path}`;
+  const missingMediaReport = useMemo(() => {
+    const issues: { index: number; url: string; labels: string[] }[] = [];
+    modernAttachments.forEach((asset, index) => {
+      const note = entryMediaNotes[asset.url] || defaultEntryNote(asset);
+      const missing = missingMediaRefFields(note, { locale: editorHost()?.locale || 'zh' });
+      if (missing.length) {
+        issues.push({
+          index: index + 1,
+          url: asset.url,
+          labels: formatMissingMediaFields(missing, editorHost()?.locale || 'zh'),
+        });
+      }
+    });
+    return issues;
+  }, [modernAttachments, entryMediaNotes]);
+
+  const applyRightsToIncomplete = () => {
+    let template = loadLastMediaRights(scopeKey);
+    if (!template) {
+      for (const asset of modernAttachments) {
+        if (asset.gallery?.galleryId) continue;
+        const note = entryMediaNotes[asset.url];
+        if (note && note.author && note.sourceTitle && note.rightsBasis) {
+          template = note;
+          break;
+        }
+      }
+    }
+    if (!template) {
+      setError('请先为任意一张新图片填写作者、来源和使用依据，即可一键批量应用到其余未填图片。');
+      return;
+    }
+    const next = { ...entryMediaNotes };
+    let count = 0;
+    for (const asset of modernAttachments) {
+      if (asset.gallery?.galleryId) continue;
+      const current = next[asset.url] || defaultEntryNote(asset);
+      if (missingMediaRefFields(current).length > 0) {
+        next[asset.url] = {
+          ...current,
+          author: current.author || template.author || '',
+          sourceTitle: current.sourceTitle || template.sourceTitle || '',
+          sourceUrl: current.sourceUrl || template.sourceUrl || '',
+          rightsBasis: current.rightsBasis || template.rightsBasis || '',
+          rightsEvidence: current.rightsEvidence || template.rightsEvidence || '',
+        };
+        count += 1;
+      }
+    }
+    if (count > 0) {
+      rememberLastMediaRights(scopeKey, template);
+      setEntryMediaNotes(next);
+      updateNotes(summary, source, imageSources, next);
+      setError('');
+      setMessage(`已将来源信息一键批量填充到 ${count} 张待补配图。`);
+    }
+  };
+
   const snapshotIdentity = `${snapshot.path}|${snapshot.create ? '1' : '0'}|${snapshot.resolution?.submissionId || ''}|${snapshot.resolution?.currentSha || ''}`;
   useEffect(() => {
     mounted.current = true;
@@ -107,7 +258,7 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
   const hasLocalImages = snapshot.attachments?.some(asset => asset.url.startsWith('/images/novel-prototype/'));
   const canSubmit = state && !state.conflict && !state.pending && (!state.selected || state.selected.sync !== 'pending') && (Boolean(snapshot.resolution?.submissionId) || snapshot.content !== (state.selected?.content || state.base.content));
   return <section className="wiki-review-pane" aria-label={t("修改检查与投稿")}>
-    <header className="wiki-review-heading"><div><Button variant="ghost" onClick={onBack} disabled={busy}><ArrowLeft />{t("返回正文")}</Button><h2>{t("修改检查与投稿")}<HelpTip label="审核与上线" text="提交后会创建 GitHub PR。审核通过、合并和网站上线是不同阶段，请以最新状态为准。"/></h2><p>{t("先检查内容，再填写修改说明。你的正文始终有本地草稿。")}</p></div><Badge variant="secondary">{localEditorHost()?t("本地测试"):t("账号投稿")}</Badge></header>
+    <header className="wiki-review-heading"><div><Button variant="ghost" onClick={onBack} disabled={busy}><ArrowLeft />{t("返回正文")}</Button><h2>{t("修改检查与投稿")}<HelpTip label="审核与上线" text="提交后会创建纯 Markdown GitHub PR，新图片私有暂存在 R2，待维护者审核配图后自动公开并回写正式链接至 PR。"/></h2><p>{t("先检查内容与随稿配图版权，再填写修改说明。你的正文始终有本地草稿。")}</p></div><Badge variant="secondary">{localEditorHost()?t("本地测试"):t("账号投稿")}</Badge></header>
     {localEditorHost()?<p className="wiki-review-local-note">{t("此原型使用本机测试账号和审核服务，提交不会写入线上仓库。")}</p>:null}
     {loading && !state ? <p role="status" className="wiki-review-loading"><Loader2 className="animate-spin" />{t("正在连接投稿服务…")}</p> : null}
     {error && !state ? <Alert variant="destructive"><AlertDescription>{error}</AlertDescription></Alert> : null}
@@ -118,11 +269,85 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
       <TabsContent value="check">
         {state.conflict ? <Alert variant="destructive"><AlertDescription><p>{t("原文已更新，请核对其他人的改动。你的修改仍保存在本地，暂时不能直接提交。")}</p><details><summary>{t("查看原文更新了什么")}</summary><ChangePreview before={snapshot.baseContent || ''} after={state.base.content} /></details></AlertDescription></Alert> : null}
         {state.conflict ? <ReviewConflictPanel service={service} state={state} disabled={busy || Boolean(state.pending)} onApply={onReconcile} /> : <ChangePreview before={state.selected?.content || snapshot.baseContent || state.base.content} after={snapshot.content} />}
-        <form className="wiki-review-submit" onSubmit={event => { event.preventDefault(); action(async () => receipt(await service.submit(state, summary, source, imageSources))); }}><FieldGroup>
-          {snapshot.attachments?.length ? <section className="wiki-review-attachments"><h3>{t("这次投稿的图片 ·")}{snapshot.attachments.length} {t("张")}</h3><p className="wiki-review-help">{t("填写图片的原始出处或授权说明。已提交的图片会沿用附件；新图片与正文一起提交。较大的新图片会生成 WebP 投稿副本。")}</p>{snapshot.attachments.map((attachment, index) => <div className="wiki-review-attachment" key={attachment.url}><img src={attachment.originalUrl || attachment.url} alt={attachment.alt || `图片 ${index + 1}`} /><TextField label={`图片 ${index + 1} 的来源 · 必填`} value={imageSources[attachment.url] ?? attachment.source} required disabled={busy} placeholder={t("原始链接或明确的授权说明")} onChange={value => { const next = { ...imageSources, [attachment.url]: value }; setImageSources(next); updateNotes(summary, source, next); }} description={attachment.originalUrl?.endsWith('.gif') || attachment.url.endsWith('.gif') ? t("GIF 目前可本地预览，投稿请返回正文换用 PNG、JPEG 或 WebP。") : attachment.alt || '说明这张图片来自哪里，方便维护者核对。'} /></div>)}</section> : null}
+        <form className="wiki-review-submit" onSubmit={event => {
+          event.preventDefault();
+          if (missingMediaReport.length) {
+            setError(`请先补全随稿配图信息：${missingMediaReport.map(m => `图片 ${m.index} 缺少 ${m.labels.join('、')}`).join('；')}。`);
+            return;
+          }
+          action(async () => receipt(await service.submit(state, summary, source, imageSources, modernAttachments.length ? entryMediaNotes : undefined)));
+        }}><FieldGroup>
+          {modernAttachments.length ? (
+            <section className="wiki-review-attachments space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3>随稿配图（R2 私有暂存）· {modernAttachments.length} 张</h3>
+                  <p className="wiki-review-help">
+                    新图片已私有暂存在站内 R2，不会写入 Git 仓库。审核通过后由维护者一键公开到正式图床并自动回写链接到 PR。
+                  </p>
+                </div>
+                {missingMediaReport.length > 0 && modernAttachments.length > 1 ? (
+                  <Button type="button" size="sm" variant="outline" disabled={busy} onClick={applyRightsToIncomplete}>
+                    <CopyCheck className="size-3.5" data-icon="inline-start" />
+                    一键批量套用来源
+                  </Button>
+                ) : null}
+              </div>
+
+              {missingMediaReport.length > 0 ? (
+                <Alert variant="destructive">
+                  <AlertTriangle className="size-4" />
+                  <AlertDescription>
+                    提审前请补全以下图片信息：{missingMediaReport.map(m => `图片 ${m.index}（缺 ${m.labels.join('、')}）`).join('；')}
+                  </AlertDescription>
+                </Alert>
+              ) : (
+                <div className="flex items-center gap-1.5 text-xs text-emerald-600 dark:text-emerald-400">
+                  <CheckCircle2 className="size-4" />
+                  所有随稿配图的说明、来源与使用依据均已完备。
+                </div>
+              )}
+
+              {modernAttachments.map((attachment, index) => {
+                const note = entryMediaNotes[attachment.url] || defaultEntryNote(attachment);
+                const isGallery = Boolean(attachment.gallery?.galleryId);
+                return (
+                  <section className="rounded-lg border p-3 space-y-3" key={attachment.url}>
+                    <div className="wiki-review-attachment">
+                      <img src={previewAssetUrl(attachment.originalUrl || attachment.url)} alt={note.alt || `图片 ${index + 1}`} />
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <strong>图片 {index + 1}</strong>
+                          {isGallery ? <Badge variant="secondary">公共图库复用</Badge> : <Badge variant="outline">R2 私有暂存</Badge>}
+                          {note.width && note.height ? <span className="text-xs text-muted-foreground">{note.width}×{note.height}</span> : null}
+                        </div>
+                        <p className="text-xs text-muted-foreground">{note.caption ? `图注：${note.caption}` : '未填写图注（可选）'}</p>
+                      </div>
+                    </div>
+                    <MediaRightsFields
+                      value={note}
+                      onChange={next => updateEntryMediaNote(attachment.url, next)}
+                      scopeKey={scopeKey}
+                      locale={editorHost()?.locale || 'zh'}
+                      authorName={state.account.name}
+                      documentTitle={snapshot.title}
+                      disabled={busy}
+                      readonlyGallery={isGallery}
+                      showAltField
+                      showSyncToGallery
+                      compact
+                    />
+                  </section>
+                );
+              })}
+            </section>
+          ) : null}
+
+          {legacyAttachments.length ? <section className="wiki-review-attachments"><h3>{t("旧版仓库附件图片 ·")}{legacyAttachments.length} {t("张")}</h3><p className="wiki-review-help">{t("以下为旧版本 PR 保留的附件图片，可继续核对来源。")}</p>{legacyAttachments.map((attachment, index) => <div className="wiki-review-attachment" key={attachment.url}><img src={previewAssetUrl(attachment.originalUrl || attachment.url)} alt={attachment.alt || `旧附件 ${index + 1}`} /><TextField label={`旧附件 ${index + 1} 的来源 · 必填`} value={imageSources[attachment.url] ?? attachment.source} required disabled={busy} placeholder={t("原始链接或明确的授权说明")} onChange={value => { const next = { ...imageSources, [attachment.url]: value }; setImageSources(next); updateNotes(summary, source, next); }} description={attachment.alt || '说明这张图片来自哪里，方便维护者核对。'} /></div>)}</section> : null}
+
           <TextField label={t("这次修改了什么 · 必填")} value={summary} onChange={value => updateNotes(value, source)} required multiline description={t("200 字以内，帮助维护者快速理解修改。例如：补充最新所属组织，并更新官方资料链接。")} placeholder={t("说明新增、修正或补充的内容")} disabled={busy} />
           <TextField label={t("核对资料的原始链接（可选）")} value={source} onChange={value => updateNotes(summary, value)} description={t("例如官方公告、作品发布页。正文引用的资料也可在词条属性中填写。")} placeholder="https://…" disabled={busy} />
-        </FieldGroup>{hasLocalImages ? <p className="wiki-review-help mt-4">{t("含新图片的草稿会继续保存在当前浏览器；提交审核时才暂存图片附件。")}</p> : null}<div className="wiki-review-actions"><Button type="button" variant="outline" disabled={busy || state.conflict || Boolean(hasLocalImages)} onClick={() => action(async () => { const result = await service.saveDraft(state); if (mounted.current) { setState({ ...state, draft: { ...snapshot, version: result.version, baseSha: state.base.sha, baseContent: state.base.content } }); setMessage(`服务端草稿已保存，第 ${result.version} 版。仍未提交审核。`); } })}><Cloud />{t("保存服务端草稿")}</Button><Button type="submit" disabled={busy || !canSubmit || !summary.trim()}>{busy ? <Loader2 className="animate-spin" /> : <Send />}{state.selected ? t("更新这份投稿") : t("提交审核")}</Button></div></form>
+        </FieldGroup>{hasLocalImages ? <p className="wiki-review-help mt-4">{t("含未暂存本机图片的草稿已保存在浏览器中；提交时会自动上传至 R2 私有暂存。")}</p> : null}<div className="wiki-review-actions"><Button type="button" variant="outline" disabled={busy || state.conflict || Boolean(hasLocalImages)} onClick={() => action(async () => { const result = await service.saveDraft(state, modernAttachments.length ? entryMediaNotes : undefined); if (mounted.current) { setState({ ...state, draft: { ...snapshot, version: result.version, baseSha: state.base.sha, baseContent: state.base.content } }); setMessage(`服务端草稿已保存，第 ${result.version} 版。仍未提交审核。`); } })}><Cloud />{t("保存服务端草稿")}</Button><Button type="submit" disabled={busy || !canSubmit || !summary.trim() || missingMediaReport.length > 0}>{busy ? <Loader2 className="animate-spin" /> : <Send />}{state.selected ? t("更新这份投稿") : t("提交审核")}</Button></div></form>
       </TabsContent>
       <TabsContent value="records"><section className="wiki-review-draft"><h3>{t("当前词条的服务端草稿")}</h3>{state.draft ? <><p>{state.draft.title} {t("· 第")}{state.draft.version} {t("版")}</p>{restoreConfirm ? <div className="wiki-review-confirm"><p>{t("载入后可用正文工具栏的撤销恢复当前版本。本地填写内容已保存。")}</p><Button disabled={busy} onClick={() => onRestore(state.draft!.content, state.draft!.baseContent)}>{t("确认载入草稿")}</Button><Button variant="ghost" onClick={() => setRestoreConfirm(false)}>{t("取消")}</Button></div> : <Button variant="outline" disabled={busy} onClick={() => setRestoreConfirm(true)}>{t("继续编辑服务端草稿")}</Button>}</> : <p className="wiki-review-help">{t("还没有服务端草稿。可先在“检查修改”中保存。")}</p>}</section>
         <section><h3>{t("这个账号的投稿记录")}</h3><div className="wiki-review-records">{state.page.submissions.map(entry => <Button variant={current?.id === entry.id ? 'secondary' : 'ghost'} className="wiki-review-record" key={entry.id} disabled={busy} onClick={() => action(async () => { const detail = await service.detail(state.account, entry.id); if (mounted.current) { setItem(detail); setWithdrawConfirm(false); } })}><strong>{entry.title}</strong><span>{labels[entry.status] || '处理中'} {t("· 第")}{entry.revision} {t("次提交")}</span></Button>)}</div>{!state.page.submissions.length ? <p className="wiki-review-help">{t("这个账号还没有投稿。保存草稿与提交审核是两个步骤。")}</p> : null}{state.page.nextBefore !== null ? <Button variant="outline" disabled={busy} onClick={() => action(async () => { const next = await service.page(state.account, state.page.nextBefore!, state.page.nextId); if (mounted.current) setState({ ...state, page: { ...next, submissions: [...state.page.submissions, ...next.submissions.filter(entry => !state.page.submissions.some(prior => prior.id === entry.id))] } }); })}>{t("载入更早记录")}</Button> : null}</section>
@@ -136,6 +361,13 @@ export default function ReviewPane({ snapshot, initialTab = 'check', initialSubm
           </div>
           <p>{labels[current.status] || '处理中'} · {current.sync === 'synced' ? t("审核记录已同步") : current.sync === 'conflict' ? t("原文冲突，需要核对") : current.sync === 'paused' ? t("同步暂停，可重试") : t("正在同步审核记录")}{current.checks ? ` · CI ${current.checks === 'passed' ? '通过' : current.checks === 'failed' ? '未通过' : '检查中'}` : ''}</p>
           <p>{current.summary}</p>
+          {Number(current.pendingMediaCount || 0) > 0 ? (
+            <Alert>
+              <AlertDescription>
+                此投稿包含 {current.pendingMediaCount} 张 R2 私有暂存随稿配图。维护者在管理后台审核配图通过后，系统会自动公开图片并向 PR 追加正式图片链接 Commit。
+              </AlertDescription>
+            </Alert>
+          ) : null}
           {current.syncError ? <Alert variant="destructive"><AlertDescription><p>{current.syncError}</p>{current.syncErrorDetail?.requestId ? <p className="mt-1 text-xs opacity-80">GitHub Request ID: {current.syncErrorDetail.requestId}</p> : null}</AlertDescription></Alert> : null}
           {current.checkRuns?.length ? (
             <section className="space-y-1.5 rounded-md border p-3 text-xs">

@@ -1,7 +1,7 @@
 import {SpeechRoleSelect} from '@/components/speech-tools';
 import {documentSpeechRoles} from '@/lib/speech-editor';
 import {speechMarkdown} from '../../../../src/lib/speech.mjs';
-import {editorHost,retainBrowserImage} from '@/lib/editor-host';
+import {editorHost,previewAssetUrl,retainBrowserImage} from '@/lib/editor-host';
 import { lazy, Suspense, useContext, useEffect, useRef, useState } from 'react';
 import type { Editor } from '@tiptap/core';
 import { Plus, Trash2, AlertCircle, Clock, ArrowUp, ArrowDown } from 'lucide-react';
@@ -10,12 +10,16 @@ import { Button } from '@/components/ui/button';
 import { FieldGroup, Field, FieldLabel } from '@/components/ui/field';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Separator } from '@/components/ui/separator';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { TextField, ChoiceField } from '@/components/form-fields';
 import { CatalogContext, EntityPicker, EntrySearch } from '@/components/entity-picker';
+import { MediaRightsFields } from '@/components/media-rights-fields';
+import { PublicGalleryPicker } from '@/components/public-gallery-picker';
 import { RichContentField } from './rich-content-field';
 import katex from 'katex';
 import { renderNestedMarkdown } from './extensions';
 import { inlineLabels, blockLabels, serializeInline } from './extensions';
+import { normalizeImageSize } from '@/lib/image-format';
 import { safeUrl } from '../../../../src/lib/visualEditor.mjs';
 import { renderInlineShortcode } from '../../../../src/lib/wikiInlineShortcodes.mjs';
 import { resolveMediaEmbed } from '../../../../src/lib/mediaEmbed.mjs';
@@ -27,6 +31,7 @@ import { closeHistory } from '@tiptap/pm/history';
 const ImageUploader = lazy(() => import('@/components/image-uploader').then(module => ({default: module.ImageUploader})));
 import { ImageUploadContext } from '@/lib/image-upload-context';
 import type { ArticleImage } from '@/lib/article-document';
+import { isPrivateArticleAssetUrl, isPrivateEntryAssetUrl, type GalleryReuseInfo } from '@/lib/review-attachments';
 import { uploadGalleryFiles } from '../../../../src/lib/galleryUploadQueue.mjs';
 
 export type NodeEditTarget = { editor: Editor; type: 'wikiInline' | 'wikiBlock' | 'image' | 'link'; attrs: any; draftAttrs?: any; position?: number; range: { from: number; to: number } };
@@ -104,6 +109,7 @@ export function NodeEditor({ target, onClose, locale, onDirty, onDraft }: { targ
   const resolveTitle = (id: string) => (catalog.entries.find(entry => entry.id === id && entry.locale === locale) || catalog.entries.find(entry => entry.id === id))?.title;
   const [lastTarget, setLastTarget] = useState(target);
   const [attrs, setAttrs] = useState<any>(() => target ? structuredClone(target.draftAttrs || target.attrs) : null);
+  const [imageTab, setImageTab] = useState<'upload' | 'gallery' | 'link'>('upload');
   const attrsRef = useRef(attrs); attrsRef.current = attrs;
   const signature = useRef('');
   const [error, setError] = useState('');
@@ -144,23 +150,75 @@ export function NodeEditor({ target, onClose, locale, onDirty, onDraft }: { targ
     return () => cancelAnimationFrame(frame);
   }, [target]);
   if (target !== lastTarget) {
-    setLastTarget(target); setAttrs(target ? structuredClone(target.draftAttrs || target.attrs) : null); setError(''); setUploading(false); setNestedPending(false);
+    setLastTarget(target); setAttrs(target ? structuredClone(target.draftAttrs || target.attrs) : null); setError(''); setUploading(false); setNestedPending(false); setImageTab('upload');
   }
+  const applyImageNode = (overrideAttrs?: any) => {
+    const active = overrideAttrs || attrs;
+    if (!target || !active) return;
+    if (target.editor.isDestroyed || anchor.current.invalid) return setError('当前内容已关闭或移除，请重新选择。');
+    const range = { from: anchor.current.from, to: anchor.current.to };
+    const position = anchor.current.position;
+    const nextAttrs = structuredClone(active);
+    delete nextAttrs.pendingNested;
+    delete nextAttrs.imageSource; delete nextAttrs.imageNotes; delete nextAttrs.galleryInfo;
+    nextAttrs.size = normalizeImageSize(nextAttrs.size);
+    if (!safeUrl(active.src)) return setError('请先上传图片、从公共图库点选，或填写以 HTTPS / `/` 开头的站内图片地址。');
+    if (active.creditUrl && !/^https?:\/\//i.test(String(active.creditUrl).trim())) return setError('署名角标链接需要为完整的 HTTP / HTTPS 地址。');
+    if (position !== undefined) {
+      const node = target.editor.state.doc.nodeAt(position);
+      if (!node || node.type.name !== 'image') return setError('该图片的位置已改变，请重新选择。');
+      target.editor.chain().focus().command(({ tr }) => { tr.setNodeMarkup(position!, undefined, { ...node.attrs, ...nextAttrs }); return true; }).run();
+    } else {
+      target.editor.chain().focus().insertContentAt(range, { type: 'image', attrs: nextAttrs }).run();
+    }
+    const galleryInfo: GalleryReuseInfo | undefined = active.galleryInfo;
+    if (galleryInfo?.galleryId) {
+      imageScope?.remember({
+        url: galleryInfo.src,
+        alt: active.alt || galleryInfo.title || '',
+        source: galleryInfo.sourceUrl || galleryInfo.sourceTitle || '',
+        gallery: galleryInfo,
+      });
+    } else {
+      const saved = imageScope?.lookup(active.src).attachment;
+      const mergedNote: ArticleImage | undefined = active.imageNotes
+        ? { ...active.imageNotes, alt: active.alt || active.imageNotes.alt || '', caption: active.caption || '' }
+        : saved?.staged?.image
+          ? { ...saved.staged.image, alt: active.alt || saved.staged.image.alt || '', caption: active.caption || '' }
+          : undefined;
+      if (saved) {
+        imageScope?.remember({
+          ...saved,
+          alt: active.alt || '',
+          source: mergedNote?.sourceUrl || mergedNote?.sourceTitle || active.imageSource || saved.source,
+          ...(saved.staged ? {
+            staged: {
+              ...saved.staged,
+              alt: active.alt || '',
+              source: mergedNote?.sourceUrl || mergedNote?.sourceTitle || active.imageSource || saved.staged.source,
+              ...(mergedNote ? { image: { ...mergedNote, assetId: saved.staged.id } } : {}),
+            },
+          } : {}),
+        });
+      }
+    }
+    onClose();
+  };
   const save = () => {
     if (!target || !attrs) return;
+    if (target.type === 'image') { applyImageNode(); return; }
     if (target.editor.isDestroyed || anchor.current.invalid) return setError('当前内容已关闭或移除，请重新选择。');
     const range = { from: anchor.current.from, to: anchor.current.to };
     const position = anchor.current.position;
     const count = target.type === 'wikiInline' ? inlineLabels[attrs.kind] ? ({ ruby: 3, abbr: 2, time: 2, 'zh-variant': 3, 'wiki-link': 2 } as Record<string, number>)[attrs.kind] || 1 : attrs.args.length : 0;
     const nextAttrs = structuredClone(attrs);
     delete nextAttrs.pendingNested;
-    delete nextAttrs.imageSource; delete nextAttrs.imageNotes;
     if (target.type === 'wikiInline') nextAttrs.args = attrs.args.slice(0, count).filter((arg: string, index: number) => attrs.kind !== 'ruby' || index < 2 || arg);
     if (target.type === 'wikiInline' && !attrs.args[0]?.trim()) return setError('请填写文字或公式。');
     if (target.type === 'wikiInline' && inlineLabels[attrs.kind] && !['math', 'wiki-link'].includes(attrs.kind) && nextAttrs.args.some((arg: string) => /[{}\r\n]/.test(arg))) return setError('特殊格式的文字不能包含大括号或换行，请改用正文。');
     if (target.type === 'wikiInline' && inlineLabels[attrs.kind] && !['math', 'wiki-link'].includes(attrs.kind) && !renderInlineShortcode(attrs.kind, nextAttrs.args)) return setError('请补全该格式需要的内容。');
     if (target.type === 'wikiInline' && attrs.kind === 'wiki-link' && (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(attrs.args[0] || '') || /[\]\r\n]/.test(attrs.args[1] || ''))) return setError('请选择词条，显示文字不能包含方括号或换行。');
-    if ((target.type === 'image' || target.type === 'link') && !safeUrl(attrs.src || attrs.href)) return setError('请填写 HTTPS 链接或以 / 开头的站内地址。');
+    if (target.type === 'link' && !safeUrl(attrs.href)) return setError('请填写 HTTPS 链接或以 / 开头的站内地址。');
     if (target.type === 'wikiBlock') {
       const data = attrs.data;
       if (['details', 'media-switcher'].includes(data.type) && /[{}\r\n]/.test(data.title || '')) return setError('标题不能包含大括号或换行。');
@@ -180,10 +238,6 @@ export function NodeEditor({ target, onClose, locale, onDirty, onDraft }: { targ
       if (!node || node.type.name !== target.type) return setError('该内容的位置已改变，请重新选择。');
       target.editor.chain().focus().command(({ tr }) => { tr.setNodeMarkup(position!, undefined, { ...node.attrs, ...nextAttrs }); return true; }).run();
     } else target.editor.chain().focus().insertContentAt(range, { type: target.type, attrs: nextAttrs, ...(target.type === 'wikiInline' ? { marks: target.editor.state.doc.resolve(range.from).marks().map(mark => mark.toJSON()) } : {}) }).run();
-    if (target.type === 'image') {
-      const saved = imageScope?.lookup(attrs.src).attachment;
-      if (saved) imageScope?.remember({ ...saved, alt: attrs.alt || '', source: attrs.imageSource ?? saved.source, ...(saved.staged ? { staged: { ...saved.staged, ...(saved.staged.purpose === 'article' ? { image: { ...(attrs.imageNotes || saved.staged.image), assetId: saved.staged.id, alt: attrs.alt || '', caption: attrs.caption || '' } } : {}) } } : {}) });
-    }
     onClose();
   };
   const removeEffect = () => {
@@ -218,25 +272,143 @@ export function NodeEditor({ target, onClose, locale, onDirty, onDraft }: { targ
   const removeLabel = target?.type === 'wikiInline' ? attrs.kind === 'wiki-link' ? '取消词条链接' : '取消特殊效果' : target?.type === 'link' ? '移除链接' : target?.type === 'wikiBlock' ? ({ details: '取消折叠', lyrics: '转为普通歌词', media: '转为普通链接', 'media-switcher': '展开为平台链接', math: '转为普通文字' } as Record<string, string>)[attrs?.data?.type] : undefined;
   const title = target?.type === 'wikiInline' ? inlineLabels[attrs?.kind] || '特殊语法' : target?.type === 'wikiBlock' ? blockLabels[attrs?.data?.type] || 'Wiki 内容' : target?.type === 'image' ? '图片与来源' : '链接';
   if (!target) return null;
+
+  const currentImageLookup = target.type === 'image' && attrs?.src ? imageScope?.lookup(attrs.src) : undefined;
+  const isGallerySelected = Boolean(attrs?.galleryInfo?.galleryId || currentImageLookup?.attachment?.gallery?.galleryId || currentImageLookup?.image?.galleryId);
+  const currentMediaNote: ArticleImage = {
+    author: '',
+    sourceTitle: '',
+    sourceUrl: '',
+    rightsBasis: '',
+    rightsEvidence: '',
+    syncToGallery: false,
+    ...(currentImageLookup?.image || {}),
+    ...(attrs?.galleryInfo ? {
+      galleryId: attrs.galleryInfo.galleryId,
+      src: attrs.galleryInfo.src,
+      author: attrs.galleryInfo.author || '',
+      sourceTitle: attrs.galleryInfo.sourceTitle || '',
+      sourceUrl: attrs.galleryInfo.sourceUrl || '',
+      rightsBasis: attrs.galleryInfo.rightsBasis || 'official',
+      rightsEvidence: '',
+    } : {}),
+    ...(attrs?.imageNotes || {}),
+    alt: attrs?.alt || '',
+    caption: attrs?.caption || '',
+  };
+  const showStructuredRights = Boolean(
+    imageScope && (
+      isGallerySelected ||
+      isPrivateEntryAssetUrl(attrs?.src || '') ||
+      isPrivateArticleAssetUrl(attrs?.src || '') ||
+      String(attrs?.src || '').startsWith('/images/novel-prototype/') ||
+      Boolean(currentImageLookup?.attachment?.staged)
+    ),
+  );
+
   return <section ref={root} className="wiki-node-editor" aria-label={`编辑${title}`} contentEditable={false}><header className="wiki-node-editor-heading"><h3>{target.position === undefined ? '添加' : '编辑'}{title}</h3><p>{target?.type === 'wikiBlock' && attrs?.data?.type === 'lyrics' ? '原文、注音、译文和校时在这里一起编辑。' : '完成后应用到正文；取消会保留原来的内容。'}</p></header>
     <div className="wiki-node-editor-fields" key={target?.range.from + '-' + target?.type + '-' + target?.position}>{attrs && target ? target.type === 'wikiInline' ? <InlineFields attrs={attrs} setAttrs={setAttrs} /> : target.type === 'wikiBlock' ? <DomainFields editor={target.editor} attrs={attrs} setAttrs={setAttrs} onNestedPending={setNestedPending} locale={locale} /> : target.type === 'image' ? <FieldGroup>
-      <details><summary className="wiki-link-picker-heading">从站内素材选择</summary><EntrySearch imagesOnly onSelect={entry => setAttrs({ ...attrs, src: entry.image || '', alt: entry.title, caption: '站内词条：' + entry.title })} /></details>
-      <TextField label="图片地址" value={attrs.src || ''} onChange={src => setAttrs({ ...attrs, src })} />
-      {safeUrl(attrs.src) ? <img className="wiki-dialog-image-preview" src={attrs.src} alt={attrs.alt || '所选图片预览'} /> : null}
-      <TextField label="图片内容描述" value={attrs.alt || ''} onChange={alt => setAttrs({ ...attrs, alt })} description="图片无法加载时显示，也帮助使用屏幕阅读器的人理解图片。" />
-      <TextField label="图片下方的说明（可选）" value={attrs.caption || ''} onChange={caption => setAttrs({ ...attrs, caption })} multiline description="会显示在正文中；来源和授权信息在下面单独填写。" />
-      {attrs.width ? <Button variant="outline" onClick={() => setAttrs({ ...attrs, width: null, height: null })}>恢复图片原始大小</Button> : null}
-      <ImageSourceFields attrs={attrs} setAttrs={setAttrs} />
-      {imageScope ? <Suspense fallback={<p role="status">正在准备上传界面…</p>}><ImageUploader key={target.range.from + ':' + target.type} source={attrs.imageSource ?? imageScope.lookup(attrs.src).attachment?.source ?? ''} image={{ author: '', sourceTitle: '', sourceUrl: '', rightsBasis: '', rightsEvidence: '', ...(imageScope.lookup(attrs.src).image || {}), ...(attrs.imageNotes || {}), alt: attrs.alt || '', caption: attrs.caption || '' }} dark={document.documentElement.classList.contains('dark')} onBusy={setUploading} onUploaded={asset => { if (activeTarget.current !== target) return; setAttrs((current: any) => ({ ...current, src: asset.url, width: null, height: null, imageSource: current.imageSource ?? asset.source, imageNotes: current.imageNotes ?? asset.staged?.image })); toast.success('图片已私有暂存，点击完成编辑插入正文'); }} /></Suspense> : null}
+      <Tabs value={imageTab} onValueChange={v => setImageTab(v as any)}>
+        <TabsList className="w-full">
+          <TabsTrigger value="upload" className="flex-1">上传 / 微调</TabsTrigger>
+          <TabsTrigger value="gallery" className="flex-1">公共图库直选</TabsTrigger>
+          <TabsTrigger value="link" className="flex-1">站内素材 / 链接</TabsTrigger>
+        </TabsList>
+        <TabsContent value="upload" className="space-y-3 pt-2">
+          {imageScope ? (
+            <Suspense fallback={<p role="status">正在准备上传界面…</p>}>
+              <ImageUploader
+                key={target.range.from + ':' + target.type}
+                source={attrs.imageSource ?? currentImageLookup?.attachment?.source ?? ''}
+                image={currentMediaNote}
+                currentUrl={attrs.src}
+                dark={document.documentElement.classList.contains('dark')}
+                onBusy={setUploading}
+                onUploaded={asset => {
+                  if (activeTarget.current !== target) return;
+                  setAttrs((current: any) => ({
+                    ...current,
+                    src: asset.url,
+                    alt: current.alt || asset.alt || '',
+                    width: null,
+                    height: null,
+                    galleryInfo: asset.gallery || undefined,
+                    imageSource: current.imageSource ?? asset.source,
+                    imageNotes: asset.staged?.image || current.imageNotes,
+                  }));
+                  toast.success(asset.gallery ? '已复用公共图库原图，点击完成编辑插入正文。' : '图片已暂存至 R2，点击完成编辑插入正文。');
+                }}
+              />
+            </Suspense>
+          ) : null}
+        </TabsContent>
+        <TabsContent value="gallery" className="pt-2">
+          <PublicGalleryPicker
+            selectedUrl={attrs.src}
+            onSelect={picked => {
+              const next = {
+                ...attrs,
+                src: picked.url,
+                alt: attrs.alt || picked.alt,
+                width: null,
+                height: null,
+                galleryInfo: picked.gallery,
+                imageNotes: undefined,
+              };
+              if (target.position === undefined) {
+                applyImageNode(next);
+                toast.success('已从公共图库一键插入正文（已自动继承版权信息）');
+              } else {
+                setAttrs(next);
+                toast.success('已切换为公共图库图片，点击「完成编辑」应用');
+              }
+            }}
+          />
+        </TabsContent>
+        <TabsContent value="link" className="space-y-3 pt-2">
+          <details><summary className="wiki-link-picker-heading">从站内词条封面选择</summary><EntrySearch imagesOnly onSelect={entry => setAttrs({ ...attrs, src: entry.image || '', alt: entry.title, caption: '站内词条：' + entry.title, galleryInfo: undefined })} /></details>
+          <TextField label="图片地址" value={attrs.src || ''} onChange={src => setAttrs({ ...attrs, src, galleryInfo: undefined })} placeholder="https://… 或 /images/…" />
+        </TabsContent>
+      </Tabs>
+
+      {safeUrl(attrs.src) ? <img className="wiki-dialog-image-preview" src={previewAssetUrl(attrs.src)} alt={attrs.alt || '所选图片预览'} /> : null}
+
+      <ChoiceField
+        label="排版尺寸"
+        value={normalizeImageSize(attrs.size)}
+        onChange={size => setAttrs({ ...attrs, size, ...(size !== 'default' ? { width: null, height: null } : {}) })}
+        options={[
+          ['compact', '小图居中（适合图标、局部截图）'],
+          ['default', '标准居中（正文默认）'],
+          ['wide', '宽幅强调（适合大图、舞台横照）'],
+          ['float-right', '右侧悬浮配文（桌面端文字环绕）'],
+        ]}
+      />
+      <TextField label="图片内容描述（alt）" value={attrs.alt || ''} onChange={alt => setAttrs({ ...attrs, alt })} description="图片无法加载时显示，也帮助无障碍读者理解画面内容。" />
+      <TextField label="图片下方的图注（可选）" value={attrs.caption || ''} onChange={caption => setAttrs({ ...attrs, caption })} multiline description="显示在正文图片下方；也可在画布中直接点击图注修改。" />
+      <div className="grid gap-3 sm:grid-cols-2">
+        <TextField label="右下角署名角标（可选）" value={attrs.credit || ''} onChange={credit => setAttrs({ ...attrs, credit })} placeholder="例如 © KAMITSUBAKI STUDIO" />
+        <TextField label="署名角标链接（可选）" value={attrs.creditUrl || ''} onChange={creditUrl => setAttrs({ ...attrs, creditUrl })} placeholder="https://…" />
+      </div>
+      {attrs.width ? <Button variant="outline" size="sm" onClick={() => setAttrs({ ...attrs, width: null, height: null })}>恢复图片原始大小</Button> : null}
+
+      {showStructuredRights && imageScope ? (
+        <>
+          <Separator />
+          <MediaRightsFields
+            value={currentMediaNote}
+            onChange={next => setAttrs({ ...attrs, imageNotes: next })}
+            scopeKey={imageScope.key}
+            locale={imageScope.locale}
+            authorName={imageScope.authorName}
+            documentTitle={imageScope.documentTitle}
+            readonlyGallery={isGallerySelected}
+            showSyncToGallery
+          />
+        </>
+      ) : null}
     </FieldGroup> : <FieldGroup><details><summary className="wiki-link-picker-heading">选择 Wiki 词条链接</summary><EntrySearch onSelect={entry => { if (entry.url) setAttrs({ ...attrs, href: entry.url, text: entry.title }); else setError('这个旧词条暂时没有可用的阅读链接。'); }} /></details><TextField label="链接地址" value={attrs.href || ''} onChange={href => setAttrs({ ...attrs, href })} /><TextField label="显示文字" value={attrs.text || ''} onChange={text => setAttrs({ ...attrs, text })} /></FieldGroup> : null}</div>
     {error ? <Alert variant="destructive"><AlertCircle /><AlertDescription>{error}</AlertDescription></Alert> : null}
     {nestedPending ? <p role="status">请先完成说明内的内容编辑。</p> : null}{removeLabel ? <p className="wiki-node-editor-help">取消效果会保留已填写的正文，可通过撤销恢复。</p> : null}<Separator /><footer className="wiki-node-editor-actions">{removeLabel ? <Button variant="ghost" className="mr-auto" disabled={uploading || nestedPending} onClick={removeEffect}>{removeLabel}</Button> : null}<Button variant="outline" onClick={onClose}>取消编辑</Button><Button disabled={uploading || nestedPending} onClick={save}>{uploading ? '正在保存图片…' : '完成编辑'}</Button></footer>
   </section>;
-}
-function ImageSourceFields({ attrs, setAttrs }: { attrs: any; setAttrs: (attrs: any) => void }) {
-  const scope = useContext(ImageUploadContext);
-  if (scope?.purpose !== 'article') return <TextField label="图片来源链接或授权说明" value={attrs.imageSource ?? scope?.lookup(attrs.src).attachment?.source ?? ''} onChange={imageSource => setAttrs({ ...attrs, imageSource })} description="例如官方发布页面链接，或“本人创作”。词条上传前需要填写，供审核核对。" />;
-  const image: ArticleImage = { author: '', sourceTitle: '', sourceUrl: '', rightsBasis: '', rightsEvidence: '', ...(scope.lookup(attrs.src).image || {}), ...(attrs.imageNotes || {}), alt: attrs.alt || '', caption: attrs.caption || '' };
-  const change = (patch: Partial<ArticleImage>) => setAttrs({ ...attrs, imageNotes: { ...image, ...patch } });
-  return <FieldGroup><TextField label="图片作者" value={image.author} onChange={author => change({ author })} description="填写创作者或发布机构的名称。" /><TextField label="来源名称" value={image.sourceTitle} onChange={sourceTitle => change({ sourceTitle })} placeholder="例如官方公告、本人摄影" /><TextField label="原始来源链接" value={image.sourceUrl} onChange={sourceUrl => change({ sourceUrl })} placeholder="https://…" /><ChoiceField label="图片使用依据" value={image.rightsBasis} onChange={rightsBasis => change({ rightsBasis })} options={[["", "请选择"], ["official", "官方发布素材"], ["original", "本人原创"], ["authorized", "已获得授权"]]} />{image.rightsBasis === 'authorized' ? <TextField label="授权说明" value={image.rightsEvidence} onChange={rightsEvidence => change({ rightsEvidence })} multiline description="说明授权人和允许使用的范围，供审核核对。" /> : null}<p className="wiki-node-editor-help">可先上传保存草稿，提交文章审核前需要补齐这些信息。</p></FieldGroup>;
 }

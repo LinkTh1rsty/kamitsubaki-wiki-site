@@ -1,96 +1,250 @@
-import {workbenchText as t} from '@/lib/workbench-copy';
-import {editorApiUrl,localEditorHost,registerStagedImage} from '@/lib/editor-host';
-import { useContext, useEffect, useRef, useState } from 'react';
-import Dashboard from '@uppy/dashboard';
-import {uploadLocale} from '../../../../src/lib/uploadLocale.mjs';
-import {editorHost} from '@/lib/editor-host';
-import '@uppy/core/css/style.min.css';
-import '@uppy/dashboard/css/style.min.css';
-import { createImageUploadQueue } from '../../../../src/lib/galleryUploadQueue.mjs';
-import { imageCandidate } from '../../../../src/lib/editorAttachments.mjs';
+import { workbenchText as t } from '@/lib/workbench-copy';
+import { useContext, useRef, useState } from 'react';
+import { Upload, Loader2, RefreshCw, Sparkles, Scissors, AlertTriangle, CheckCircle2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { ImageUploadContext } from '@/lib/image-upload-context';
-import { LocalReviewService } from '@/lib/review-service';
 import type { ArticleImage } from '@/lib/article-document';
 import type { ReviewAttachment } from '@/lib/review-attachments';
 import { Button } from '@/components/ui/button';
+import {
+  adoptDuplicateTask,
+  compressAndUploadOversizedTask,
+  enqueueMediaUpload,
+  forceUploadDuplicateTask,
+  openImageQuickEdit,
+  retryMediaTask,
+  useMediaTasks,
+} from '@/lib/media-workbench-client';
+import { formatMediaBytes } from '../../../../src/lib/mediaPreprocess.mjs';
 
-// Dashboard owns selection, drag/drop, progress, cancellation and retry. The
-// site queue owns transport; this adapter only supplies the existing API jobs.
-export function ImageUploader({ source, image, dark, onUploaded, onBusy }: {
-  source: string; image: ArticleImage; dark: boolean;
-  onUploaded: (attachment: ReviewAttachment) => void; onBusy: (busy: boolean) => void;
+export function ImageUploader({
+  source,
+  image,
+  dark: _dark,
+  currentUrl,
+  onUploaded,
+  onBusy,
+}: {
+  source: string;
+  image: ArticleImage;
+  dark: boolean;
+  currentUrl?: string;
+  onUploaded: (attachment: ReviewAttachment) => void;
+  onBusy: (busy: boolean) => void;
 }) {
   const scope = useContext(ImageUploadContext);
-  const host = useRef<HTMLDivElement>(null);
-  const current = useRef({ source, image, onUploaded, onBusy }); current.current = { source, image, onUploaded, onBusy };
-  const [error, setError] = useState('');
-  const [ready, setReady] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  useEffect(() => {
-    if (!scope || !host.current) return;
-    setReady(false); setError('');
-    let cancelled = false, transport: ReturnType<typeof createImageUploadQueue> | undefined;
-    let settling = 0, transferComplete = false;
-    const sessions = new LocalReviewService();
-    const run = async () => {
-      try {
-        const account = await sessions.localAccount();
-        const submittedNotes = new Map<string, { source: string; image: ArticleImage }>();
-        if (cancelled || !scope.isCurrent() || !host.current) return;
-        transport = createImageUploadQueue({ locale:editorHost()?.locale, restrictions: { maxNumberOfFiles: 1, maxFileSize: scope.purpose === 'entry' ? 25 * 1024 * 1024 : 20 * 1024 * 1024, allowedFileTypes: scope.purpose === 'entry' ? ['image/png', 'image/jpeg', 'image/webp'] : ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] },
-          onBeforeUpload: () => {
-            if (!scope.isCurrent()) return false;
-            const note = current.current;
-            if (scope.purpose === 'entry' && (!note.source.trim() || note.source.length > 2048 || /[\u0000-\u001f\u007f]/.test(note.source))) {
-              transport!.queue.info('请先填写一行图片来源链接或授权说明。', 'error', 5000); return false;
-            }
-            for (const file of transport!.queue.getFiles()) {
-              if (file.meta.preparing) { transport!.queue.info('正在准备图片，请稍后上传。', 'info', 3000); return false; }
-              transport!.setJob(file.id, { id: file.id, file: file.data, url: editorApiUrl(scope.purpose === 'article' ? '/api/articles/assets' : '/api/editor/assets'), headers: localEditorHost()?{ 'X-Novel-Local-Account': account.id }:{}, metadata: { accountId: account.id, declaredMime: file.type, source: note.source.trim(), alt: note.image.alt, name: file.name } });
-              submittedNotes.set(file.id, { source: note.source.trim(), image: structuredClone(note.image) });
-            }
-            return true;
-          },
-          onResult: async (result: any) => {
-            if (cancelled || !scope.isCurrent()) return;
-            if (result.error) { setError(result.error.message); return; }
-            settling++;
-            try {
-              await sessions.localAccount(account.id);
-              if (cancelled || !scope.isCurrent()) return;
-              const asset = result.response.asset || result.response;
-              if (!/^[a-f0-9]{64}$/.test(asset.id) || !(asset.reference || asset.url)) throw Error('图片暂存回执不完整，请重试。');
-              const note = submittedNotes.get(result.id);
-              if (!note) throw Error('图片填写信息已变化，请重新选择。');
-              registerStagedImage(asset.id);
-              const attachment: ReviewAttachment = { url: asset.reference || asset.url, alt: note.image.alt, source: note.source, staged: { purpose: scope.purpose, id: asset.id, ownerId: account.id, size: asset.size, mime: asset.mime, source: note.source, alt: note.image.alt.trim(), ...(scope.purpose === 'article' ? { image: { ...note.image, assetId: asset.id } } : {}) } };
-              scope.remember(attachment); current.current.onUploaded(attachment); setError('');
-            } catch (err: any) { if (!cancelled) setError(err.message); }
-            finally { settling--; if (!cancelled && transferComplete && !settling) current.current.onBusy(false); }
-          },
-        });
-        const { queue } = transport;
-        queue.use(Dashboard, { target: host.current, inline: true, width: '100%', height: 280, locale: uploadLocale(editorHost()?.locale), theme: dark ? 'dark' : 'light', proudlyDisplayPoweredByUppy: false, hideProgressDetails: false, showRemoveButtonAfterComplete: true, note: scope.purpose === 'entry' ? t("PNG、JPEG、WebP；超过 4 MiB 会另存压缩副本，原图保持不变。") : t("PNG、JPEG、WebP、GIF；单张最多 20 MiB。"), fileManagerSelectionType: 'files' });
-        queue.on('file-added', async (file: any) => {
-          if (scope.purpose !== 'entry') return;
-          queue.setFileMeta(file.id, { preparing: true });
-          try {
-            const original = new File([file.data], file.name, { type: file.type });
-            const candidate = await imageCandidate(original);
-            if (cancelled || !queue.getFile(file.id)) return;
-            queue.setFileState(file.id, { data: candidate.file, size: candidate.file.size, type: candidate.file.type, name: candidate.file.name });
-            queue.setFileMeta(file.id, { preparing: false });
-            if (candidate.optimized) queue.info('已准备压缩副本，原图保持不变。', 'info', 4000);
-          } catch (err: any) { if (!cancelled && queue.getFile(file.id)) { queue.removeFile(file.id); setError(err.message); } }
-        });
-        queue.on('upload', () => { transferComplete = false; setError(''); current.current.onBusy(true); });
-        queue.on('complete', () => { transferComplete = true; if (!settling) current.current.onBusy(false); });
-        queue.on('cancel-all', () => current.current.onBusy(false));
-        setReady(true);
-      } catch (err: any) { if (!cancelled) setError(err.message); }
-    };
-    void run();
-    return () => { cancelled = true; transport?.destroy(); current.current.onBusy(false); };
-  }, [scope?.key, scope?.purpose, dark, attempt]);
-  return <section className="wiki-image-upload" aria-label={t("上传图片")}><p className="wiki-node-editor-help">{t("图片使用站内私有暂存，完成编辑后插入正文，随投稿一起审核。")}</p>{!ready && !error ? <p role="status">{t("正在连接图片暂存…")}</p> : null}<div ref={host} />{error ? <p role="alert" className="text-destructive">{error}</p> : null}{error && !ready ? <Button variant="outline" onClick={() => setAttempt(value => value + 1)}>{t("重新连接上传")}</Button> : null}</section>;
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [activeTempUrl, setActiveTempUrl] = useState<string>('');
+  const [editing, setEditing] = useState(false);
+
+  const tasks = useMediaTasks(scope?.key);
+  const activeTask = activeTempUrl ? tasks.find((task) => task.tempUrl === activeTempUrl) : undefined;
+
+  const startUpload = (file: File) => {
+    if (!scope) return;
+    onBusy(true);
+    const task = enqueueMediaUpload(file, {
+      scopeKey: scope.key,
+      purpose: scope.purpose,
+      alt: image.alt || '',
+      caption: image.caption || '',
+      initialNotes: {
+        ...image,
+        sourceUrl: image.sourceUrl || (/^https?:\/\//.test(source) ? source : ''),
+        sourceTitle: image.sourceTitle || (!/^https?:\/\//.test(source) ? source : ''),
+      },
+      callbacks: {
+        isCurrent: scope.isCurrent,
+        onRemember: (attachment) => scope.remember(attachment),
+        onReplaceUrl: (_oldUrl, _newUrl, { attachment }) => {
+          onBusy(false);
+          setActiveTempUrl('');
+          onUploaded(attachment);
+        },
+      },
+    });
+    setActiveTempUrl(task.tempUrl);
+  };
+
+  const handleFiles = (files: FileList | null) => {
+    const file = files?.[0];
+    if (!file) return;
+    startUpload(file);
+  };
+
+  const handleQuickEdit = async () => {
+    const targetUrl = activeTask?.tempUrl || currentUrl;
+    if (!targetUrl) return;
+    setEditing(true);
+    try {
+      const edited = await openImageQuickEdit(targetUrl, {
+        locale: scope?.locale || 'zh',
+        fallbackName: activeTask?.filename || 'image.png',
+      });
+      if (edited?.file) {
+        startUpload(edited.file);
+      }
+    } catch (error: any) {
+      toast.error(error?.message || '暂时无法打开轻量编辑器。');
+    } finally {
+      setEditing(false);
+    }
+  };
+
+  return (
+    <section className="wiki-image-upload" aria-label={t('上传图片')}>
+      <p className="wiki-node-editor-help">
+        默认保留原图直传站内 R2 私有暂存（单张最高 20 MiB，支持 PNG / JPEG / WebP / GIF 及 HEIC 自动转换），上传前自动无损剥离 JPEG GPS 位置信息。
+      </p>
+      <div
+        className="wiki-dropzone"
+        data-dragging={dragging || undefined}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          handleFiles(event.dataTransfer.files);
+        }}
+      >
+        <input
+          ref={inputRef}
+          type="file"
+          className="hidden"
+          accept="image/png,image/jpeg,image/webp,image/gif,.heic,.heif,.avif"
+          onChange={(event) => {
+            handleFiles(event.currentTarget.files);
+            event.currentTarget.value = '';
+          }}
+        />
+        <Upload className="size-5 text-muted-foreground" aria-hidden="true" />
+        <div className="text-center">
+          <p className="text-sm font-medium">拖拽图片到这里，或点击选择本地图片</p>
+          <p className="text-xs text-muted-foreground">可直接保持原画质上传，不会压损画质；阅读端会自动按屏幕输出 WebP 缩略图</p>
+        </div>
+        <div className="flex flex-wrap justify-center gap-2">
+          <Button type="button" variant="secondary" size="sm" onClick={() => inputRef.current?.click()}>
+            <Upload className="size-3.5" data-icon="inline-start" />
+            选择本地图片
+          </Button>
+          {currentUrl || activeTask ? (
+            <Button type="button" variant="outline" size="sm" disabled={editing} onClick={() => void handleQuickEdit()}>
+              {editing ? <Loader2 className="size-3.5 animate-spin" data-icon="inline-start" /> : <Scissors className="size-3.5" data-icon="inline-start" />}
+              旋转 / 裁剪 / 打码
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {activeTask ? (
+        <div className="wiki-upload-status-card" data-status={activeTask.status}>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="truncate font-medium">
+              {activeTask.filename} · {formatMediaBytes(activeTask.size)}
+              {activeTask.width && activeTask.height ? ` · ${activeTask.width}×${activeTask.height}` : ''}
+            </span>
+            {activeTask.status === 'uploading' || activeTask.status === 'preparing' || activeTask.status === 'checking-dup' ? (
+              <span className="inline-flex items-center gap-1 text-muted-foreground">
+                <Loader2 className="size-3 animate-spin" />
+                {activeTask.status === 'preparing'
+                  ? '预处理中…'
+                  : activeTask.status === 'checking-dup'
+                    ? '查重公共图库…'
+                    : `上传中 ${activeTask.progress}%`}
+              </span>
+            ) : activeTask.status === 'done' ? (
+              <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-3.5" />
+                已暂存
+              </span>
+            ) : null}
+          </div>
+
+          {['preparing', 'checking-dup', 'uploading'].includes(activeTask.status) ? (
+            <div className="wiki-upload-progress-track">
+              <div className="wiki-upload-progress-bar" style={{ width: `${activeTask.progress}%` }} />
+            </div>
+          ) : null}
+
+          {activeTask.status === 'duplicate' && activeTask.duplicateMatch ? (
+            <div className="wiki-upload-callout" data-tone="info">
+              <div className="flex items-start gap-2">
+                <Sparkles className="mt-0.5 size-4 shrink-0 text-sky-500" />
+                <div className="space-y-2 text-xs">
+                  <p>
+                    公共图库已有相同原图「<strong>{activeTask.duplicateMatch.title || activeTask.duplicateMatch.id}</strong>」。可直接一键复用，免上传且免重复填版权。
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="xs"
+                      onClick={() => {
+                        const adopted = adoptDuplicateTask(activeTask.tempUrl);
+                        if (adopted) {
+                          onBusy(false);
+                          setActiveTempUrl('');
+                        }
+                      }}
+                    >
+                      一键复用（免填版权）
+                    </Button>
+                    <Button
+                      type="button"
+                      size="xs"
+                      variant="outline"
+                      onClick={() => forceUploadDuplicateTask(activeTask.tempUrl)}
+                    >
+                      仍作为新图上传
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {activeTask.status === 'oversized' ? (
+            <div className="wiki-upload-callout" data-tone="warn">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-500" />
+                <div className="space-y-2 text-xs">
+                  <p>{activeTask.error || '图片超过 20 MiB 上限。'}</p>
+                  <Button
+                    type="button"
+                    size="xs"
+                    onClick={() => void compressAndUploadOversizedTask(activeTask.tempUrl)}
+                  >
+                    一键瘦身至 20 MiB 内并上传
+                  </Button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {activeTask.status === 'error' ? (
+            <div className="wiki-upload-callout" data-tone="error">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="text-destructive">{activeTask.error}</span>
+                <Button
+                  type="button"
+                  size="xs"
+                  variant="outline"
+                  onClick={() => {
+                    onBusy(true);
+                    retryMediaTask(activeTask.tempUrl);
+                  }}
+                >
+                  <RefreshCw className="size-3" data-icon="inline-start" />
+                  重试
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </section>
+  );
 }

@@ -107,7 +107,33 @@ function readWikiContent(editor: Editor, source: string, path = '') {
     } else if (domainBlocks.has(block.type) || /^\s*<(?:div|details|dl|!--)\b/i.test(raw)) {
       content = [asDomainNode(block.type === 'paragraph' ? { ...block, type: 'preserved' } : block)];
     } else if (block.type === 'image') {
-      content = [{ type: 'image', attrs: { src: block.url, alt: block.text, title: null, caption: block.caption ?? '' } }];
+      content = [{
+        type: 'image',
+        attrs: {
+          src: block.url,
+          alt: block.text,
+          title: null,
+          caption: block.caption ?? '',
+          size: block.size ?? 'default',
+          credit: block.credit ?? '',
+          creditUrl: block.creditUrl ?? '',
+        },
+      }];
+    } else if (block.type === 'image-grid') {
+      content = [{
+        type: 'imageGrid',
+        attrs: {
+          cols: Math.max(2, Math.min(4, Number(block.cols) || 2)),
+          caption: block.caption ?? '',
+          items: Array.isArray(block.items)
+            ? block.items.map((item: any) => ({
+                url: String(item?.url || ''),
+                text: String(item?.text || ''),
+                caption: String(item?.caption || ''),
+              }))
+            : [],
+        },
+      }];
     } else {
       const html = editor.storage.markdown.parser.parse(raw);
       content = generateJSON(html, editor.options.extensions).content ?? [];

@@ -13,6 +13,19 @@ function encodeMetadataHeader(metadata) {
   }
 }
 
+/**
+ * @param {{
+ *   url: string,
+ *   file: Blob & { name?: string, type?: string },
+ *   metadata?: Record<string, any>,
+ *   method?: string,
+ *   rawBinary?: boolean,
+ *   headers?: Record<string, string>,
+ *   timeoutMs?: number,
+ *   signal?: AbortSignal,
+ *   onProgress?: (percent: number) => void,
+ * }} options
+ */
 export function uploadImageWithProgress({
   url,
   file,

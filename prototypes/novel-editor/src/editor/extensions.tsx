@@ -1,5 +1,5 @@
 import {SpeechBlockPreview} from '@/components/speech-tools';
-import {editorFetch as fetch,editorHost,localEditorHost,previewAssetUrl,previewHTML,restoreBrowserImages,registerStagedImages} from '@/lib/editor-host';
+import {editorFetch as fetch,previewAssetUrl,previewHTML,restoreBrowserImages} from '@/lib/editor-host';
 import { Extension, Node, Mark, mergeAttributes, nodeInputRule, type Editor } from '@tiptap/core';
 import { DOMSerializer } from '@tiptap/pm/model';
 import { ReactNodeViewRenderer, NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
@@ -12,11 +12,35 @@ import { StarterKit, TiptapLink, TiptapUnderline, TiptapImage, HighlightExtensio
 import { useContext, useEffect, useRef, useState } from 'react';
 import Moveable from 'react-moveable';
 import {closeHistory} from '@tiptap/pm/history';
-import {imageDimension, imageFigureAttributes, imageMarkdown, publicImageAttributes} from '@/lib/image-format';
+import {imageDimension, imageFigureAttributes, imageMarkdown, normalizeImageSize, publicImageAttributes, type ImageLayoutSize} from '@/lib/image-format';
 import { CatalogContext } from '@/components/entity-picker';
-import { Pencil, Play, ImageIcon, Music2, ChevronRight, FileText, Sigma, Tv } from 'lucide-react';
+import { ImageUploadContext } from '@/lib/image-upload-context';
+import {
+  adoptDuplicateTask,
+  compressAndUploadOversizedTask,
+  enqueueMediaUpload,
+  forceUploadDuplicateTask,
+  openImageQuickEdit,
+  retryMediaTask,
+  useMediaTasks,
+} from '@/lib/media-workbench-client';
+import {
+  isImageLikeFile,
+  mergeImageWithNextIntoGrid,
+  replaceEditorImageUrl,
+  type ImageGridItem,
+} from '@/lib/editor-image-ops';
+import { isPrivateArticleAssetUrl, isPrivateEntryAssetUrl, isUploadingAssetUrl } from '@/lib/review-attachments';
+import { isMediaRefComplete } from '../../../../src/lib/mediaRightsPresets.mjs';
+import { formatMediaBytes } from '../../../../src/lib/mediaPreprocess.mjs';
+import {
+  Pencil, Play, ImageIcon, Music2, ChevronRight, FileText, Sigma, Tv,
+  Loader2, RefreshCw, Scissors, LayoutGrid, Plus, Trash2, ArrowLeft, ArrowRight,
+  Sparkles, AlertTriangle, CheckCircle2, Star, Upload, Ungroup,
+} from 'lucide-react';
 import katex from 'katex';
 import MarkdownIt from 'markdown-it';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { blockMarkdown, escapeHtml, safeUrl } from '../../../../src/lib/visualEditor.mjs';
@@ -117,30 +141,483 @@ function BlockView(props: NodeViewProps) {
             : <PreservedPreview source={props.node.attrs.source || data.text} />}</div>
   </NodeViewWrapper>;
 }
+
+const IMAGE_SIZE_OPTIONS: { id: ImageLayoutSize; label: string }[] = [
+  { id: 'compact', label: '小图' },
+  { id: 'default', label: '默认' },
+  { id: 'wide', label: '宽幅' },
+  { id: 'float-right', label: '右浮' },
+];
+
 function ImageView(props: NodeViewProps) {
   const attrs = props.node.attrs;
+  const scope = useContext(ImageUploadContext);
+  const tasks = useMediaTasks(scope?.key);
+  const task = tasks.find(item => item.tempUrl === attrs.src || item.finalUrl === attrs.src);
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
   const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [editingCaption, setEditingCaption] = useState(false);
+  const [captionDraft, setCaptionDraft] = useState(String(attrs.caption || ''));
+  const [editingCredit, setEditingCredit] = useState(false);
+  const [creditDraft, setCreditDraft] = useState(String(attrs.credit || ''));
+  const [quickEditing, setQuickEditing] = useState(false);
+  const replaceInputRef = useRef<HTMLInputElement>(null);
   const moveable = useRef<Moveable | null>(null);
-  useEffect(() => { if (!props.selected || !image || !container) return; const frame = requestAnimationFrame(() => moveable.current?.updateRect()); return () => cancelAnimationFrame(frame); }, [props.selected, image, container]);
-  return <NodeViewWrapper ref={setContainer} as="figure" className="wiki-article-image" contentEditable={false}>
-    {safeUrl(attrs.src) ? <img ref={setImage} src={previewAssetUrl(attrs.src)} alt={attrs.alt || ''} title={attrs.title || undefined} width={imageDimension(attrs.width) || undefined} height={imageDimension(attrs.height) || undefined} style={{width: imageDimension(attrs.width) || undefined, height: 'auto'}} loading="lazy" onLoad={() => moveable.current?.updateRect()} draggable={false} onClick={event => { event.preventDefault(); event.stopPropagation(); props.editor.commands.setNodeSelection(props.getPos()); props.editor.view.focus(); requestAnimationFrame(() => moveable.current?.updateRect()); }} /> : <div className="wiki-media-placeholder"><ImageIcon /><span>添加图片链接</span></div>}
-    {props.selected && image && container ? <Moveable ref={moveable} target={image} container={container} origin={false} resizable keepRatio useResizeObserver useMutationObserver renderDirections={['nw', 'ne', 'sw', 'se']} stopPropagation onResizeStart={() => props.editor.view.dispatch(closeHistory(props.editor.state.tr))} onResize={({target, width}) => {target.style.width = `${width}px`;target.style.height = 'auto';}} onResizeEnd={({target, isDrag}) => {
-      if (!isDrag || props.editor.isDestroyed) return;
-      const current = props.editor.state.doc.nodeAt(props.getPos());
-      if (current?.type.name !== 'image' || current.attrs.src !== attrs.src) return;
-      const bounds = target.getBoundingClientRect();
-      props.updateAttributes({width: Math.round(bounds.width), height: Math.round(bounds.height)});
-      props.editor.view.dispatch(closeHistory(props.editor.state.tr));
-    }} /> : null}
-    <figcaption><span>{attrs.caption || attrs.alt || '图片说明'}</span><Button size="icon-sm" variant="ghost" aria-label="编辑图片与来源" onClick={() => props.extension.options.onEdit?.(props.editor, props.getPos())}><Pencil /></Button></figcaption>
+
+  useEffect(() => { setCaptionDraft(String(attrs.caption || '')); }, [attrs.caption]);
+  useEffect(() => { setCreditDraft(String(attrs.credit || '')); }, [attrs.credit]);
+  useEffect(() => {
+    if (!props.selected || !image || !container) return;
+    const frame = requestAnimationFrame(() => moveable.current?.updateRect());
+    return () => cancelAnimationFrame(frame);
+  }, [props.selected, image, container]);
+
+  const size = normalizeImageSize(attrs.size);
+  const src = String(attrs.src || '');
+  const resolvedSrc = task?.previewUrl || previewAssetUrl(src);
+  const lookup = scope?.lookup(src);
+  const attachment = lookup?.attachment;
+  const mediaInfo = lookup?.image;
+  const isPrivate = isPrivateEntryAssetUrl(src) || isPrivateArticleAssetUrl(src) || src.startsWith('/images/novel-prototype/');
+  const isGalleryReuse = Boolean(attachment?.gallery?.galleryId || mediaInfo?.galleryId);
+  const isComplete = isGalleryReuse || (mediaInfo ? isMediaRefComplete({ ...mediaInfo, alt: attrs.alt || mediaInfo.alt }) : !isPrivate);
+  const isCover = scope?.purpose === 'entry' && Boolean(src) && scope.getCoverUrl?.() === src;
+
+  const canMergeNext = (() => {
+    try {
+      const pos = props.getPos();
+      if (typeof pos !== 'number') return false;
+      const nextPos = pos + props.node.nodeSize;
+      const next = nextPos < props.editor.state.doc.content.size ? props.editor.state.doc.nodeAt(nextPos) : null;
+      return Boolean(next && (next.type.name === 'image' || next.type.name === 'imageGrid'));
+    } catch {
+      return false;
+    }
+  })();
+
+  const startReplaceFile = (file: File) => {
+    if (!scope || !isImageLikeFile(file)) return;
+    const pos = props.getPos();
+    const newTask = enqueueMediaUpload(file, {
+      scopeKey: scope.key,
+      purpose: scope.purpose,
+      alt: attrs.alt || '',
+      caption: attrs.caption || '',
+      initialNotes: mediaInfo,
+      callbacks: {
+        isCurrent: () => scope.isCurrent() && !props.editor.isDestroyed,
+        onRemember: next => scope.remember(next),
+        onReplaceUrl: (oldUrl, newUrl, { attachment: uploaded }) => {
+          replaceEditorImageUrl(props.editor, oldUrl, newUrl, uploaded.alt);
+        },
+      },
+    });
+    if (typeof pos === 'number') {
+      props.updateAttributes({ src: newTask.tempUrl, width: null, height: null });
+    }
+  };
+
+  const handleQuickEdit = async () => {
+    if (!scope || !src) return;
+    setQuickEditing(true);
+    try {
+      const edited = await openImageQuickEdit(src, { locale: scope.locale });
+      if (edited?.file) startReplaceFile(edited.file);
+    } catch (error: any) {
+      toast.error(error?.message || '无法加载图片进行编辑');
+    } finally {
+      setQuickEditing(false);
+    }
+  };
+
+  const commitCaption = () => {
+    setEditingCaption(false);
+    const trimmed = captionDraft.trim();
+    if (trimmed !== String(attrs.caption || '')) {
+      props.updateAttributes({ caption: trimmed });
+      if (src) scope?.updateMediaNote(src, { caption: trimmed });
+    }
+  };
+
+  const commitCredit = () => {
+    setEditingCredit(false);
+    const trimmed = creditDraft.trim();
+    if (trimmed !== String(attrs.credit || '')) {
+      props.updateAttributes({ credit: trimmed });
+    }
+  };
+
+  return <NodeViewWrapper ref={setContainer} as="figure" className="wiki-article-image" data-size={size} data-selected={props.selected || undefined} contentEditable={false}>
+    <input ref={replaceInputRef} type="file" className="hidden" accept="image/png,image/jpeg,image/webp,image/gif,.heic,.heif,.avif" onChange={event => { const file = event.currentTarget.files?.[0]; if (file) startReplaceFile(file); event.currentTarget.value = ''; }} />
+
+    <div className="wiki-image-toolbar" role="toolbar" aria-label="图片快捷操作">
+      <div className="wiki-image-size-group" role="group" aria-label="版式尺寸">
+        {IMAGE_SIZE_OPTIONS.map(opt => (
+          <button
+            key={opt.id}
+            type="button"
+            className="wiki-image-pill-btn"
+            data-active={size === opt.id || undefined}
+            onClick={() => props.updateAttributes({ size: opt.id, ...(opt.id !== 'default' ? { width: null, height: null } : {}) })}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+
+      {isUploadingAssetUrl(src) && task ? (
+        <span className="wiki-image-status-chip" data-tone="uploading">
+          <Loader2 className="size-3 animate-spin" />
+          {task.status === 'uploading' ? `${task.progress}%` : task.status === 'checking-dup' ? '查重中' : task.status === 'duplicate' ? '可复用图库' : task.status === 'oversized' ? '超 20 MiB' : task.status === 'error' ? '上传失败' : '预处理'}
+        </span>
+      ) : isGalleryReuse ? (
+        <button type="button" className="wiki-image-status-chip" data-tone="gallery" onClick={() => scope?.openMediaDrawer?.(src)} title="公共图库已审图片，自动继承版权">
+          <CheckCircle2 className="size-3" />图库复用
+        </button>
+      ) : isPrivate ? (
+        <button type="button" className="wiki-image-status-chip" data-tone={isComplete ? 'ready' : 'pending'} onClick={() => scope?.openMediaDrawer ? scope.openMediaDrawer(src) : props.extension.options.onEdit?.(props.editor, props.getPos())} title={isComplete ? '来源与使用依据已完备' : '点击补全来源与授权说明'}>
+          {isComplete ? <CheckCircle2 className="size-3" /> : <AlertTriangle className="size-3" />}
+          {isComplete ? '来源完备' : '待补来源'}
+        </button>
+      ) : null}
+
+      <div className="wiki-image-tool-actions">
+        {safeUrl(src) ? <Button size="icon-xs" variant="ghost" title="旋转 / 裁剪 / 打码" aria-label="旋转裁剪打码" disabled={quickEditing} onClick={() => void handleQuickEdit()}>{quickEditing ? <Loader2 className="animate-spin" /> : <Scissors />}</Button> : null}
+        <Button size="icon-xs" variant="ghost" title="更换本地图片" aria-label="更换图片" onClick={() => replaceInputRef.current?.click()}><Upload /></Button>
+        {canMergeNext ? <Button size="icon-xs" variant="ghost" title="与下方图片合并为并排画廊" aria-label="合并为并排画廊" onClick={() => { if (mergeImageWithNextIntoGrid(props.editor, props.getPos())) toast.success('已合并为多图并排画廊'); }}><LayoutGrid /></Button> : null}
+        {scope?.purpose === 'entry' && scope.setAsCover && src && !isUploadingAssetUrl(src) ? (
+          <Button size="icon-xs" variant={isCover ? 'secondary' : 'ghost'} title={isCover ? '当前词条封面图' : '设为词条封面图'} aria-label="设为词条封面" onClick={() => { scope.setAsCover?.(src); toast.success('已设为词条封面图'); }}><Star className={isCover ? 'fill-current' : ''} /></Button>
+        ) : null}
+        <Button size="icon-xs" variant="ghost" title="编辑完整图片属性与版权" aria-label="编辑图片与来源" onClick={() => props.extension.options.onEdit?.(props.editor, props.getPos())}><Pencil /></Button>
+      </div>
+    </div>
+
+    <div className="wiki-image-frame">
+      {safeUrl(src) ? (
+        <img
+          ref={setImage}
+          src={resolvedSrc}
+          alt={attrs.alt || ''}
+          title={attrs.title || undefined}
+          width={imageDimension(attrs.width) || undefined}
+          height={imageDimension(attrs.height) || undefined}
+          style={{ width: size === 'default' && imageDimension(attrs.width) ? imageDimension(attrs.width)! : undefined, height: 'auto' }}
+          loading="lazy"
+          onLoad={() => moveable.current?.updateRect()}
+          draggable={false}
+          onClick={event => {
+            event.preventDefault();
+            event.stopPropagation();
+            props.editor.commands.setNodeSelection(props.getPos());
+            props.editor.view.focus();
+            requestAnimationFrame(() => moveable.current?.updateRect());
+          }}
+        />
+      ) : (
+        <div className="wiki-media-placeholder" onClick={() => props.extension.options.onEdit?.(props.editor, props.getPos())}>
+          <ImageIcon /><span>点击上传图片或从公共图库选择</span>
+        </div>
+      )}
+
+      {task && ['preparing', 'checking-dup', 'uploading'].includes(task.status) ? (
+        <div className="wiki-image-upload-overlay">
+          <div className="wiki-image-upload-pill">
+            <Loader2 className="size-3.5 animate-spin" />
+            <span>
+              {task.status === 'preparing' ? '正在预处理（剥离 GPS 隐私）…' : task.status === 'checking-dup' ? '正在检索公共图库查重…' : `正在直传 R2 暂存 · ${task.progress}%`}
+            </span>
+          </div>
+          <div className="wiki-upload-progress-track">
+            <div className="wiki-upload-progress-bar" style={{ width: `${task.progress}%` }} />
+          </div>
+        </div>
+      ) : null}
+
+      {task && task.status === 'oversized' ? (
+        <div className="wiki-image-upload-overlay" data-tone="warn">
+          <p className="text-xs font-medium">{task.error || `图片 ${formatMediaBytes(task.size)} 超过 20 MiB 上限`}</p>
+          <Button type="button" size="xs" onClick={() => void compressAndUploadOversizedTask(task.tempUrl)}>一键瘦身至 20 MiB 内并上传</Button>
+        </div>
+      ) : null}
+
+      {task && task.status === 'error' ? (
+        <div className="wiki-image-upload-overlay" data-tone="error">
+          <p className="text-xs">{task.error}</p>
+          <Button type="button" size="xs" variant="secondary" onClick={() => retryMediaTask(task.tempUrl)}><RefreshCw className="size-3" data-icon="inline-start" />原地重试上传</Button>
+        </div>
+      ) : null}
+    </div>
+
+    {task && task.status === 'duplicate' && task.duplicateMatch ? (
+      <div className="wiki-upload-callout mt-2" data-tone="info">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <span className="inline-flex items-center gap-1.5">
+            <Sparkles className="size-3.5 text-sky-500" />
+            公共图库已有相同原图「<strong>{task.duplicateMatch.title || task.duplicateMatch.id}</strong>」
+          </span>
+          <div className="flex gap-1.5">
+            <Button type="button" size="xs" onClick={() => adoptDuplicateTask(task.tempUrl)}>一键复用（免上传免填版权）</Button>
+            <Button type="button" size="xs" variant="outline" onClick={() => forceUploadDuplicateTask(task.tempUrl)}>仍作为新图上传</Button>
+          </div>
+        </div>
+      </div>
+    ) : null}
+
+    {props.selected && size === 'default' && image && container ? (
+      <Moveable
+        ref={moveable}
+        target={image}
+        container={container}
+        origin={false}
+        resizable
+        keepRatio
+        useResizeObserver
+        useMutationObserver
+        renderDirections={['nw', 'ne', 'sw', 'se']}
+        stopPropagation
+        onResizeStart={() => props.editor.view.dispatch(closeHistory(props.editor.state.tr))}
+        onResize={({ target, width }) => { target.style.width = `${width}px`; target.style.height = 'auto'; }}
+        onResizeEnd={({ target, isDrag }) => {
+          if (!isDrag || props.editor.isDestroyed) return;
+          const current = props.editor.state.doc.nodeAt(props.getPos());
+          if (current?.type.name !== 'image' || current.attrs.src !== attrs.src) return;
+          const bounds = target.getBoundingClientRect();
+          props.updateAttributes({ width: Math.round(bounds.width), height: Math.round(bounds.height) });
+          props.editor.view.dispatch(closeHistory(props.editor.state.tr));
+        }}
+      />
+    ) : null}
+
+    <figcaption className="wiki-image-caption-bar">
+      <div className="wiki-image-caption-main">
+        {editingCaption ? (
+          <input
+            type="text"
+            className="wiki-inline-caption-input"
+            value={captionDraft}
+            autoFocus
+            placeholder="输入图片说明（回车保存）"
+            onChange={event => setCaptionDraft(event.target.value)}
+            onBlur={commitCaption}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commitCaption(); }
+              if (event.key === 'Escape') { setCaptionDraft(String(attrs.caption || '')); setEditingCaption(false); }
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="wiki-inline-caption-trigger"
+            data-empty={!attrs.caption || undefined}
+            onClick={() => setEditingCaption(true)}
+            title="点击直接编辑图注"
+          >
+            {attrs.caption || attrs.alt || '点击添加图片说明…'}
+          </button>
+        )}
+      </div>
+
+      <div className="wiki-image-caption-credit">
+        {editingCredit ? (
+          <input
+            type="text"
+            className="wiki-inline-credit-input"
+            value={creditDraft}
+            autoFocus
+            placeholder="署名角标，如 © KAMITSUBAKI"
+            onChange={event => setCreditDraft(event.target.value)}
+            onBlur={commitCredit}
+            onKeyDown={event => {
+              if (event.key === 'Enter' && !event.nativeEvent.isComposing) { event.preventDefault(); commitCredit(); }
+              if (event.key === 'Escape') { setCreditDraft(String(attrs.credit || '')); setEditingCredit(false); }
+            }}
+          />
+        ) : (
+          <button
+            type="button"
+            className="wiki-inline-credit-trigger"
+            onClick={() => setEditingCredit(true)}
+            title="点击添加或修改右下角来源署名角标"
+          >
+            {attrs.credit ? attrs.credit : '+ 署名角标'}
+          </button>
+        )}
+      </div>
+    </figcaption>
     <div data-node-editor-slot />
+  </NodeViewWrapper>;
+}
+
+function ImageGridView(props: NodeViewProps) {
+  const scope = useContext(ImageUploadContext);
+  const tasks = useMediaTasks(scope?.key);
+  const addInputRef = useRef<HTMLInputElement>(null);
+  const cols = Math.max(2, Math.min(4, Number(props.node.attrs.cols) || 2));
+  const caption = String(props.node.attrs.caption || '');
+  const items: ImageGridItem[] = Array.isArray(props.node.attrs.items) ? props.node.attrs.items : [];
+  const [captionDraft, setCaptionDraft] = useState(caption);
+  useEffect(() => { setCaptionDraft(caption); }, [caption]);
+
+  const updateItems = (nextItems: ImageGridItem[]) => {
+    if (!nextItems.length) {
+      props.deleteNode();
+      return;
+    }
+    props.updateAttributes({ items: nextItems });
+  };
+
+  const addFilesToGrid = (files: FileList | null) => {
+    if (!files || !scope) return;
+    const valid = Array.from(files).filter(isImageLikeFile);
+    if (!valid.length) return;
+    const newItems: ImageGridItem[] = [];
+    for (const file of valid) {
+      const task = enqueueMediaUpload(file, {
+        scopeKey: scope.key,
+        purpose: scope.purpose,
+        callbacks: {
+          isCurrent: () => scope.isCurrent() && !props.editor.isDestroyed,
+          onRemember: attachment => scope.remember(attachment),
+          onReplaceUrl: (oldUrl, newUrl, { attachment }) => {
+            replaceEditorImageUrl(props.editor, oldUrl, newUrl, attachment.alt);
+          },
+        },
+      });
+      newItems.push({ url: task.tempUrl, text: task.alt, caption: '' });
+    }
+    updateItems([...items, ...newItems]);
+  };
+
+  const moveItem = (from: number, to: number) => {
+    if (to < 0 || to >= items.length) return;
+    const next = [...items];
+    const [picked] = next.splice(from, 1);
+    next.splice(to, 0, picked);
+    updateItems(next);
+  };
+
+  const splitToSingleImages = () => {
+    const pos = props.getPos();
+    if (typeof pos !== 'number' || !items.length) return;
+    const nodes = items.map(item =>
+      props.editor.schema.nodes.image.create({
+        src: item.url,
+        alt: item.text || '',
+        caption: item.caption || '',
+        title: null,
+        size: 'default',
+        credit: '',
+        creditUrl: '',
+      }),
+    );
+    const tr = props.editor.state.tr.replaceWith(pos, pos + props.node.nodeSize, nodes);
+    props.editor.view.dispatch(tr);
+    toast.success('已拆分为独立单图');
+  };
+
+  return <NodeViewWrapper className="wiki-image-grid-editor" data-selected={props.selected || undefined} contentEditable={false}>
+    <input ref={addInputRef} type="file" multiple className="hidden" accept="image/png,image/jpeg,image/webp,image/gif,.heic,.heif,.avif" onChange={event => { addFilesToGrid(event.currentTarget.files); event.currentTarget.value = ''; }} />
+    <div className="wiki-image-grid-head">
+      <span className="inline-flex items-center gap-1.5 text-xs font-medium">
+        <LayoutGrid className="size-3.5" aria-hidden="true" />
+        多图并排画廊 · {items.length} 张
+      </span>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <div className="wiki-image-size-group" role="group" aria-label="画廊列数">
+          {[2, 3, 4].map(n => (
+            <button key={n} type="button" className="wiki-image-pill-btn" data-active={cols === n || undefined} onClick={() => props.updateAttributes({ cols: n })}>{n} 列</button>
+          ))}
+        </div>
+        <Button type="button" size="xs" variant="outline" onClick={() => addInputRef.current?.click()}>
+          <Plus className="size-3" data-icon="inline-start" />加图
+        </Button>
+        <Button type="button" size="xs" variant="ghost" title="拆分为独立单图" onClick={splitToSingleImages}>
+          <Ungroup className="size-3" data-icon="inline-start" />拆分
+        </Button>
+      </div>
+    </div>
+
+    {items.length ? (
+      <div className="wiki-image-grid-cells" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
+        {items.map((item, index) => {
+          const task = tasks.find(t => t.tempUrl === item.url || t.finalUrl === item.url);
+          const resolved = task?.previewUrl || previewAssetUrl(item.url);
+          return (
+            <div key={item.url + ':' + index} className="wiki-image-grid-cell">
+              <div className="wiki-image-grid-thumb">
+                <img src={resolved} alt={item.text || `画廊图 ${index + 1}`} loading="lazy" />
+                {task && ['preparing', 'checking-dup', 'uploading'].includes(task.status) ? (
+                  <div className="wiki-image-upload-overlay">
+                    <Loader2 className="size-4 animate-spin" />
+                    <span className="text-[11px]">{task.status === 'uploading' ? `${task.progress}%` : '处理中…'}</span>
+                  </div>
+                ) : null}
+                {task && task.status === 'duplicate' && task.duplicateMatch ? (
+                  <div className="wiki-image-upload-overlay" data-tone="info">
+                    <Button type="button" size="xs" onClick={() => adoptDuplicateTask(task.tempUrl)}>复用图库原图</Button>
+                    <Button type="button" size="xs" variant="outline" onClick={() => forceUploadDuplicateTask(task.tempUrl)}>继续上传</Button>
+                  </div>
+                ) : null}
+                {task && task.status === 'oversized' ? (
+                  <div className="wiki-image-upload-overlay" data-tone="warn">
+                    <Button type="button" size="xs" onClick={() => void compressAndUploadOversizedTask(task.tempUrl)}>一键瘦身</Button>
+                  </div>
+                ) : null}
+                {task && task.status === 'error' ? (
+                  <div className="wiki-image-upload-overlay" data-tone="error">
+                    <Button type="button" size="xs" variant="secondary" onClick={() => retryMediaTask(task.tempUrl)}>重试</Button>
+                  </div>
+                ) : null}
+                <div className="wiki-image-grid-cell-actions">
+                  <Button type="button" size="icon-xs" variant="secondary" disabled={index === 0} aria-label="左移" onClick={() => moveItem(index, index - 1)}><ArrowLeft /></Button>
+                  <Button type="button" size="icon-xs" variant="secondary" disabled={index === items.length - 1} aria-label="右移" onClick={() => moveItem(index, index + 1)}><ArrowRight /></Button>
+                  <Button type="button" size="icon-xs" variant="secondary" aria-label="删除" onClick={() => updateItems(items.filter((_, i) => i !== index))}><Trash2 /></Button>
+                </div>
+              </div>
+              <input
+                type="text"
+                className="wiki-inline-caption-input text-xs"
+                value={item.caption || ''}
+                placeholder={`图 ${index + 1} 说明（可选）`}
+                onChange={event => {
+                  const next = items.map((entry, i) => i === index ? { ...entry, caption: event.target.value } : entry);
+                  props.updateAttributes({ items: next });
+                }}
+              />
+            </div>
+          );
+        })}
+      </div>
+    ) : (
+      <div className="wiki-media-placeholder" onClick={() => addInputRef.current?.click()}>
+        <ImageIcon /><span>点击选择 2~4 张图片组成并排画廊</span>
+      </div>
+    )}
+
+    <div className="wiki-image-grid-foot">
+      <input
+        type="text"
+        className="wiki-inline-caption-input"
+        value={captionDraft}
+        placeholder="合集总图注（可选，例如：现场舞台多视角对比）"
+        onChange={event => setCaptionDraft(event.target.value)}
+        onBlur={() => {
+          if (captionDraft.trim() !== caption) props.updateAttributes({ caption: captionDraft.trim() });
+        }}
+        onKeyDown={event => {
+          if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            if (captionDraft.trim() !== caption) props.updateAttributes({ caption: captionDraft.trim() });
+          }
+        }}
+      />
+    </div>
   </NodeViewWrapper>;
 }
 
 const SourceProvenance = Extension.create({
   name: 'wikiSourceProvenance',
-  addGlobalAttributes() { return [{ types: ['doc'], attributes: { wikiMetadata: { default: null, rendered: false } } }, { types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'horizontalRule', 'table', 'image', 'wikiBlock'], attributes: { wikiSourceId: { default: null, rendered: false } } }]; },
+  addGlobalAttributes() { return [{ types: ['doc'], attributes: { wikiMetadata: { default: null, rendered: false } } }, { types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'taskList', 'blockquote', 'codeBlock', 'horizontalRule', 'table', 'image', 'imageGrid', 'wikiBlock'], attributes: { wikiSourceId: { default: null, rendered: false } } }]; },
 });
 function semanticMark(name: string, tag: string, attribute?: string) {
   return Mark.create({ name, addAttributes() { return attribute ? { value: { default: '', parseHTML: element => element.getAttribute(attribute) || '', rendered: false } } : {}; },
@@ -199,16 +676,74 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
       state.write(node.attrs.edited ? blockMarkdown(node.attrs.data, node.attrs.data.locale || 'zh') : node.attrs.source || blockMarkdown(node.attrs.data)); state.closeBlock(node);
     } } }; },
   });
+  const imageGrid = Node.create({
+    name: 'imageGrid', group: 'block', atom: true, draggable: true, selectable: true,
+    addAttributes() {
+      return {
+        cols: { default: 2 },
+        caption: { default: '' },
+        items: { default: [] },
+      };
+    },
+    parseHTML() {
+      return [{
+        tag: 'div[data-wiki-image-grid]',
+        getAttrs: element => {
+          try { return JSON.parse(decodeURIComponent((element as HTMLElement).dataset.wikiImageGrid || '')); }
+          catch { return false; }
+        },
+      }];
+    },
+    renderHTML({ node }) {
+      return ['div', { 'data-wiki-image-grid': encodeURIComponent(JSON.stringify(node.attrs)) }, '多图画廊'];
+    },
+    ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(ImageGridView) } : {}),
+    addStorage() {
+      return {
+        markdown: {
+          serialize(state: any, node: any) {
+            state.write(blockMarkdown({
+              type: 'image-grid',
+              cols: node.attrs.cols || 2,
+              caption: node.attrs.caption || '',
+              items: node.attrs.items || [],
+            }));
+            state.closeBlock(node);
+          },
+        },
+      };
+    },
+  });
   const image = TiptapImage.extend({
     addOptions() { return { ...this.parent?.(), onEdit, allowBase64: false }; },
-    addAttributes() { return { ...this.parent?.(), src: {default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('src')}, alt: {default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('alt')}, title: {default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('title')}, caption: { default: '', parseHTML: element => element.tagName === 'FIGURE' ? element.querySelector('figcaption')?.textContent || '' : element.getAttribute('data-caption') || '' }, width: {default: null, parseHTML: element => {const image = element.tagName === 'FIGURE' ? element.querySelector('img') : element;return imageDimension(image?.getAttribute('width') || (image as HTMLElement)?.style.width);}}, height: {default: null, parseHTML: element => {const image = element.tagName === 'FIGURE' ? element.querySelector('img') : element;return imageDimension(image?.getAttribute('height') || (image as HTMLElement)?.style.height);}} }; },
-    parseHTML() { return [{tag: 'figure', priority: 100, getAttrs: element => imageFigureAttributes(element as HTMLElement)}, ...(this.parent?.() || [])]; },
-    renderHTML({node}) { const image: any=['img',publicImageAttributes(node.attrs)]; return node.attrs.caption ? ['figure',image,['figcaption',{},node.attrs.caption]] : image; },
+    addAttributes() {
+      return {
+        ...this.parent?.(),
+        src: { default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('src') },
+        alt: { default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('alt') },
+        title: { default: null, parseHTML: element => (element.tagName === 'FIGURE' ? element.querySelector('img') : element)?.getAttribute('title') },
+        caption: { default: '', parseHTML: element => element.tagName === 'FIGURE' ? element.querySelector('figcaption')?.textContent || '' : element.getAttribute('data-caption') || '' },
+        size: { default: 'default', parseHTML: element => normalizeImageSize(element.getAttribute('data-size')) },
+        credit: { default: '', parseHTML: element => element.getAttribute('data-credit') || '' },
+        creditUrl: { default: '', parseHTML: element => element.getAttribute('data-credit-url') || '' },
+        width: { default: null, parseHTML: element => { const img = element.tagName === 'FIGURE' ? element.querySelector('img') : element; return imageDimension(img?.getAttribute('width') || (img as HTMLElement)?.style.width); } },
+        height: { default: null, parseHTML: element => { const img = element.tagName === 'FIGURE' ? element.querySelector('img') : element; return imageDimension(img?.getAttribute('height') || (img as HTMLElement)?.style.height); } },
+      };
+    },
+    parseHTML() { return [{ tag: 'figure', priority: 100, getAttrs: element => imageFigureAttributes(element as HTMLElement) }, ...(this.parent?.() || [])]; },
+    renderHTML({ node }) { const img: any = ['img', publicImageAttributes(node.attrs)]; return node.attrs.caption ? ['figure', img, ['figcaption', {}, node.attrs.caption]] : img; },
     ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(ImageView) } : {}),
     addProseMirrorPlugins() { return [...(this.parent?.() || []), UploadImagesPlugin({ imageClass: 'wiki-image-uploading' })]; },
-    addStorage() { return { markdown: { serialize(state: any, node: any) {
-      state.write(imageMarkdown(node.attrs)); state.closeBlock(node);
-    } } }; },
+    addStorage() {
+      return {
+        markdown: {
+          serialize(state: any, node: any) {
+            state.write(imageMarkdown(node.attrs));
+            state.closeBlock(node);
+          },
+        },
+      };
+    },
   });
   const alignedCell = (base: typeof TableCell | typeof TableHeader) => base.extend({
     addAttributes() { return { ...this.parent?.(), align: { default: null, parseHTML: element => {
@@ -251,7 +786,7 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
     TaskList, TaskItem.configure({ nested: true }),
     table.configure({ resizable: true, allowTableNodeSelection: true }), TableRow, alignedCell(TableCell), alignedCell(TableHeader),
     Placeholder.configure({ placeholder: '输入 / 插入内容', includeChildren: true }), CharacterCount,
-    SourceProvenance, inline, domain, image,
+    SourceProvenance, inline, domain, imageGrid, image,
     semanticMark('wikiSpoiler', 'span'), semanticMark('wikiAbbr', 'abbr', 'title'), semanticMark('wikiKbd', 'kbd'), semanticMark('wikiTime', 'time', 'datetime'), semanticMark('wikiSmall', 'small'), semanticMark('wikiSub', 'sub'), semanticMark('wikiSup', 'sup'),
     ...(withViews && withDragHandle ? [GlobalDragHandle.configure({ dragHandleWidth: 20, scrollTreshold: 0 }), WikiDragScrolling] : []),
     Markdown.configure({ html: true, tightLists: true, transformPastedText: true, transformCopiedText: true }),

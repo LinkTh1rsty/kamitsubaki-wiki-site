@@ -61,7 +61,7 @@ export class LocalArticleService {
  private async prepare(snapshot:ArticleSnapshot,account:ReviewAccount,images:Record<string,ArticleImage>={}) {
   validateArticleContent(snapshot.content);
   const content=structuredClone(snapshot.content);content.title=content.title.trim();content.summary=content.summary.trim();const attachments:ReviewAttachment[]=[];
-  const refs=(content.mediaRefs||[]).map(ref=>{const note=images[articleImageUrl(ref)];if(!note)return ref;validateArticleImage(note);return {...ref,...Object.fromEntries(['alt','caption','author','sourceTitle','sourceUrl','rightsBasis','rightsEvidence'].map(key=>[key,String((note as any)[key]||'')]))};});
+  const refs=(content.mediaRefs||[]).map(ref=>{const note=images[articleImageUrl(ref)];if(!note)return ref;validateArticleImage(note);return {...ref,...Object.fromEntries(['alt','caption','author','sourceTitle','sourceUrl','rightsBasis','rightsEvidence'].map(key=>[key,String((note as any)[key]||'')])),...(note.syncToGallery!==undefined?{syncToGallery:Boolean(note.syncToGallery)}:{}),...(Number.isInteger(note.width)&&note.width!>0&&Number.isInteger(note.height)&&note.height!>0?{width:note.width,height:note.height}:{})};});
   const identities=new Set(refs.map(ref=>ref.galleryId?'gallery:'+ref.galleryId:'asset:'+ref.assetId));
   if(snapshot.attachments.some(asset=>asset.staged&&asset.staged.ownerId!==account.id))throw new ArticleError('图片属于另一位上传者，请切回原账号或重新选择图片。',409);
   for(const asset of snapshot.attachments)if(asset.url.startsWith('/images/novel-prototype/'))identities.add('asset:'+(asset.url.match(/\/([a-f0-9]{64})\./)?.[1]||asset.url));
