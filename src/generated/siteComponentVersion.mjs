@@ -1,2 +1,2 @@
 // Generated from the shared UI build.
-export const siteComponentVersion="04a3b8a49a8ba0e2";
+export const siteComponentVersion="f2c1feaf42e96b98";
