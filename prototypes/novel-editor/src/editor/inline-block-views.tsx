@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { NodeViewWrapper, type NodeViewProps } from '@tiptap/react';
 import {
   ArrowDown, ArrowUp, ChevronDown, ChevronRight, Clock, FileText, Music2,
-  Pencil, Play, Plus, Sigma, Trash2, Tv, Ungroup,
+  Pencil, Play, Plus, Sigma, Trash2, Tv, Ungroup, UserRound, X,
 } from 'lucide-react';
 import katex from 'katex';
 import { Button } from '@/components/ui/button';
@@ -297,6 +297,7 @@ function InlineLyricsEditor({
 export function InlineBlockView(props: NodeViewProps) {
   const data = props.node.attrs.data as WikiBlockData;
   const [openDetails, setOpenDetails] = useState(true);
+  const [speechRolePanelOpen, setSpeechRolePanelOpen] = useState(false);
   const [editing, setEditing] = useState(() => {
     if (data.type === 'media' && !data.url) return true;
     if (data.type === 'media-switcher' && !(data.items || []).some((item: any) => item?.url)) return true;
@@ -314,7 +315,7 @@ export function InlineBlockView(props: NodeViewProps) {
     return <NodeViewWrapper className="speech-registry-node" contentEditable={false} aria-hidden="true" />;
   }
 
-  // 1. Speech block: inline role switcher + direct borderless prose editing + one-click next turn
+  // 1. Speech block: clean reader-identical two-column dialogue, click byline or hover pill to edit speaker
   if (data.type === 'speech') {
     const insertNextSpeech = () => {
       const pos = props.getPos();
@@ -335,44 +336,83 @@ export function InlineBlockView(props: NodeViewProps) {
         .run();
     };
     return (
-      <NodeViewWrapper className="speech-editor-block wiki-inline-block-card" contentEditable={false} data-wiki-block="speech">
-        <div className="wiki-speech-inline-head" onMouseDown={(e) => e.stopPropagation()}>
-          <SpeechRoleSelect
-            editor={props.editor}
-            value={data.roleId || ''}
-            onChange={(roleId) => patchData({ roleId })}
-          />
-          <div className="wiki-speech-inline-actions">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="h-7 gap-1 px-2 text-[11px]"
-              title="在下方继续插入下一段对谈（多角色自动轮换）"
-              onClick={insertNextSpeech}
-            >
-              <Plus className="size-3" />
-              下一段
-            </Button>
-            <Button
-              type="button"
-              size="icon-xs"
-              variant="ghost"
-              aria-label="删除对谈发言块"
-              onClick={() => props.deleteNode()}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
+      <NodeViewWrapper
+        className="speech-editor-block speech-editor-block--seamless"
+        contentEditable={false}
+        data-wiki-block="speech"
+        data-role-open={speechRolePanelOpen || undefined}
+      >
+        <div className="wiki-speech-float-actions" onMouseDown={(e) => e.stopPropagation()}>
+          <button
+            type="button"
+            className="wiki-speech-float-btn"
+            aria-expanded={speechRolePanelOpen}
+            title="切换或编辑发言角色"
+            onClick={() => setSpeechRolePanelOpen((prev) => !prev)}
+          >
+            <UserRound className="size-3" />
+            <span>{speechRolePanelOpen ? '收起角色' : '角色'}</span>
+          </button>
+          <button
+            type="button"
+            className="wiki-speech-float-btn"
+            title="在下方插入下一段对谈（多角色自动轮换）"
+            onClick={insertNextSpeech}
+          >
+            <Plus className="size-3" />
+            <span>下一段</span>
+          </button>
+          <button
+            type="button"
+            className="wiki-speech-float-btn wiki-speech-float-btn--danger"
+            aria-label="删除对谈发言块"
+            title="删除此段发言"
+            onClick={() => props.deleteNode()}
+          >
+            <Trash2 className="size-3" />
+          </button>
         </div>
-        <SpeechBlockPreview editor={props.editor} roleId={data.roleId}>
-          <InlineNestedEditor
-            value={String(data.text || '')}
-            locale={data.locale || 'zh'}
-            placeholder="直接输入角色发言内容…"
-            onChange={(text) => patchData({ text })}
-          />
-        </SpeechBlockPreview>
+
+        <div
+          className="wiki-speech-seamless-wrap"
+          onClick={(e) => {
+            const target = e.target as HTMLElement | null;
+            if (target?.closest('.wiki-speech-byline') && !target.closest('a')) {
+              e.stopPropagation();
+              setSpeechRolePanelOpen((prev) => !prev);
+            }
+          }}
+        >
+          <SpeechBlockPreview editor={props.editor} roleId={data.roleId}>
+            <InlineNestedEditor
+              value={String(data.text || '')}
+              locale={data.locale || 'zh'}
+              placeholder="直接输入角色发言内容…"
+              onChange={(text) => patchData({ text })}
+            />
+          </SpeechBlockPreview>
+        </div>
+
+        {speechRolePanelOpen ? (
+          <div className="wiki-speech-role-popover" onMouseDown={(e) => e.stopPropagation()}>
+            <div className="wiki-speech-role-popover-head">
+              <span>发言角色设置</span>
+              <button
+                type="button"
+                className="wiki-speech-float-btn"
+                aria-label="关闭角色设置"
+                onClick={() => setSpeechRolePanelOpen(false)}
+              >
+                <X className="size-3" />
+              </button>
+            </div>
+            <SpeechRoleSelect
+              editor={props.editor}
+              value={data.roleId || ''}
+              onChange={(roleId) => patchData({ roleId })}
+            />
+          </div>
+        ) : null}
       </NodeViewWrapper>
     );
   }

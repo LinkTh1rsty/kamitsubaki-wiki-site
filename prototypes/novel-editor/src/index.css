@@ -2164,33 +2164,128 @@ html:has(> body > #root > .wiki-workbench--calm) #root {
   border-top: 1px solid var(--calm-hairline);
 }
 .wiki-nested-inline-prose {
-  font-size: 14.5px !important;
-  line-height: 1.75 !important;
-  min-height: 32px !important;
+  font-family: 'Noto Serif SC Variable', 'Noto Sans JP Variable', serif;
+  font-size: 16px;
+  line-height: 1.95;
+  min-height: 32px;
   outline: 0;
 }
-.wiki-nested-inline-prose > :first-child { margin-top: 6px; }
-.wiki-nested-inline-prose > :last-child { margin-bottom: 4px; }
+.wiki-inline-details-body .wiki-nested-inline-prose {
+  font-size: 15px;
+  line-height: 1.85;
+}
+.wiki-prose.wiki-nested-inline-prose > :first-child,
+.wiki-prose.wiki-nested-inline-prose p:first-child { margin-top: 0; }
+.wiki-prose.wiki-nested-inline-prose > :last-child,
+.wiki-prose.wiki-nested-inline-prose p:last-child { margin-bottom: 0; }
+.wiki-prose.wiki-nested-inline-prose p { margin: 10px 0; }
 
-.wiki-speech-inline-head {
+/* Seamless reader-faithful speech block (no heavy boxed chrome; hover reveals lightweight action strip) */
+.speech-editor-block--seamless {
+  position: relative;
+  margin-block: 22px;
+  padding: 6px 8px;
+  margin-inline: -8px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+.speech-editor-block--seamless:hover,
+.speech-editor-block--seamless:focus-within,
+.speech-editor-block--seamless[data-role-open] {
+  background: color-mix(in srgb, var(--calm-surface) 42%, transparent);
+  border-color: var(--calm-hairline);
+}
+.speech-editor-block--seamless.ProseMirror-selectednode {
+  outline: none;
+  border-color: color-mix(in srgb, var(--primary) 55%, transparent);
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+.speech-editor-block--seamless .wiki-speech {
+  margin: 0;
+  align-items: start;
+}
+.speech-editor-block--seamless .wiki-speech-byline {
+  cursor: pointer;
+  padding-block: 2px;
+  border-radius: 6px 0 0 6px;
+  transition: background-color 140ms ease;
+}
+.speech-editor-block--seamless .wiki-speech-byline:hover {
+  background: color-mix(in srgb, var(--foreground) 5%, transparent);
+}
+.speech-editor-block--seamless .wiki-speech-body {
+  padding-right: 0;
+  padding-top: 3px;
+}
+.wiki-speech-float-actions {
+  position: absolute;
+  top: -12px;
+  right: 8px;
+  z-index: 5;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 7px;
+  border: 1px solid var(--calm-hairline-strong);
+  background: var(--popover);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.14);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms ease;
+}
+.speech-editor-block--seamless:hover .wiki-speech-float-actions,
+.speech-editor-block--seamless:focus-within .wiki-speech-float-actions,
+.speech-editor-block--seamless[data-role-open] .wiki-speech-float-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+.wiki-speech-float-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--muted-foreground);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.wiki-speech-float-btn:hover {
+  background: var(--muted);
+  color: var(--foreground);
+}
+.wiki-speech-float-btn--danger:hover {
+  color: var(--destructive);
+}
+.wiki-speech-role-popover {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--calm-hairline-strong);
+  background: var(--background);
+}
+.wiki-speech-role-popover-head {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-  padding-bottom: 8px;
-  border-bottom: 1px dashed var(--calm-hairline);
+  margin-bottom: 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted-foreground);
 }
-.wiki-speech-inline-head .speech-role-select {
-  flex: 1;
-  min-width: 0;
-}
-.wiki-speech-inline-head .speech-role-select-row {
+.wiki-speech-role-popover .speech-role-select-row {
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.wiki-speech-inline-head .speech-select-label {
+.wiki-speech-role-popover .speech-select-label {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2200,7 +2295,7 @@ html:has(> body > #root > .wiki-workbench--calm) #root {
   flex: 0 1 auto;
   min-width: 0;
 }
-.wiki-speech-inline-head .speech-select-label select {
+.wiki-speech-role-popover .speech-select-label select {
   min-height: 28px;
   height: 28px;
   padding: 0 26px 0 9px;
@@ -2210,36 +2305,17 @@ html:has(> body > #root > .wiki-workbench--calm) #root {
   color: var(--foreground);
   font-size: 12.5px;
   font-weight: 500;
-  max-width: 210px;
+  max-width: 220px;
 }
-.wiki-speech-inline-head .speech-role-select-row > button {
+.wiki-speech-role-popover .speech-role-select-row > button {
   margin-bottom: 0;
   width: 28px;
   height: 28px;
 }
-.wiki-speech-inline-head .speech-inline-role-editor {
-  margin-top: 8px;
-  padding: 10px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--calm-hairline-strong);
-  background: var(--background);
-}
-.wiki-speech-inline-actions {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex-shrink: 0;
-}
-.speech-editor-block.wiki-inline-block-card {
-  border-radius: 10px;
-  padding: 12px 14px;
-  border: 1px solid var(--calm-hairline);
-  background: color-mix(in srgb, var(--calm-surface) 55%, transparent);
-}
-.speech-editor-block.wiki-inline-block-card.ProseMirror-selectednode {
-  outline: none;
-  border-color: var(--primary);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 45%, transparent);
+.wiki-speech-role-popover .speech-inline-role-editor {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--calm-hairline);
 }
 .speech-import-dialog[data-slot="dialog-content"] {
   border-radius: 12px;

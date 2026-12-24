@@ -692,7 +692,14 @@ export function createWikiExtensions(onEdit?: EditNode, withViews = true, withDr
     renderHTML({ node }) { return ['div', { 'data-wiki-block-data': encodeURIComponent(JSON.stringify(node.attrs)) }, blockLabels[node.attrs.data.type] || 'Wiki 内容']; },
     ...(withViews ? { addNodeView: () => ReactNodeViewRenderer(InlineBlockView) } : {}),
     addStorage() { return { markdown: { serialize(state: any, node: any) {
-      state.write(node.attrs.edited ? blockMarkdown(node.attrs.data, node.attrs.data.locale || 'zh') : node.attrs.source || blockMarkdown(node.attrs.data)); state.closeBlock(node);
+      const data = node.attrs.data;
+      const safeData = data?.type === 'speech' && !data.roleId ? { ...data, roleId: 'speaker_1' } : data;
+      try {
+        state.write(node.attrs.edited ? blockMarkdown(safeData, safeData?.locale || 'zh') : node.attrs.source || blockMarkdown(safeData));
+      } catch {
+        state.write(node.attrs.source || (safeData?.type === 'speech' ? `:::speech speaker_1\n${safeData.text || ''}\n:::` : ''));
+      }
+      state.closeBlock(node);
     } } }; },
   });
   const imageGrid = Node.create({

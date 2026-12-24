@@ -504,13 +504,14 @@ export default function App() {
   const localSaveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const cloudSyncTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
-  const liveSource = useCallback(
-    () =>
-      editorRef.current && contextRef.current
-        ? exportWikiDocument(editorRef.current, contextRef.current, metadataRef.current)
-        : recordRef.current.source,
-    [],
-  );
+  const liveSource = useCallback(() => {
+    if (!editorRef.current || !contextRef.current) return recordRef.current.source;
+    try {
+      return exportWikiDocument(editorRef.current, contextRef.current, metadataRef.current);
+    } catch {
+      return recordRef.current.source;
+    }
+  }, []);
 
   const refreshVaultLists = useCallback(async (docKey?: string) => {
     const key = docKey || recordRef.current.key;
