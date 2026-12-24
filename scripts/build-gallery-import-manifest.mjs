@@ -3,8 +3,14 @@ import {createHash} from 'node:crypto';
 import {join,relative,resolve,isAbsolute,sep} from 'node:path';
 import YAML from 'yaml';
 import entities from '../src/data/gallery-entities.json' with {type:'json'};
+import {GALLERY_PUBLIC_ORIGIN} from '../src/lib/galleryConfig.mjs';
 
 const contentRoot=resolve('src/content'),publicRoot=resolve('public'),entityIds=new Set(entities.map(entity=>entity.id));
+const managedMediaPrefixes=[
+ `${(process.env.PUBLIC_GALLERY_R2_URL||GALLERY_PUBLIC_ORIGIN).replace(/\/$/,'')}/`,
+ `${GALLERY_PUBLIC_ORIGIN.replace(/\/$/,'')}/`,
+ 'https://api.kamitsubaki.wiki/',
+];
 async function walk(dir){const result=[];for(const entry of await readdir(dir,{withFileTypes:true})){const path=join(dir,entry.name);if(entry.isDirectory())result.push(...await walk(path));else if(entry.name.endsWith('.md'))result.push(path.replaceAll('\\','/'));}return result;}
 async function walkImages(dir){const result=[];for(const entry of await readdir(dir,{withFileTypes:true})){const path=join(dir,entry.name);if(entry.isDirectory())result.push(...await walkImages(path));else if(/\.(?:png|jpe?g|webp|gif|avif)$/i.test(entry.name))result.push(path.replaceAll('\\','/'));}return result;}
 const digest=value=>createHash('sha256').update(value).digest('hex');
@@ -17,7 +23,7 @@ for(const path of (await walk(contentRoot)).sort()){
  for(const id of [data.primaryArtist,data.artist,data.group,...(Array.isArray(data.performers)?data.performers:[]).map(performer=>typeof performer==='string'?performer:performer?.entity)])if(entityIds.has(id))suggestions.add(id);
  for(const relation of data.relations||[])if(entityIds.has(relation.target))suggestions.add(relation.target);
  for(const sourceUrl of new Set(matches)){
-  if(sourceUrl.startsWith('/images/contributors/')||sourceUrl.startsWith('/images/contributions/')||/placehold\.co|placeholder/i.test(sourceUrl))continue;
+  if(sourceUrl.startsWith('/images/contributors/')||sourceUrl.startsWith('/images/contributions/')||managedMediaPrefixes.some(prefix=>sourceUrl.startsWith(prefix))||/placehold\.co|placeholder/i.test(sourceUrl))continue;
   let hash=null;if(sourceUrl.startsWith('/images/')){const file=resolve(publicRoot,'.'+sourceUrl),local=relative(publicRoot,file);if(local==='..'||local.startsWith('..'+sep)||isAbsolute(local))continue;try{hash=digest(await readFile(file));}catch{missing.push({sourceUrl,contentPath});continue;}}
   const key=hash||'url-'+digest(sourceUrl);let item=sources.get(key);
   if(!item){item={id:'asset-'+key.slice(0,64),sourceUrl,sha256:hash,references:[],suggestedEntities:[]};sources.set(key,item);}
