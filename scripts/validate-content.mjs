@@ -23,4 +23,5 @@ for(const item of data.gallery){check(stableIdPattern.test(item.id)&&!ids.has(it
 // V3 migration body hash verification is a manual historical audit (`pnpm audit:v3-migration`)
 // so ongoing community edits are validated by schema, taxonomy, links, and review rather than frozen hashes.
 const totals={entities:r.entities.size,events:data.events.length,gallery:data.gallery.length};
-await mkdir('docs/v3/reports',{recursive:true});await writeFile('docs/v3/reports/validation.json',JSON.stringify({...totals,errors,warnings},null,2));console.log(JSON.stringify({...totals,errors:errors.length,warnings:warnings.length},null,2));for(const e of errors.slice(0,30))console.error(e);process.exitCode=errors.length?1:0;
+const reportDir=process.argv.includes('--write-report')?'docs/v3/reports':'.local';
+await mkdir(reportDir,{recursive:true});await writeFile(`${reportDir}/validation.json`,JSON.stringify({...totals,errors,warnings},null,2));console.log(JSON.stringify({...totals,errors:errors.length,warnings:warnings.length},null,2));for(const e of errors.slice(0,30))console.error(e);process.exitCode=errors.length?1:0;
