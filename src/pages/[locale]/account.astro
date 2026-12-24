@@ -419,6 +419,10 @@ const cloudmailUi = locale === 'ja'
               <p>{c.deleteNote}</p>
               <form data-deletion-form>
                 <label>{c.deleteConfirm}<WorkspaceControl name="confirmation" required pattern="DELETE" autocomplete="off"/></label>
+                <label data-deletion-factor-field hidden>
+                  {locale==='en'?'Authenticator code or recovery code':locale==='ja'?'認証コードまたは復旧コード':'6 位验证器动态码或恢复码'}
+                  <WorkspaceControl name="factor" autocomplete="one-time-code" placeholder="000000 / XXXX-XXXX"/>
+                </label>
                 <WorkspaceButton class="account-button account-button--danger" type="submit">{c.requestDelete}</WorkspaceButton>
               </form>
             </details>

@@ -41,6 +41,11 @@ export function resetSecurity(host){
  const mounted=securityByHost.get(host);
  if(mounted){mounted.destroy();securityByHost.delete(host);}
 }
+export async function promptSecuritySudo(host){
+ const mounted=await mountSecurity(host);
+ if(!mounted||typeof mounted.requestSudo!=='function')return false;
+ return mounted.requestSudo();
+}
 const menus=new WeakMap();
 export async function openAccountComponentMenu(trigger){
  const existing=menus.get(trigger);if(existing){existing.open();return;}
