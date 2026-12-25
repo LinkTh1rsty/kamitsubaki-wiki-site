@@ -50,6 +50,17 @@ const skipLabel=resolveLocaleCopy({zh:'点击任意位置跳过 · Esc',en:'Clic
   </div>
   <WorkspaceButton class="site-intro__skip" type="button">{skipLabel}</WorkspaceButton>
 </div>
+<script is:inline>
+(() => {
+  if (!document.documentElement.classList.contains('site-intro-enabled')) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const video = document.querySelector('[data-site-intro-video]');
+  if (video instanceof HTMLVideoElement) {
+    video.preload = 'auto';
+    video.load();
+  }
+})();
+</script>
 
 <style>
   .site-intro{cursor:pointer}
@@ -63,10 +74,15 @@ const skipLabel=resolveLocaleCopy({zh:'点击任意位置跳过 · Esc',en:'Clic
     z-index: 1000000;
     display: none;
     overflow: hidden;
-    background: #ffffff;
+    background: #000000;
     opacity: 1;
     visibility: visible;
     animation: siteIntroBackdropDark var(--site-intro-duration) linear both;
+    animation-play-state: paused;
+  }
+
+  .site-intro.is-playing {
+    animation-play-state: running;
   }
 
   :global(html.site-intro-enabled) .site-intro {
@@ -80,6 +96,7 @@ const skipLabel=resolveLocaleCopy({zh:'点击任意位置跳过 · Esc',en:'Clic
   }
 
   :global(html[data-theme='light']) .site-intro {
+    background: #ffffff;
     animation-name: siteIntroBackdropLight;
   }
 
@@ -102,10 +119,19 @@ const skipLabel=resolveLocaleCopy({zh:'点击任意位置跳过 · Esc',en:'Clic
     object-fit: contain;
     object-position: center;
     pointer-events: none;
+    opacity: 0;
+    transition: opacity 180ms ease;
+    filter: contrast(1.06) brightness(1.03);
+    mix-blend-mode: multiply;
+  }
+
+  .site-intro.is-playing .site-intro__video {
+    opacity: 1;
   }
 
   :global(html:not([data-theme='light'])) .site-intro__video {
-    filter: invert(1);
+    filter: invert(1) contrast(1.08) brightness(0.97);
+    mix-blend-mode: screen;
   }
 
   .site-intro__video::-webkit-media-controls {

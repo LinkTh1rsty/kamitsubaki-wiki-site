@@ -614,7 +614,7 @@ test('overseas maps use catalog translations and canonical names and display mat
     locations: params => ({US: {subdivisions: [
       {code: 'AK', name: 'Alaska', native: 'Down'}, {code: 'AR', name: 'Arkansas', native: 'Arkansa'},
       {code: 'OK', name: 'Oklahoma', native: 'Oklahola'}, {code: 'CA', name: 'California', native: '加州', translations: {zh: '加利福尼亚州'}},
-      {code: 'NY', name: 'New York', native: '纽约州'},
+      {code: 'NY', name: 'New York', native: '纽约州'}, {code: 'AE', name: 'Armed Forces Europe'},
     ]}, KR: {subdivisions: [{code: '11', name: 'Seoul'}, {code: '26', name: 'Busan'}]},
     MY: {subdivisions: [{code: '14', name: 'Kuala Lumpur'}, {code: '10', name: 'Selangor'}]},
     })[params.get('country')] || {countries: [{code: 'US'}, {code: 'KR'}, {code: 'MY'}]},
@@ -623,7 +623,12 @@ test('overseas maps use catalog translations and canonical names and display mat
     initNearbyGroupsMode(query('main'));
     await waitFor(() => query('[data-subdivision="US-CA"][data-has-events]'));
     const labels = [...query('[data-group-territories]').querySelectorAll('[data-subdivision]')].map(node => node.textContent.split(' · ')[0]);
-    assert.deepEqual(labels, ['Alaska', 'Arkansas', 'Oklahoma', '加利福尼亚州', '纽约州']);
+    assert.deepEqual(labels, ['Alaska', '加利福尼亚州']);
+    const otherPicker = query('[data-group-subdivision-picker]');
+    assert.ok(otherPicker, 'zero-result subdivisions are collapsed into a compact selector');
+    const collapsedOptions = [...otherPicker.options].map(opt => opt.textContent);
+    assert.ok(collapsedOptions.includes('Arkansas') && collapsedOptions.includes('纽约州'));
+    assert.ok(!collapsedOptions.includes('Armed Forces Europe'), 'military postal codes are excluded');
     assert.equal(query('[data-subdivision="US-AK"]').dataset.level, '2');
     const picker = query('[data-group-country]');
     await waitFor(() => picker.querySelector('[value="KR"]'));
@@ -668,19 +673,16 @@ test('overseas selection reuses cached tiles and only vector maps show the regio
     await waitFor(() => tiles.textContent === copy.loading);
     assert.equal(hint.hidden, true);
     response.resolve({subdivisions: [{code: 'CA', name: 'California'}, {code: 'NY', name: 'New York'}]});
-    await waitFor(() => hasTile('CA'));
-    observer.observe(tiles, {childList: true});
-    for (const [code, pressed] of [['CA', 'true'], ['NY', 'true'], ['NY', 'false']]) {
-      hasTile(code).click();
-      await waitFor(() => hasTile(code)?.getAttribute('aria-pressed') === pressed);
-      await settle();
-      assert.equal(hint.hidden, true);
-      assert.equal(hint.textContent, '');
-      if (pressed === 'true') assert.ok(query('[data-group-legend] [data-current]'));
-    }
-    assert.deepEqual(emptyStates, []);
+    await waitFor(() => query('[data-group-subdivision-picker]'));
+    assert.equal(hasTile('CA'), null, 'zero-result subdivisions stay out of tile buttons until selected');
+    const subPicker = query('[data-group-subdivision-picker]');
+    subPicker.value = 'US-CA';
+    subPicker.dispatchEvent(new dom.window.Event('change'));
+    await waitFor(() => hasTile('CA')?.getAttribute('aria-pressed') === 'true');
+    await settle();
+    assert.equal(hint.hidden, true);
+    assert.equal(hint.textContent, '');
     assert.equal(seen.filter(url => url.pathname.endsWith('/locations') && url.searchParams.get('country') === 'US').length, 1);
-    observer.disconnect();
 
     query('[data-group-region="online"]').click();
     await waitFor(() => !query('.nearby-group-tiles'));

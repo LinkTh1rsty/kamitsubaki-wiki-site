@@ -16,6 +16,7 @@ import {getSupportData} from '../../lib/support';
 import {renderSupportData} from '../../lib/supportView.mjs';
 import {supportExperienceCopy} from '../../lib/supportExperienceCopy.mjs';
 import '../../styles/support.css';
+import '../../styles/supportQr.css';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale??defaultLocale,homeContent=getLocalizedSite(await getCollection('site'),locale,defaultLocale),copy=getSupportCopy(locale),c=supportExperienceCopy(locale);
 const apiBase=import.meta.env.PUBLIC_SUPPORT_API_BASE||import.meta.env.PUBLIC_AI_OBSERVER_API_BASE||'https://api.kamitsubaki.wiki';

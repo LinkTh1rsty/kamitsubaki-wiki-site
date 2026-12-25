@@ -3,7 +3,7 @@ import { communityGroupRegionNames, communityGroupsCopy } from '../lib/community
 import { communityGroupsApi } from '../lib/communityGroups/client.mjs';
 import { nearbyCopy } from '../lib/nearbyCopy.mjs';
 import { communityGroupCard, groupButton, groupElement } from '../lib/communityGroupCard.js';
-import { CHINA_GROUP_REGIONS, isGroupCountry, isGroupSubdivision, groupSubdivisionCode, GROUP_PLATFORMS } from '../lib/communityGroupsSchema.mjs';
+import { CHINA_GROUP_REGIONS, isGroupCountry, isGroupSubdivision, isValidGroupTag, groupSubdivisionCode, GROUP_PLATFORMS, GROUP_SIZE_TIERS, GROUP_TAGS } from '../lib/communityGroupsSchema.mjs';
 import { convertChineseValue } from '../lib/traditionalChinese.mjs';
 import { addDays } from '../lib/activityCenterState.mjs';
 import { activityCopy } from '../lib/activityCopy.mjs';
@@ -15,7 +15,18 @@ const mapBounds = new WeakMap();
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 const vectorCountries = ['CN', 'JP'];
 const chinaTerritories = CHINA_GROUP_REGIONS.slice(1);
-const quickRegions = new Set([...vectorCountries, ...chinaTerritories, 'online']);
+const quickRegions = new Set([...vectorCountries, ...chinaTerritories, 'online', 'all']);
+const HIDDEN_OVERSEAS_SUBDIVISIONS = new Set(['US-AA', 'US-AE', 'US-AP']);
+const OVERSEAS_ZH_NAMES = Object.freeze({
+  'US-AS': '美属萨摩亚',
+  'US-GU': '关岛',
+  'US-MP': '北马里亚纳群岛',
+  'US-PR': '波多黎各',
+  'US-UM': '美国本土外小岛屿',
+  'US-VI': '美属维尔京群岛',
+  'US-DC': '华盛顿哥伦比亚特区',
+});
+const VALID_REGION_GROUPS = new Set(['cn', 'jp', 'overseas', 'cross_region']);
 const mapCountry = country => chinaTerritories.includes(country) ? 'CN' : country;
 const territoryCountry = code => code?.startsWith('CN-') && chinaTerritories.includes(code.slice(3)) ? code.slice(3) : '';
 const mapSubdivision = (country, subdivision) => chinaTerritories.includes(country) ? `CN-${country}` : subdivision;
@@ -240,11 +251,24 @@ export function readNearbyMode(params) {
 export function readGroupsLocation(params) {
   const rawCountry = params.get('country');
   const rawSubdivision = params.get('subdivision') || '';
-  const requestedCountry = rawCountry === 'online' || isGroupCountry(rawCountry) ? rawCountry
+  const viewAll = params.get('view') === 'all' || rawCountry === 'all';
+  const requestedCountry = viewAll ? 'all'
+    : rawCountry === 'online' || isGroupCountry(rawCountry) ? rawCountry
     : isGroupSubdivision(rawSubdivision) ? rawSubdivision.slice(0, 2) : 'CN';
   const country = (requestedCountry === 'CN' && territoryCountry(rawSubdivision)) || requestedCountry;
   return {country, subdivision: isGroupSubdivision(rawSubdivision, country) ? rawSubdivision : '',
     q: (params.get('q') || '').slice(0, 140), platform: GROUP_PLATFORMS.includes(params.get('platform')) ? params.get('platform') : ''};
+}
+function readGroupsExtraFilters(params, country) {
+  const rawRegionGroup = params.get('regionGroup') || '';
+  const regionGroup = VALID_REGION_GROUPS.has(rawRegionGroup)
+    ? rawRegionGroup
+    : country === 'online' ? 'cross_region' : '';
+  const rawSize = params.get('sizeTier') || '';
+  const sizeTier = GROUP_SIZE_TIERS.includes(rawSize) ? rawSize : '';
+  const rawTag = params.get('tag') || '';
+  const tag = isValidGroupTag(rawTag) ? rawTag : '';
+  return {regionGroup, sizeTier, tag};
 }
 
 async function request(api, path, params, signal) {
@@ -256,7 +280,7 @@ async function request(api, path, params, signal) {
   const timeout = setTimeout(cancel, 12000);
   try {
     const response = await fetch(api + path + (query.size ? '?' + query : ''), {
-      credentials: 'include', headers: {Accept: 'application/json'}, signal: controller.signal,
+      credentials: 'omit', headers: {Accept: 'application/json'}, signal: controller.signal,
     });
     const data = await response.json().catch(() => null);
     if (!response.ok || !data) {
@@ -348,15 +372,28 @@ export function initNearbyGroupsMode(root) {
   const clear = get('[data-group-clear]');
   const registerLinks = [...root.querySelectorAll('[data-group-register], [data-group-empty-register]')];
   const emptyCta = get('[data-group-empty-cta]');
+  const layoutEl = get('[data-groups-layout]');
+  const mapPanel = get('[data-group-map-panel]');
+  const allFiltersWrap = get('[data-group-all-filters]');
+  const regionGroupSelect = get('[data-group-region-group]');
+  const sizeTierSelect = get('[data-group-size-tier]');
+  const tagFiltersWrap = get('[data-group-tag-filters]');
+  const resetFiltersBtn = get('[data-group-reset-filters]');
   const initial = new URL(location.href).searchParams;
   let state = readGroupsLocation(initial);
+  let filters = readGroupsExtraFilters(initial, state.country);
+  if (state.country === 'online' && allFiltersWrap) {
+    state = {...state, country: 'all', subdivision: ''};
+    filters = {...filters, regionGroup: filters.regionGroup || 'cross_region'};
+  }
+  let lastOverseasContext = null;
   let usersLoading, groupsStarted = false;
   let listController, eventsController, eventsKey, stopObserving, nextOffset = null, searchTimer;
   let activeReport, zoomLocked = true, mapCanvas, geometry, viewBox, glide, drag, suppressClick = false;
   let outline, badgeLayer, hovered, focusedRegion, pointerX, pointerY;
   const subdivisionButtons = new Map();
   let overseas = quickRegions.has(state.country) ? 'US' : state.country;
-  const emptyFacets = {subdivisions: [], countries: [], onlineGroupCount: 0};
+  const emptyFacets = {subdivisions: [], countries: [], onlineGroupCount: 0, tags: []};
   const knownEvents = new Map();
   const communityEvents = new Map();
   const cityLookups = new Map();
@@ -368,9 +405,22 @@ export function initNearbyGroupsMode(root) {
     return {from: addDays(today, -1), to: addDays(today, EVENT_WINDOW_DAYS)};
   };
 
+  const isDirectoryAll = () => state.country === 'all';
+
   function writeUrl() {
     const url = new URL(location.href);
-    for (const [key, value] of Object.entries({mode: root.dataset.nearbyMode, ...state})) {
+    const paramsMap = {
+      mode: root.dataset.nearbyMode,
+      view: isDirectoryAll() ? 'all' : '',
+      country: isDirectoryAll() ? '' : state.country,
+      subdivision: isDirectoryAll() ? '' : state.subdivision,
+      q: state.q,
+      platform: state.platform,
+      regionGroup: isDirectoryAll() ? filters.regionGroup : '',
+      sizeTier: isDirectoryAll() ? filters.sizeTier : '',
+      tag: isDirectoryAll() ? filters.tag : '',
+    };
+    for (const [key, value] of Object.entries(paramsMap)) {
       if (value) url.searchParams.set(key, value);
       else url.searchParams.delete(key);
     }
@@ -647,6 +697,11 @@ export function initNearbyGroupsMode(root) {
     else entry.node.textContent = describe(entry.label, entry.count, events);
   }
   function refreshEventDecorations() {
+    if (lastOverseasContext && !mapCanvas && !isDirectoryAll() && state.country !== 'online') {
+      const {facets, results, catalog} = lastOverseasContext;
+      drawTerritories(null, facets, results, catalog);
+      return;
+    }
     for (const entry of subdivisionButtons.values()) paint(entry);
     updateHighlight();
   }
@@ -751,18 +806,81 @@ export function initNearbyGroupsMode(root) {
     territories.replaceChildren(canvas);
   }
 
+  function localizedOverseasName(code, region, fallback) {
+    if (locale.startsWith('zh') && OVERSEAS_ZH_NAMES[code]) {
+      return convertChineseValue(OVERSEAS_ZH_NAMES[code], locale);
+    }
+    return catalogLocationName(region, locale) || fallback || code;
+  }
+
+  function renderTagFilters(facets) {
+    if (!tagFiltersWrap) return;
+    if (!isDirectoryAll()) {
+      tagFiltersWrap.hidden = true;
+      return;
+    }
+    const facetTags = Array.isArray(facets?.tags) ? facets.tags : [];
+    const seen = new Set();
+    const list = [];
+    for (const entry of facetTags) {
+      if (!entry?.tag || seen.has(entry.tag)) continue;
+      seen.add(entry.tag);
+      list.push({tag: entry.tag, count: entry.groupCount || 0});
+    }
+    for (const preset of GROUP_TAGS) {
+      if (!seen.has(preset)) {
+        seen.add(preset);
+        list.push({tag: preset, count: 0});
+      }
+    }
+    const visible = list.filter(item => item.count > 0 || item.tag === filters.tag).slice(0, 14);
+    const itemsToShow = visible.length ? visible : GROUP_TAGS.slice(0, 8).map(tag => ({tag, count: 0}));
+    const buttons = [];
+    const allBtn = groupButton(c.all);
+    allBtn.dataset.groupTag = '';
+    allBtn.setAttribute('aria-pressed', String(!filters.tag));
+    allBtn.onclick = () => {
+      filters = {...filters, tag: ''};
+      writeUrl();
+      void refresh();
+    };
+    buttons.push(allBtn);
+    for (const {tag, count} of itemsToShow) {
+      const label = (c[tag] || tag) + (count > 0 ? ` (${count})` : '');
+      const btn = groupButton(label);
+      btn.dataset.groupTag = tag;
+      btn.setAttribute('aria-pressed', String(filters.tag === tag));
+      btn.onclick = () => {
+        filters = {...filters, tag: filters.tag === tag ? '' : tag};
+        writeUrl();
+        void refresh();
+      };
+      buttons.push(btn);
+    }
+    tagFiltersWrap.replaceChildren(...buttons);
+    tagFiltersWrap.hidden = false;
+  }
+
   function drawTerritories(map, facets, results, catalog) {
     const focused = document.activeElement?.dataset.subdivision;
-    const regions = state.country !== 'online';
-    const hasMap = Boolean(map);
+    const directoryAll = isDirectoryAll();
+    const regions = !directoryAll && state.country !== 'online';
+    const hasMap = Boolean(map) && !directoryAll;
+    if (layoutEl) {
+      layoutEl.dataset.layout = hasMap ? 'map' : 'directory';
+    }
+    if (mapPanel) {
+      mapPanel.hidden = directoryAll;
+    }
     if (!hasMap) {
       discardMap();
       source.hidden = reference.hidden = true;
     }
+    if (hasMap || directoryAll) lastOverseasContext = null;
     zoomToggle.hidden = reset.hidden = !hasMap;
-    legend.hidden = !regions;
-    clear.hidden = !state.subdivision && !chinaTerritories.includes(state.country);
-    const hitCodes = results.matchedSubdivisions.filter(code => isGroupSubdivision(code));
+    legend.hidden = !hasMap;
+    clear.hidden = directoryAll || (!state.subdivision && !chinaTerritories.includes(state.country));
+    const hitCodes = directoryAll ? [] : results.matchedSubdivisions.filter(code => isGroupSubdivision(code));
     const hits = new Set(hitCodes.map(code => mapSubdivision(code.slice(0, 2), code)));
     matching.hidden = !hitCodes.length;
     matching.replaceChildren(...hitCodes.map(code => {
@@ -774,6 +892,12 @@ export function initNearbyGroupsMode(root) {
       });
       return button;
     }));
+    if (directoryAll) {
+      territories.replaceChildren();
+      renderTagFilters(facets);
+      updateHighlight();
+      return;
+    }
     const areas = new Map(facets.subdivisions.map(row => [row.subdivisionCode, row]));
     if (mapCountry(state.country) === 'CN') {
       for (const country of chinaTerritories) {
@@ -785,19 +909,63 @@ export function initNearbyGroupsMode(root) {
     }
     if (hasMap) drawMap(map, areas, hits);
     else if (regions) {
+      lastOverseasContext = {facets, results, catalog};
       for (const region of catalog || []) {
         const code = groupSubdivisionCode(mapCountry(state.country), region.code);
-        if (code) areas.set(code, {subdivisionCode: code, groupCount: areas.get(code)?.groupCount || 0,
-          subdivision: catalogLocationName(region, locale) || areas.get(code)?.subdivision});
+        if (!code || HIDDEN_OVERSEAS_SUBDIVISIONS.has(code)) continue;
+        areas.set(code, {subdivisionCode: code, groupCount: areas.get(code)?.groupCount || 0,
+          subdivision: localizedOverseasName(code, region, areas.get(code)?.subdivision)});
       }
-      const tiles = groupElement('div', null, 'nearby-group-tiles');
-      for (const row of areas.values()) {
-        const label = row.subdivision || row.subdivisionCode;
-        const button = groupButton(label);
-        bindSubdivision(button, row.subdivisionCode, label, row.groupCount, hits);
-        tiles.append(button);
+      const allRows = [...areas.values()]
+        .filter(row => !HIDDEN_OVERSEAS_SUBDIVISIONS.has(row.subdivisionCode))
+        .sort((a, b) => {
+          const aScore = (a.groupCount || 0) * 10 + (eventCounts.get(a.subdivisionCode) || 0);
+          const bScore = (b.groupCount || 0) * 10 + (eventCounts.get(b.subdivisionCode) || 0);
+          if (bScore !== aScore) return bScore - aScore;
+          return (a.subdivision || a.subdivisionCode).localeCompare(b.subdivision || b.subdivisionCode, locale);
+        });
+      const activeRows = allRows.filter(row =>
+        (row.groupCount || 0) > 0
+        || (eventCounts.get(row.subdivisionCode) || 0) > 0
+        || hits.has(row.subdivisionCode)
+        || row.subdivisionCode === state.subdivision,
+      );
+      const inactiveRows = allRows.filter(row => !activeRows.includes(row));
+      if (!allRows.length) {
+        territories.replaceChildren(groupElement('p', catalog === undefined ? c.loading : c.noRegions));
+      } else {
+        const wrapper = groupElement('div', null, 'nearby-overseas-regions');
+        if (activeRows.length) {
+          const tiles = groupElement('div', null, 'nearby-group-tiles');
+          for (const row of activeRows) {
+            const label = row.subdivision || row.subdivisionCode;
+            const button = groupButton(label);
+            bindSubdivision(button, row.subdivisionCode, label, row.groupCount, hits);
+            tiles.append(button);
+          }
+          wrapper.append(tiles);
+        } else {
+          wrapper.append(groupElement('p', c.noActiveSubdivisions, 'nearby-overseas-empty-note'));
+        }
+        if (inactiveRows.length) {
+          const pickerLabel = groupElement('label', null, 'nearby-overseas-subdivision-picker');
+          pickerLabel.append(groupElement('span', c.otherSubdivisions));
+          const pickerSelect = groupElement('select', null, 'workspace-control dui-control');
+          pickerSelect.dataset.groupSubdivisionPicker = '';
+          pickerSelect.setAttribute('aria-label', c.otherSubdivisions);
+          pickerSelect.append(new Option(c.searchSubdivision, ''));
+          for (const row of inactiveRows) {
+            pickerSelect.append(new Option(row.subdivision || row.subdivisionCode, row.subdivisionCode));
+          }
+          pickerSelect.onchange = () => {
+            if (!pickerSelect.value) return;
+            select(mapCountry(state.country), pickerSelect.value, Boolean(state.q));
+          };
+          pickerLabel.append(pickerSelect);
+          wrapper.append(pickerLabel);
+        }
+        territories.replaceChildren(wrapper);
       }
-      territories.replaceChildren(areas.size ? tiles : groupElement('p', catalog === undefined ? c.loading : c.noRegions));
     } else territories.replaceChildren(groupElement('p', countLabel(facets.onlineGroupCount)));
     updateHighlight();
     if (focused) subdivisionButtons.get(focused)?.node.focus({preventScroll: true});
@@ -806,7 +974,7 @@ export function initNearbyGroupsMode(root) {
   function applyHrefForState() {
     const base = `/${locale}/community/groups/apply/`;
     const params = new URLSearchParams();
-    if (state.country === 'online') {
+    if (state.country === 'online' || (isDirectoryAll() && filters.regionGroup === 'cross_region')) {
       params.set('scope', 'online');
     } else if (isGroupCountry(state.country)) {
       params.set('country', state.country);
@@ -822,11 +990,19 @@ export function initNearbyGroupsMode(root) {
 
   function updateControls() {
     const country = state.country;
-    const overseasActive = !quickRegions.has(country);
+    const directoryAll = isDirectoryAll();
+    const overseasActive = !directoryAll && !quickRegions.has(country);
+    const activeRegionBtn = directoryAll ? 'all' : overseasActive ? 'overseas' : mapCountry(country);
     for (const button of root.querySelectorAll('[data-group-region]')) button.setAttribute('aria-pressed',
-      String(button.dataset.groupRegion === (overseasActive ? 'overseas' : mapCountry(country))));
+      String(button.dataset.groupRegion === activeRegionBtn));
     for (const button of root.querySelectorAll('[data-group-platform]')) button.setAttribute('aria-pressed', String(button.dataset.groupPlatform === state.platform));
     get('[data-group-country-wrap]').hidden = !overseasActive;
+    if (allFiltersWrap) allFiltersWrap.hidden = !directoryAll;
+    if (regionGroupSelect) regionGroupSelect.value = filters.regionGroup;
+    if (sizeTierSelect) sizeTierSelect.value = filters.sizeTier;
+    if (resetFiltersBtn) {
+      resetFiltersBtn.hidden = !(filters.regionGroup || filters.sizeTier || filters.tag || state.platform || state.q.trim());
+    }
     const href = applyHrefForState();
     for (const link of registerLinks) link.href = href;
   }
@@ -868,10 +1044,29 @@ export function initNearbyGroupsMode(root) {
     }
     const controller = listController;
     const {country, subdivision, platform, q} = state;
+    const directoryAll = isDirectoryAll();
     const mapRegion = mapCountry(country);
     const online = country === 'online';
-    const params = {country: online ? '' : country, subdivisionCode: subdivision, platform, q: q.trim(),
-      chinaMap: mapRegion === 'CN' ? '1' : '', scope: online ? 'online' : '', locale, offset: append ? nextOffset : 0};
+    const params = directoryAll
+      ? {
+          platform,
+          q: q.trim(),
+          regionGroup: filters.regionGroup,
+          sizeTier: filters.sizeTier,
+          tag: filters.tag,
+          locale,
+          offset: append ? nextOffset : 0,
+        }
+      : {
+          country: online ? '' : country,
+          subdivisionCode: subdivision,
+          platform,
+          q: q.trim(),
+          chinaMap: mapRegion === 'CN' ? '1' : '',
+          scope: online ? 'online' : '',
+          locale,
+          offset: append ? nextOffset : 0,
+        };
     more.disabled = true;
     try {
       const resultPromise = request(groupsApi, '', params, controller.signal);
@@ -882,8 +1077,8 @@ export function initNearbyGroupsMode(root) {
       }
       const [groupResult, facetResult, map] = await Promise.all([
         resultPromise.then(value => ({value}), () => ({})),
-        request(groupsApi, '/facets', {country: online ? '' : mapRegion, platform, locale}, controller.signal).catch(() => null),
-        vectorCountries.includes(mapRegion) ? loadMap(mapRegion).catch(() => null) : null,
+        request(groupsApi, '/facets', {country: online || directoryAll ? '' : mapRegion, platform, locale}, controller.signal).catch(() => null),
+        !directoryAll && vectorCountries.includes(mapRegion) ? loadMap(mapRegion).catch(() => null) : null,
       ]);
       if (controller.signal.aborted) return;
       const result = groupResult.value || {matchedSubdivisions: []};
@@ -891,18 +1086,43 @@ export function initNearbyGroupsMode(root) {
       const catalog = subdivisionCatalogs.get(mapRegion);
       drawTerritories(map, facets, result, catalog);
       function fillCountries(codes) {
+        const countsByCountry = new Map((facets.countries || []).map(row => [row.country, row.groupCount]));
         const all = [...new Set([overseas, country, ...facets.countries.map(row => row.country), ...codes])]
           .filter(code => isGroupCountry(code) && !quickRegions.has(code));
-        all.sort((a, b) => regionName(a).localeCompare(regionName(b), locale));
-        countryPicker.replaceChildren(...all.map(code => new Option(regionName(code), code, false, code === country)));
+        const featured = all.filter(code => (countsByCountry.get(code) || 0) > 0)
+          .sort((a, b) => (countsByCountry.get(b) || 0) - (countsByCountry.get(a) || 0) || regionName(a).localeCompare(regionName(b), locale));
+        const others = all.filter(code => !(countsByCountry.get(code) || 0))
+          .sort((a, b) => regionName(a).localeCompare(regionName(b), locale));
+        countryPicker.replaceChildren();
+        const makeOpt = code => {
+          const cnt = countsByCountry.get(code) || 0;
+          const label = cnt > 0 ? `${regionName(code)} (${cnt})` : regionName(code);
+          return new Option(label, code, false, code === country);
+        };
+        if (featured.length) {
+          const grp = document.createElement('optgroup');
+          grp.label = c.overseasFeatured;
+          grp.append(...featured.map(makeOpt));
+          countryPicker.append(grp);
+        }
+        if (others.length) {
+          if (featured.length) {
+            const grp = document.createElement('optgroup');
+            grp.label = c.overseasOthers;
+            grp.append(...others.map(makeOpt));
+            countryPicker.append(grp);
+          } else {
+            countryPicker.append(...others.map(makeOpt));
+          }
+        }
       }
       fillCountries(catalogCountries || []);
-      if (!online && !map && catalog === undefined) {
+      if (!online && !directoryAll && !map && catalog === undefined) {
         void locationCatalog(mapRegion, controller.signal).catch(() => ({})).then(data => {
           if (!controller.signal.aborted) drawTerritories(null, facets, result, data.subdivisions || []);
         });
       }
-      if (!online && !map && !catalogCountries) void locationCatalog('', controller.signal).then(data => {
+      if (!online && !directoryAll && !map && !catalogCountries) void locationCatalog('', controller.signal).then(data => {
         if (controller.signal.aborted || !data.countries) return;
         catalogCountries = data.countries.map(item => item.code);
         fillCountries(catalogCountries);
@@ -1021,8 +1241,8 @@ export function initNearbyGroupsMode(root) {
     moreEvents.onclick = null;
     moreEvents.setAttribute('aria-expanded', 'false');
     moreEvents.textContent = c.moreEvents;
-    get('[data-group-activities]').hidden = country === 'online';
-    if (country === 'online') return;
+    get('[data-group-activities]').hidden = country === 'online' || isDirectoryAll();
+    if (country === 'online' || isDirectoryAll()) return;
     eventsStatus.textContent = c.loading;
     const fetchCountries = mapCountry(country) === 'CN' ? CHINA_GROUP_REGIONS : [country];
     const filterCountries = subdivision ? [subdivision.slice(0, 2)] : chinaTerritories.includes(country) ? [country] : fetchCountries;
@@ -1110,13 +1330,42 @@ export function initNearbyGroupsMode(root) {
   });
 
   for (const button of root.querySelectorAll('[data-mode]')) button.onclick = () => mode(button.dataset.mode);
-  for (const button of root.querySelectorAll('[data-group-region]')) button.onclick = () => select(
-    button.dataset.groupRegion === 'overseas' ? overseas : button.dataset.groupRegion);
+  for (const button of root.querySelectorAll('[data-group-region]')) button.onclick = () => {
+    const target = button.dataset.groupRegion;
+    if (target === 'all') {
+      select('all', '', true);
+      return;
+    }
+    select(target === 'overseas' ? overseas : target);
+  };
   for (const button of root.querySelectorAll('[data-group-platform]')) button.onclick = () => {
     state.platform = button.dataset.groupPlatform;
     writeUrl();
     void refresh();
   };
+  if (regionGroupSelect) {
+    regionGroupSelect.onchange = () => {
+      filters = {...filters, regionGroup: regionGroupSelect.value};
+      writeUrl();
+      void refresh();
+    };
+  }
+  if (sizeTierSelect) {
+    sizeTierSelect.onchange = () => {
+      filters = {...filters, sizeTier: sizeTierSelect.value};
+      writeUrl();
+      void refresh();
+    };
+  }
+  if (resetFiltersBtn) {
+    resetFiltersBtn.onclick = () => {
+      filters = {regionGroup: '', sizeTier: '', tag: ''};
+      state = {...state, platform: '', q: ''};
+      search.value = '';
+      writeUrl();
+      void refresh();
+    };
+  }
   countryPicker.onchange = () => select(countryPicker.value);
   clear.onclick = () => {
     if (mapCanvas && !selectedCode()) {
@@ -1147,7 +1396,14 @@ export function initNearbyGroupsMode(root) {
   });
   function restoreLocation() {
     const params = new URL(location.href).searchParams;
-    updateLocation(readGroupsLocation(params));
+    const restored = readGroupsLocation(params);
+    filters = readGroupsExtraFilters(params, restored.country);
+    if (restored.country === 'online' && allFiltersWrap) {
+      updateLocation({...restored, country: 'all', subdivision: ''});
+      filters = {...filters, regionGroup: filters.regionGroup || 'cross_region'};
+    } else {
+      updateLocation(restored);
+    }
     search.value = state.q;
     const next = readNearbyMode(params);
     const alreadyStarted = groupsStarted;

@@ -13,6 +13,7 @@ import SiteIntro from '../components/SiteIntro.astro';
 import fontZhUrl from '../styles/fonts-zh.css?url';
 import fontZhHantUrl from '../styles/fonts-zh-hant.css?url';
 import fontJaUrl from '../styles/fonts-ja.css?url';
+import montserratLatinFontUrl from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
 import katexCssUrl from 'katex/dist/katex.min.css?url';
 import {
   getLanguageTag,
@@ -108,7 +109,7 @@ const liveEventsCopy = siteContent?.liveEvents;
 ---
 
 <!doctype html>
-<html lang={languageTag} class="scroll-smooth" data-preview-mode={isPreview ? 'true' : undefined}>
+<html lang={languageTag} data-preview-mode={isPreview ? 'true' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <script is:inline>
@@ -209,6 +210,7 @@ const liveEventsCopy = siteContent?.liveEvents;
         document.documentElement.classList.add('has-js');
       })();
     </script>
+    <link rel="preload" href={montserratLatinFontUrl} as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href={`/ui-tokens.css?v=${uiTokensVersion}`} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>

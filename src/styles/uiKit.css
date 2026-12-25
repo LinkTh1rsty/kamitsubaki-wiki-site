@@ -126,6 +126,12 @@
   color: var(--theme-fg);
   box-shadow: var(--obs-indicator-shadow, none);
 }
+.workspace-button.dui-btn[data-tone='quiet'][aria-checked='true'] {
+  background: var(--obs-indicator-bg, var(--obs-surface-2));
+  border-color: var(--obs-border-strong);
+  color: var(--theme-fg);
+  box-shadow: var(--obs-indicator-shadow, 0 2px 5px rgb(0 0 0 / 0.12));
+}
 .workspace-button.dui-btn[data-tone='primary'][aria-pressed='true'] {
   background: var(--theme-fg);
   border-color: var(--theme-fg);

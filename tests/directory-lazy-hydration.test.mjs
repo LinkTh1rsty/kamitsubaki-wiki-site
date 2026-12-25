@@ -53,6 +53,8 @@ test('lazy directory hydration fetches root payload once and renders safe record
 
     const rows = root.querySelectorAll('[data-lazy-branch="songs-leaf"] > a.directory-record');
     assert.equal(rows.length, 2, 'only hydrates first page size entries');
+    assert.ok(rows[0].classList.contains('active'), 'hydrated records must be immediately visible without waiting for initial reveal-up observer');
+    assert.ok(rows[1].classList.contains('active'), 'all hydrated records must be immediately visible');
     assert.equal(rows[0].querySelector('strong').textContent, '<img src=x onerror=alert(1)>');
     assert.equal(rows[0].querySelector('img'), null, 'no XSS HTML injection');
     assert.equal(rows[0].querySelector('.record-status').textContent, '待补全');

@@ -70,10 +70,20 @@ const verticalRailHeight = hasCjkVerticalText ? 'h-[22rem] md:h-[24rem]' : 'h-72
 </header>
 
 <style>
+  @font-face {
+    font-family: 'Montserrat Fallback';
+    src: local('Helvetica Neue'), local('Arial'), local('PingFang SC');
+    size-adjust: 112%;
+    ascent-override: 86%;
+    descent-override: 22%;
+    line-gap-override: 0%;
+  }
   .hero-stage__eyebrow {
+    font-family: 'Montserrat Variable', 'Montserrat Fallback', var(--font-sans);
     text-indent: 0.4em;
   }
   .hero-stage__title {
+    font-family: 'Montserrat Variable', 'Montserrat Fallback', var(--font-sans);
     font-size: clamp(3rem, 8.2vw, 7.25rem);
     line-height: 1.04;
     letter-spacing: 0.14em;

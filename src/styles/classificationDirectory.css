@@ -4,6 +4,7 @@
   color: var(--theme-fg);
   position: relative;
   z-index: 1;
+  overflow-anchor: none;
 }
 .classification-directory [hidden] { display: none !important; }
 .classification-directory :is(button, a):focus-visible { outline: 2px solid var(--theme-accent-color); outline-offset: 3px; }
@@ -123,7 +124,9 @@ html[data-theme='light'] .classification-directory .classification-children > bu
   box-shadow: 0 1px 3px rgb(15 23 42 / .07), 0 4px 12px rgb(15 23 42 / .04);
 }
 .classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-pressed='true'],
-.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-selected='true'] {
+.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-selected='true'],
+.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-pressed='true']:hover,
+.classification-directory .selection-group[data-slider-ready] > button.workspace-button.dui-btn[aria-selected='true']:hover {
   background: transparent;
   border-color: transparent;
   box-shadow: none;
@@ -197,6 +200,8 @@ html.has-js .classification-directory .directory-record.reveal-up { transition: 
   .classification-directory--home .classification-layout { grid-template-columns: minmax(220px, 260px) minmax(0, 1fr); gap: clamp(48px, 5vw, 72px); }
   .classification-directory--home .classification-sidebar,
   .classification-directory--home .classification-content { grid-column: auto; }
+  .classification-directory--home .classification-content { min-height: 680px; }
+  .classification-directory:not(.classification-directory--home) .classification-content { min-height: 540px; }
 }
 @media (max-width: 1023px) {
   .classification-directory--home .classification-layout { display: block; }

@@ -603,3 +603,65 @@ test('D1 trigger total_changes semantics, duplicate pending guard and Idempotenc
   assert.equal(approved.status, 200);
   assert.equal(approved.body.data.status, 'approved');
 });
+
+test('expanded preset tags, custom tags, multi-dimensional filters, and localized card locations work end-to-end', async (t) => {
+  const validated = validateCommunityGroup({
+    ...sample,
+    tags: ['general', 'meetup', 'merch', '花谱同好', '上海面基'],
+    sizeTier: 'm',
+  });
+  assert.deepEqual(validated.tags, ['general', 'meetup', 'merch', '花谱同好', '上海面基']);
+  assert.throws(() => validateCommunityGroup({ ...sample, tags: ['a', 'b', 'c', 'd', 'e', 'f'] }), /tags/);
+  assert.throws(() => validateCommunityGroup({ ...sample, tags: ['<script>'] }), /tags/);
+  assert.throws(() => validateCommunityGroup({ ...sample, tags: ['花谱', '花谱'] }), /tags/);
+
+  const dom = new JSDOM('<!doctype html><html><body></body></html>');
+  const prevDoc = globalThis.document;
+  globalThis.document = dom.window.document;
+  try {
+    const card = communityGroupCard(
+      { ...validated, id: 'custom-tag-card', subdivisionCode: 'CN-BJ', subdivision: 'Beijing', city: 'Beijing' },
+      { locale: 'zh', preview: true },
+    );
+    const loc = card.querySelector('.nearby-group-loc')?.textContent || '';
+    assert.equal(loc, '北京市', 'card location localizes CN-BJ and deduplicates Beijing / Beijing');
+    const chips = [...card.querySelectorAll('.nearby-group-chip')].map((el) => el.textContent);
+    assert.ok(chips.includes('线下聚会'));
+    assert.ok(chips.includes('周边 / 谷子'));
+    assert.ok(chips.includes('花谱同好'));
+    assert.ok(chips.includes('上海面基'));
+  } finally {
+    globalThis.document = prevDoc;
+    dom.window.close();
+  }
+
+  const { call } = await fixture(t, migrate);
+  const sub = await call('/submissions', {
+    actor: 'author',
+    body: {
+      ...submitted,
+      payload: {
+        ...sample,
+        groupCode: '888999111',
+        inviteUrl: 'https://qm.qq.com/q/customtags',
+        tags: ['meetup', '花谱应援'],
+        sizeTier: 'm',
+      },
+    },
+  });
+  assert.equal(sub.status, 200);
+  const ok = await call(`/reviews/${sub.body.id}/decision`, {
+    actor: 'staff',
+    body: { status: 'approved', version: sub.body.version, note: 'ok' },
+  });
+  assert.equal(ok.status, 200);
+
+  const byCustomTag = await call('?tag=' + encodeURIComponent('花谱应援') + '&sizeTier=m&regionGroup=cn');
+  assert.equal(byCustomTag.status, 200);
+  assert.equal(byCustomTag.body.items.length, 1);
+  assert.equal(byCustomTag.body.items[0].groupCode, '888999111');
+
+  const facetRes = await call('/facets');
+  assert.equal(facetRes.status, 200);
+  assert.ok(facetRes.body.tags.some((item) => item.tag === '花谱应援' && item.groupCount === 1));
+});

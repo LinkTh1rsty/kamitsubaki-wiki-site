@@ -1,5 +1,5 @@
-import { CHINA_GROUP_REGIONS, GROUP_LOCALES, GROUP_PLATFORMS, GROUP_REPORT_REASONS, GROUP_SCOPES, GROUP_SUBMISSION_KINDS, GROUP_TAGS,
-  GroupValidationError, isGroupCountry, isGroupSubdivision, validateCommunityGroup } from '../communityGroupsSchema.mjs';
+import { CHINA_GROUP_REGIONS, GROUP_LOCALES, GROUP_PLATFORMS, GROUP_REPORT_REASONS, GROUP_SCOPES, GROUP_SIZE_TIERS, GROUP_SUBMISSION_KINDS, GROUP_TAGS,
+  GroupValidationError, isGroupCountry, isGroupSubdivision, isValidGroupTag, normalizeGroupTag, normalizeGroupTags, validateCommunityGroup } from '../communityGroupsSchema.mjs';
 import { convertChineseValue } from '../traditionalChinese.mjs';
 import { communityGroupsCopy } from '../communityGroupsCopy.mjs';
 import { NearbyError } from '../nearby/privacy.mjs';
@@ -56,7 +56,7 @@ function draftPayload(value) {
   const payload = value && typeof value === 'object' ? value : {};
   const result = Object.fromEntries(Object.keys(publicFields).filter(key => typeof payload[key] === 'string')
     .map(key => [key, bounded(payload[key], 2048)]));
-  result.tags = (Array.isArray(payload.tags) ? payload.tags : []).filter(tag => GROUP_TAGS.includes(tag)).slice(0, 4);
+  result.tags = normalizeGroupTags(payload.tags, { strict: false });
   result.relatedEntities = (Array.isArray(payload.relatedEntities) ? payload.relatedEntities : [])
     .filter(id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,120}$/.test(id)).slice(0, 16);
   result.translations = Object.fromEntries(GROUP_LOCALES.filter(locale => payload.translations?.[locale]).map(locale => [
@@ -78,20 +78,41 @@ function searchFilter(query) {
     clauses.push('country = ?');
     args.push(country);
   }
+  const regionGroup = (query.get('regionGroup') || '').trim();
+  if (regionGroup) {
+    if (regionGroup === 'cn') {
+      clauses.push(`scope <> 'online' AND country IN (${placeholders(CHINA_GROUP_REGIONS)})`);
+      args.push(...CHINA_GROUP_REGIONS);
+    } else if (regionGroup === 'jp') {
+      clauses.push(`scope <> 'online' AND country = 'JP'`);
+    } else if (regionGroup === 'overseas') {
+      clauses.push(`scope <> 'online' AND country <> '' AND country NOT IN (${placeholders([...CHINA_GROUP_REGIONS, 'JP'])})`);
+      args.push(...CHINA_GROUP_REGIONS, 'JP');
+    } else if (regionGroup === 'cross_region') {
+      clauses.push(`(scope = 'online' OR country = '')`);
+    } else {
+      fault('invalid_filter');
+    }
+  }
   const filters = [
     ['subdivisionCode', 'subdivision_code', isGroupSubdivision],
     ['cityId', 'city_id', value => /^[A-Za-z0-9_.:-]{1,120}$/.test(value)],
     ['platform', 'platform', value => GROUP_PLATFORMS.includes(value)],
     ['scope', 'scope', value => GROUP_SCOPES.includes(value)],
-    ['tag', '(SELECT value FROM json_each(tags_json) WHERE value = ? LIMIT 1)', value => GROUP_TAGS.includes(value)],
+    ['sizeTier', 'size_tier', value => GROUP_SIZE_TIERS.includes(value)],
+    ['tag', '(SELECT value FROM json_each(tags_json) WHERE lower(value) = lower(?) LIMIT 1)', isValidGroupTag],
   ];
   for (const [key, column, valid] of filters) {
     const value = query.get(key);
     if (!value) continue;
     if (!valid(value)) fault('invalid_filter');
-    if (key === 'tag') clauses.push(`${column} IS NOT NULL`);
-    else clauses.push(`${column} = ?`);
-    args.push(value);
+    if (key === 'tag') {
+      clauses.push(`${column} IS NOT NULL`);
+      args.push(normalizeGroupTag(value));
+    } else {
+      clauses.push(`${column} = ?`);
+      args.push(value);
+    }
   }
   if (q) {
     if (/^\d{5,12}$|^@[a-z0-9_]{5,32}$/.test(q)) {
@@ -99,15 +120,19 @@ function searchFilter(query) {
       args.push(q);
     } else {
       const tags = GROUP_TAGS.filter(tag => tag.includes(q) ||
-        GROUP_LOCALES.some(locale => communityGroupsCopy(locale)[tag].toLowerCase().includes(q)));
+        GROUP_LOCALES.some(locale => (communityGroupsCopy(locale)[tag] || '').toLowerCase().includes(q)));
       const forms = /[\u3400-\u9fff]/.test(q)
         ? [...new Set([q, ...['zh', 'zh-tw', 'zh-hk'].map(locale => convertChineseValue(q, locale))])] : [q];
-      const text = "lower(name || ' ' || city || ' ' || subdivision || ' ' || ifnull((SELECT group_concat(json_extract(value, '$.name'), ' ') FROM json_each(translations_json)), ''))";
+      const text = "lower(name || ' ' || summary || ' ' || city || ' ' || subdivision || ' ' || ifnull((SELECT group_concat(json_extract(value, '$.name'), ' ') FROM json_each(translations_json)), ''))";
       // Use instr with bound values so punctuation and SQL wildcard characters stay literal.
-      const matches = ['lower(group_code) = ?', ...forms.map(() => `instr(${text}, ?) > 0`)];
+      const matches = [
+        'lower(group_code) = ?',
+        ...forms.map(() => `instr(${text}, ?) > 0`),
+        ...forms.map(() => `EXISTS (SELECT 1 FROM json_each(tags_json) WHERE instr(lower(value), ?) > 0)`),
+      ];
       if (tags.length) matches.push(`EXISTS (SELECT 1 FROM json_each(tags_json) WHERE value IN (${placeholders(tags)}))`);
       clauses.push('(' + matches.join(' OR ') + ')');
-      args.push(q, ...forms, ...tags);
+      args.push(q, ...forms, ...forms, ...tags);
     }
   }
   return [clauses.join(' AND '), args];
@@ -161,8 +186,26 @@ export function createCommunityGroupsService({ db, now = Date.now }) {
       region.groupCount += groupCount;
       if (row.city) region.cities.push({cityId: row.city_id, city: row.city, groupCount});
     }
+    const tagRows = await db.all(
+      `SELECT tags_json FROM community_groups WHERE ${active}${platform ? ' AND platform = ?' : ''}`,
+      platform ? [platform] : [],
+    );
+    const tagCounts = new Map();
+    for (const row of tagRows) {
+      let parsed = [];
+      try { parsed = JSON.parse(row.tags_json || '[]'); } catch {}
+      for (const tag of Array.isArray(parsed) ? parsed : []) {
+        if (typeof tag === 'string' && tag.trim()) {
+          tagCounts.set(tag, (tagCounts.get(tag) || 0) + 1);
+        }
+      }
+    }
+    const tags = [...tagCounts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .slice(0, 32)
+      .map(([tag, groupCount]) => ({ tag, groupCount }));
     return {totalGroups, onlineGroupCount, countries: [...countries].map(([countryCode, groupCount]) => ({country: countryCode, groupCount})),
-      subdivisions: [...subdivisions.values()]};
+      subdivisions: [...subdivisions.values()], tags};
   }
 
   async function report(id, client, reason) {

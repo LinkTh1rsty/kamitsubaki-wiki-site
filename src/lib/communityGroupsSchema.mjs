@@ -4,12 +4,67 @@ export const GROUP_PLATFORM_LABELS = Object.freeze({qq: 'QQ', discord: 'Discord'
 export const groupPlatformLabel = (platform, fallback) => GROUP_PLATFORM_LABELS[platform] || fallback;
 export const GROUP_SCOPES = Object.freeze(['subdivision', 'city', 'country', 'online']);
 export const GROUP_JOIN_MODES = Object.freeze(['open', 'answer', 'approval']);
-export const GROUP_TAGS = Object.freeze(['general', 'live', 'creative', 'isotopes', 'lore']);
-export const GROUP_TAG_LIMIT = 4;
+export const GROUP_TAGS = Object.freeze([
+  'general',
+  'live',
+  'creative',
+  'isotopes',
+  'lore',
+  'support',
+  'meetup',
+  'carpool',
+  'merch',
+  'gaming',
+  'bot',
+  'newcomer',
+]);
+export const GROUP_TAG_LIMIT = 5;
+export const GROUP_CUSTOM_TAG_MAX_LENGTH = 16;
 export const GROUP_SIZE_TIERS = Object.freeze(['s', 'm', 'l']);
 export const GROUP_REPORT_REASONS = Object.freeze(['invalid_code', 'expired_link', 'full', 'inactive']);
 export const GROUP_SUBMISSION_KINDS = Object.freeze(['create', 'update', 'archive']);
 export const CHINA_GROUP_REGIONS = Object.freeze(['CN', 'HK', 'MO', 'TW']);
+
+export function normalizeGroupTag(raw) {
+  if (typeof raw !== 'string') return '';
+  const cleaned = raw.normalize('NFKC').replace(/\s+/g, ' ').trim();
+  if (!cleaned) return '';
+  const lower = cleaned.toLowerCase();
+  if (GROUP_TAGS.includes(lower)) return lower;
+  if ([...cleaned].length > GROUP_CUSTOM_TAG_MAX_LENGTH) return '';
+  if (/[\u0000-\u001f\u007f<>'"`\\]/.test(cleaned)) return '';
+  return cleaned;
+}
+
+export function isValidGroupTag(raw) {
+  return Boolean(normalizeGroupTag(raw));
+}
+
+export function normalizeGroupTags(rawList, { strict = false } = {}) {
+  if (!Array.isArray(rawList)) {
+    if (strict) fail('tags');
+    return [];
+  }
+  if (strict && rawList.length > GROUP_TAG_LIMIT) fail('tags');
+  const seen = new Set();
+  const out = [];
+  for (const raw of rawList) {
+    const normalized = normalizeGroupTag(raw);
+    if (!normalized) {
+      if (strict) fail('tags');
+      continue;
+    }
+    const dedupeKey = normalized.toLowerCase();
+    if (seen.has(dedupeKey)) {
+      if (strict) fail('tags');
+      continue;
+    }
+    seen.add(dedupeKey);
+    out.push(normalized);
+    if (out.length >= GROUP_TAG_LIMIT && !strict) break;
+  }
+  return out;
+}
 const shortLinks = new Set('bit.ly bitly.com t.cn tinyurl.com t.co goo.gl ow.ly is.gd buff.ly rebrand.ly cutt.ly shorturl.at rb.gy s.id linktr.ee lnkd.in urlz.fr tiny.cc v.gd short.io trib.al snip.ly u.to dwz.cn url.cn 0x0.st'.split(' '));
 const countries = new Set(('AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW').split(' '));
 export const isGroupCountry = value => countries.has(value);
@@ -106,8 +161,7 @@ export function validateCommunityGroup(input) {
   const sourceLocale = choice(input.sourceLocale, GROUP_LOCALES, 'sourceLocale');
   const scope = choice(input.scope, GROUP_SCOPES, 'scope');
   const platform = choice(input.platform, GROUP_PLATFORMS, 'platform');
-  const tags = input.tags ?? [];
-  if (!Array.isArray(tags) || tags.length > GROUP_TAG_LIMIT || !tags.every(tag => GROUP_TAGS.includes(tag)) || new Set(tags).size !== tags.length) fail('tags');
+  const tags = normalizeGroupTags(input.tags ?? [], { strict: true });
   const relatedEntities = input.relatedEntities ?? [];
   if (!Array.isArray(relatedEntities) || relatedEntities.length > 16 || !relatedEntities.every(id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,120}$/.test(id))) fail('relatedEntities');
   const avatar = fieldText(input.avatarUrl, 'avatarUrl', 2048);

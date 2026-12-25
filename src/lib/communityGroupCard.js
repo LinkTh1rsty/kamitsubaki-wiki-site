@@ -1,12 +1,52 @@
+import mapRegionNames from '../data/community-group-map-names.json' with {type: 'json'};
 import {safeDisplayName} from './communityLocationFormat.mjs';
 import { siQq, siDiscord, siLine, siTelegram } from 'simple-icons';
 import { groupPlatformLabel, validateGroupCredentials } from './communityGroupsSchema.mjs';
 import { resolveGroupAvatarUrl } from './communityGroupsShare.mjs';
-import { communityGroupsCopy, groupText, groupUsesOriginal } from './communityGroupsCopy.mjs';
+import { communityGroupRegionNames, communityGroupsCopy, groupText, groupUsesOriginal } from './communityGroupsCopy.mjs';
+import { convertChineseValue } from './traditionalChinese.mjs';
 import { iconMarkup } from './icons.mjs';
 
 const brands = {qq: siQq, discord: siDiscord, line: siLine, telegram: siTelegram};
 const sizeKeys = {s: 'sizeS', m: 'sizeM', l: 'sizeL'};
+const subdivisionMap = new Map(mapRegionNames.map(entry => [entry.code, entry]));
+
+function localizeSubdivision(group, locale) {
+  const code = group.subdivisionCode || '';
+  const entry = code ? subdivisionMap.get(code) : null;
+  if (entry) {
+    if (locale === 'en') return entry.en || entry.native;
+    if (code.startsWith('CN-') || locale.startsWith('zh')) return convertChineseValue(entry.native, locale);
+    return entry.native;
+  }
+  return group.subdivision || '';
+}
+
+function samePlace(a, b) {
+  const clean = s => String(s || '').trim().toLowerCase().replace(/(特别行政区|自治区|省|市|都|府|県|县)$/u, '');
+  if (!a || !b) return false;
+  if (clean(a) === clean(b)) return true;
+  const entry = [...subdivisionMap.values()].find(item => clean(item.native) === clean(a) || clean(item.en) === clean(a));
+  return Boolean(entry && (clean(entry.native) === clean(b) || clean(entry.en) === clean(b)));
+}
+
+export function formatCommunityGroupLocation(group, locale) {
+  return formatCardLocation(group, locale, communityGroupsCopy(locale)).join(' · ');
+}
+
+function formatCardLocation(group, locale, c) {
+  if (group.scope === 'online' || !group.country) return [c.crossRegion || c.online];
+  const regionName = communityGroupRegionNames(locale);
+  const subdivision = localizeSubdivision(group, locale);
+  const city = group.city && !samePlace(subdivision, group.city) ? group.city : '';
+  const parts = [subdivision, city].filter(Boolean);
+  if (!parts.length && group.country) return [regionName(group.country)];
+  if (group.country && !['CN', 'HK', 'MO', 'TW'].includes(group.country)) {
+    const countryLabel = regionName(group.country);
+    if (countryLabel && !samePlace(countryLabel, parts[0])) return [countryLabel, ...parts];
+  }
+  return parts;
+}
 
 export function groupElement(tag, text, className) {
   const node = document.createElement(tag);
@@ -65,11 +105,9 @@ export function communityGroupCard(group, {locale, onReport, preview = false} = 
   const platformLine = groupElement('small', null, 'nearby-group-platform-line');
   platformLine.insertAdjacentHTML('beforeend', platformIconMarkup(group.platform));
   platformLine.append(groupElement('span', platform));
-  const locationParts = group.scope === 'online'
-    ? [c.online]
-    : [group.subdivision, group.city].filter((part, idx, arr) => Boolean(part) && arr.indexOf(part) === idx);
+  const locationParts = formatCardLocation(group, locale, c);
   if (locationParts.length) {
-    platformLine.append(groupElement('span', '·', 'nearby-group-sep'), groupElement('span', locationParts.join(' / '), 'nearby-group-loc'));
+    platformLine.append(groupElement('span', '·', 'nearby-group-sep'), groupElement('span', locationParts.join(' · '), 'nearby-group-loc'));
   }
   title.append(platformLine, groupElement('h3', name || c.name));
   head.append(avatar, title);
@@ -81,7 +119,7 @@ export function communityGroupCard(group, {locale, onReport, preview = false} = 
 
   const tags = groupElement('div', null, 'nearby-group-tags');
   const sizeLabel = group.sizeTier && sizeKeys[group.sizeTier] ? c[sizeKeys[group.sizeTier]] : '';
-  const chipLabels = [c[group.joinMode], sizeLabel, ...(group.tags || []).map(tag => c[tag])].filter(Boolean);
+  const chipLabels = [c[group.joinMode], sizeLabel, ...(group.tags || []).map(tag => c[tag] || tag)].filter(Boolean);
   for (const label of chipLabels) {
     tags.append(groupElement('span', label, 'nearby-group-chip'));
   }
