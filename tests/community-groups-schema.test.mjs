@@ -86,11 +86,12 @@ async function fixture(t, initialize = db => applySchema(db, schema), {resolveFe
     fetchImpl: async (_, request) => Response.json({viewer:{kind:'user',userId:request.headers.cookie.split('=')[1],displayName:'Test account'}}),
     resolveFetchImpl,
   });
-  return {db, sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected} = {}) {
+  return {db, sqlite, handler, advance: ms => {now += ms;}, async call(path = '', {actor, body, ip = '127.0.0.1', origin, expected, idempotencyKey} = {}) {
     const headers = {'cf-connecting-ip':ip};
     if (actor) headers.cookie = 'session=' + actor;
     if (origin) headers.origin = origin;
     if (expected !== undefined) headers['x-community-group-account'] = expected;
+    if (idempotencyKey !== undefined) headers['idempotency-key'] = idempotencyKey;
     if (body) headers['content-type'] = 'application/json';
     const response = await handler(new Request('https://wiki.example/api/community-groups' + path, {
       headers, ...(body ? {method:'POST',body:JSON.stringify(body)} : {}),
@@ -125,14 +126,22 @@ test('review details distinguish an update and show the currently published grou
 });
 
 test('changing an invite URL cannot publish a second active group with the same QQ code', async t => {
-  const {call}=await fixture(t,migrate);
+  const {call, sqlite}=await fixture(t,migrate);
   const original=INITIAL_COMMUNITY_GROUPS[0];
+  // Rejected upfront at submission time with 409 duplicate_group
   const result=await call('/submissions',{actor:'author',body:{
     ...submitted, payload:{...sample,groupCode:original.groupCode,inviteUrl:'https://qm.qq.com/q/different'},
   }});
-  assert.ok(result.status===200||result.status===201);
-  const revision=result.body;
-  const review=await call('/reviews/'+revision.id+'/decision',{actor:'staff',body:{version:revision.version,status:'approved'}});
+  assert.equal(result.status,409);
+  assert.equal(result.body.error.code,'duplicate_group');
+
+  // Even if a conflicting pending revision already exists before publication, approval enforces the DB unique index
+  const now=Date.UTC(2026,11,9);
+  const payload=JSON.stringify({...sample,groupCode:original.groupCode,inviteUrl:'https://qm.qq.com/q/different'});
+  sqlite.prepare(`INSERT INTO community_group_revisions
+    (id,author_user_id,created_at,group_id,submission_kind,payload_json,review_contact,ownership_proof,consent_confirmed,status,base_group_updated_at,updated_at,submitted_at)
+    VALUES ('legacy-dup','author',?,NULL,'create',?,'c','p',1,'submitted',NULL,?,?)`).run(now,payload,now,now);
+  const review=await call('/reviews/legacy-dup/decision',{actor:'staff',body:{version:1,status:'approved'}});
   assert.equal(review.status,409);
   assert.equal(review.body.error.code,'duplicate_group');
 });
@@ -292,12 +301,16 @@ test('author draft, moderation, discussion, resubmission and public search prese
   for (const publicResponse of [cross, await call('/items/'+groupId), await call('/facets?country=CN')]) {
     assert.doesNotMatch(JSON.stringify(publicResponse.body), /reviewContact|ownershipProof|authorUserId|private@example|private proof/);
   }
+  // Duplicate of already-published group is rejected at submit time
   const duplicate = await save(submitted);
-  assert.equal((await approve(duplicate.body.id, 1)).status, 409);
-  assert.equal((await call('/submissions/'+duplicate.body.id, {actor:'owner'})).body.status, 'submitted');
-  const withdrawal = await save({action:'withdraw',id:duplicate.body.id,version:1});
+  assert.equal(duplicate.status, 409);
+  assert.equal(duplicate.body.error.code, 'duplicate_group');
+  // Withdrawal of a fresh pending group works and blocks subsequent approval
+  const withdrawable = await save({...submitted, payload:{...sample, name:'可撤回群', groupCode:'777888'}});
+  assert.equal(withdrawable.status, 200);
+  const withdrawal = await save({action:'withdraw',id:withdrawable.body.id,version:1});
   assert.equal(withdrawal.body.status, 'withdrawn');
-  assert.equal((await approve(duplicate.body.id, 1)).status, 409);
+  assert.equal((await approve(withdrawable.body.id, 1)).status, 409);
   const archives = await Promise.all([1,2].map(() => save({...submitted, submissionKind:'archive', groupId})));
   const archived = await Promise.all(archives.map(res => approve(res.body.id, 1)));
   assert.deepEqual(archived.map(row => row.status).sort(), [200,409]);
@@ -472,4 +485,121 @@ test('communityGroupCard auto-falls back to QQ group avatar and displays size ti
     globalThis.document = prevDoc;
     dom.window.close();
   }
+});
+
+test('D1 trigger total_changes semantics, duplicate pending guard and Idempotency-Key work in shared communityGroups service', async t => {
+  const sqlite = new DatabaseSync(':memory:');
+  t.after(() => sqlite.close());
+  await applySchema(createSqliteAdapter(sqlite), schema);
+  sqlite.exec(`
+    CREATE TABLE admin_metric_versions (key TEXT PRIMARY KEY, version INTEGER NOT NULL DEFAULT 0);
+    INSERT INTO admin_metric_versions(key, version) VALUES ('community-groups-pending', 0), ('community-groups-flagged', 0);
+    CREATE TRIGGER trig_rev_ins AFTER INSERT ON community_group_revisions BEGIN
+      UPDATE admin_metric_versions SET version = version + 1 WHERE key = 'community-groups-pending';
+    END;
+    CREATE TRIGGER trig_rev_upd AFTER UPDATE ON community_group_revisions BEGIN
+      UPDATE admin_metric_versions SET version = version + 1 WHERE key = 'community-groups-pending';
+    END;
+    CREATE TRIGGER trig_grp_ins AFTER INSERT ON community_groups BEGIN
+      UPDATE admin_metric_versions SET version = version + 1 WHERE key = 'community-groups-flagged';
+    END;
+    CREATE TRIGGER trig_grp_upd AFTER UPDATE ON community_groups BEGIN
+      UPDATE admin_metric_versions SET version = version + 1 WHERE key = 'community-groups-flagged';
+    END;
+  `);
+
+  // D1-like adapter whose meta.changes uses total_changes() delta (includes trigger side-effects -> 2)
+  const d1Mock = {
+    prepare(sql) {
+      const stmt = sqlite.prepare(sql);
+      let bound = [];
+      return {
+        bind(...params) { bound = params; return this; },
+        async first() { return stmt.get(...bound) ?? null; },
+        async all() { return { results: stmt.all(...bound) }; },
+        async run() {
+          const before = Number(sqlite.prepare('SELECT total_changes() AS n').get().n);
+          stmt.run(...bound);
+          const after = Number(sqlite.prepare('SELECT total_changes() AS n').get().n);
+          return { meta: { changes: after - before } };
+        },
+      };
+    },
+    async batch(statements) {
+      sqlite.exec('BEGIN');
+      try {
+        const out = [];
+        for (const s of statements) out.push(await s.run());
+        sqlite.exec('COMMIT');
+        return out;
+      } catch (err) {
+        sqlite.exec('ROLLBACK');
+        throw err;
+      }
+    },
+  };
+
+  let now = Date.UTC(2026, 11, 25);
+  const handler = createCommunityGroupsHttpHandler({
+    db: createD1Adapter(d1Mock),
+    now: () => now,
+    env: { COMMUNITY_GROUPS_REVIEWERS: 'staff' },
+    fetchImpl: async (_, req) => Response.json({ viewer: { kind: 'user', userId: req.headers.cookie.split('=')[1], displayName: 'User' } }),
+  });
+  const call = async (path, { actor, body, idempotencyKey } = {}) => {
+    const headers = { 'cf-connecting-ip': '127.0.0.1' };
+    if (actor) headers.cookie = 'session=' + actor;
+    if (idempotencyKey) headers['idempotency-key'] = idempotencyKey;
+    if (body) headers['content-type'] = 'application/json';
+    const res = await handler(new Request('https://wiki.example/api/community-groups' + path, {
+      headers,
+      ...(body ? { method: 'POST', body: JSON.stringify(body) } : {}),
+    }));
+    return { status: res.status, headers: res.headers, body: await res.json() };
+  };
+
+  const draft = await call('/submissions', {
+    actor: 'owner',
+    idempotencyKey: 'site-cg-key-0001',
+    body: { ...submitted, action: 'save' },
+  });
+  assert.equal(draft.status, 200);
+  const draftReplay = await call('/submissions', {
+    actor: 'owner',
+    idempotencyKey: 'site-cg-key-0001',
+    body: { ...submitted, action: 'save' },
+  });
+  assert.equal(draftReplay.status, 200);
+  assert.equal(draftReplay.headers.get('x-idempotent-replay'), 'true');
+  assert.equal(draftReplay.body.id, draft.body.id);
+
+  const sub = await call('/submissions', {
+    actor: 'owner',
+    body: { ...submitted, id: draft.body.id, version: draft.body.version },
+  });
+  assert.equal(sub.status, 200);
+  assert.equal(sub.body.status, 'submitted');
+
+  // Same author repeating submit without id returns existing pending revision idempotently
+  const sameAuthor = await call('/submissions', { actor: 'owner', body: submitted });
+  assert.equal(sameAuthor.status, 200);
+  assert.equal(sameAuthor.headers.get('x-idempotent-replay'), 'true');
+  assert.equal(sameAuthor.body.id, sub.body.id);
+
+  // Different author gets 409 duplicate_pending
+  const otherAuthor = await call('/submissions', { actor: 'other', body: submitted });
+  assert.equal(otherAuthor.status, 409);
+  assert.equal(otherAuthor.body.error.code, 'duplicate_pending');
+
+  // Withdraw -> re-submit -> approve all succeed under meta.changes === 2
+  const withdrawn = await call('/submissions', { actor: 'owner', body: { action: 'withdraw', id: sub.body.id, version: sub.body.version } });
+  assert.equal(withdrawn.status, 200);
+  const resubmitted = await call('/submissions', { actor: 'owner', body: { ...submitted, id: withdrawn.body.id, version: withdrawn.body.version } });
+  assert.equal(resubmitted.status, 200);
+  const approved = await call(`/reviews/${resubmitted.body.id}/decision`, {
+    actor: 'staff',
+    body: { status: 'approved', version: resubmitted.body.version, note: 'ok' },
+  });
+  assert.equal(approved.status, 200);
+  assert.equal(approved.body.data.status, 'approved');
 });

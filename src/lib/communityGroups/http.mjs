@@ -2,7 +2,7 @@ import { createAccountAuth, DEFAULT_ACCOUNT_API } from '../nearby/auth.mjs';
 import { readJson } from '../nearby/http.mjs';
 import { NearbyError } from '../nearby/privacy.mjs';
 import { resolveQqShareInput } from '../communityGroupsShare.mjs';
-import { createCommunityGroupsService, GroupValidationError } from './service.mjs';
+import { createCommunityGroupsService, GroupValidationError, isIdempotentReplay } from './service.mjs';
 import { groupReportClient, groupReportId } from './reportClient.mjs';
 
 const base = '/api/community-groups';
@@ -30,7 +30,7 @@ export function createCommunityGroupsHttpHandler({db, env = {}, now, fetchImpl, 
       'access-control-allow-origin': origin,
       'access-control-allow-credentials': 'true',
       'access-control-allow-methods': 'GET, POST, OPTIONS',
-      'access-control-allow-headers': `content-type, ${accountHeader}`,
+      'access-control-allow-headers': `content-type, ${accountHeader}, idempotency-key`,
       'access-control-max-age': '600',
     });
     const respond = (value, status = 200, headers = {}) => json(value, status, {...cors, ...headers});
@@ -65,7 +65,12 @@ export function createCommunityGroupsHttpHandler({db, env = {}, now, fetchImpl, 
         return respond(await resolveQqShareInput(raw, {fetchImpl: resolveFetchImpl}));
       }
       if (submission && method === 'GET' && submission[1]) return respond(await service.getSubmission(actor, submission[1]));
-      if (submission && method === 'POST' && !submission[1]) return respond(await service.save(actor, await readJson(request, 65536)));
+      if (submission && method === 'POST' && !submission[1]) {
+        const saved = await service.save(actor, await readJson(request, 65536), {
+          idempotencyKey: request.headers.get('idempotency-key') || undefined,
+        });
+        return respond(saved, 200, isIdempotentReplay(saved) ? {'x-idempotent-replay': 'true'} : {});
+      }
       if (review) {
         const [, id, action] = review;
         if (method === 'GET' && !action) return respond({data: id ? await service.reviewDetail(actor, id) : await service.reviewList(actor, url.searchParams)});

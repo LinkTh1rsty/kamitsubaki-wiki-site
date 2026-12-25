@@ -33,7 +33,7 @@ const sizes: Record<string,string> = {s:c.sizeS,m:c.sizeM,l:c.sizeL};
       <WorkspaceButton href={'/'+locale+'/account/?type=groups#creator'}>{c.creatorCenter}</WorkspaceButton>
     </div>
     <SubmissionReceipt locale={locale} />
-    <p data-group-editor-status role="status" aria-live="polite"></p>
+    <p data-group-editor-status role="status" aria-live="polite" tabindex="-1"></p>
     <div class="group-editor-grid">
       <form data-group-editor-form novalidate>
         <fieldset data-editor-fields>
@@ -164,6 +164,7 @@ const sizes: Record<string,string> = {s:c.sizeS,m:c.sizeM,l:c.sizeL};
             <label class="group-editor-check"><WorkspaceControl type="checkbox" name="consentConfirmed" /> {c.consent}</label>
           </section>
         </fieldset>
+        <p class="group-editor-footer-status" data-group-editor-footer-status role="alert" aria-live="assertive"></p>
         <div class="group-editor-controls">
           <WorkspaceButton data-group-save disabled>{c.save}</WorkspaceButton>
           <WorkspaceButton data-group-submit type="submit" tone="primary" disabled>{c.submit}</WorkspaceButton>
@@ -391,14 +392,30 @@ const sizes: Record<string,string> = {s:c.sizeS,m:c.sizeM,l:c.sizeL};
   }
   [data-group-editor-auth] { font-size: 13px; color: var(--ui-color-muted); }
   [data-group-editor-auth]:empty { display: none; }
-  [data-group-editor-status] {
+  [data-group-editor-status],
+  [data-group-editor-footer-status] {
     margin: 0 0 16px;
     padding: 10px 14px;
     border: 1px solid var(--obs-border);
     border-radius: var(--obs-radius-control);
     background: var(--obs-surface-2);
     font-size: 13px;
+    line-height: 1.55;
     color: var(--theme-fg);
+  }
+  [data-group-editor-status][data-tone="error"],
+  [data-group-editor-footer-status][data-tone="error"] {
+    border-color: var(--ui-color-error);
+    color: var(--ui-color-error);
+    background: color-mix(in srgb, var(--ui-color-error) 8%, var(--obs-surface-1));
+  }
+  [data-group-editor-status][data-tone="ok"],
+  [data-group-editor-footer-status][data-tone="ok"] {
+    border-color: var(--ui-color-success);
+    color: var(--ui-color-success);
+  }
+  .group-editor-footer-status {
+    margin: 0 0 12px;
   }
   [data-group-target] { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-block: 12px; }
   [data-group-target] label { flex: 1 1 16rem; min-width: 0; margin: 0; }
@@ -481,5 +498,5 @@ const sizes: Record<string,string> = {s:c.sizeS,m:c.sizeM,l:c.sizeL};
     font-size: 12.5px;
     color: var(--ui-color-muted);
   }
-  [data-group-editor-status]:empty, [data-group-credentials]:empty, [data-location-status]:empty { display: none; }
+  [data-group-editor-status]:empty, [data-group-editor-footer-status]:empty, [data-group-credentials]:empty, [data-location-status]:empty { display: none; }
 </style>

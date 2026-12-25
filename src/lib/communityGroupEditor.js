@@ -31,6 +31,7 @@ export function initCommunityGroupEditor(root) {
   const form = get('[data-group-editor-form]');
   const field = name => form.elements.namedItem(name);
   const note = get('[data-group-editor-status]');
+  const footerNote = get('[data-group-editor-footer-status]');
   const preview = get('[data-group-preview]');
   const signIn = get('[data-group-sign-in]');
   const quickInput = get('[data-group-quick-input]');
@@ -55,6 +56,8 @@ export function initCommunityGroupEditor(root) {
   let record, owner, ready = false, busy = false, resolving = false, epoch = 0, relatedEntities = [], paintTimer;
   let lastAutoName = '';
   let lastAutoSummary = '';
+  let pendingIdempotencyAction = '';
+  let pendingIdempotencyKey = '';
   const picker = createCommunityLocationPicker(form, {locale, apiBase: root.dataset.catalogApi,
     copy: JSON.parse(root.dataset.locationCopy)});
   const key = () => 'community-group-editor:v1:' + (owner || 'guest') + ':' + (revisionId || linkedGroup || 'new');
@@ -424,9 +427,34 @@ export function initCommunityGroupEditor(root) {
     try { localStorage.setItem(key(), JSON.stringify(draft())); } catch {}
   }
 
-  async function api(path, body, auth = true) {
+  function setStatus(message, tone = '') {
+    const text = message || '';
+    for (const el of [note, footerNote]) {
+      if (!el) continue;
+      el.textContent = text;
+      if (tone && text) el.dataset.tone = tone;
+      else delete el.dataset.tone;
+    }
+  }
+
+  function resetPendingIdempotency() {
+    pendingIdempotencyAction = '';
+    pendingIdempotencyKey = '';
+  }
+
+  function idempotencyKeyFor(action) {
+    if (revisionId || !['save', 'submit'].includes(action)) return '';
+    if (pendingIdempotencyKey && pendingIdempotencyAction === action) return pendingIdempotencyKey;
+    pendingIdempotencyAction = action;
+    pendingIdempotencyKey = typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? `cg-${crypto.randomUUID()}`
+      : `cg-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
+    return pendingIdempotencyKey;
+  }
+
+  async function api(path, body, auth = true, extraHeaders = {}) {
     const token = epoch;
-    const headers = {Accept: 'application/json'};
+    const headers = {Accept: 'application/json', ...extraHeaders};
     if (body) headers['content-type'] = 'application/json';
     if (auth && owner) headers['x-community-group-account'] = owner;
     const response = await fetch(groupsApi + path, {headers, credentials: 'include',
@@ -434,7 +462,12 @@ export function initCommunityGroupEditor(root) {
     if (token !== epoch || auth && owner !== (state.viewer?.userId || '')) throw Error('account_changed');
     const result = await response.json();
     if (token !== epoch) throw Error('account_changed');
-    if (!response.ok) throw Object.assign(Error(result.error?.code || 'groups_unavailable'), result.error);
+    if (!response.ok) {
+      const err = Object.assign(Error(result.error?.code || 'groups_unavailable'), result.error);
+      err.httpStatus = response.status;
+      err.serverMessage = typeof result.error?.message === 'string' ? result.error.message : '';
+      throw err;
+    }
     return result;
   }
 
@@ -445,9 +478,28 @@ export function initCommunityGroupEditor(root) {
         target.setAttribute('aria-invalid', 'true');
         target.focus();
       }
-      note.textContent = friendlyFieldError(error.field, field('platform')?.value || 'qq');
-    } else note.textContent = ({evidence_required: c.evidence, version_conflict: c.conflict,
-      duplicate_group: c.duplicate, unauthorized: c.login, rate_limited: c.reviewRateLimited})[error.message] || c.error;
+      setStatus(friendlyFieldError(error.field, field('platform')?.value || 'qq'), 'error');
+      return;
+    }
+    const code = error.code || error.message;
+    const mapped = ({
+      evidence_required: c.evidence,
+      version_conflict: c.conflict,
+      duplicate_group: c.duplicate,
+      duplicate_pending: c.duplicatePending,
+      idempotency_conflict: c.idempotencyConflict,
+      submissions_paused: error.serverMessage || c.submissionsPaused,
+      unauthorized: c.login,
+      rate_limited: c.reviewRateLimited,
+    })[code] || c.error;
+    setStatus(mapped, 'error');
+    const visibleTarget = footerNote || note;
+    if (visibleTarget && typeof visibleTarget.scrollIntoView === 'function') {
+      visibleTarget.scrollIntoView({behavior: 'smooth', block: footerNote ? 'nearest' : 'center'});
+    }
+    if (!footerNote && note && typeof note.focus === 'function') {
+      note.focus({preventScroll: true});
+    }
   }
 
   async function loadGroup(id) {
@@ -459,7 +511,8 @@ export function initCommunityGroupEditor(root) {
     const token = ++epoch;
     ready = false;
     record = null;
-    note.textContent = c.loading;
+    resetPendingIdempotency();
+    setStatus(c.loading);
     reflect();
     await refreshAuth();
     if (token !== epoch) return;
@@ -485,7 +538,7 @@ export function initCommunityGroupEditor(root) {
           locationPrefillHint.hidden = false;
         }
       }
-      if (token === epoch) note.textContent = '';
+      if (token === epoch) setStatus('');
     } catch (error) { if (token === epoch) displayError(error); }
     finally { if (token === epoch) { ready = true; reflect(); } }
   }
@@ -509,11 +562,13 @@ export function initCommunityGroupEditor(root) {
     const body = {action, id: revisionId || undefined, version: record?.version,
       payload: local.payload, submissionKind, groupId, consentConfirmed,
       reviewContact: field('reviewContact').value, ownershipProof: field('ownershipProof').value};
+    const idempotencyKey = idempotencyKeyFor(action);
     busy = true;
-    note.textContent = c.loading;
+    setStatus(c.loading);
     reflect();
     try {
-      record = await api('/submissions', body);
+      record = await api('/submissions', body, true, idempotencyKey ? {'Idempotency-Key': idempotencyKey} : {});
+      resetPendingIdempotency();
       revisionId = record.id;
       const url = new URL(location.href);
       url.searchParams.set('revision', revisionId);
@@ -522,7 +577,7 @@ export function initCommunityGroupEditor(root) {
       try { localStorage.removeItem(oldKey); } catch {}
       field('reviewContact').value = '';
       field('ownershipProof').value = '';
-      note.textContent = {save: c.saved, submit: c.submitted, withdraw: c.withdrawn}[action];
+      setStatus({save: c.saved, submit: c.submitted, withdraw: c.withdrawn}[action], 'ok');
       if (action === 'submit' && record?.id) {
         showContributionReceipt(root, {
           id: record.id,
@@ -536,13 +591,19 @@ export function initCommunityGroupEditor(root) {
           scroll: true,
         });
       }
-    } catch (error) { if (token === epoch) displayError(error); }
+    } catch (error) {
+      if (error?.httpStatus >= 400 && error?.httpStatus < 500 && error?.httpStatus !== 408 && error?.httpStatus !== 429) {
+        resetPendingIdempotency();
+      }
+      if (token === epoch) displayError(error);
+    }
     finally {
       if (token === epoch) { busy = false; reflect(); }
     }
   }
 
   form.addEventListener('input', event => {
+    resetPendingIdempotency();
     const targetName = event.target?.name;
     if (targetName === 'groupCode' || targetName === 'platform') {
       syncAutoQqAvatar();
@@ -550,7 +611,7 @@ export function initCommunityGroupEditor(root) {
     reflect();
     storeDraft();
   });
-  form.addEventListener('community-location-change', () => { reflect(); storeDraft(); });
+  form.addEventListener('community-location-change', () => { resetPendingIdempotency(); reflect(); storeDraft(); });
   form.addEventListener('submit', event => { event.preventDefault(); void persist('submit'); });
 
   if (quickParseBtn) {
@@ -590,7 +651,7 @@ export function initCommunityGroupEditor(root) {
     const token = epoch;
     busy = true;
     reflect();
-    try { await loadGroup(id); if (token === epoch) note.textContent = ''; }
+    try { await loadGroup(id); if (token === epoch) setStatus(''); }
     catch (error) { if (token === epoch) displayError(error); }
     finally { if (token === epoch) { busy = false; reflect(); storeDraft(); } }
   };
