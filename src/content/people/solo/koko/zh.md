@@ -163,9 +163,8 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 - **9月－10月**：连续发布「Player」企划的三支原创单曲《[瞑目](/zh/songs/koko/originals/%E7%9E%91%E7%9B%AE-closing-ones-eyes)》、《[夜光を呼ぶ](/zh/songs/koko/originals/%E5%A4%9C%E5%85%89%E3%82%92%E5%91%BC%E3%81%B6-recall-me)》及《[the last bullet](/zh/songs/koko/originals/the-last-bullet)》。
 
-
 - **10月21日：** 随KAMITSUBAKI x Monark Collaboration Album《Awake》的发行，幸祜为游戏《Monark / 罪恶王权》献唱的另外两首歌曲《强欲》《Dear》公开。
-- 12月1日：随专辑《Memories》的发行，幸祜为《神椿市建设中。》献唱的主题曲《Mayday》和与春猿火一同演唱的主题曲《÷》（Divide）公开。
+- **12月1日：** 随专辑《Memories》的发行，幸祜为《神椿市建设中。》献唱的主题曲《Mayday》和与春猿火一同演唱的主题曲《÷》（Divide）公开。
 - **12月25日：** 发布个人原创单曲《LIT》
 - **12月29日**：举办首场个人演唱会「PLAYER」，公布 3D 新形态 Type-real「Alnair」；同日首张个人专辑《[prayer](/zh/albums/koko/prayer)》开启预售。
 
