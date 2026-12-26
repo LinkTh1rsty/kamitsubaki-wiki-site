@@ -6,7 +6,7 @@ import { createD1Adapter, createSqliteAdapter, applySchema } from '../src/lib/ne
 import { communityGroupsApi } from '../src/lib/communityGroups/client.mjs';
 import { createCommunityGroupsHttpHandler } from '../src/lib/communityGroups/http.mjs';
 import { INITIAL_COMMUNITY_GROUPS, seedInitialCommunityGroups } from '../src/lib/communityGroups/initialGroups.mjs';
-import { GROUP_LOCALES, validateGroupCredentials, validateCommunityGroup } from '../src/lib/communityGroupsSchema.mjs';
+import { GROUP_COUNTRIES, GROUP_LOCALES, isGroupCountry, validateGroupCredentials, validateCommunityGroup } from '../src/lib/communityGroupsSchema.mjs';
 import {
   extractQqGroupCodeFromUrl,
   isAutoQqGroupAvatarUrl,
@@ -664,4 +664,17 @@ test('expanded preset tags, custom tags, multi-dimensional filters, and localize
   const facetRes = await call('/facets');
   assert.equal(facetRes.status, 200);
   assert.ok(facetRes.body.tags.some((item) => item.tag === '花谱应援' && item.groupCount === 1));
+});
+
+test('GROUP_COUNTRIES exposes the complete 249 ISO 3166-1 alpha-2 country/region set matching isGroupCountry', () => {
+  assert.equal(GROUP_COUNTRIES.length, 249);
+  assert.equal(new Set(GROUP_COUNTRIES).size, 249);
+  for (const code of GROUP_COUNTRIES) {
+    assert.match(code, /^[A-Z]{2}$/);
+    assert.equal(isGroupCountry(code), true, code);
+  }
+  for (const required of ['CN', 'JP', 'US', 'TW', 'HK', 'MO']) {
+    assert.equal(GROUP_COUNTRIES.includes(required), true, required);
+  }
+  assert.equal(GROUP_COUNTRIES.includes('XK'), false);
 });

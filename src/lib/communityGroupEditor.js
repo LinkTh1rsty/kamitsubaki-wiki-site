@@ -1,8 +1,9 @@
 import { communityGroupCard, formatCommunityGroupLocation } from './communityGroupCard.js';
 import { communityGroupsApi } from './communityGroups/client.mjs';
-import { communityGroupsCopy } from './communityGroupsCopy.mjs';
+import { communityGroupRegionNames, communityGroupsCopy } from './communityGroupsCopy.mjs';
 import { createCommunityLocationPicker } from './communityLocationPicker.js';
 import {
+  GROUP_COUNTRIES,
   GROUP_LOCALES,
   GROUP_PLATFORMS,
   GROUP_SCOPES,
@@ -78,8 +79,15 @@ export function initCommunityGroupEditor(root) {
   let lastAutoSummary = '';
   let pendingIdempotencyAction = '';
   let pendingIdempotencyKey = '';
-  const picker = createCommunityLocationPicker(form, {locale, apiBase: root.dataset.catalogApi,
-    copy: JSON.parse(root.dataset.locationCopy)});
+  const regionName = communityGroupRegionNames(locale);
+  const picker = createCommunityLocationPicker(form, {
+    locale,
+    apiBase: root.dataset.catalogApi,
+    copy: JSON.parse(root.dataset.locationCopy),
+    fallbackCountries: GROUP_COUNTRIES,
+    countryFilter: isGroupCountry,
+    countryLabel: row => regionName(row.code),
+  });
   const key = () => 'community-group-editor:v1:' + (owner || 'guest') + ':' + (revisionId || linkedGroup || 'new');
 
   signIn.href += '?returnTo=' + encodeURIComponent(location.href);
