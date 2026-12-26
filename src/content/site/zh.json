@@ -64,7 +64,7 @@
   },
   "sections": {
     "about": {
-      "heading": "04. PREFACE",
+      "heading": "05. PREFACE",
       "subheading": "致观测者",
       "body": [
         "这是一个非官方的 KAMITSUBAKI STUDIO 粉丝百科站点。旨在为「观测者」们整理和记录神椿旗下的艺人、音乐、企划与世界线。所有内容由粉丝编写和维护，与 KAMITSUBAKI STUDIO 及 THINKR 无关联。"
@@ -104,7 +104,7 @@
     "links": [
       {
         "label": "ABOUT",
-        "href": "/zh/#about"
+        "href": "/zh/about/"
       },
       {
         "label": "CONTRIBUTE",
@@ -112,7 +112,7 @@
       },
       {
         "label": "CONTACT",
-        "href": "/zh/#social-contact"
+        "href": "/zh/contact/"
       },
       {
         "label": "REPOSITORY",
@@ -127,7 +127,7 @@
     "license": {
       "notice": "除另有声明外，本站有权许可的原创文字内容采用 CC BY-NC-SA 4.0 国际许可协议。",
       "mediaNotice": "图片、封面、歌词、音视频、角色设计、Logo、商标及其他第三方内容不适用该默认协议。",
-      "detailsLabel": "著作权信息",
+      "detailsLabel": "著作权与开源清单",
       "detailsHref": "/zh/license",
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
@@ -140,21 +140,21 @@
     "title": "联系与关注",
     "buttonLabel": "打开社交平台联系入口",
     "closeLabel": "关闭社交平台联系入口",
-    "helper": "欢迎加入社群、反馈或投稿补充资料。",
+    "helper": "站务联络、版权处理与观测者交流社群入口。",
     "maxVisible": 12,
     "items": [
       {
-        "label": "QQ群",
-        "href": "https://qun.qq.com/",
-        "handle": "群号：1056086519",
-        "icon": "qq",
+        "label": "官方联络邮箱",
+        "href": "mailto:support@kamitsubaki.wiki",
+        "handle": "support@kamitsubaki.wiki",
+        "icon": "mail",
         "featured": true
       },
       {
-        "label": "抖音群",
-        "href": "https://v.douyin.com/group/689323013627",
-        "handle": "抖音社群入口",
-        "icon": "link",
+        "label": "QQ交流群",
+        "href": "https://qm.qq.com/q/5xdXjKAUyQ",
+        "handle": "群号：1056086519",
+        "icon": "qq",
         "featured": true
       },
       {
@@ -165,15 +165,22 @@
         "featured": true
       },
       {
+        "label": "抖音群",
+        "href": "https://v.douyin.com/group/689323013627",
+        "handle": "抖音社群入口",
+        "icon": "link",
+        "featured": true
+      },
+      {
         "label": "GitHub",
-        "href": "https://github.com/LinkTh1rsty",
+        "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site",
         "handle": "@LinkTh1rsty",
         "icon": "github"
       },
       {
         "label": "反馈与联系",
         "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues",
-        "handle": "Issues / Contact",
+        "handle": "Issues / Feedback",
         "icon": "link"
       },
       {

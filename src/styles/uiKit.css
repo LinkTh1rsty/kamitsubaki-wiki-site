@@ -97,7 +97,7 @@
     background: var(--obs-surface-hover);
   }
 }
-.workspace-button.dui-btn:active { transform: scale(.98); }
+.workspace-button.dui-btn:active { transform: var(--workspace-control-transform, translateZ(0)) scale(.98); }
 
 .workspace-button.dui-btn[data-tone='primary'] {
   background: var(--theme-fg);

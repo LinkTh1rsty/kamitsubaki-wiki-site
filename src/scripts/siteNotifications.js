@@ -1,4 +1,5 @@
 import { api, state } from './accountStore.js';
+import { localizeSiteHref } from '../lib/contactRuntime.mjs';
 
 const CHANNEL_NAME = 'kamitsubaki-site-notif';
 const POLL_INTERVAL_MS = 75000;
@@ -112,9 +113,7 @@ function resolveItemTitle(item, locale) {
 
 function resolveItemHref(item, locale) {
   if (item.action_url && (String(item.action_url).startsWith('/') || /^https?:\/\//i.test(String(item.action_url)))) {
-    const raw = String(item.action_url);
-    if (raw.startsWith('/account/')) return `/${locale}${raw}`;
-    return raw;
+    return localizeSiteHref(String(item.action_url), locale);
   }
   return `/${locale}/account/#notifications`;
 }
@@ -207,14 +206,14 @@ export function initSiteNotifications() {
       ...urgent.map((u) => ({
         title: u.title,
         body: u.body,
-        href: u.actionUrl || `/${locale}/announcements/`,
+        href: localizeSiteHref(u.actionUrl, locale) || `/${locale}/announcements/`,
         time: u.createdAt,
         urgent: u.priority === 'urgent',
       })),
       ...announcements.slice(0, 5).map((a) => ({
         title: a.title,
         body: a.summary,
-        href: a.ctaUrl || `/${locale}/announcements/?highlight=${encodeURIComponent(a.slug || a.id)}`,
+        href: localizeSiteHref(a.ctaUrl, locale) || `/${locale}/announcements/?highlight=${encodeURIComponent(a.slug || a.id)}`,
         time: a.date || a.updatedAt,
         urgent: false,
       })),
@@ -275,7 +274,12 @@ export function initSiteNotifications() {
       renderGuestList();
       return;
     }
-    listEl.innerHTML = `<div class="site-notif-empty">${t.loading}</div>`;
+    listEl.innerHTML = Array.from({ length: 3 })
+      .map(
+        () =>
+          '<div class="site-notif-item" aria-hidden="true" style="pointer-events:none"><div class="dui-skeleton h-3.5 w-40 rounded"></div><div class="dui-skeleton h-3 w-56 max-w-full rounded mt-1.5"></div></div>',
+      )
+      .join('');
     try {
       const qs = new URLSearchParams({ limit: '18', locale });
       if (activeTab === 'unread') qs.set('status', 'unread');

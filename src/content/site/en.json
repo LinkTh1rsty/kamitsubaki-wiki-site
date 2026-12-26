@@ -64,7 +64,7 @@
   },
   "sections": {
     "about": {
-      "heading": "04. PREFACE",
+      "heading": "05. PREFACE",
       "subheading": "To observers",
       "body": [
         "This is an unofficial fan wiki for KAMITSUBAKI STUDIO. It aims to document and organize the artists, music, projects, and storylines of Kamitsubaki for fellow \"observers.\" All content is written and maintained by fans, and is not affiliated with KAMITSUBAKI STUDIO or THINKR."
@@ -104,7 +104,7 @@
     "links": [
       {
         "label": "ABOUT",
-        "href": "/en/#about"
+        "href": "/en/about/"
       },
       {
         "label": "CONTRIBUTE",
@@ -112,7 +112,7 @@
       },
       {
         "label": "CONTACT",
-        "href": "/en/#social-contact"
+        "href": "/en/contact/"
       },
       {
         "label": "REPOSITORY",
@@ -127,7 +127,7 @@
     "license": {
       "notice": "Unless otherwise noted, original text that this site has the right to license is available under CC BY-NC-SA 4.0 International.",
       "mediaNotice": "Images, cover art, lyrics, audio, video, character designs, logos, trademarks, and other third-party material are excluded.",
-      "detailsLabel": "Copyright information",
+      "detailsLabel": "Copyright & Open Source",
       "detailsHref": "/en/license",
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
@@ -140,14 +140,28 @@
     "title": "Contact & Follow",
     "buttonLabel": "Open social contact links",
     "closeLabel": "Close social contact links",
-    "helper": "Join the community, send feedback, or help add sources.",
+    "helper": "Official contact channels, feedback, and observer communities.",
     "maxVisible": 12,
     "items": [
       {
+        "label": "Official Email",
+        "href": "mailto:support@kamitsubaki.wiki",
+        "handle": "support@kamitsubaki.wiki",
+        "icon": "mail",
+        "featured": true
+      },
+      {
         "label": "QQ Group",
-        "href": "https://qun.qq.com/",
-        "handle": "Group no. 1056086519",
+        "href": "https://qm.qq.com/q/5xdXjKAUyQ",
+        "handle": "Group ID: 1056086519",
         "icon": "qq",
+        "featured": true
+      },
+      {
+        "label": "Discord",
+        "href": "https://discord.gg/cnXcvkS4j7",
+        "handle": "Observer community server",
+        "icon": "discord",
         "featured": true
       },
       {
@@ -158,28 +172,21 @@
         "featured": true
       },
       {
-        "label": "Discord",
-        "href": "https://discord.gg/cnXcvkS4j7",
-        "handle": "Chinese observer community",
-        "icon": "discord",
-        "featured": true
-      },
-      {
         "label": "GitHub",
-        "href": "https://github.com/LinkTh1rsty",
+        "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site",
         "handle": "@LinkTh1rsty",
         "icon": "github"
       },
       {
         "label": "Feedback",
         "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues",
-        "handle": "Issues / Contact",
+        "handle": "Issues / Feedback",
         "icon": "link"
       },
       {
         "label": "Contribute",
         "href": "/en/contribute/",
-        "handle": "Improve the wiki together",
+        "handle": "Help improve the Wiki",
         "icon": "link"
       }
     ]

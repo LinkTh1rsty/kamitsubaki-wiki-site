@@ -40,13 +40,32 @@ class WorkbenchErrorBoundary extends React.Component<
  }
 }
 
+function setBootLabel(text: string) {
+ const el = document.querySelector<HTMLElement>('[data-boot-label]');
+ if (el) el.textContent = text;
+}
+
 async function mount(){
  const host=editorHost();
- if(host){try{const response=await editorFetch('/api/editor/session',{signal:AbortSignal.timeout(15000)});const data=await response.json();host.ownerId=response.ok&&data.account?.id?data.account.id:response.status===401?'guest':'unverified';host.accountName=response.ok?data.account?.name:undefined;}catch{host.ownerId='unverified';}}
  if(host?.mode==='entry'&&new URLSearchParams(location.search).get('view')==='submissions'&&!new URLSearchParams(location.search).get('submission')){location.replace('/'+host.locale+'/account/creator/?type=entry');return;}
- const {initializeWebsiteDocument}=await import('./lib/website-bootstrap');
- let openingError='';try{await initializeWebsiteDocument();}catch(error:any){openingError=error.message;}
- const {default:App}=await import('./app');
+ // Preload heavy editor bundles in parallel with session & draft initialization.
+ const appPromise=import('./app');
+ const bootstrapModulePromise=import('./lib/website-bootstrap');
+ if(host){
+  try{
+   const response=await editorFetch('/api/editor/session',{signal:AbortSignal.timeout(15000)});
+   const data=await response.json();
+   host.ownerId=response.ok&&data.account?.id?data.account.id:response.status===401?'guest':'unverified';
+   host.accountName=response.ok?data.account?.name:undefined;
+  }catch{
+   host.ownerId='unverified';
+  }
+ }
+ setBootLabel(host?.locale==='en'?'Restoring draft workspace…':host?.locale==='ja'?'下書きと編集環境を準備中…':'正在恢复草稿与工作区…');
+ const {initializeWebsiteDocument}=await bootstrapModulePromise;
+ let openingError='';
+ try{await initializeWebsiteDocument();}catch(error:any){openingError=error.message;}
+ const {default:App}=await appPromise;
  ReactDOM.createRoot(document.getElementById('root')!).render(<React.StrictMode><WorkbenchErrorBoundary><App /></WorkbenchErrorBoundary></React.StrictMode>);
  if(openingError){const {toast}=await import("sonner");setTimeout(()=>toast.error(openingError),200);}
 }

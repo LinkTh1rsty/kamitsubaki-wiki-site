@@ -129,7 +129,7 @@ const themeCopy = resolveLocaleCopy({
       <Icon name="search" />
     </WorkspaceButton>
     <WorkspaceButton class="home-chrome__observer" tone="quiet" type="button" data-obs-rail-open aria-controls="observer-agent-rail" aria-expanded="false" aria-label={observerLabel} title={`${observerShortText} (⌘I)`}>
-      <Icon name="panel-right" />
+      <Icon name="ai-sparkle" />
     </WorkspaceButton>
     <div class="site-notif-wrap" data-site-notif-root data-locale={currentLocale}>
       <WorkspaceButton class="site-notif-trigger" tone="quiet" type="button" data-site-notif-trigger aria-haspopup="dialog" aria-expanded="false" aria-label={notifUi.label} title={notifUi.label}>
@@ -158,7 +158,7 @@ const themeCopy = resolveLocaleCopy({
       </div>
     </div>
     <span class="home-chrome__divider" aria-hidden="true"></span>
-    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}>{accountCopy(currentLocale).login}</a>
+    <a class="account-nav" data-account-nav href={`/${currentLocale}/account/`}><Icon name="user-round" size={16} class="account-login-icon" /><span>{accountCopy(currentLocale).login}</span></a>
     <details class="home-chrome__menu" data-chrome-menu>
       <summary aria-label={menuCopy.menu} title={menuCopy.menu}><Icon name="menu" /></summary>
       <div class="home-chrome__panel">

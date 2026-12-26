@@ -244,7 +244,8 @@ html[data-theme='light'] .home-chrome__logo-img--light { display: block; }
 }
 
 /* Signed-in topbar identity stays a crisp 40x40 avatar anchor (full name lives in menu & tooltip). */
-html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) {
+html[data-account-signed-in='true'] .home-chrome__actions > .account-nav,
+html[data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav {
   min-width: 40px;
   width: 40px;
   max-width: 40px;
@@ -252,10 +253,17 @@ html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .a
   gap: 0 !important;
   justify-content: center;
 }
-html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) .account-identity-name {
-  display: none;
+html[data-account-signed-in='true'] .home-chrome__actions > .account-nav .account-identity-name,
+html[data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav .account-identity-name {
+  display: none !important;
   max-width: 0;
   opacity: 0;
+}
+
+/* Elevate topbar stacking context whenever a topbar popover is open so panels never fall behind stage overlays. */
+.home-chrome:has(details[open]),
+.home-chrome:has([data-site-notif-popover]:not([hidden])) {
+  z-index: 95;
 }
 
 /* Scroll-collapsed state: smoothly retract chrome into symmetrical 48x48 corner anchors (Logo left, Avatar/Menu right). */
@@ -316,7 +324,8 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
   opacity: 0;
   pointer-events: none;
 }
-html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) {
+html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > .account-nav,
+html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav {
   min-width: 40px;
   width: 40px;
   max-width: 40px;
@@ -324,7 +333,9 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
   gap: 0 !important;
   justify-content: center;
 }
-html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) .account-identity-name {
+html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > .account-nav .account-identity-name,
+html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav .account-identity-name {
+  display: none !important;
   max-width: 0;
   opacity: 0;
 }
@@ -345,9 +356,15 @@ html[data-chrome-collapsed='true'][data-account-signed-in='true'] .home-chrome__
   cursor: pointer;
 }
 .home-chrome__actions > .account-nav {
-  display:inline-flex;min-width:40px;max-width:112px;line-height:1.4;
-  gap:8px;justify-content:center;
+  display:inline-flex;min-width:40px;max-width:120px;line-height:1.4;
+  gap:6px;justify-content:center;
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.home-chrome__actions > .account-nav .account-login-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  opacity: .84;
 }
 .home-chrome__labs span { color: var(--theme-accent-color); }
 .home-chrome__search,
@@ -605,8 +622,10 @@ body:has(.tools-dock[open]) .ai-chat__bubble { display: none; }
   .home-chrome__actions { flex: none; height: 46px; min-height: 46px; max-width: calc(100% - 150px); padding: 3px; gap: 1px; }
   .home-chrome__divider { display: none; }
   .home-chrome__actions > .account-nav { max-width: 84px; padding-inline: 8px; font-size: 12px; letter-spacing: 0; }
-  html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) { width: 38px; min-width: 38px; max-width: 38px; height: 38px; min-height: 38px; padding: 0 !important; gap: 0 !important; justify-content: center; }
-  html[data-account-signed-in='true'] .home-chrome__actions > :is(.account-nav, .account-menu-host > .account-nav) .account-identity-name { display: none; max-width: 0; }
+  html[data-account-signed-in='true'] .home-chrome__actions > .account-nav,
+  html[data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav { width: 38px; min-width: 38px; max-width: 38px; height: 38px; min-height: 38px; padding: 0 !important; gap: 0 !important; justify-content: center; }
+  html[data-account-signed-in='true'] .home-chrome__actions > .account-nav .account-identity-name,
+  html[data-account-signed-in='true'] .home-chrome__actions > .account-menu-host > .account-nav .account-identity-name { display: none !important; max-width: 0; }
   .home-chrome__search,
   .home-chrome__search.workspace-button.dui-btn,
   .home-chrome__menu > summary { width: 38px; min-width: 38px; height: 38px; min-height: 38px; padding: 0; }

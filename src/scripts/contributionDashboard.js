@@ -18,9 +18,14 @@ if(root){
  const text=(tag,value,parent)=>{const node=document.createElement(tag);node.textContent=value;parent.append(node);return node;};
  button.addEventListener('click',async()=>{
   button.disabled=true;
-  results.replaceChildren();
+  results.setAttribute('aria-busy','true');
+  const loadingRow=document.createElement('p');
+  loadingRow.className='contribution-loading';
+  setLoadingStatus(loadingRow,copy.loading||'Loading…');
+  results.replaceChildren(loadingRow);
   try{
    await refreshAuth();
+   results.replaceChildren();
    if(!state.viewer){
     text('p',state.auth==='unavailable'?copy.serviceUnavailable:copy.loginHint,results);
     if(state.auth!=='unavailable')results.append(createContextAction(copy.login,`/${locale}/account/?returnTo=${encodeURIComponent(location.href)}`,{tone:'primary'}));

@@ -45,6 +45,22 @@ const signIn=new URL('/auth/sign-in',centralAccountUIOrigin(apiBase));signIn.sea
     text-decoration: none;
     transition: background-color 140ms var(--ui-ease, ease), color 140ms var(--ui-ease, ease), transform 140ms var(--ui-ease, ease);
   }
+  .account-nav[data-auth-checking='true'] { pointer-events: none; opacity: 0.78; }
+  .account-nav-skeleton {
+    display: block;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgb(var(--theme-fg-rgb) / 0.14);
+    animation: account-nav-pulse 1.3s ease-in-out infinite;
+  }
+  @keyframes account-nav-pulse {
+    0%, 100% { opacity: 0.45; }
+    50% { opacity: 0.85; }
+  }
+  html[data-account-auth-hint='checking'] .home-chrome__actions > .account-nav {
+    color: transparent;
+  }
   .account-nav:hover { background: var(--obs-surface-hover); }
   @media (max-width: 640px) {
     .home-chrome__actions > .account-nav,

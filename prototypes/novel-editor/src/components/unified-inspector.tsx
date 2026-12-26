@@ -33,6 +33,7 @@ export function UnifiedInspector({
   currentSource,
   currentDocKey,
   currentPath,
+  currentCloudPath,
   syncStatus,
   signedIn,
   lastSavedAt,
@@ -50,6 +51,8 @@ export function UnifiedInspector({
   onOpenLocalDraft,
   onDeleteLocalDraft,
   onOpenCloudDraft,
+  onDeleteCloudDraft,
+  onRefreshCloudDrafts,
   onOpenLocalePath,
   loginHref,
   recordRevisionKey,
@@ -71,6 +74,7 @@ export function UnifiedInspector({
   currentSource: string;
   currentDocKey: string;
   currentPath: string;
+  currentCloudPath?: string;
   syncStatus: CloudSyncStatus;
   signedIn: boolean;
   lastSavedAt: number | null;
@@ -88,6 +92,8 @@ export function UnifiedInspector({
   onOpenLocalDraft: (draft: VaultDraftRecord) => void;
   onDeleteLocalDraft: (docKey: string) => void;
   onOpenCloudDraft: (draft: CloudDraftSummary) => void;
+  onDeleteCloudDraft?: (draft: CloudDraftSummary) => Promise<void> | void;
+  onRefreshCloudDrafts?: () => void;
   onOpenLocalePath?: (path: string) => void;
   loginHref?: string;
   recordRevisionKey: string;
@@ -186,6 +192,7 @@ export function UnifiedInspector({
           <HistoryPanel
             currentSource={currentSource}
             currentDocKey={currentDocKey}
+            currentCloudPath={currentCloudPath}
             syncStatus={syncStatus}
             signedIn={signedIn}
             lastSavedAt={lastSavedAt}
@@ -203,6 +210,8 @@ export function UnifiedInspector({
             onOpenLocalDraft={onOpenLocalDraft}
             onDeleteLocalDraft={onDeleteLocalDraft}
             onOpenCloudDraft={onOpenCloudDraft}
+            onDeleteCloudDraft={onDeleteCloudDraft}
+            onRefreshCloudDrafts={onRefreshCloudDrafts}
             loginHref={loginHref}
           />
         ) : null}

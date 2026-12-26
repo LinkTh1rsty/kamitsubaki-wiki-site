@@ -7,7 +7,6 @@ import HomeDirectory from '../../components/HomeDirectory.astro';
 import {getEntityRegistry} from '../../lib/entityRegistry.mjs';
 import {buildEntityMusicCatalog} from '../../lib/entityViews.mjs';
 import ContributorRoster from '../../components/ContributorRoster.astro';
-import ExperiencePortals from '../../components/ExperiencePortals.astro';
 import Hero from '../../components/Hero.astro';
 import HomeSiteNav from '../../components/HomeSiteNav.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
@@ -51,9 +50,7 @@ const metadata = buildHomeMetadata(homeContent, locale);
     <HomeArticles locale={locale}/>
     <HomeExplore locale={locale}/>
     <ContributorRoster mode="summary" locale={locale} />
-    <AboutSection content={{...homeContent.sections.about,heading:'05. PREFACE'}}>
-      <ExperiencePortals slot="explore" locale={locale} compact />
-    </AboutSection>
+    <AboutSection content={{...homeContent.sections.about,heading:'05. PREFACE'}} locale={locale} />
     <SupportBanner locale={locale ?? defaultLocale} />
     <SiteFooter footer={homeContent.footer} />
   </div>

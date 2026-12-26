@@ -106,6 +106,12 @@ const siteContent = getLocalizedSite(siteEntries, lang);
 const aiChatCopy = siteContent?.aiChat;
 const socialContactCopy = siteContent?.socialContact;
 const liveEventsCopy = siteContent?.liveEvents;
+const publicApiOrigin = (
+  import.meta.env.PUBLIC_AI_OBSERVER_API_BASE ||
+  import.meta.env.PUBLIC_COMMUNITY_API_URL ||
+  import.meta.env.PUBLIC_GALLERY_API_URL ||
+  'https://api.kamitsubaki.wiki'
+).replace(/\/+$/, '');
 ---
 
 <!doctype html>
@@ -193,6 +199,24 @@ const liveEventsCopy = siteContent?.liveEvents;
         document.documentElement.dataset.theme = theme;
         document.documentElement.dataset.interfaceAccent = interfaceAccent;
         document.documentElement.dataset.occasionPreference = occasionPreference;
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+
+        try {
+          const hintRaw = window.localStorage.getItem('kamitsubaki-account-hint:v1');
+          if (hintRaw) {
+            const hint = JSON.parse(hintRaw);
+            if (hint && hint.signedIn === true && Date.now() - Number(hint.ts || 0) < 7 * 86400 * 1000) {
+              window.__KAMITSUBAKI_ACCOUNT_HINT__ = hint;
+              document.documentElement.dataset.accountSignedIn = 'true';
+              document.documentElement.dataset.accountAuthHint = 'user';
+            }
+          }
+        } catch {
+          // Ignore storage restrictions.
+        }
+        if (!document.documentElement.dataset.accountAuthHint) {
+          document.documentElement.dataset.accountAuthHint = 'checking';
+        }
 
         if (isLocalizedHome) {
           shouldPlayIntro = true;
@@ -278,8 +302,9 @@ const liveEventsCopy = siteContent?.liveEvents;
       </script>
     )}
 
+    <slot name="head" />
   </head>
-  <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-locale={lang} data-katex-css={katexCssUrl}>
+  <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-locale={lang} data-public-api={publicApiOrigin} data-katex-css={katexCssUrl}>
     {isLocalizedHome && <SiteIntro locale={lang} />}
 
     <div class="noise-bg"></div>

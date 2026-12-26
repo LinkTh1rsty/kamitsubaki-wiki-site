@@ -1,148 +1,509 @@
 ---
 import Icon from '../../../components/Icon.astro';
+import ContentSkeleton from '../../../components/ContentSkeleton.astro';
 import WorkspaceLayout from '../../../layouts/WorkspaceLayout.astro';
-import {getCollection} from 'astro:content';
-import {getLocalizedEntries} from '../../../lib/homeData.mjs';
-import {renderAnnouncement} from '../../../lib/announcements.mjs';
-import {resolveLocaleCopy,supportedLocales} from '../../../lib/i18n.mjs';
+import { getCollection } from 'astro:content';
+import { getLocalizedEntries } from '../../../lib/homeData.mjs';
+import { renderAnnouncement } from '../../../lib/announcements.mjs';
+import { resolveLocaleCopy, supportedLocales } from '../../../lib/i18n.mjs';
 import '../../../styles/announcementReader.css';
 
-export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
-const locale=Astro.params.locale||'zh';
-const copy=resolveLocaleCopy({
-  zh:{title:'站点公告',intro:'阅读每一次站点更新与说明。按日期浏览历史，选择一篇继续阅读。',archive:'公告历史',latest:'最新公告',published:'发布日期',previous:'上一篇',next:'下一篇',chronicle:'在时间轴中查看',empty:'暂无已发布公告',back:'首页'},
-  ja:{title:'サイトのお知らせ',intro:'サイト更新とお知らせを日付順に読むことができます。',archive:'お知らせ一覧',latest:'最新のお知らせ',published:'公開日',previous:'前の記事',next:'次の記事',chronicle:'年代記で見る',empty:'公開済みのお知らせはありません',back:'ホーム'},
-  en:{title:'Site announcements',intro:'Read site updates and notices, then browse the complete archive by date.',archive:'Archive',latest:'Latest notice',published:'Published',previous:'Previous',next:'Next',chronicle:'View on timeline',empty:'No published announcements yet',back:'Home'}
-},locale);
-const entries=getLocalizedEntries(await getCollection('announcements'),locale).filter(entry=>!entry.data.draft).sort((a,b)=>b.data.date.localeCompare(a.data.date)||a.data.title.localeCompare(b.data.title));
-const announcements=(await Promise.all(entries.map(renderAnnouncement))).filter(Boolean).map(item=>({
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+const locale = Astro.params.locale || 'zh';
+const copy = resolveLocaleCopy(
+  {
+    zh: {
+      title: '站点公告',
+      intro: '实时同步管理后台发布的站点更新、维护通告与重要活动说明。',
+      archive: '公告目录',
+      latest: '最新公告',
+      pinned: '置顶',
+      published: '发布日期',
+      previous: '上一篇',
+      next: '下一篇',
+      chronicle: '在时间轴中查看',
+      empty: '暂无已发布公告',
+      loading: '正在同步最新公告…',
+      error: '公告正文暂时无法载入，请稍后重试。',
+      retry: '重新加载',
+      back: '首页',
+      typeLabels: { site_update: '站点更新', maintenance: '维护通告', event: '企划活动', notice: '公告' },
+    },
+    ja: {
+      title: 'サイトのお知らせ',
+      intro: '管理システムから配信される最新アップデート・メンテナンス・お知らせを確認できます。',
+      archive: 'お知らせ一覧',
+      latest: '最新',
+      pinned: '固定',
+      published: '公開日',
+      previous: '前の記事',
+      next: '次の記事',
+      chronicle: '年代記で見る',
+      empty: '公開済みのお知らせはありません',
+      loading: 'お知らせを読み込み中…',
+      error: '本文を読み込めませんでした。再試行してください。',
+      retry: '再試行',
+      back: 'ホーム',
+      typeLabels: { site_update: 'サイト更新', maintenance: 'メンテナンス', event: '企画・イベント', notice: 'お知らせ' },
+    },
+    en: {
+      title: 'Site announcements',
+      intro: 'Live updates, maintenance notices, and announcements managed from the observatory console.',
+      archive: 'Archive',
+      latest: 'Latest',
+      pinned: 'Pinned',
+      published: 'Published',
+      previous: 'Previous',
+      next: 'Next',
+      chronicle: 'View on timeline',
+      empty: 'No published announcements yet',
+      loading: 'Syncing live announcements…',
+      error: 'Unable to load announcement details. Please retry.',
+      retry: 'Retry',
+      back: 'Home',
+      typeLabels: { site_update: 'Site Update', maintenance: 'Maintenance', event: 'Event', notice: 'Notice' },
+    },
+  },
+  locale,
+);
+
+const entries = getLocalizedEntries(await getCollection('announcements'), locale)
+  .filter((entry) => !entry.data.draft)
+  .sort((a, b) => b.data.date.localeCompare(a.data.date) || a.data.title.localeCompare(b.data.title));
+const announcements = (await Promise.all(entries.map(renderAnnouncement))).filter(Boolean).map((item) => ({
   ...item,
-  // Every notice is present in the archive DOM, so heading anchors must be unique per notice.
-  readerHtml:item.html
-    .replace(/\sid="([^"]+)"/g,(_:string,id:string)=>` id="${item.id}--${id}"`)
-    .replace(/\shref="#([^"]+)"/g,(_:string,id:string)=>` href="#${item.id}--${id}"`)
+  readerHtml: item.html
+    .replace(/\sid="([^"]+)"/g, (_: string, id: string) => ` id="${item.id}--${id}"`)
+    .replace(/\shref="#([^"]+)"/g, (_: string, id: string) => ` href="#${item.id}--${id}"`),
 }));
 ---
-<WorkspaceLayout locale={locale} title={copy.title} intro={copy.intro} path="/announcements/" eyebrow="SITE / JOURNAL" width="wide" backHref={`/${locale}/`} backLabel={copy.back} mainAttributes={{class:'announcement-reader-page'}}>
-  {announcements.length?<div class="announcement-reader" data-announcement-reader>
+<WorkspaceLayout
+  locale={locale}
+  title={copy.title}
+  intro={copy.intro}
+  path="/announcements/"
+  eyebrow="SITE / JOURNAL"
+  width="wide"
+  backHref={`/${locale}/`}
+  backLabel={copy.back}
+  mainAttributes={{ class: 'announcement-reader-page' }}
+>
+  <div
+    class="announcement-reader"
+    data-announcement-reader
+    data-locale={locale}
+    data-copy={JSON.stringify(copy)}
+  >
     <aside class="announcement-reader__archive" aria-label={copy.archive}>
-      <div class="announcement-reader__archive-head"><span>INDEX / {String(announcements.length).padStart(2,'0')}</span><h2>{copy.archive}</h2></div>
-      <nav>{announcements.map((item,index)=><a href={`#${encodeURIComponent(item.id)}`} data-announcement-link={item.id} aria-current={index===0?'true':undefined}>
-        <time>{item.date}</time><span>{item.title}</span><small>{index===0?copy.latest:item.type}</small>
-      </a>)}</nav>
+      <div class="announcement-reader__archive-head">
+        <span data-announcement-count>INDEX / {String(announcements.length).padStart(2, '0')}</span>
+        <h2>{copy.archive}</h2>
+      </div>
+      <nav data-announcement-nav>
+        {announcements.map((item, index) => (
+          <a
+            href={`#${encodeURIComponent(item.id)}`}
+            data-announcement-link={item.id}
+            aria-current={index === 0 ? 'true' : undefined}
+          >
+            <time>{item.date}</time>
+            <span>{item.title}</span>
+            <small>{index === 0 ? copy.latest : item.type}</small>
+          </a>
+        ))}
+      </nav>
     </aside>
-    <div class="announcement-reader__pages">{announcements.map((item,index)=><article id={item.id} class="announcement-reader__article" data-announcement-article={item.id} hidden={index!==0} tabindex="-1">
-      <div class="announcement-reader__meta"><span>{item.type}</span><span>{copy.published} <time datetime={item.date.replaceAll('.','-')}>{item.date}</time></span></div>
-      <header><p>NO. {String(announcements.length-index).padStart(2,'0')}</p><h2>{item.title}</h2><p>{item.summary}</p></header>
-      <div class="announcement-reader__body wiki-reader wiki-prose prose prose-invert max-w-none" set:html={item.readerHtml}></div>
-      <footer><a href={`/${locale}/chronicle/?scope=site#site-${encodeURIComponent(item.id)}`}>{copy.chronicle} <Icon name="arrow-up-right" /></a><nav aria-label={copy.archive}>
-        {announcements[index+1]&&<a href={`#${encodeURIComponent(announcements[index+1].id)}`}><Icon name="arrow-left" /> {copy.previous}</a>}
-        {announcements[index-1]&&<a href={`#${encodeURIComponent(announcements[index-1].id)}`}>{copy.next} <Icon name="arrow-right" /></a>}
-      </nav></footer>
-    </article>)}</div>
-  </div>:<p class="announcement-reader__empty">{copy.empty}</p>}
+    <div class="announcement-reader__pages" data-announcement-pages>
+      <div data-announcement-loading hidden>
+        <ContentSkeleton count={3} />
+      </div>
+      {announcements.length ? (
+        announcements.map((item, index) => (
+          <article
+            id={item.id}
+            class="announcement-reader__article"
+            data-announcement-article={item.id}
+            data-static-fallback="true"
+            hidden={index !== 0}
+            tabindex="-1"
+          >
+            <div class="announcement-reader__meta">
+              <span>{item.type}</span>
+              <span>
+                {copy.published}{' '}
+                <time datetime={item.date.replaceAll('.', '-')}>{item.date}</time>
+              </span>
+            </div>
+            <header>
+              <p>NO. {String(announcements.length - index).padStart(2, '0')}</p>
+              <h2>{item.title}</h2>
+              <p>{item.summary}</p>
+            </header>
+            <div
+              class="announcement-reader__body wiki-reader wiki-prose prose prose-invert max-w-none"
+              set:html={item.readerHtml}
+            />
+            <footer>
+              <a href={`/${locale}/chronicle/?scope=site#site-${encodeURIComponent(item.id)}`}>
+                {copy.chronicle} <Icon name="arrow-up-right" />
+              </a>
+              <nav aria-label={copy.archive}>
+                {announcements[index + 1] && (
+                  <a href={`#${encodeURIComponent(announcements[index + 1].id)}`}>
+                    <Icon name="arrow-left" /> {copy.previous}
+                  </a>
+                )}
+                {announcements[index - 1] && (
+                  <a href={`#${encodeURIComponent(announcements[index - 1].id)}`}>
+                    {copy.next} <Icon name="arrow-right" />
+                  </a>
+                )}
+              </nav>
+            </footer>
+          </article>
+        ))
+      ) : (
+        <p class="announcement-reader__empty" data-announcement-empty>{copy.loading}</p>
+      )}
+    </div>
+  </div>
 </WorkspaceLayout>
+
 <script>
-  const reader=document.querySelector('[data-announcement-reader]');
-  if(reader){
-    const archiveNav=reader.querySelector('.announcement-reader__archive nav');
-    const archiveCount=reader.querySelector('.announcement-reader__archive-head span');
-    const pagesWrap=reader.querySelector('.announcement-reader__pages');
-    const getArticles=()=>[...reader.querySelectorAll<HTMLElement>('[data-announcement-article]')];
-    const getLinks=()=>[...reader.querySelectorAll<HTMLAnchorElement>('[data-announcement-link]')];
-    let activeId=getArticles()[0]?.dataset.announcementArticle||'';
-    const show=(focus=false)=>{
-      const articles=getArticles();
-      const links=getLinks();
-      if(!articles.length)return;
-      let id='';try{id=decodeURIComponent(location.hash.slice(1));}catch{}
-      const active=articles.find(article=>id===article.dataset.announcementArticle||id.startsWith(`${article.dataset.announcementArticle}--`))
-        ||articles.find(article=>article.dataset.announcementArticle===activeId)||articles[0];
-      activeId=active.dataset.announcementArticle||'';
-      articles.forEach(article=>{article.hidden=article!==active;});
-      links.forEach(link=>{if(link.dataset.announcementLink===active.dataset.announcementArticle)link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');});
-      if(focus){active.focus({preventScroll:true});active.scrollIntoView({block:'start',behavior:'instant'});}
-      else if(id&&id===activeId)requestAnimationFrame(()=>active.scrollIntoView({block:'start',behavior:'instant'}));
-      else if(id.startsWith(`${activeId}--`))requestAnimationFrame(()=>document.getElementById(id)?.scrollIntoView({block:'start',behavior:'instant'}));
+  import { localizeSiteHref } from '../../../lib/contactRuntime.mjs';
+
+  const reader = document.querySelector<HTMLElement>('[data-announcement-reader]');
+  if (reader) {
+    const locale = reader.dataset.locale || document.body?.dataset?.locale || 'zh';
+    const copy = JSON.parse(reader.dataset.copy || '{}');
+    const archiveNav = reader.querySelector<HTMLElement>('[data-announcement-nav]');
+    const archiveCount = reader.querySelector<HTMLElement>('[data-announcement-count]');
+    const pagesWrap = reader.querySelector<HTMLElement>('[data-announcement-pages]');
+    const loadingBox = reader.querySelector<HTMLElement>('[data-announcement-loading]');
+
+    let mode: 'static' | 'remote' = 'static';
+    let remoteItems: any[] = [];
+    let remoteOrigin = '';
+    const detailCache = new Map<string, any>();
+    let activeId = '';
+    let renderSerial = 0;
+
+    const getTargetIdFromUrl = () => {
+      const params = new URLSearchParams(location.search);
+      const highlight = (params.get('highlight') || '').trim();
+      if (highlight) return highlight;
+      try {
+        return decodeURIComponent(location.hash.slice(1));
+      } catch {
+        return '';
+      }
     };
-    const mergeDynamicAnnouncements=async(apiOrigin:string)=>{
-      if(!apiOrigin||!archiveNav||!pagesWrap)return;
-      const locale=document.body?.dataset?.locale||'zh';
-      try{
-        const res=await fetch(`${apiOrigin.replace(/\/+$/,'')}/api/public/v1/announcements?locale=${encodeURIComponent(locale)}&status=published&pageSize=20`,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(4500)});
-        if(!res.ok)return;
-        const env=await res.json();
-        const remoteItems=Array.isArray(env?.data?.items)?env.data.items:[];
-        const existingIds=new Set(getArticles().map(a=>a.dataset.announcementArticle||''));
-        const missing=remoteItems.filter((item:any)=>item?.id&&!existingIds.has(String(item.id))&&!existingIds.has(String(item.slug||'')));
-        if(!missing.length)return;
-        const details=await Promise.all(missing.slice(0,10).map(async(item:any)=>{
-          try{
-            const d=await fetch(`${apiOrigin.replace(/\/+$/,'')}/api/public/v1/announcements/${encodeURIComponent(item.id)}?locale=${encodeURIComponent(locale)}`,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(4500)});
-            if(!d.ok)return null;
-            const detailEnv=await d.json();
-            return detailEnv?.data||null;
-          }catch{return null;}
-        }));
-        const valid=details.filter(Boolean);
-        if(!valid.length)return;
-        const existingTotal=getArticles().length;
-        const total=existingTotal+valid.length;
-        valid.reverse().forEach((item:any,idx:number)=>{
-          const id=String(item.slug||item.id);
-          if(existingIds.has(id))return;
-          existingIds.add(id);
-          const link=document.createElement('a');
-          link.href=`#${encodeURIComponent(id)}`;
-          link.dataset.announcementLink=id;
-          const timeEl=document.createElement('time');timeEl.textContent=String(item.date||'');
-          const titleEl=document.createElement('span');titleEl.textContent=String(item.title||'');
-          const tagEl=document.createElement('small');tagEl.textContent=String(item.type||'notice');
-          link.append(timeEl,titleEl,tagEl);
-          archiveNav.prepend(link);
-          const article=document.createElement('article');
-          article.id=id;
-          article.className='announcement-reader__article';
-          article.dataset.announcementArticle=id;
-          article.hidden=true;
-          article.tabIndex=-1;
-          const meta=document.createElement('div');
-          meta.className='announcement-reader__meta';
-          const typeSpan=document.createElement('span');typeSpan.textContent=String(item.type||'notice');
-          const dateSpan=document.createElement('span');dateSpan.textContent=String(item.date||'');
-          meta.append(typeSpan,dateSpan);
-          const header=document.createElement('header');
-          const numP=document.createElement('p');numP.textContent=`NO. ${String(existingTotal+idx+1).padStart(2,'0')}`;
-          const h2=document.createElement('h2');h2.textContent=String(item.title||'');
-          const sumP=document.createElement('p');sumP.textContent=String(item.summary||'');
-          header.append(numP,h2,sumP);
-          const bodyDiv=document.createElement('div');
-          bodyDiv.className='announcement-reader__body wiki-reader wiki-prose prose prose-invert max-w-none';
-          bodyDiv.innerHTML=String(item.bodyHtml||'');
-          article.append(meta,header,bodyDiv);
-          pagesWrap.prepend(article);
+
+    const formatType = (raw: string) => {
+      const key = String(raw || 'notice').toLowerCase();
+      return copy.typeLabels?.[key] || raw || copy.typeLabels?.notice || 'NOTICE';
+    };
+
+    const scopeHtmlAnchors = (html: string, id: string) =>
+      String(html || '')
+        .replace(/\sid="([^"]+)"/g, (_: string, anchor: string) => ` id="${id}--${anchor}"`)
+        .replace(/\shref="#([^"]+)"/g, (_: string, anchor: string) => ` href="#${id}--${anchor}"`);
+
+    const syncArchiveCurrent = (currentId: string) => {
+      if (!archiveNav) return;
+      archiveNav.querySelectorAll<HTMLAnchorElement>('[data-announcement-link]').forEach((link) => {
+        if (link.dataset.announcementLink === currentId) {
+          link.setAttribute('aria-current', 'true');
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    };
+
+    const showStatic = (focus = false) => {
+      const articles = [...reader.querySelectorAll<HTMLElement>('[data-announcement-article]')];
+      if (!articles.length) return;
+      const requested = getTargetIdFromUrl();
+      const active =
+        articles.find(
+          (article) =>
+            requested === article.dataset.announcementArticle ||
+            requested.startsWith(`${article.dataset.announcementArticle}--`),
+        ) ||
+        articles.find((article) => article.dataset.announcementArticle === activeId) ||
+        articles[0];
+      activeId = active.dataset.announcementArticle || '';
+      articles.forEach((article) => {
+        article.hidden = article !== active;
+      });
+      syncArchiveCurrent(activeId);
+      if (focus) {
+        active.focus({ preventScroll: true });
+        active.scrollIntoView({ block: 'start', behavior: 'instant' });
+      } else if (requested && requested === activeId) {
+        requestAnimationFrame(() => active.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      } else if (requested && requested.startsWith(`${activeId}--`)) {
+        requestAnimationFrame(() => document.getElementById(requested)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+      }
+    };
+
+    const renderRemoteArticle = async (targetId: string, focus = false) => {
+      if (!pagesWrap || !remoteItems.length) return;
+      const serial = ++renderSerial;
+      const requestedHash = targetId;
+      const matched =
+        remoteItems.find((item) => item.slug === targetId || item.id === targetId || targetId.startsWith(`${item.slug || item.id}--`)) ||
+        remoteItems.find((item) => (item.slug || item.id) === activeId) ||
+        remoteItems[0];
+      if (!matched) return;
+      const itemId = String(matched.slug || matched.id);
+      const itemIndex = remoteItems.indexOf(matched);
+      activeId = itemId;
+      syncArchiveCurrent(itemId);
+
+      // Show skeleton if detail not yet cached
+      const cached = detailCache.get(itemId);
+      if (!cached && loadingBox) {
+        pagesWrap.querySelectorAll('[data-announcement-article], [data-announcement-empty], [data-announcement-error]').forEach((el) => el.remove());
+        loadingBox.hidden = false;
+      }
+
+      try {
+        const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
+        const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
+        let detail = cached;
+        if (!detail) {
+          const res = await fetch(
+            `${remoteOrigin}/api/public/v1/announcements/${encodeURIComponent(matched.id)}?locale=${encodeURIComponent(locale)}${isPreview ? '&preview=draft' : ''}`,
+            { credentials: isPreview ? 'include' : 'omit', cache: 'no-cache', signal: AbortSignal.timeout(8000) },
+          );
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const env = await res.json();
+          if (!env?.data) throw new Error('missing_data');
+          detail = env.data;
+          detailCache.set(itemId, detail);
+        }
+        if (serial !== renderSerial) return;
+        if (loadingBox) loadingBox.hidden = true;
+        pagesWrap.querySelectorAll('[data-announcement-article], [data-announcement-empty], [data-announcement-error]').forEach((el) => el.remove());
+
+        const article = document.createElement('article');
+        article.id = itemId;
+        article.className = 'announcement-reader__article';
+        article.dataset.announcementArticle = itemId;
+        article.tabIndex = -1;
+
+        const meta = document.createElement('div');
+        meta.className = 'announcement-reader__meta';
+        const typeSpan = document.createElement('span');
+        typeSpan.textContent = formatType(detail.type);
+        const dateSpan = document.createElement('span');
+        dateSpan.append(`${copy.published || ''} `);
+        const timeEl = document.createElement('time');
+        timeEl.dateTime = String(detail.date || '').replaceAll('.', '-');
+        timeEl.textContent = String(detail.date || '');
+        dateSpan.append(timeEl);
+        meta.append(typeSpan, dateSpan);
+
+        const header = document.createElement('header');
+        const noP = document.createElement('p');
+        noP.textContent = `NO. ${String(remoteItems.length - itemIndex).padStart(2, '0')}`;
+        const h2 = document.createElement('h2');
+        h2.textContent = String(detail.title || '');
+        header.append(noP, h2);
+        if (detail.summary) {
+          const sumP = document.createElement('p');
+          sumP.textContent = String(detail.summary);
+          header.append(sumP);
+        }
+
+        const bodyDiv = document.createElement('div');
+        bodyDiv.className = 'announcement-reader__body wiki-reader wiki-prose prose prose-invert max-w-none';
+        bodyDiv.innerHTML = scopeHtmlAnchors(detail.bodyHtml || '', itemId);
+
+        const resolvedCta = localizeSiteHref(detail.ctaUrl, locale);
+        if (resolvedCta && (resolvedCta.startsWith('/') || /^https?:\/\//i.test(resolvedCta))) {
+          const ctaWrap = document.createElement('p');
+          ctaWrap.className = 'announcement-reader__cta-wrap';
+          const cta = document.createElement('a');
+          cta.className = 'announcement-reader__cta';
+          cta.href = resolvedCta;
+          cta.textContent = detail.ctaLabel || resolvedCta;
+          if (/^https?:\/\//i.test(resolvedCta)) {
+            cta.target = '_blank';
+            cta.rel = 'noopener noreferrer';
+          }
+          ctaWrap.append(cta);
+          bodyDiv.append(ctaWrap);
+        }
+
+        const footer = document.createElement('footer');
+        const chronicleLink = document.createElement('a');
+        chronicleLink.href = `/${locale}/chronicle/?scope=site#site-${encodeURIComponent(itemId)}`;
+        chronicleLink.textContent = `${copy.chronicle || 'View on timeline'} ↗`;
+        footer.append(chronicleLink);
+
+        const nav = document.createElement('nav');
+        nav.setAttribute('aria-label', copy.archive || 'Archive');
+        const older = remoteItems[itemIndex + 1];
+        const newer = remoteItems[itemIndex - 1];
+        if (older) {
+          const prevA = document.createElement('a');
+          prevA.href = `#${encodeURIComponent(older.slug || older.id)}`;
+          prevA.textContent = `← ${copy.previous || 'Previous'}`;
+          nav.append(prevA);
+        }
+        if (newer) {
+          const nextA = document.createElement('a');
+          nextA.href = `#${encodeURIComponent(newer.slug || newer.id)}`;
+          nextA.textContent = `${copy.next || 'Next'} →`;
+          nav.append(nextA);
+        }
+        footer.append(nav);
+
+        article.append(meta, header, bodyDiv, footer);
+        pagesWrap.append(article);
+
+        if (focus) {
+          article.focus({ preventScroll: true });
+          article.scrollIntoView({ block: 'start', behavior: 'instant' });
+        } else if (requestedHash && requestedHash.startsWith(`${itemId}--`)) {
+          requestAnimationFrame(() => document.getElementById(requestedHash)?.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        } else if (requestedHash && requestedHash === itemId) {
+          requestAnimationFrame(() => article.scrollIntoView({ block: 'start', behavior: 'instant' }));
+        }
+      } catch {
+        if (serial !== renderSerial) return;
+        if (loadingBox) loadingBox.hidden = true;
+        pagesWrap.querySelectorAll('[data-announcement-error]').forEach((el) => el.remove());
+        const errBox = document.createElement('div');
+        errBox.className = 'announcement-reader__empty';
+        errBox.dataset.announcementError = 'true';
+        const p = document.createElement('p');
+        p.textContent = copy.error || 'Failed to load announcement.';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'workspace-button dui-btn';
+        btn.textContent = copy.retry || 'Retry';
+        btn.onclick = () => void renderRemoteArticle(itemId, false);
+        errBox.append(p, btn);
+        pagesWrap.append(errBox);
+      }
+    };
+
+    const hydrateFromBackend = async (origin: string) => {
+      const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
+      const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
+      const cleanOrigin = String((isPreview && previewState?.apiOrigin) || origin || '').replace(/\/+$/, '');
+      if (!cleanOrigin || !archiveNav || !pagesWrap) return;
+      try {
+        const res = await fetch(
+          `${cleanOrigin}/api/public/v1/announcements?locale=${encodeURIComponent(locale)}&status=all&page=1&pageSize=50${isPreview ? '&preview=draft' : ''}`,
+          { credentials: isPreview ? 'include' : 'omit', cache: 'no-cache', signal: AbortSignal.timeout(7000) },
+        );
+        if (!res.ok) return;
+        const env = await res.json();
+        const items = Array.isArray(env?.data?.items) ? env.data.items : [];
+        if (!items.length) return;
+
+        mode = 'remote';
+        remoteOrigin = cleanOrigin;
+        remoteItems = items;
+
+        archiveNav.replaceChildren();
+        items.forEach((item: any, idx: number) => {
+          const id = String(item.slug || item.id);
+          const link = document.createElement('a');
+          link.href = `#${encodeURIComponent(id)}`;
+          link.dataset.announcementLink = id;
+          const timeEl = document.createElement('time');
+          timeEl.textContent = String(item.date || '');
+          const titleEl = document.createElement('span');
+          titleEl.textContent = String(item.title || id);
+          const tagEl = document.createElement('small');
+          tagEl.textContent =
+            item.status === 'draft' || item.isDraftPreview
+              ? '草稿验收'
+              : item.pinned
+                ? copy.pinned || formatType(item.type)
+                : idx === 0
+                  ? copy.latest || formatType(item.type)
+                  : formatType(item.type);
+          link.append(timeEl, titleEl, tagEl);
+          archiveNav.append(link);
         });
-        if(archiveCount)archiveCount.textContent=`INDEX / ${String(total).padStart(2,'0')}`;
-        if(!location.hash)activeId=getArticles()[0]?.dataset.announcementArticle||activeId;
-        show(false);
-      }catch{}
+        if (archiveCount) {
+          const total = Math.max(Number(env?.meta?.pagination?.total || 0), items.length);
+          archiveCount.textContent = `INDEX / ${String(total).padStart(2, '0')}`;
+        }
+
+        const initialTarget = getTargetIdFromUrl() || String(items[0].slug || items[0].id);
+        await renderRemoteArticle(initialTarget, false);
+      } catch {
+        // Keep static fallback intact when offline.
+      }
     };
-    reader.addEventListener('click',event=>{
-      const link=(event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
-      if(!link||event instanceof MouseEvent&&(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey))return;
-      let targetId='';try{targetId=decodeURIComponent(link.hash.slice(1));}catch{return;}
-      if(!getArticles().some(article=>article.dataset.announcementArticle===targetId))return;
-      event.preventDefault();history.pushState(null,'',link.hash);show(true);
+
+    const navigateToCurrentUrl = (focus = false) => {
+      if (mode === 'remote') {
+        void renderRemoteArticle(getTargetIdFromUrl(), focus);
+      } else {
+        showStatic(focus);
+      }
+    };
+
+    reader.addEventListener('click', (event) => {
+      const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+      if (!link || (event instanceof MouseEvent && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey))) return;
+      let targetId = '';
+      try {
+        targetId = decodeURIComponent(link.hash.slice(1));
+      } catch {
+        return;
+      }
+      if (mode === 'remote') {
+        const exists = remoteItems.some((item) => (item.slug || item.id) === targetId);
+        if (!exists) return;
+        event.preventDefault();
+        const nextUrl = new URL(location.href);
+        nextUrl.searchParams.delete('highlight');
+        nextUrl.hash = `#${encodeURIComponent(targetId)}`;
+        history.pushState(null, '', nextUrl);
+        void renderRemoteArticle(targetId, true);
+        return;
+      }
+      const articles = [...reader.querySelectorAll<HTMLElement>('[data-announcement-article]')];
+      if (!articles.some((article) => article.dataset.announcementArticle === targetId)) return;
+      event.preventDefault();
+      const nextUrl = new URL(location.href);
+      nextUrl.searchParams.delete('highlight');
+      nextUrl.hash = link.hash;
+      history.pushState(null, '', nextUrl);
+      showStatic(true);
     });
-    window.addEventListener('hashchange',()=>show());
-    window.addEventListener('popstate',()=>show());
-    const boot=(window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
-    const fallbackOrigin=boot?.apiOrigin||(window as any).__KAMITSUBAKI_API_ORIGIN__||document.body?.dataset?.publicApi||'';
-    if(fallbackOrigin)void mergeDynamicAnnouncements(fallbackOrigin);
-    window.addEventListener('wiki-public-bootstrap-ready',(e:any)=>{
-      const origin=e?.detail?.apiOrigin;
-      if(origin&&origin!==fallbackOrigin)void mergeDynamicAnnouncements(origin);
-    },{once:true});
-    show();
+
+    window.addEventListener('hashchange', () => navigateToCurrentUrl(false));
+    window.addEventListener('popstate', () => navigateToCurrentUrl(false));
+
+    showStatic(false);
+
+    const boot = (window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
+    const apiOrigin =
+      boot?.apiOrigin ||
+      (window as any).__KAMITSUBAKI_API_ORIGIN__ ||
+      document.body?.dataset?.publicApi ||
+      document.querySelector('[data-observer-dashboard]')?.getAttribute('data-api') ||
+      '';
+    if (apiOrigin) void hydrateFromBackend(apiOrigin);
+    window.addEventListener(
+      'wiki-public-bootstrap-ready',
+      (e: any) => {
+        const nextOrigin = e?.detail?.apiOrigin;
+        if (nextOrigin && nextOrigin !== apiOrigin) void hydrateFromBackend(nextOrigin);
+      },
+      { once: true },
+    );
   }
 </script>

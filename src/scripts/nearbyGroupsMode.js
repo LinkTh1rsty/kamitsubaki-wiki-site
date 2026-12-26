@@ -363,6 +363,10 @@ export function initNearbyGroupsMode(root) {
   const products = get('[data-group-list]');
   const activities = get('[data-group-event-list]');
   const status = get('[data-group-status]');
+  const resultsSection = get('[data-group-results-section]');
+  const groupSkeleton = get('[data-group-skeleton]');
+  const activitiesSection = get('[data-group-activities]');
+  const eventsSkeleton = get('[data-group-events-skeleton]');
   const more = get('[data-group-more]');
   const moreEvents = get('[data-group-more-events]');
   const eventsStatus = get('[data-group-events-status]');
@@ -1007,11 +1011,33 @@ export function initNearbyGroupsMode(root) {
     for (const link of registerLinks) link.href = href;
   }
 
+  function setGroupsLoading(loading) {
+    if (resultsSection) {
+      if (loading) resultsSection.dataset.loading = 'true';
+      else delete resultsSection.dataset.loading;
+    }
+    if (loading) products.setAttribute('aria-busy', 'true');
+    else products.removeAttribute('aria-busy');
+    if (groupSkeleton) groupSkeleton.hidden = !loading;
+  }
+
+  function setEventsLoading(loading) {
+    if (activitiesSection) {
+      if (loading) activitiesSection.dataset.loading = 'true';
+      else delete activitiesSection.dataset.loading;
+    }
+    if (loading) activities.setAttribute('aria-busy', 'true');
+    else activities.removeAttribute('aria-busy');
+    if (eventsSkeleton) eventsSkeleton.hidden = !loading;
+  }
+
   function cards(data, append = false) {
+    setGroupsLoading(false);
     const nodes = data.items.map(group => communityGroupCard(group, {locale, onReport: showReport}));
     if (append) products.append(...nodes);
     else products.replaceChildren(...nodes);
     status.textContent = data.total ? (state.q && !state.subdivision ? c.searchResults + ' · ' : '') + countLabel(data.total) : c.noGroups;
+    status.dataset.state = data.total ? 'ready' : 'empty';
     if (emptyCta) emptyCta.hidden = Boolean(data.total);
     nextOffset = data.nextOffset;
     more.hidden = nextOffset === null;
@@ -1040,6 +1066,8 @@ export function initNearbyGroupsMode(root) {
       if (emptyCta) emptyCta.hidden = true;
       more.hidden = true;
       status.textContent = c.loading;
+      status.dataset.state = 'loading';
+      setGroupsLoading(true);
       void loadEvents();
     }
     const controller = listController;
@@ -1131,11 +1159,16 @@ export function initNearbyGroupsMode(root) {
       cards(result);
     } catch {
       if (controller.signal.aborted) return;
+      setGroupsLoading(false);
       status.textContent = c.error;
+      status.dataset.state = 'error';
       more.textContent = c.retry;
       more.hidden = false;
     } finally {
-      if (!controller.signal.aborted) more.disabled = false;
+      if (!controller.signal.aborted) {
+        setGroupsLoading(false);
+        more.disabled = false;
+      }
     }
   }
   const regionIndex = new Map();
@@ -1242,8 +1275,13 @@ export function initNearbyGroupsMode(root) {
     moreEvents.setAttribute('aria-expanded', 'false');
     moreEvents.textContent = c.moreEvents;
     get('[data-group-activities]').hidden = country === 'online' || isDirectoryAll();
-    if (country === 'online' || isDirectoryAll()) return;
+    if (country === 'online' || isDirectoryAll()) {
+      setEventsLoading(false);
+      return;
+    }
     eventsStatus.textContent = c.loading;
+    eventsStatus.dataset.state = 'loading';
+    setEventsLoading(true);
     const fetchCountries = mapCountry(country) === 'CN' ? CHINA_GROUP_REGIONS : [country];
     const filterCountries = subdivision ? [subdivision.slice(0, 2)] : chinaTerritories.includes(country) ? [country] : fetchCountries;
     try {
@@ -1267,7 +1305,9 @@ export function initNearbyGroupsMode(root) {
         .filter(entry => filterCountries.includes(entry.country) && (!subdivision || entry.code === subdivision))
         .sort((a, b) => startsAt(a.item).localeCompare(startsAt(b.item)));
       const partial = responses.some(response => response.status === 'rejected');
+      setEventsLoading(false);
       eventsStatus.textContent = partial ? c.eventsPartial : list.length ? '' : c.noEvents;
+      eventsStatus.dataset.state = partial ? 'warning' : list.length ? 'ready' : 'empty';
       if (partial) {
         const retry = groupButton(c.retry);
         retry.onclick = () => { eventsKey = null; void loadEvents(); };
@@ -1289,8 +1329,10 @@ export function initNearbyGroupsMode(root) {
       stopObserving = observeActivities(activities, apiBase, 'map');
     } catch {
       if (!controller.signal.aborted) {
+        setEventsLoading(false);
         eventsKey = null;
         eventsStatus.textContent = c.error;
+        eventsStatus.dataset.state = 'error';
         const retry = groupButton(c.retry);
         retry.onclick = () => void loadEvents();
         activities.replaceChildren(retry);

@@ -44,6 +44,13 @@ const footerKeys = locale === 'ja'
     : isHant
       ? { switchTab: '切換分區', search: '檢索', close: '關閉' }
       : { switchTab: '切换分区', search: '检索', close: '关闭' };
+const contactPageCopy = locale === 'ja'
+  ? { fullPage: '公式窓口・コミュニティ一覧を見る', copy: 'コピー', copied: 'コピー済み' }
+  : locale === 'en'
+    ? { fullPage: 'View all official contacts & communities', copy: 'Copy', copied: 'Copied' }
+    : isHant
+      ? { fullPage: '檢視完整官方聯絡與社群入口', copy: '複製', copied: '已複製' }
+      : { fullPage: '查看完整官方联络与社群入口', copy: '复制', copied: '已复制' };
 ---
 <div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV || isPreviewBuild())} data-copy={JSON.stringify(c)}>
  <aside class="dashboard-float" id="social-contact">
@@ -84,7 +91,7 @@ const footerKeys = locale === 'ja'
        {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><div class="dashboard-activity-empty"><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="radio"/></span><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}
        <nav class="dashboard-quick-dock" aria-label={quickDockCopy.label}>
         <button type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></button>
-        <button type="button" class="dashboard-quick-chip" data-dashboard-open-observer><Icon name="panel-right"/><span>{quickDockCopy.ai}</span></button>
+        <button type="button" class="dashboard-quick-chip" data-dashboard-open-observer><Icon name="ai-sparkle"/><span>{quickDockCopy.ai}</span></button>
         <a class="dashboard-quick-chip" href={`/${locale}/gallery/`}><Icon name="images"/><span>{c.gallery}</span></a>
         <a class="dashboard-quick-chip" href={`/${locale}/contribute/`}><Icon name="square-pen"/><span>{c.contribute}</span></a>
        </nav>
@@ -92,7 +99,10 @@ const footerKeys = locale === 'ja'
       <div class="dashboard-bulletin">
        <section id="dashboard-notices">
         <div class="dashboard-section-heading">
-         <h3>{c.announcements}</h3>
+         <div class="dashboard-bulletin__title">
+          <h3>{c.announcements}</h3>
+          <span class="dashboard-bulletin__count" data-dashboard-overview-count hidden></span>
+         </div>
          <WorkspaceButton data-dashboard-go="announcements" tone="quiet" class="dashboard-link-action">{c.viewAll} <Icon name="arrow-right" class="dashboard-inline-arrow"/></WorkspaceButton>
         </div>
         <div data-dashboard-notice-summary><ContentSkeleton data-dashboard-summary-skeleton/></div>
@@ -134,9 +144,12 @@ const footerKeys = locale === 'ja'
        </div>
       </section>
       <section class="dashboard-tools__community" data-dashboard-contact>
-       <h3>{c.contact}</h3>
-       {socialCopy?.helper&&<p class="dashboard-tools__helper">{socialCopy.helper}</p>}
-       <div class="dashboard-contacts">{contacts.map(item=><a href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><span class="dashboard-contacts__icon"><ContactIcon name={item.icon||'link'}/></span><span class="dashboard-contacts__text"><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span><Icon name="arrow-up-right" class="dashboard-contacts__ext"/></a>)}</div>
+       <div class="dashboard-tools__community-head">
+        <h3>{c.contact}</h3>
+        <a class="dashboard-tools__contact-all" href={`/${locale}/contact/`}><span>{contactPageCopy.fullPage}</span><Icon name="arrow-right" class="dashboard-inline-arrow"/></a>
+       </div>
+       <p class="dashboard-tools__helper" data-dashboard-contact-helper>{socialCopy?.helper || ''}</p>
+       <div class="dashboard-contacts" data-dashboard-contact-list data-copy-label={contactPageCopy.copy} data-copied-label={contactPageCopy.copied}>{contacts.map(item=><a class="dashboard-contact-card" href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><span class="dashboard-contacts__icon"><ContactIcon name={item.icon||'link'}/></span><span class="dashboard-contacts__text"><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span><Icon name="arrow-up-right" class="dashboard-contacts__ext"/></a>)}</div>
       </section>
      </div>
     </section>

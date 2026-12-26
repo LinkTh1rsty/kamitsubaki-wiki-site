@@ -91,7 +91,9 @@ const initialize = () => {
     const hasOpenMenu = () =>
       Boolean(
         chrome.querySelector('details[open]') ||
-          chrome.querySelector('[data-site-notif-popover]:not([hidden])'),
+          chrome.querySelector('[data-site-notif-popover]:not([hidden])') ||
+          root.dataset.accountMenuOpen === 'true' ||
+          document.querySelector('[data-slot="dropdown-menu-content"][data-state="open"]'),
       );
     const isCollapsed = () => root.dataset.chromeCollapsed === 'true';
 

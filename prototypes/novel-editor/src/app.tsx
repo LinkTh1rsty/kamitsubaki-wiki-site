@@ -80,6 +80,7 @@ import {
 } from '@/lib/draft-vault';
 import {
   CloudConflictError,
+  deleteEntryCloudDraft,
   fetchEntryCloudDraft,
   isSignedInForCloudSync,
   listEntryCloudDrafts,
@@ -1964,6 +1965,7 @@ export default function App() {
       currentSource={liveSource()}
       currentDocKey={record.key}
       currentPath={record.path}
+      currentCloudPath={record.cloudPath || record.path || ''}
       syncStatus={syncStatus}
       signedIn={signedIn}
       lastSavedAt={lastSavedAt}
@@ -2001,6 +2003,17 @@ export default function App() {
         });
       }}
       onOpenCloudDraft={(draft) => void openCloudDraft(draft)}
+      onDeleteCloudDraft={async (draft) => {
+        const ok = await deleteEntryCloudDraft(draft.path, draft.version).catch(() => false);
+        if (ok) {
+          setCloudDrafts((prev) => prev.filter((item) => item.path !== draft.path));
+          toast.info(`已删除云端草稿「${draft.title}」`);
+        } else {
+          toast.error('删除云端草稿失败，可能已被更新，请刷新列表后重试');
+          void refreshCloudDraftList();
+        }
+      }}
+      onRefreshCloudDrafts={() => void refreshCloudDraftList()}
       onOpenLocalePath={(targetPath) => void openEntry({ path: targetPath })}
       loginHref={host?.loginHref}
       recordRevisionKey={`${record.key}:${revision}`}

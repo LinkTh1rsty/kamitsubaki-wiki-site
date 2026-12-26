@@ -588,6 +588,7 @@
 }
 
 /* Filters & Records */
+[data-workspace-toolbar].creator-filters,
 .creator-filters { display: grid; grid-template-columns: minmax(180px, 1.4fr) repeat(2, minmax(130px, 1fr)) auto; align-items: end; gap: 12px; padding: 0 0 18px; }
 .creator-filters label { display: grid; gap: 6px; color: var(--ui-color-muted); font: 500 12px/1.4 var(--font-sans); }
 .creator-filters :is(input, select) {

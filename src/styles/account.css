@@ -147,6 +147,40 @@
 }
 
 /* Signed-out Gate — Observatory Two-Column Portal */
+.account-loading-shell {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 32px;
+  align-items: start;
+}
+.account-loading-rail {
+  display: grid;
+  gap: 10px;
+  padding: 16px 12px;
+  border: 1px solid var(--obs-border, var(--workspace-line));
+  border-radius: var(--obs-radius-card, 12px);
+  background: var(--obs-surface-1);
+}
+.account-loading-main {
+  display: grid;
+  gap: 18px;
+}
+.account-loading-card {
+  padding: 24px 26px;
+  border: 1px solid var(--obs-border, var(--workspace-line));
+  border-radius: var(--obs-radius-card, 12px);
+  background: var(--obs-surface-1);
+}
+.account-loading-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+@media (max-width: 860px) {
+  .account-loading-shell { grid-template-columns: 1fr; gap: 18px; }
+  .account-loading-grid { grid-template-columns: 1fr; }
+}
+
 .account-gate.account-surface {
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
@@ -543,22 +577,57 @@ h2.account-overview-identity {
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px 16px;
+  min-height: 54px;
   margin: 0 0 22px;
-  padding: 14px 18px;
+  padding: 12px 16px;
   border: 1px solid var(--obs-border-strong, var(--workspace-line));
   border-radius: var(--obs-radius-control, 8px);
   background: var(--obs-surface-2);
 }
-.account-library-panel .account-sync p { margin: 0; font: 13px/1.6 var(--font-sans); }
-.account-library-panel .account-sync .account-actions { margin: 0; }
-.account-library-panel .personal-tools.library-workspace { grid-template-columns: 210px minmax(0, 1fr); gap: 28px; }
-.account-library-panel .library-sidebar { padding-right: 22px; border-right: 1px solid var(--obs-border, var(--workspace-line)); }
-.account-library-panel .library-sidebar .personal-heading { align-items: start; flex-direction: column; gap: 10px; }
-.account-library-panel .personal-tools.library-workspace .library-sidebar h2 { font: 600 16px/1.4 var(--font-sans); }
-.account-library-panel .library-sidebar .personal-heading > button { width: 100%; min-height: 40px; padding: 8px 12px; justify-content: space-between; font: 600 12.5px/1.4 var(--font-sans); }
+.account-library-panel .account-sync p {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 500 13px/1.5 var(--font-sans);
+  color: var(--theme-fg);
+}
+.account-library-panel .account-sync .account-actions {
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.account-library-panel .account-sync .account-actions .account-button {
+  min-height: 34px;
+  height: 34px;
+  padding: 0 12px;
+  font: 500 12.5px/1 var(--font-sans);
+}
+.account-library-panel .personal-tools.library-workspace { grid-template-columns: 216px minmax(0, 1fr); gap: 24px; }
+.account-library-panel .library-sidebar {
+  padding: 16px;
+  border: 1px solid var(--obs-border, var(--workspace-line));
+  border-radius: var(--obs-radius-card, 12px);
+  background: var(--obs-surface-1);
+  box-shadow: none;
+}
+.account-library-panel .library-sidebar .personal-heading { align-items: stretch; flex-direction: column; gap: 10px; }
+.account-library-panel .personal-tools.library-workspace .library-sidebar h2 { font: 600 15px/1.4 var(--font-sans); margin: 0; }
+.account-library-panel .library-sidebar .personal-heading > button {
+  width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font: 500 12.5px/1 var(--font-sans);
+}
 .account-library-panel .library-lists { gap: 4px; margin: 14px 0; }
-.account-library-panel .personal-tools .library-list { min-height: 40px; padding: 8px 11px; border-radius: var(--obs-radius-control, 8px); font: 500 13px/1.4 var(--font-sans); }
+.account-library-panel .personal-tools .library-list { min-height: 38px; padding: 8px 11px; border-radius: var(--obs-radius-control, 8px); font: 500 13px/1.4 var(--font-sans); }
 .account-library-panel .personal-tools .library-list[aria-current='true'] {
   border-color: var(--obs-border-strong);
   background: var(--obs-indicator-bg, rgb(var(--theme-fg-rgb) / .08));
@@ -567,10 +636,30 @@ h2.account-overview-identity {
 }
 .account-library-panel .library-heading { align-items: end; min-height: 52px; margin-bottom: 18px; padding-bottom: 14px; border-bottom: 1px solid var(--obs-border, var(--workspace-line)); }
 .account-library-panel .personal-tools.library-workspace .library-heading h2 { font: 600 22px/1.3 var(--font-sans); }
-.account-library-panel .library-filters { grid-template-columns: minmax(170px, 1fr) repeat(2, minmax(110px, 145px)); gap: 12px; }
-.account-library-panel .library-filters label { font: 12px/1.4 var(--font-sans); }
-.account-library-panel .personal-tools :is(button, input, select) { min-height: 42px; font-family: var(--font-sans); }
-.account-library-panel .personal-tools .library-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 82px; gap: 10px 18px; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--obs-border, var(--workspace-line)); }
+.account-library-panel [data-workspace-toolbar].library-filters {
+  display: grid;
+  grid-template-columns: minmax(170px, 1fr) repeat(2, minmax(110px, 145px));
+  align-items: end;
+  gap: 12px;
+}
+.account-library-panel .library-filters label { font: 12px/1.4 var(--font-sans); display: grid; gap: 6px; }
+.account-library-panel .personal-tools :is(button, input, select) { min-height: 38px; font-family: var(--font-sans); }
+.account-library-panel .personal-tools .library-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-height: 76px;
+  gap: 10px 18px;
+  align-items: center;
+  padding: 14px 12px;
+  margin-bottom: 0;
+  border: 0;
+  border-bottom: 1px solid var(--obs-border, var(--workspace-line));
+  border-radius: 0;
+  background: transparent;
+}
+.account-library-panel .personal-tools .library-row:hover {
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / .035));
+}
 .account-library-panel .library-row .labs-row-body { min-width: 0; flex-basis: auto; }
 .account-library-panel .library-row-actions { margin: 0; justify-content: flex-end; }
 .account-library-panel .personal-tools .library-row h3 { font: 500 16px/1.45 var(--font-sans); }

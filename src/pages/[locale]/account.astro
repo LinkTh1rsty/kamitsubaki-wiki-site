@@ -124,7 +124,38 @@ const cloudmailUi = locale === 'ja'
     </WorkspaceHeader>
     <noscript>{c.javascript}</noscript>
 
-    <section class="account-gate account-surface" data-account-gate>
+    <section class="account-loading-shell" data-account-loading-shell aria-busy="true" aria-label={c.checking}>
+      <aside class="account-loading-rail" aria-hidden="true">
+        <div class="dui-skeleton h-4 w-20 rounded"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-5/6 rounded-lg"></div>
+      </aside>
+      <div class="account-loading-main" aria-hidden="true">
+        <div class="account-loading-card">
+          <div class="dui-skeleton h-3 w-28 rounded"></div>
+          <div class="dui-skeleton h-7 w-48 rounded mt-3"></div>
+          <div class="dui-skeleton h-4 w-80 max-w-full rounded mt-3"></div>
+        </div>
+        <div class="account-loading-grid">
+          <div class="account-loading-card">
+            <div class="dui-skeleton h-3 w-24 rounded"></div>
+            <div class="dui-skeleton h-5 w-36 rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-full rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-2/3 rounded mt-2"></div>
+          </div>
+          <div class="account-loading-card">
+            <div class="dui-skeleton h-3 w-24 rounded"></div>
+            <div class="dui-skeleton h-5 w-36 rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-full rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-3/4 rounded mt-2"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="account-gate account-surface" data-account-gate hidden>
       <div class="account-gate-lead">
         <header class="account-panel-heading">
           <span class="account-kicker">ACCOUNT / ACCESS</span>
@@ -151,6 +182,13 @@ const cloudmailUi = locale === 'ja'
     <div class="account-workspace" data-account-workspace hidden>
       <AccountSections locale={locale}/>
       <div class="account-panels">
+        <section class="account-section account-surface account-member-loading" data-account-member-loading aria-busy="true" hidden>
+          <div class="dui-skeleton h-3 w-28 rounded"></div>
+          <div class="dui-skeleton h-6 w-48 rounded mt-3"></div>
+          <div class="dui-skeleton h-4 w-96 max-w-full rounded mt-3"></div>
+          <div class="dui-skeleton h-28 w-full rounded-xl mt-6"></div>
+          <div class="dui-skeleton h-20 w-full rounded-xl mt-4"></div>
+        </section>
         <section data-account-panel="overview" class="account-section account-overview">
           <header class="account-home-header">
             <div class="account-home-identity-wrap">

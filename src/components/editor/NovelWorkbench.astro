@@ -1,5 +1,4 @@
 ---
-import LoadingStatus from '../LoadingStatus.astro';
 import WorkspaceButton from '../WorkspaceButton.astro';
 import {editorAssetManifest} from '../../lib/editorAssets.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -7,38 +6,110 @@ import {editorApiBase,localEditor,editorEnabled} from '../../lib/editorConfig.mj
 import {resolveLocaleCopy,getEditableLocale} from '../../lib/i18n.mjs';
 import {adminURL} from '../../lib/adminOrigin.mjs';
 const {locale='zh',articleMode=false}=Astro.props;
-const copy=resolveLocaleCopy({en:{title:'Editing workbench',back:'Back to Wiki',login:'Sign in / Create account',loading:'Loading the editor…',history:'Submission history',restore:'Restore older drafts',close:'Close',recovery:'Restore a draft from this account or an unclaimed draft on this device. The original remains intact.'},ja:{title:'編集ワークスペース',back:'Wikiに戻る',login:'ログイン / 登録',loading:'エディターを読み込み中…',history:'提出履歴',restore:'旧形式の下書きを復元',close:'閉じる',recovery:'このアカウント、またはこの端末の未所属の下書きを復元します。原本は保持されます。'},zh:{title:'编辑工作台',back:'返回 Wiki',login:'登录 / 注册',loading:'正在载入编辑器…',history:'投稿记录',restore:'恢复旧版本地草稿',close:'关闭',recovery:'仅恢复当前账号或无账号标记的本机草稿。旧版本原件仍会保留。'}},locale);
+const copy=resolveLocaleCopy({
+  en:{
+    title:'Editing workbench',
+    subtitle:'Preparing workspace and local draft vault',
+    back:'Back to Wiki',
+    login:'Sign in / Create account',
+    loading:'Loading editor workbench…',
+    history:'Submission history',
+    restore:'Restore older drafts',
+    close:'Close',
+    recovery:'Restore a draft from this account or an unclaimed draft on this device. The original remains intact.',
+  },
+  ja:{
+    title:'編集ワークスペース',
+    subtitle:'ワークスペースと下書きデータを準備しています',
+    back:'Wikiに戻る',
+    login:'ログイン / 登録',
+    loading:'エディターを読み込み中…',
+    history:'提出履歴',
+    restore:'旧形式の下書きを復元',
+    close:'閉じる',
+    recovery:'このアカウント、またはこの端末の未所属の下書きを復元します。原本は保持されます。',
+  },
+  zh:{
+    title:'编辑工作台',
+    subtitle:'正在准备写作界面与草稿库',
+    back:'返回 Wiki',
+    login:'登录 / 注册',
+    loading:'正在载入编辑器…',
+    history:'投稿记录',
+    restore:'恢复旧版本地草稿',
+    close:'关闭',
+    recovery:'仅恢复当前账号或无账号标记的本机草稿。旧版本原件仍会保留。',
+  },
+},locale);
 const manifest=await editorAssetManifest();
 const entry=manifest['src/main.tsx'];if(!entry)throw Error('Editor workbench must be built before the site.');
 const config={locale,contentLocale:getEditableLocale(locale),apiBase:editorApiBase,mode:articleMode?'article':'entry',transport:localEditor?'local':'production',loginHref:'/auth/sign-in?locale='+locale};
 const adminReturnHref=adminURL('/content',{type:'articles'});
 ---
 <BaseLayout reading lang={locale} title={copy.title} metadata={{title:copy.title,canonicalPath:`/${locale}/${articleMode?'articles/submit':'contribute/editor'}/`,noindex:true}}>
+ <Fragment slot="head">
+  {entry.css?.map((file:string)=><link rel="stylesheet" href={'/_editor/'+file}/>)}
+  <link rel="modulepreload" href={'/_editor/'+entry.file}/>
+ </Fragment>
  <main class="novel-host ve-workbench" data-novel-workbench data-locale={locale} data-editor-enabled={String(editorEnabled)} data-editor-local={String(localEditor)} data-editor-api={config.apiBase} data-article-api={articleMode?config.apiBase:undefined}>
-  <nav class="novel-host-nav"><a data-editor-back href={`/${locale}/`}>{copy.back}</a><div class="novel-host-actions"><WorkspaceButton type="button" data-legacy-recovery hidden>{copy.restore}</WorkspaceButton><WorkspaceButton tone="quiet" href={`/${locale}/account/#creator`}>{copy.history}</WorkspaceButton><a data-editor-login href={config.loginHref}>{copy.login}</a></div></nav>
-  <div id="root" data-ui-custom role="region" aria-label={copy.title}><p role="status"><LoadingStatus label={copy.loading}/></p></div>
+  <nav class="novel-host-nav" hidden><a data-editor-back href={`/${locale}/`}>{copy.back}</a><div class="novel-host-actions"><WorkspaceButton type="button" data-legacy-recovery hidden>{copy.restore}</WorkspaceButton><WorkspaceButton tone="quiet" href={`/${locale}/account/#creator`}>{copy.history}</WorkspaceButton><a data-editor-login href={config.loginHref}>{copy.login}</a></div></nav>
+  <div id="root" data-ui-custom role="region" aria-label={copy.title}>
+   <div class="novel-boot-splash" role="status" aria-live="polite">
+    <div class="novel-boot-card">
+     <div class="novel-boot-orbit" aria-hidden="true">
+      <span class="novel-boot-ring"></span>
+      <span class="novel-boot-core"></span>
+     </div>
+     <div class="novel-boot-copy">
+      <strong class="novel-boot-title">{copy.title}</strong>
+      <span class="novel-boot-label" data-boot-label>{copy.loading}</span>
+     </div>
+     <a class="novel-boot-back" data-boot-back href={`/${locale}/`}>{copy.back}</a>
+    </div>
+   </div>
+  </div>
  <dialog data-legacy-dialog aria-labelledby="legacy-title"><h2 id="legacy-title">{copy.restore}</h2><p>{copy.recovery}</p><div data-legacy-list></div><WorkspaceButton type="button" data-legacy-close>{copy.close}</WorkspaceButton></dialog>
  </main>
- {entry.css?.map((file:string)=><link rel="stylesheet" href={'/_editor/'+file}/>)}
  <script is:inline define:vars={{config,adminReturnHref}}>
   config.initialTarget=new URLSearchParams(location.search).get('target')||undefined;
   config.admin=config.mode==='article'&&new URLSearchParams(location.search).get('admin')==='1';
   config.backHref=config.admin?adminReturnHref:`/${config.locale}/`;config.backLabel=config.admin?(config.locale==='en'?'Content management':config.locale==='ja'?'コンテンツ管理':'内容管理'):(config.locale==='en'?'Back to Wiki':config.locale==='ja'?'Wikiに戻る':'返回 Wiki');
   config.loginHref+='&returnTo='+encodeURIComponent(location.href);
-  if(config.admin){document.querySelector('[data-editor-back]').href=adminReturnHref;document.querySelector('[data-editor-back]').textContent=config.locale==='en'?'Content management':config.locale==='ja'?'コンテンツ管理':'内容管理';}
-  window.addEventListener('error',event=>{if(event.target instanceof HTMLScriptElement&&event.target.src.includes('/_editor/'))document.querySelector('.novel-host-nav').hidden=false;},true);
+  if(config.admin){
+   const backLink=document.querySelector('[data-editor-back]');
+   if(backLink){backLink.href=adminReturnHref;backLink.textContent=config.backLabel;}
+   const bootBack=document.querySelector('[data-boot-back]');
+   if(bootBack){bootBack.href=adminReturnHref;bootBack.textContent=config.backLabel;}
+  }
+  window.addEventListener('error',event=>{if(event.target instanceof HTMLScriptElement&&event.target.src.includes('/_editor/')){const nav=document.querySelector('.novel-host-nav');if(nav)nav.hidden=false;}},true);
   window.__WIKI_EDITOR_HOST__=config;
-  document.querySelector('[data-editor-login]').href=config.loginHref;
+  const loginLink=document.querySelector('[data-editor-login]');
+  if(loginLink)loginLink.href=config.loginHref;
  </script>
  <script is:inline type="module" src={'/_editor/'+entry.file}></script>
 </BaseLayout>
 <style is:global>
+ .novel-host{min-height:100dvh;background:var(--theme-bg);color:var(--theme-fg)}
  .novel-host-nav{height:52px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;background:var(--theme-panel-solid);border-bottom:1px solid var(--ui-line);font:14px var(--font-sans)}
  .novel-host-actions{display:flex;align-items:center;gap:20px;min-width:0}.novel-host-nav button{min-height:44px}.novel-host-nav a{display:inline-flex;align-items:center;min-height:44px;color:var(--theme-fg)}
  .novel-host #root .wiki-workbench{height:100dvh}
- .novel-host-nav[hidden]{display:none}
+ .novel-host-nav[hidden]{display:none!important}
  .novel-host[data-ready]>.novel-host-nav{display:none}
  .novel-host[data-ready] #root .wiki-workbench{height:100dvh}
+ .novel-boot-splash{min-height:100dvh;display:grid;place-items:center;padding:24px;background:var(--theme-bg);color:var(--theme-fg)}
+ .novel-boot-card{display:grid;justify-items:center;gap:16px;text-align:center;max-width:300px;animation:novel-boot-fade 220ms cubic-bezier(0.23,1,0.32,1) both}
+ .novel-boot-orbit{position:relative;width:44px;height:44px;display:grid;place-items:center}
+ .novel-boot-ring{position:absolute;inset:0;border-radius:50%;border:2px solid rgb(var(--theme-fg-rgb)/.12);border-top-color:var(--theme-fg);animation:novel-boot-spin 820ms cubic-bezier(0.45,0.05,0.55,0.95) infinite}
+ .novel-boot-core{width:8px;height:8px;border-radius:50%;background:rgb(var(--theme-fg-rgb)/.75);animation:novel-boot-pulse 1.6s ease-in-out infinite}
+ .novel-boot-copy{display:grid;gap:4px}
+ .novel-boot-title{font:500 15px/1.4 var(--font-sans);letter-spacing:.02em;color:var(--theme-fg)}
+ .novel-boot-label{font:400 12.5px/1.5 var(--font-sans);color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.6))}
+ .novel-boot-back{margin-top:6px;font:400 12px/1.4 var(--font-sans);color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.55));text-decoration:none;padding:6px 12px;border-radius:999px;border:1px solid transparent;transition:color 140ms ease,border-color 140ms ease,background-color 140ms ease}
+ .novel-boot-back:hover{color:var(--theme-fg);border-color:rgb(var(--theme-fg-rgb)/.14);background:rgb(var(--theme-fg-rgb)/.04)}
+ @keyframes novel-boot-spin{to{transform:rotate(360deg)}}
+ @keyframes novel-boot-pulse{0%,100%{opacity:.85;transform:scale(1)}50%{opacity:.35;transform:scale(.78)}}
+ @keyframes novel-boot-fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+ @media(prefers-reduced-motion:reduce){.novel-boot-ring{animation:none;border-color:rgb(var(--theme-fg-rgb)/.28)}.novel-boot-core,.novel-boot-card{animation:none}}
  body:has(.novel-host) :is(.support-float,.community-float,.tools-dock,.ai-chat__launcher,.observer-float,.dashboard-float,.dashboard-launcher,.announcement-launcher){display:none!important}
 </style>
 

@@ -1,4 +1,5 @@
 import { api, state } from './accountStore.js';
+import { localizeSiteHref } from '../lib/contactRuntime.mjs';
 
 const CHANNEL_NAME = 'kamitsubaki-site-notif';
 
@@ -128,7 +129,12 @@ export function initAccountNotificationsPanel() {
 
   async function loadInbox() {
     if (!state.viewer || !(listEl instanceof HTMLElement)) return;
-    listEl.innerHTML = `<div class="site-notif-empty">${locale === 'en' ? 'Loading notifications…' : locale === 'ja' ? '読み込み中…' : '正在加载站内通知…'}</div>`;
+    listEl.innerHTML = Array.from({ length: 3 })
+      .map(
+        () =>
+          '<div class="acct-notif-card" aria-hidden="true"><div class="acct-notif-card__copy"><div class="dui-skeleton h-4 w-44 rounded"></div><div class="dui-skeleton h-3.5 w-72 max-w-full rounded mt-2"></div><div class="dui-skeleton h-3 w-24 rounded mt-2"></div></div></div>',
+      )
+      .join('');
     try {
       const qs = new URLSearchParams({ limit: '40', locale });
       if (currentFilter === 'unread') qs.set('status', 'unread');
@@ -216,8 +222,7 @@ export function initAccountNotificationsPanel() {
         if (item.action_url) {
           const a = document.createElement('a');
           a.className = 'acct-notif-pill';
-          const rawHref = String(item.action_url);
-          a.href = rawHref.startsWith('/account/') ? `/${locale}${rawHref}` : rawHref;
+          a.href = localizeSiteHref(String(item.action_url), locale);
           a.textContent = item.action_label || (locale === 'en' ? 'Open' : locale === 'ja' ? '開く' : '查看详情');
           a.addEventListener('click', () => {
             if (isUnread) {
@@ -351,6 +356,14 @@ export function initAccountNotificationsPanel() {
 
   async function loadPreferences() {
     if (!state.viewer) return;
+    if (matrixBody instanceof HTMLElement && !matrixBody.childElementCount) {
+      matrixBody.innerHTML = Array.from({ length: rows.length })
+        .map(
+          () =>
+            '<tr aria-hidden="true"><td><div class="dui-skeleton h-4 w-32 rounded"></div><div class="dui-skeleton h-3 w-56 max-w-full rounded mt-1.5"></div></td><td><div class="dui-skeleton h-5 w-9 rounded-full"></div></td><td><div class="dui-skeleton h-5 w-9 rounded-full"></div></td><td><div class="dui-skeleton h-5 w-9 rounded-full"></div></td></tr>',
+        )
+        .join('');
+    }
     try {
       const data = await api('/api/account/notification-preferences');
       currentMatrix = data.matrix;

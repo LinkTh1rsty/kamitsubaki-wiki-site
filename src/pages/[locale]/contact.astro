@@ -1,0 +1,676 @@
+---
+import Icon from '../../components/Icon.astro';
+import WorkspaceHeader from '../../components/WorkspaceHeader.astro';
+import WorkspaceShell from '../../components/WorkspaceShell.astro';
+import SiteNav from '../../components/SiteNav.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getBuildCollection as getCollection } from '../../lib/contentAuditContext';
+import { getLocalizedSite } from '../../lib/homeData.mjs';
+import { pageLabels } from '../../lib/pageLabels.mjs';
+import { contactIconSvg, localizeSiteHref } from '../../lib/contactRuntime.mjs';
+import { buildLocaleLinks, defaultLocale, resolveLocaleCopy, supportedLocales } from '../../lib/i18n.mjs';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = (Astro.params.locale || defaultLocale) as 'zh' | 'zh-tw' | 'zh-hk' | 'ja' | 'en';
+const siteEntries = await getCollection('site');
+const homeContent = getLocalizedSite(siteEntries, locale, defaultLocale);
+const currentPath = '/contact/';
+const localeLinks = buildLocaleLinks(homeContent, locale, currentPath);
+const alternates = supportedLocales.map((code) => ({ locale: code, href: `/${code}${currentPath}` }));
+
+const ui = resolveLocaleCopy(
+  {
+    zh: {
+      eyebrow: 'CONTACT & COMMUNITY',
+      title: '联系我们与观测者社群',
+      intro: '无论是站务联络、版权处理、资料勘误，还是寻找同好交流与共建，都可以从这里直达对应通道。',
+      responseNote: '本站为非官方粉丝共建百科，与 KAMITSUBAKI STUDIO 及 THINKR 无关联。邮件联络通常在 1–3 个工作日内回复。',
+      sections: {
+        official: { kicker: '01 / OFFICIAL DESK', title: '官方联络与站务', desc: '用于站务沟通、账号协助、版权撤稿与合作联络。' },
+        community: { kicker: '02 / COMMUNITY', title: '观测者社群', desc: '加入官方交流群、跨地区讨论服务器或查找你身边的同好群。' },
+        feedback: { kicker: '03 / FEEDBACK & CONTRIBUTE', title: '问题反馈与百科共建', desc: '遇到页面异常、资料错误或想参与完善词条与文章。' },
+      },
+      actions: { open: '前往访问', email: '发送邮件', copy: '复制', copied: '已复制' },
+      relatedTitle: '更多站点信息',
+      related: [
+        { label: '关于本站', desc: '了解建站缘起与项目定位', href: `/${locale}/about/` },
+        { label: '著作权与开源清单', desc: 'CC 协议与开源软件致谢', href: `/${locale}/license/` },
+        { label: '文档中心', desc: '使用说明与投稿指南', href: `/${locale}/docs/` },
+        { label: '支持观测站', desc: '运维透明账目与发电通道', href: `/${locale}/support/` },
+      ],
+    },
+    ja: {
+      eyebrow: 'CONTACT & COMMUNITY',
+      title: 'お問い合わせ・コミュニティ',
+      intro: 'サイト運営へのご連絡、権利に関するお問い合わせ、資料の修正提案やコミュニティ参加はこちらからアクセスできます。',
+      responseNote: '本サイトは非公式ファン Wiki であり、KAMITSUBAKI STUDIO および THINKR とは無関係です。メールは通常 1〜3 営業日以内に返信します。',
+      sections: {
+        official: { kicker: '01 / OFFICIAL DESK', title: '公式窓口・運営連絡', desc: '運営相談、アカウント支援、権利・削除要請などの公式連絡先。' },
+        community: { kicker: '02 / COMMUNITY', title: '観測者コミュニティ', desc: '交流グループや地域別ファングループ地図への入口。' },
+        feedback: { kicker: '03 / FEEDBACK & CONTRIBUTE', title: '不具合報告・共同編集', desc: 'バグ報告、資料修正、記事・画像の投稿はこちら。' },
+      },
+      actions: { open: '開く', email: 'メールを送る', copy: 'コピー', copied: 'コピー済み' },
+      relatedTitle: '関連ページ',
+      related: [
+        { label: 'サイトについて', desc: '設立の背景と方針', href: `/${locale}/about/` },
+        { label: '著作権・OSS 一覧', desc: 'ライセンスと謝辞', href: `/${locale}/license/` },
+        { label: 'ドキュメント', desc: '利用・投稿ガイド', href: `/${locale}/docs/` },
+        { label: 'プロジェクト支援', desc: '運営費の公開と支援方法', href: `/${locale}/support/` },
+      ],
+    },
+    en: {
+      eyebrow: 'CONTACT & COMMUNITY',
+      title: 'Contact & Observer Community',
+      intro: 'Reach site maintainers for operations, copyright inquiries, errata, or join our fan communities and contributors.',
+      responseNote: 'Unofficial fan wiki unaffiliated with KAMITSUBAKI STUDIO or THINKR. Email inquiries are typically answered within 1–3 business days.',
+      sections: {
+        official: { kicker: '01 / OFFICIAL DESK', title: 'Official Contact & Operations', desc: 'Maintainer email, account help, copyright takedowns, and collaborations.' },
+        community: { kicker: '02 / COMMUNITY', title: 'Observer Communities', desc: 'Join our main groups, Discord server, or explore regional fan groups.' },
+        feedback: { kicker: '03 / FEEDBACK & CONTRIBUTE', title: 'Feedback & Contributions', desc: 'Report bugs, suggest improvements, or help expand the encyclopedia.' },
+      },
+      actions: { open: 'Open', email: 'Send email', copy: 'Copy', copied: 'Copied' },
+      relatedTitle: 'Site Information',
+      related: [
+        { label: 'About', desc: 'Origin story and scope', href: `/${locale}/about/` },
+        { label: 'Copyright & OSS', desc: 'Licensing & open-source notices', href: `/${locale}/license/` },
+        { label: 'Documents', desc: 'Manuals & contribution guides', href: `/${locale}/docs/` },
+        { label: 'Support', desc: 'Transparency & project upkeep', href: `/${locale}/support/` },
+      ],
+    },
+  },
+  locale,
+);
+
+const defaultItems = [
+  {
+    id: 'official-email',
+    category: 'official',
+    label: resolveLocaleCopy({ zh: '官方联络邮箱', ja: '運営連絡メール', en: 'Site Operations Email' }, locale),
+    handle: 'support@kamitsubaki.wiki',
+    description: resolveLocaleCopy({ zh: '站务沟通、账号协助、企划联动与合作事宜。', ja: 'サイト運営、アカウント相談、企画連携に関するご連絡。', en: 'General inquiries, account assistance, and community collaborations.' }, locale),
+    href: 'mailto:support@kamitsubaki.wiki',
+    copyText: 'support@kamitsubaki.wiki',
+    icon: 'mail',
+    badge: resolveLocaleCopy({ zh: '官方直达', ja: '公式窓口', en: 'Official' }, locale),
+  },
+  {
+    id: 'copyright-channel',
+    category: 'official',
+    label: resolveLocaleCopy({ zh: '版权与撤稿通道', ja: '権利・削除要請窓口', en: 'Copyright & Takedown' }, locale),
+    handle: 'support@kamitsubaki.wiki',
+    description: resolveLocaleCopy({ zh: '权利人署名修正、图片/译文撤下申请与授权确认，邮件标题注明 [Copyright] 将优先处理。', ja: 'クレジット修正や素材・翻訳の削除要請。件名に [Copyright] を付けると優先対応します。', en: 'Attribution fixes or takedown requests. Prefix subject with [Copyright] for priority handling.' }, locale),
+    href: 'mailto:support@kamitsubaki.wiki?subject=%5BCopyright%5D%20KAMITSUBAKI%20Wiki',
+    copyText: 'support@kamitsubaki.wiki',
+    icon: 'shield',
+    badge: resolveLocaleCopy({ zh: '优先处理', ja: '優先対応', en: 'Priority' }, locale),
+  },
+  {
+    id: 'github-repo',
+    category: 'official',
+    label: resolveLocaleCopy({ zh: 'GitHub 开源仓库', ja: 'GitHub リポジトリ', en: 'GitHub Repository' }, locale),
+    handle: '@LinkTh1rsty',
+    description: resolveLocaleCopy({ zh: '查看前端开源代码、更新记录与技术架构。', ja: 'フロントエンドのソースコードや変更履歴を確認できます。', en: 'Explore open-source site code, release logs, and architecture.' }, locale),
+    href: 'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site',
+    copyText: '',
+    icon: 'github',
+    badge: '',
+  },
+  {
+    id: 'qq-main',
+    category: 'community',
+    label: resolveLocaleCopy({ zh: '观测站 QQ 交流群', ja: 'QQ 交流グループ', en: 'QQ Community Group' }, locale),
+    handle: resolveLocaleCopy({ zh: '群号：1056086519', ja: 'グループ番号：1056086519', en: 'Group ID: 1056086519' }, locale),
+    description: resolveLocaleCopy({ zh: '中文观测者综合交流、入坑答疑、资料勘误与 Wiki 共建主群。', ja: '中国語圏の観測者交流・Wiki 共同編集メイングループ。', en: 'Primary Chinese fan group for discussions, onboarding, and Wiki collaboration.' }, locale),
+    href: 'https://qm.qq.com/q/5xdXjKAUyQ',
+    copyText: '1056086519',
+    icon: 'qq',
+    badge: resolveLocaleCopy({ zh: '主群', ja: 'メイン', en: 'Main' }, locale),
+  },
+  {
+    id: 'discord-cn',
+    category: 'community',
+    label: resolveLocaleCopy({ zh: 'Discord 观测者社群', ja: 'Discord コミュニティ', en: 'Discord Server' }, locale),
+    handle: resolveLocaleCopy({ zh: '中文观测者社群', ja: '観測者サーバー', en: 'Observer Server' }, locale),
+    description: resolveLocaleCopy({ zh: '跨地区实时聊天、演出讨论与频道分工协作。', ja: 'ライブ感想やリアルタイム交流・チャンネル別ディスカッション。', en: 'Real-time chat, concert watch-alongs, and topic channels.' }, locale),
+    href: 'https://discord.gg/cnXcvkS4j7',
+    copyText: '',
+    icon: 'discord',
+    badge: '',
+  },
+  {
+    id: 'douyin-group',
+    category: 'community',
+    label: resolveLocaleCopy({ zh: '抖音观测者群', ja: 'Douyin グループ', en: 'Douyin Community' }, locale),
+    handle: resolveLocaleCopy({ zh: '抖音社群入口', ja: 'Douyin 入口', en: 'Douyin Group' }, locale),
+    description: resolveLocaleCopy({ zh: '短视频平台同好交流与日常安利分享。', ja: 'Douyin 上のファン交流グループ。', en: 'Fan discussions and clips sharing on Douyin.' }, locale),
+    href: 'https://v.douyin.com/group/689323013627',
+    copyText: '',
+    icon: 'douyin',
+    badge: '',
+  },
+  {
+    id: 'nearby-groups',
+    category: 'community',
+    label: resolveLocaleCopy({ zh: '地区同好群地图', ja: '地域ファングループ地図', en: 'Regional Fan Groups Map' }, locale),
+    handle: resolveLocaleCopy({ zh: '探索各地同好群与线下活动', ja: '地域別グループ・オフ会を探す', en: 'Browse local groups & meetups' }, locale),
+    description: resolveLocaleCopy({ zh: '按省市与平台查找本地神椿同好群，或登记你维护的同好社群。', ja: '地域やプラットフォームごとにファングループを検索・登録できます。', en: 'Find local fan groups by region and platform, or register your own.' }, locale),
+    href: `/${locale}/nearby/`,
+    copyText: '',
+    icon: 'map-pin',
+    badge: '',
+  },
+  {
+    id: 'github-issues',
+    category: 'feedback',
+    label: resolveLocaleCopy({ zh: '问题反馈 / Issues', ja: '不具合報告 / Issues', en: 'Bug Reports & Issues' }, locale),
+    handle: 'GitHub Issues',
+    description: resolveLocaleCopy({ zh: '提交页面异常、功能建议或界面体验改进反馈。', ja: 'バグ報告や機能要望を GitHub Issues で受け付けています。', en: 'Report bugs, request features, or suggest UX improvements.' }, locale),
+    href: 'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues',
+    copyText: '',
+    icon: 'message-circle',
+    badge: '',
+  },
+  {
+    id: 'contribute-hub',
+    category: 'feedback',
+    label: resolveLocaleCopy({ zh: '百科共建与投稿', ja: 'Wiki 共同編集・投稿', en: 'Contribute to the Wiki' }, locale),
+    handle: resolveLocaleCopy({ zh: '词条 · 文章 · 图库 · 时间轴', ja: '項目・記事・画像・年表', en: 'Entries · Articles · Gallery · Chronicle' }, locale),
+    description: resolveLocaleCopy({ zh: '直接在线编辑词条、投稿翻译/考据文章、补充图片与线下活动。', ja: 'オンラインで項目編集や記事・画像・年表の投稿ができます。', en: 'Edit entries, submit articles, upload archival images, or add chronicle events.' }, locale),
+    href: `/${locale}/contribute/`,
+    copyText: '',
+    icon: 'globe',
+    badge: '',
+  },
+];
+
+const categories = ['official', 'community', 'feedback'] as const;
+const metadata = {
+  title: `${ui.title} - Kamitsubaki Studio Fan Wiki`,
+  description: ui.intro,
+  canonicalPath: `/${locale}${currentPath}`,
+};
+---
+
+<BaseLayout lang={locale} alternates={alternates} title={metadata.title} metadata={metadata}>
+  <SiteNav navItems={homeContent.navItems} localeLinks={localeLinks} brandLines={homeContent.hero.brandLines} compact homeHref={`/${locale}/`} />
+
+  <WorkspaceShell width="wide" class="contact-workspace" data-contact-page data-locale={locale} data-actions={JSON.stringify(ui.actions)}>
+    <WorkspaceHeader title={ui.title} intro={ui.intro} eyebrow={ui.eyebrow} backHref={`/${locale}/`} backLabel={pageLabels(locale).home} />
+
+    <div class="contact-sections" data-contact-sections>
+      {categories.map((cat) => {
+        const sectionMeta = ui.sections[cat];
+        const items = defaultItems.filter((item) => item.category === cat);
+        return (
+          <section class="contact-section" data-contact-category={cat}>
+            <header class="contact-section__head">
+              <span class="contact-section__kicker">{sectionMeta.kicker}</span>
+              <h2>{sectionMeta.title}</h2>
+              <p>{sectionMeta.desc}</p>
+            </header>
+            <div class="contact-grid" data-contact-grid={cat}>
+              {items.map((item) => {
+                const href = localizeSiteHref(item.href, locale);
+                const isExt = /^https?:\/\//i.test(href);
+                const isMail = /^mailto:/i.test(href);
+                return (
+                  <article class="contact-card">
+                    <div class="contact-card__top">
+                      <span class="contact-card__icon" set:html={contactIconSvg(item.icon)} />
+                      <div class="contact-card__titles">
+                        <div class="contact-card__title-row">
+                          <h3>{item.label}</h3>
+                          {item.badge && <span class="contact-card__badge">{item.badge}</span>}
+                        </div>
+                        {item.handle && <p class="contact-card__handle">{item.handle}</p>}
+                      </div>
+                    </div>
+                    {item.description && <p class="contact-card__desc">{item.description}</p>}
+                    <div class="contact-card__actions">
+                      {href && (
+                        <a class="contact-card__primary" href={href} target={isExt ? '_blank' : undefined} rel={isExt ? 'noopener noreferrer' : undefined}>
+                          <span>{isMail ? ui.actions.email : ui.actions.open}</span>
+                          <span aria-hidden="true">{isExt || isMail ? '↗' : '→'}</span>
+                        </a>
+                      )}
+                      {item.copyText && (
+                        <button type="button" class="contact-card__copy" data-contact-copy={item.copyText}>
+                          {ui.actions.copy}
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
+    </div>
+
+    <aside class="contact-response-note" data-contact-response-note>
+      <Icon name="info" size={16} />
+      <p>{ui.responseNote}</p>
+    </aside>
+
+    <section class="contact-related" aria-label={ui.relatedTitle}>
+      <h2 class="contact-related__title">{ui.relatedTitle}</h2>
+      <div class="contact-related__grid">
+        {ui.related.map((entry: { href: string; label: string; desc: string }) => (
+          <a class="contact-related__card" href={entry.href}>
+            <strong>{entry.label}</strong>
+            <span>{entry.desc}</span>
+            <Icon name="arrow-right" size={14} class="contact-related__arrow" />
+          </a>
+        ))}
+      </div>
+    </section>
+  </WorkspaceShell>
+
+  <SiteFooter footer={homeContent.footer} />
+</BaseLayout>
+
+<script>
+  import { contactIconSvg, copyToClipboard, localizeSiteHref } from '../../lib/contactRuntime.mjs';
+
+  const root = document.querySelector<HTMLElement>('[data-contact-page]');
+  if (root) {
+    const locale = root.dataset.locale || document.body?.dataset?.locale || 'zh';
+    const actions = JSON.parse(root.dataset.actions || '{"open":"Open","email":"Email","copy":"Copy","copied":"Copied"}');
+
+    const bindCopy = (container: ParentNode) => {
+      container.querySelectorAll<HTMLButtonElement>('[data-contact-copy]').forEach((btn) => {
+        if (btn.dataset.copyBound) return;
+        btn.dataset.copyBound = 'true';
+        btn.addEventListener('click', async () => {
+          const text = btn.dataset.contactCopy || '';
+          const ok = await copyToClipboard(text);
+          if (!ok) return;
+          btn.textContent = actions.copied;
+          btn.dataset.copied = 'true';
+          window.setTimeout(() => {
+            btn.textContent = actions.copy;
+            delete btn.dataset.copied;
+          }, 1600);
+        });
+      });
+    };
+
+    const renderContactConfig = (cfg: any) => {
+      if (!cfg || !Array.isArray(cfg.items) || !cfg.items.length) return;
+      const h1 = root.querySelector('.workspace-header h1');
+      const intro = root.querySelector('.workspace-header p');
+      if (h1 && cfg.headline) h1.textContent = cfg.headline;
+      if (intro && cfg.intro) intro.textContent = cfg.intro;
+      const noteEl = root.querySelector('[data-contact-response-note] p');
+      if (noteEl && cfg.responseNote) noteEl.textContent = cfg.responseNote;
+
+      for (const cat of ['official', 'community', 'feedback']) {
+        const section = root.querySelector<HTMLElement>(`[data-contact-category="${cat}"]`);
+        const grid = root.querySelector<HTMLElement>(`[data-contact-grid="${cat}"]`);
+        if (!section || !grid) continue;
+        const items = cfg.items.filter((item: any) => item.category === cat);
+        section.hidden = !items.length;
+        if (!items.length) continue;
+
+        grid.replaceChildren();
+        for (const item of items) {
+          const href = localizeSiteHref(item.href, locale);
+          const isExt = /^https?:\/\//i.test(href);
+          const isMail = /^mailto:/i.test(href);
+
+          const card = document.createElement('article');
+          card.className = 'contact-card';
+
+          const top = document.createElement('div');
+          top.className = 'contact-card__top';
+          const iconSpan = document.createElement('span');
+          iconSpan.className = 'contact-card__icon';
+          iconSpan.innerHTML = contactIconSvg(item.icon);
+
+          const titles = document.createElement('div');
+          titles.className = 'contact-card__titles';
+          const titleRow = document.createElement('div');
+          titleRow.className = 'contact-card__title-row';
+          const h3 = document.createElement('h3');
+          h3.textContent = item.label || '';
+          titleRow.append(h3);
+          if (item.badge) {
+            const badge = document.createElement('span');
+            badge.className = 'contact-card__badge';
+            badge.textContent = item.badge;
+            titleRow.append(badge);
+          }
+          titles.append(titleRow);
+          if (item.handle) {
+            const handle = document.createElement('p');
+            handle.className = 'contact-card__handle';
+            handle.textContent = item.handle;
+            titles.append(handle);
+          }
+          top.append(iconSpan, titles);
+          card.append(top);
+
+          if (item.description) {
+            const desc = document.createElement('p');
+            desc.className = 'contact-card__desc';
+            desc.textContent = item.description;
+            card.append(desc);
+          }
+
+          const act = document.createElement('div');
+          act.className = 'contact-card__actions';
+          if (href) {
+            const a = document.createElement('a');
+            a.className = 'contact-card__primary';
+            a.href = href;
+            if (isExt) {
+              a.target = '_blank';
+              a.rel = 'noopener noreferrer';
+            }
+            const labelSpan = document.createElement('span');
+            labelSpan.textContent = isMail ? actions.email : actions.open;
+            const arrow = document.createElement('span');
+            arrow.setAttribute('aria-hidden', 'true');
+            arrow.textContent = isExt || isMail ? '↗' : '→';
+            a.append(labelSpan, arrow);
+            act.append(a);
+          }
+          if (item.copyText) {
+            const copyBtn = document.createElement('button');
+            copyBtn.type = 'button';
+            copyBtn.className = 'contact-card__copy';
+            copyBtn.dataset.contactCopy = item.copyText;
+            copyBtn.textContent = actions.copy;
+            act.append(copyBtn);
+          }
+          if (act.childNodes.length) card.append(act);
+          grid.append(card);
+        }
+        bindCopy(grid);
+      }
+    };
+
+    bindCopy(root);
+
+    const existing = (window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__?.siteConfig?.contact;
+    if (existing) renderContactConfig(existing);
+
+    window.addEventListener('wiki-public-bootstrap-ready', (event: any) => {
+      const contactCfg = event?.detail?.siteConfig?.contact;
+      if (contactCfg) renderContactConfig(contactCfg);
+    });
+
+    const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
+    const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
+    const apiOrigin = (isPreview && previewState?.apiOrigin) || document.body?.dataset?.publicApi || '';
+    if (apiOrigin && (!existing || isPreview)) {
+      void fetch(`${apiOrigin.replace(/\/+$/, '')}/api/public/v1/site-config?locale=${encodeURIComponent(locale)}${isPreview ? '&preview=draft' : ''}`, {
+        credentials: isPreview ? 'include' : 'omit',
+        cache: 'no-cache',
+        signal: AbortSignal.timeout(6000),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((env) => {
+          if (env?.data?.contact) renderContactConfig(env.data.contact);
+        })
+        .catch(() => {});
+    }
+  }
+</script>
+
+<style is:global>
+  [data-contact-page] .contact-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 44px;
+    margin-top: 28px;
+  }
+  [data-contact-page] .contact-section {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+    padding-top: 28px;
+    border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  }
+  [data-contact-page] .contact-section:first-child {
+    padding-top: 0;
+    border-top: 0;
+  }
+  [data-contact-page] .contact-section__kicker {
+    display: block;
+    margin-bottom: 6px;
+    font: 500 10.5px/1.5 var(--font-mono);
+    letter-spacing: 0.16em;
+    color: var(--ui-color-muted);
+  }
+  [data-contact-page] .contact-section__head h2 {
+    margin: 0;
+    font: 600 20px/1.35 var(--font-sans);
+    letter-spacing: -0.015em;
+    color: var(--theme-fg);
+  }
+  [data-contact-page] .contact-section__head p {
+    margin: 8px 0 0;
+    font: 13px/1.7 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+
+  [data-contact-page] .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  [data-contact-page] .contact-card {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px 20px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: var(--obs-radius-card, 12px);
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+    transition: border-color 150ms ease, background-color 150ms ease;
+  }
+  [data-contact-page] .contact-card:hover {
+    border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.045));
+  }
+  [data-contact-page] .contact-card__top {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  [data-contact-page] .contact-card__icon {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 9px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+    color: var(--theme-fg);
+  }
+  [data-contact-page] .contact-card__icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+    flex: none;
+  }
+  [data-contact-page] .contact-card__titles {
+    min-width: 0;
+    flex: 1;
+  }
+  [data-contact-page] .contact-card__title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  [data-contact-page] .contact-card__title-row h3 {
+    margin: 0;
+    font: 600 15px/1.35 var(--font-sans);
+    color: var(--theme-fg);
+  }
+  [data-contact-page] .contact-card__badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 1px 7px;
+    border-radius: 999px;
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.16));
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.06));
+    font: 500 10.5px/1.4 var(--font-sans);
+    color: var(--theme-fg);
+  }
+  [data-contact-page] .contact-card__handle {
+    margin: 3px 0 0;
+    font: 400 12.5px/1.45 var(--font-mono);
+    color: var(--ui-color-muted);
+    overflow-wrap: anywhere;
+  }
+  [data-contact-page] .contact-card__desc {
+    margin: 0;
+    font: 13px/1.7 var(--font-sans);
+    color: var(--ui-color-muted);
+    flex: 1;
+  }
+  [data-contact-page] .contact-card__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: auto;
+    padding-top: 2px;
+  }
+  [data-contact-page] .contact-card__primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: var(--obs-radius-control, 8px);
+    background: var(--theme-fg);
+    color: var(--theme-bg);
+    font: 500 12.5px/1 var(--font-sans);
+    text-decoration: none;
+    transition: opacity 140ms ease, transform 110ms ease;
+  }
+  [data-contact-page] .contact-card__primary:hover {
+    opacity: 0.9;
+  }
+  [data-contact-page] .contact-card__primary:active {
+    transform: scale(0.97);
+  }
+  [data-contact-page] .contact-card__copy {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 12px;
+    border-radius: var(--obs-radius-control, 8px);
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.16));
+    background: transparent;
+    color: var(--theme-fg);
+    font: 500 12.5px/1 var(--font-sans);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
+  }
+  [data-contact-page] .contact-card__copy:hover {
+    background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.08));
+  }
+  [data-contact-page] .contact-card__copy:active {
+    transform: scale(0.97);
+  }
+  [data-contact-page] .contact-card__copy[data-copied='true'] {
+    color: var(--ui-color-success, #34d399);
+    border-color: currentColor;
+  }
+
+  [data-contact-page] .contact-response-note {
+    margin-top: 36px;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 14px 18px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: 10px;
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.02));
+    color: var(--ui-color-muted);
+    font: 13px/1.65 var(--font-sans);
+  }
+  [data-contact-page] .contact-response-note svg {
+    flex: none;
+    margin-top: 3px;
+  }
+  [data-contact-page] .contact-response-note p {
+    margin: 0;
+  }
+
+  [data-contact-page] .contact-related {
+    margin-top: 40px;
+    padding-top: 28px;
+    border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  }
+  [data-contact-page] .contact-related__title {
+    margin: 0 0 14px;
+    font: 500 11px/1.5 var(--font-mono);
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--ui-color-muted);
+  }
+  [data-contact-page] .contact-related__grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+  [data-contact-page] .contact-related__card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 14px 34px 14px 16px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: 10px;
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.02));
+    color: var(--theme-fg);
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  [data-contact-page] .contact-related__card:hover {
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+    border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
+  }
+  [data-contact-page] .contact-related__card strong {
+    font: 600 13.5px/1.4 var(--font-sans);
+  }
+  [data-contact-page] .contact-related__card span {
+    font: 12px/1.5 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  [data-contact-page] .contact-related__arrow {
+    position: absolute;
+    right: 12px;
+    top: 16px;
+    color: var(--ui-color-muted);
+  }
+
+  @media (max-width: 960px) {
+    [data-contact-page] .contact-section {
+      grid-template-columns: 1fr;
+      gap: 18px;
+    }
+    [data-contact-page] .contact-related__grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    [data-contact-page] .contact-grid,
+    [data-contact-page] .contact-related__grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>
