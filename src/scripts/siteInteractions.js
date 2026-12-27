@@ -360,30 +360,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (heroParallaxElements.length > 0 && !prefersReducedMotion) {
     let heroFrame = 0;
+    let heroOffset = '0.00px';
 
-    const updateHeroParallax = (instant = false) => {
-      heroFrame = 0;
-      const offset = Math.min(window.scrollY, 760) * -0.035;
-
-      heroParallaxElements.forEach((element) => {
-        if (instant && element instanceof HTMLElement) {
-          element.style.transition = 'none';
-          element.style.setProperty('--hero-parallax-y', `${offset.toFixed(2)}px`);
-          void element.offsetWidth;
-          element.style.transition = '';
-          return;
-        }
-        element.style.setProperty('--hero-parallax-y', `${offset.toFixed(2)}px`);
+    // Read the scroll position in the event, write in the frame.
+    const requestHeroParallax = () => {
+      const travel = Math.min(window.scrollY, 760);
+      const offset = travel > 0 ? `${(travel * -0.035).toFixed(2)}px` : '0.00px';
+      if (offset === heroOffset) return;
+      heroOffset = offset;
+      if (heroFrame) return;
+      heroFrame = window.requestAnimationFrame(() => {
+        heroFrame = 0;
+        heroParallaxElements.forEach((element) => element.style.setProperty('--hero-parallax-y', heroOffset));
       });
     };
 
-    const requestHeroParallax = () => {
-      if (!heroFrame) {
-        heroFrame = window.requestAnimationFrame(() => updateHeroParallax(false));
-      }
-    };
-
-    updateHeroParallax(true);
+    // The stylesheet default is 0, so only a restored scroll position needs an unanimated first offset.
+    window.requestAnimationFrame(() => {
+      requestHeroParallax();
+      if (!heroFrame) return;
+      heroParallaxElements.forEach((element) => { element.style.transition = 'none'; });
+      window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
+        heroParallaxElements.forEach((element) => { element.style.transition = ''; });
+      }));
+    });
     window.addEventListener('scroll', requestHeroParallax, { passive: true });
   }
 
@@ -399,20 +399,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const readingProgressBars = document.querySelectorAll('[data-reading-progress]');
 
   if (readingProgressBars.length > 0) {
+    let progressFrame = 0;
+    let progress = 0;
+
     const updateReadingProgress = () => {
       const scrollable = document.documentElement.scrollHeight - window.innerHeight;
-      const progress = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0;
-
-      readingProgressBars.forEach((bar) => {
-        if (bar instanceof HTMLElement) {
-          bar.style.transform = `scaleX(${progress})`;
-        }
+      const next = scrollable > 0 ? Math.min(window.scrollY / scrollable, 1) : 0;
+      if (next === progress) return;
+      progress = next;
+      if (progressFrame) return;
+      progressFrame = window.requestAnimationFrame(() => {
+        progressFrame = 0;
+        readingProgressBars.forEach((bar) => {
+          if (bar instanceof HTMLElement) bar.style.transform = `scaleX(${progress})`;
+        });
       });
     };
 
-    updateReadingProgress();
+    window.requestAnimationFrame(updateReadingProgress);
     window.addEventListener('scroll', updateReadingProgress, { passive: true });
-    window.addEventListener('resize', updateReadingProgress);
+    window.addEventListener('resize', updateReadingProgress, { passive: true });
   }
 
   initializeReaderInteractions(document);

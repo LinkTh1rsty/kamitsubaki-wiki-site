@@ -1,6 +1,7 @@
 import {themeStorageKey,accentStorageKey,occasionStorageKey,normalizeTheme,normalizeAccent,normalizeOccasion,resolveTheme} from '../lib/appearance.mjs';
 const media=window.matchMedia('(prefers-color-scheme: dark)');
 const root=document.documentElement;
+const setAttribute=(name,value)=>{if(root.dataset[name]!==value)root.dataset[name]=value;};
 function updateOptions(){
  for(const [selector,key,current] of [['[data-theme-toggle]','themeValue',root.dataset.themePreference],['[data-accent-toggle]','accentValue',root.dataset.interfaceAccent],['[data-occasion-toggle]','occasionValue',normalizeOccasion(root.dataset.occasionPreference)]]){
   document.querySelectorAll(selector).forEach(button=>{const selected=button.dataset[key]===current;button.setAttribute('aria-checked',String(selected));button.classList.toggle('is-active',selected);button.tabIndex=selected?0:-1;});
@@ -9,7 +10,7 @@ function updateOptions(){
 function apply({theme=root.dataset.themePreference,accent=root.dataset.interfaceAccent,occasion=root.dataset.occasionPreference}={},persist=false){
  const preference=normalizeTheme(theme),color=normalizeAccent(accent),seasonal=normalizeOccasion(occasion);
  const prevSeasonal=normalizeOccasion(root.dataset.occasionPreference);
- root.dataset.themePreference=preference;root.dataset.theme=resolveTheme(preference,media.matches);root.dataset.interfaceAccent=color;root.dataset.occasionPreference=seasonal;updateOptions();
+ setAttribute('themePreference',preference);setAttribute('theme',resolveTheme(preference,media.matches));setAttribute('interfaceAccent',color);setAttribute('occasionPreference',seasonal);updateOptions();
  if(persist)try{localStorage.setItem(themeStorageKey,preference);localStorage.setItem(accentStorageKey,color);localStorage.setItem(occasionStorageKey,seasonal);}catch{/* Keep the current visual choice even when storage is unavailable. */}
  if(persist&&seasonal!==prevSeasonal)window.dispatchEvent(new CustomEvent('kamitsubaki-occasion-preference-change',{detail:{preference:seasonal}}));
 }

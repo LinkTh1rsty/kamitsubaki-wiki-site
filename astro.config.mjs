@@ -3,6 +3,7 @@ import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import searchIndex from './scripts/search-index-integration.mjs';
 import pagefind from './scripts/pagefind-integration.mjs';
+import clientLoading, { siteShellChunks } from './scripts/client-loading-integration.mjs';
 import localPagefind from './scripts/local-pagefind-plugin.mjs';
 import localObserverMap from './scripts/local-observer-map-plugin.mjs';
 import {visualExplorerProxy} from './scripts/visual-explorer-proxy.mjs';
@@ -102,10 +103,23 @@ export default defineConfig({
   site: resolvedSiteOrigin,
   output: 'static',
   cacheDir: process.env.WIKI_ASTRO_CACHE_DIR,
-  integrations: [thumbnails(), searchIndex(), pagefind()],
+  integrations: [thumbnails(), clientLoading(), searchIndex(), pagefind()],
   vite: {
     // Separate caches when running an isolated preview beside the main dev server.
     cacheDir: process.env.VITE_CACHE_DIR,
+    environments: {
+      client: {
+        build: {
+          rollupOptions: {
+            output: {
+              manualChunks: siteShellChunks(),
+              // Astro turns this off for its server bundles and the browser bundle inherits it.
+              hoistTransitiveImports: true,
+            },
+          },
+        },
+      },
+    },
     server: {
       strictPort: process.env.ONLINE_INTEGRATION === 'true',
       allowedHosts: ['dev.kamitsubaki.wiki'],

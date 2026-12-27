@@ -14,7 +14,10 @@ import {getLocalizedSite} from '../lib/homeData.mjs';
 import {buildLocaleLinks} from '../lib/i18n.mjs';
 import {getEntityRegistry} from '../lib/entityRegistry.mjs';
 import {entityLabel} from '../lib/entityLabels.mjs';
+import CatalogPlainIndex from './CatalogPlainIndex.astro';
+import {navigationCategories,categoryLabel} from '../lib/entityNavigation.mjs';
 import {buildDatabaseCatalogData} from '../lib/databaseCatalogData.mjs';
+import {packDatabaseRecords} from '../lib/packCatalog.mjs';
 import '../styles/databaseBrowse.css';
 import '../styles/uiKit.css';
 
@@ -23,8 +26,8 @@ const registry=await getEntityRegistry();
 const site=getLocalizedSite(await getCollection('site'),locale);
 const {records,facets,collections,copy}=buildDatabaseCatalogData(registry,locale);
 const initial: any[] = records.slice(0, 24);
-// Ship only the first 24 SSR records + facets inline (~25 KB); load full catalog JSON on demand.
-const payload=JSON.stringify({records:initial,total:records.length,recordsUrl:`/${locale}/database-records.json`,facets,copy}).replace(/</g,'\\u003c');
+// Ship only the first 24 records + facets inline, packed like the full catalog JSON that loads on demand.
+const payload=JSON.stringify({records:packDatabaseRecords(initial,locale),total:records.length,recordsUrl:`/${locale}/database-records.v2.json`,facets,copy}).replace(/</g,'\\u003c');
 ---
 <BaseLayout title={`${copy.title} · Kamitsubaki Studio Fan Wiki`} lang={locale}>
   <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,'/database/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
@@ -58,6 +61,7 @@ const payload=JSON.stringify({records:initial,total:records.length,recordsUrl:`/
             <WorkspaceButton type="reset" class="database-clear dui-btn dui-btn-ghost" data-database-clear hidden>{copy.clear}</WorkspaceButton>
           </div>
           <p class="database-count" data-database-count role="status" aria-live="polite">{copy.shown} {initial.length} / {records.length} {copy.records}</p>
+          <WorkspaceButton type="button" class="database-clear dui-btn dui-btn-ghost" data-database-retry hidden>{copy.retry}</WorkspaceButton>
         </div>
       </form>
       <div class="database-list-heading" aria-hidden="true"><span>{copy.record}</span><span>{copy.type}</span><span>{copy.artist}</span><span>{copy.year}</span></div>
@@ -70,6 +74,7 @@ const payload=JSON.stringify({records:initial,total:records.length,recordsUrl:`/
       <p>{copy.treeHint}</p>
       <ClassificationDirectory locale={locale}/>
     </details>
+    <CatalogPlainIndex label={copy.tree} items={navigationCategories.map(category=>({url:`/${locale}/database/${category.path}/`,title:categoryLabel(category,locale)}))}/>
     <script is:inline type="application/json" data-database-record-data set:html={payload}/>
   </WorkspaceShell>
   <SiteFooter footer={site.footer}/>

@@ -164,10 +164,11 @@ const publicApiOrigin = (
           event.viewTransition.finished?.finally?.(() => {
             delete document.documentElement.dataset.observerTransition;
           });
-          document.querySelectorAll('.reveal-up').forEach(element => {
+          // Measure everything first: activating one element must not relayout the page for the next.
+          [...document.querySelectorAll('.reveal-up:not(.active)')].filter(element => {
             const bounds = element.getBoundingClientRect();
-            if (bounds.bottom > 0 && bounds.top < innerHeight) element.classList.add('active');
-          });
+            return bounds.bottom > 0 && bounds.top < innerHeight;
+          }).forEach(element => element.classList.add('active'));
         });
       }
     </script>
@@ -278,27 +279,11 @@ const publicApiOrigin = (
     {reading && <link rel="stylesheet" href={katexCssUrl} media="print" onload="this.media='all'" />}
     {!isPreview && (
       <script type="speculationrules" is:inline>
-        {
-          "prefetch": [
-            {
-              "where": {
-                "and": [
-                  { "href_matches": "/*" },
-                  { "not": { "href_matches": "/api/*" } },
-                  { "not": { "href_matches": "/auth/*" } },
-                  { "not": { "href_matches": "/admin/*" } },
-                  { "not": { "href_matches": "/*/account*" } },
-                  { "not": { "href_matches": "/*/contribute/editor*" } },
-                  { "not": { "href_matches": "/*/articles/submit*" } },
-                  { "not": { "href_matches": "/*/gallery/manage*" } },
-                  { "not": { "href_matches": "/*/unsubscribe*" } },
-                  { "not": { "selector_matches": "[download], [target=_blank], [data-no-prefetch]" } }
-                ]
-              },
-              "eagerness": "moderate"
-            }
-          ]
-        }
+        {"prefetch":[{"eagerness":"moderate","where":{"and":[
+          {"href_matches":"/*"},
+          {"not":{"href_matches":["/api/*","/auth/*","/admin/*","/cdn-cgi/*","/_astro/*","/images/*","/thumbnails/*","/*.json","/*.xml","/*.txt","/*/account*","/*/contribute/editor*","/*/articles/submit*","/*/gallery/manage*","/*/unsubscribe*"]}},
+          {"not":{"selector_matches":"[download], [target=_blank], [data-no-prefetch], [href^='#']"}}
+        ]}}]}
       </script>
     )}
 

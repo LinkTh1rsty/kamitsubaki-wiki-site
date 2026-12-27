@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 test('layout does not depend on Tailwind CDN at runtime', async () => {
@@ -34,6 +34,39 @@ test('localized typography is bundled locally for every language', async () => {
   assert.match(stylesheet, /:lang\(ja\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Hiragino Kaku Gothic ProN"/);
   assert.match(stylesheet, /font-synthesis:\s*none/);
   assert.match(stylesheet, /b,\s*\nstrong\s*\{\s*\n\s*font-weight:\s*600/);
+});
+
+test('re-cut serif slices override Fontsource only where they have the glyphs', async () => {
+  const read = (path) => readFile(new URL(`../${path}`, import.meta.url), 'utf8');
+  const plan = JSON.parse(await read('scripts/serif-subsets/slices.json'));
+  const expand = (range) => range.replaceAll('U+', '').split(',').flatMap((part) => {
+    const [from, to = from] = part.split('-').map((hex) => parseInt(hex, 16));
+    return Array.from({ length: to - from + 1 }, (_, index) => from + index);
+  });
+  assert.deepEqual(Object.keys(plan).sort(), ['ja', 'zh', 'zh-hant']);
+  for (const [name, entry] of Object.entries(plan)) {
+    const [entryCss, css, fontsource, files] = await Promise.all([
+      read(`src/styles/fonts-${name}.css`),
+      read(`src/styles/serif/${name}.css`),
+      read(`node_modules/@fontsource-variable/${entry.package}/index.css`),
+      readdir(new URL(`../src/styles/serif/${name}`, import.meta.url)),
+    ]);
+    // The last matching face wins, and only when family and weight range are the same.
+    assert.ok(entryCss.indexOf(`@fontsource-variable/${entry.package}`) < entryCss.indexOf(`./serif/${name}.css`));
+    assert.ok(fontsource.includes(`font-family: '${entry.family}'`) && fontsource.includes('font-weight: 200 900'));
+    const faces = [...css.matchAll(/@font-face\{([^}]+)\}/g)].map((match) => match[1]);
+    assert.ok(faces.length > 0 && faces.every((face) => face.includes(`font-family:'${entry.family}'`)
+      && face.includes('font-weight:200 900') && face.includes('font-display:fallback')));
+    assert.deepEqual(faces.map((face) => face.match(/\/([^/]+\.woff2)\)/)[1]).sort(), files.sort());
+    const covered = faces.flatMap((face) => expand(face.match(/unicode-range:([^;]+)/)[1]));
+    assert.equal(new Set(covered).size, covered.length, `${name}: each character is in one slice`);
+    // Without the spaces every page would still download Fontsource slices for them.
+    const first = new Set(expand(faces[0].match(/unicode-range:([^;]+)/)[1]));
+    assert.ok([0x20, 0xA0, 0x3000].every((code) => first.has(code)), `${name}: spaces are in the first slice`);
+    const planned = new Set(entry.slices.flatMap((slice) => [...slice].map((char) => char.codePointAt(0))));
+    assert.ok(covered.every((code) => planned.has(code)), `${name}: stylesheet matches slices.json`);
+  }
+  assert.match(await read('public/licenses/noto-serif.txt'), /SIL Open Font License, Version 1\.1/);
 });
 
 test('Tailwind scans application templates without traversing the content archive', async () => {

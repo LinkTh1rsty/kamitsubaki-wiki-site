@@ -273,6 +273,7 @@ html[data-theme='light'] .database-catalog .database-filter-chip > select.worksp
 .database-view-switch svg { width: 15px; height: 15px; stroke: currentColor; stroke-width: 1.5; }
 
 /* Square artwork grid cards with optical edge hairline and smooth zoom. */
+.database-records[aria-busy='true'] { opacity: .5; }
 .database-records {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

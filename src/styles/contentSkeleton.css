@@ -3,6 +3,11 @@
 .content-skeleton--cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 .content-skeleton__item{display:grid;gap:12px;min-width:0}
 .content-skeleton .dui-skeleton{border-radius:var(--ui-radius-control);background-color:rgb(var(--theme-fg-rgb)/.075)}
+/* The shared shimmer moves background-position, which repaints on the main thread every frame.
+   The same sweep as a transform runs on the compositor and costs nothing off screen. */
+.content-skeleton .dui-skeleton{position:relative;overflow:hidden;background-image:none;animation:none;will-change:auto}
+.content-skeleton .dui-skeleton::after{content:'';position:absolute;inset:0 auto 0 0;width:200%;background:linear-gradient(105deg,#0000 0 40%,var(--color-base-100) 50%,#0000 60% 100%);transform:translateX(25%);animation:content-skeleton-sweep 1.8s ease-in-out infinite}
+@keyframes content-skeleton-sweep{0%{transform:translateX(-75%)}to{transform:translateX(25%)}}
 .content-skeleton__art{aspect-ratio:16/9;margin-bottom:4px}
 .content-skeleton__title{height:22px;width:84%}
 .content-skeleton__line{height:12px;width:100%}
@@ -10,6 +15,6 @@
 .content-skeleton--calendar{height:100%;min-height:300px;grid-template-rows:repeat(5,1fr);gap:14px;padding:18px;background:var(--theme-bg)}
 .content-skeleton--calendar .content-skeleton__item{grid-template-columns:1fr 2fr 1fr;align-items:center}
 @media(max-width:760px){.content-skeleton--cards{grid-template-columns:1fr}.content-skeleton--cards .content-skeleton__item:nth-child(n+2){grid-template-columns:112px minmax(0,1fr);gap:10px 16px}.content-skeleton--cards .content-skeleton__item:nth-child(n+2) .content-skeleton__art{grid-row:1/4;margin:0}}
-@media(prefers-reduced-motion:reduce){.content-skeleton .dui-skeleton{animation:none;transition:none;background-image:none}}
+@media(prefers-reduced-motion:reduce){.content-skeleton .dui-skeleton{transition:none}.content-skeleton .dui-skeleton::after{content:none}}
 
 :root:not(.has-js) .content-skeleton{display:none}

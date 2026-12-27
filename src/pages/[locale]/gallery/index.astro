@@ -10,7 +10,7 @@ import ExpandControl from '../../../components/ExpandControl.astro';
 import {supportedLocales,resolveLocaleCopy} from '../../../lib/i18n.mjs';
 import '../../../styles/galleryArchive.css';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
-const previewAssets=Object.fromEntries(galleryEntities.filter(item=>item.image).map(item=>[item.image,imageAttributes(item.image,{widths:[192,480],sizes:'(max-width:700px) 40vw, 200px'})]));
+const previewAssets=Object.fromEntries(galleryEntities.filter(item=>item.image).map(item=>[item.image,imageAttributes(item.image,{widths:[192,480],sizes:'(max-width:700px) 30vw, 200px'})]));
 const locale=Astro.params.locale!;
 const api=import.meta.env.PUBLIC_GALLERY_API_URL||import.meta.env.PUBLIC_AI_OBSERVER_API_BASE||'https://api.kamitsubaki.wiki';
 const copy=resolveLocaleCopy({
