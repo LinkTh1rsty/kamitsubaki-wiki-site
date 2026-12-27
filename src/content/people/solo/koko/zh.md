@@ -338,7 +338,7 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 | 2025-09-17 | [僕は願うことをやめたんだ](/zh/songs/koko/originals/%E5%83%95%E3%81%AF%E9%A1%98%E3%81%86%E3%81%93%E3%81%A8%E3%82%92%E3%82%84%E3%82%81%E3%81%9F%E3%82%93%E3%81%A0-wishing) |
 | 2025-10-22 | [月時雨](/zh/songs/koko/originals/%E6%9C%88%E6%99%82%E9%9B%A8-moon-tears) |
 | 2025-12-07 | [切り咲く](/zh/songs/koko/originals/%E5%88%87%E3%82%8A%E5%92%B2%E3%81%8F-slashing-bloom) |
-| 2025-12-07 | Slashing Bloom[ (切り咲くEnglish Ver.)](/zh/songs/koko/originals/%E5%88%87%E3%82%8A%E5%92%B2%E3%81%8Fenglish-ver-slashing-bloom-english-ver) |
+| 2025-12-07 | [Slashing Bloom (切り咲く English Ver.)](/zh/database/music/songs/koko-song-track-1857604520/) |
 | 2026-04-22 | [Phantom](/zh/songs/koko/originals/phantom) |
 
 {{/details}}
