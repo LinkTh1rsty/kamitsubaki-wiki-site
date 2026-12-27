@@ -170,6 +170,9 @@ if(root){
   }else if(gh.number){
    el('span',`#${gh.number}`,titleWrap).className='gh-chip';
   }
+  if(gh.draft){
+   el('span',gc.draftBadge||'Draft',titleWrap).className='gh-chip';
+  }
   const previewHref=typeof gh.previewUrl==='string'&&/^https:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.pages\.dev(?:\/[^\s"<>]*)?$/i.test(gh.previewUrl)?gh.previewUrl:'';
   const acts=el('div',undefined,head);acts.className='gh-pr-panel-actions';
   if(previewHref){
@@ -201,6 +204,11 @@ if(root){
    el('span',`${gc.changedFields||'变更字段'}:`,row);
    const tags=el('div',undefined,row);tags.className='gh-field-tags';
    for(const field of gh.changedFields.slice(0,16))el('span',field,tags).className='gh-field-tag';
+  }
+  const pendingMediaCount=Number(gh.pendingMediaCount||0);
+  if(pendingMediaCount>0){
+   const note=el('p',fmt(gc.pendingMediaNote||'本投稿包含 {count} 张待审私有配图，PR 已自动保持为 Draft（草稿）防止误合并；CI 与预览构建会正常校验正文与链接，待维护者批准配图后将自动公开链接并解除草稿锁定。',{count:pendingMediaCount}),body);
+   note.className='gh-checks-empty';
   }
   if(gh.syncError||gh.syncErrorDetail){
    const alert=el('div',undefined,body);alert.className='gh-diag-alert';

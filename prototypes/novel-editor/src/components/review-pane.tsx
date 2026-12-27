@@ -1043,7 +1043,7 @@ export default function ReviewPane({
                     {Number(current.pendingMediaCount || 0) > 0 ? (
                       <Alert>
                         <AlertDescription>
-                          此投稿包含 {current.pendingMediaCount} 张随稿私有暂存配图。维护者在管理后台审核配图通过后，系统会自动公开图片并向 PR 追加正式图片链接 Commit。
+                          此投稿包含 {current.pendingMediaCount} 张随稿私有暂存配图，PR 已自动设为 Draft（草稿）防止误合并；CI 会正常校验正文与链接，维护者在管理后台审核配图通过后，系统会自动公开图片、向 PR 追加正式图片链接 Commit 并解除草稿锁定。
                         </AlertDescription>
                       </Alert>
                     ) : null}

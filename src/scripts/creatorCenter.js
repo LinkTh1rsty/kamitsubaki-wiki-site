@@ -250,8 +250,12 @@ if(root){
    head.append(text('strong',`PR #${data.number}`));
   }
   if(data.branch)head.append(text('code',data.branch,'creator-detail-branch'));
+  if(data.draft)head.append(text('span',c.draftPr||'Draft','creator-detail-branch'));
   if(data.lastSyncedAt)head.append(text('time',String(data.lastSyncedAt).slice(0,16).replace('T',' ')));
   if(head.childElementCount)box.append(head);
+  if(Number(data.pendingMediaCount||0)>0){
+   box.append(text('p',`包含 ${Number(data.pendingMediaCount)} 张待审私有配图，PR 当前已自动设为草稿以防止误合并；待维护者批准配图后将自动公开链接并解锁合并。`,'creator-detail-note'));
+  }
   if(diag){
    const diagBox=text('div','','creator-detail-diag');
    const bits=[];
