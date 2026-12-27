@@ -21,12 +21,102 @@ const LOCALIZED_PREFIXES = [
 ];
 
 const SUPPORTED_LOCALE_RE = /^\/(zh|zh-tw|zh-hk|ja|en)(?:\/|$)/i;
+const SAFE_MAILTO_RE = /^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i;
+const ADMIN_PREVIEW_KEY = 'kamitsubaki:admin-preview:v1';
+const ADMIN_PREVIEW_API_KEY = 'kamitsubaki:admin-preview-api:v1';
+
+function isLoopbackOrigin(value) {
+  try {
+    const parsed = new URL(value);
+    return (
+      (parsed.protocol === 'http:' || parsed.protocol === 'https:') &&
+      (parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost')
+    );
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Read admin draft-preview intent synchronously from window state, URL query, or sessionStorage.
+ * Safe to call before `siteDisplayRuntime.js` executes on a freshly opened tab.
+ */
+export function readAdminPreviewContext() {
+  if (typeof window === 'undefined') {
+    return { enabled: false, forcePopup: false, apiOrigin: '' };
+  }
+  const existing = window.__KAMITSUBAKI_ADMIN_PREVIEW__;
+  if (existing && typeof existing === 'object') {
+    return {
+      enabled: Boolean(existing.enabled),
+      forcePopup: false,
+      apiOrigin: typeof existing.apiOrigin === 'string' ? existing.apiOrigin : '',
+    };
+  }
+  try {
+    const url = new URL(window.location.href);
+    const param = (url.searchParams.get('adminPreview') || '').trim().toLowerCase();
+    if (param === 'off' || param === '0' || param === 'false') {
+      return { enabled: false, forcePopup: false, apiOrigin: '' };
+    }
+    const urlEnabled = param === 'draft' || param === '1' || param === 'true';
+    const storedEnabled = (() => {
+      try {
+        return window.sessionStorage.getItem(ADMIN_PREVIEW_KEY) === 'draft';
+      } catch {
+        return false;
+      }
+    })();
+    const enabled = urlEnabled || storedEnabled;
+    const forcePopup =
+      enabled &&
+      ['1', 'true', 'yes'].includes((url.searchParams.get('adminPreviewPopup') || '').trim().toLowerCase());
+    const apiParam = (url.searchParams.get('adminPreviewApi') || '').trim();
+    const storedApi = (() => {
+      try {
+        return window.sessionStorage.getItem(ADMIN_PREVIEW_API_KEY) || '';
+      } catch {
+        return '';
+      }
+    })();
+    const candidateApi = apiParam || storedApi;
+    const apiOrigin =
+      enabled && candidateApi && isLoopbackOrigin(candidateApi) && isLoopbackOrigin(window.location.origin)
+        ? candidateApi.replace(/\/+$/, '')
+        : '';
+    return { enabled, forcePopup, apiOrigin };
+  } catch {
+    return { enabled: false, forcePopup: false, apiOrigin: '' };
+  }
+}
+
+export function isSafeSiteHref(rawHref) {
+  const href = String(rawHref || '').trim();
+  if (!href) return false;
+  // Reject control characters or backslashes that browsers normalize into protocol-relative redirects.
+  if (/[\u0000-\u001f\u007f\\]/.test(href)) return false;
+  if (href.startsWith('#')) return true;
+  if (href.startsWith('/')) {
+    return !href.startsWith('//');
+  }
+  if (/^https?:\/\//i.test(href)) {
+    try {
+      const parsed = new URL(href);
+      return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+    } catch {
+      return false;
+    }
+  }
+  if (SAFE_MAILTO_RE.test(href.split('?')[0])) {
+    return true;
+  }
+  return false;
+}
 
 export function localizeSiteHref(rawHref, locale = 'zh') {
   const href = String(rawHref || '').trim();
-  if (!href) return '';
-  if (/^(https?:|mailto:)/i.test(href)) return href;
-  if (!href.startsWith('/')) return href;
+  if (!isSafeSiteHref(href)) return '';
+  if (/^(https?:|mailto:)/i.test(href) || href.startsWith('#')) return href;
   if (SUPPORTED_LOCALE_RE.test(href)) return href;
   if (LOCALIZED_PREFIXES.some((prefix) => href === prefix || href.startsWith(`${prefix}/`) || href.startsWith(`${prefix}?`) || href.startsWith(`${prefix}#`))) {
     return `/${locale}${href}`;

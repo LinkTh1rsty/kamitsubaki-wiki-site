@@ -159,7 +159,7 @@ function renderSiteBanner(banner, locale = 'zh') {
   actions.className = 'site-urgent-banner__actions';
 
   const resolvedLinkUrl = localizeSiteHref(banner.linkUrl, locale);
-  if (resolvedLinkUrl && (resolvedLinkUrl.startsWith('/') || /^https?:\/\//i.test(resolvedLinkUrl))) {
+  if (resolvedLinkUrl && ((resolvedLinkUrl.startsWith('/') && !resolvedLinkUrl.startsWith('//')) || /^https?:\/\//i.test(resolvedLinkUrl))) {
     const anchor = document.createElement('a');
     anchor.className = 'site-urgent-banner__cta';
     anchor.href = resolvedLinkUrl;
@@ -267,6 +267,14 @@ function popupCloseLabel(locale) {
   if (locale === 'en') return 'Got it';
   if (locale === 'ja') return '閉じる';
   return locale === 'zh-tw' || locale === 'zh-hk' ? '知道了' : '知道了';
+}
+
+function isSitePopupScheduledActive(popup) {
+  if (!popup || !popup.enabled || (!popup.title && !popup.bodyHtml)) return false;
+  const nowIso = new Date().toISOString();
+  if (popup.startsAt && popup.startsAt > nowIso) return false;
+  if (popup.endsAt && popup.endsAt < nowIso) return false;
+  return true;
 }
 
 function shouldShowSitePopup(popup, { force = false } = {}) {
@@ -379,7 +387,7 @@ function mountSitePopup(popup, locale, { force = false, preview = false } = {}) 
   actions.className = 'site-popup-modal__actions';
 
   const primaryHref = localizeSiteHref(popup.primaryUrl, locale);
-  if (primaryHref && (primaryHref.startsWith('/') || /^https?:\/\//i.test(primaryHref))) {
+  if (primaryHref && ((primaryHref.startsWith('/') && !primaryHref.startsWith('//')) || /^https?:\/\//i.test(primaryHref))) {
     const primaryLink = document.createElement('a');
     primaryLink.className = 'site-popup-modal__btn site-popup-modal__btn--primary';
     primaryLink.href = primaryHref;
@@ -388,12 +396,14 @@ function mountSitePopup(popup, locale, { force = false, preview = false } = {}) 
       primaryLink.target = '_blank';
       primaryLink.rel = 'noopener noreferrer';
     }
-    primaryLink.addEventListener('click', () => markPopupDismissed(popup));
+    primaryLink.addEventListener('click', () => {
+      if (!preview) markPopupDismissed(popup);
+    });
     actions.append(primaryLink);
   }
 
   const secondaryHref = localizeSiteHref(popup.secondaryUrl, locale);
-  if (secondaryHref && (secondaryHref.startsWith('/') || /^https?:\/\//i.test(secondaryHref))) {
+  if (secondaryHref && ((secondaryHref.startsWith('/') && !secondaryHref.startsWith('//')) || /^https?:\/\//i.test(secondaryHref))) {
     const secondaryLink = document.createElement('a');
     secondaryLink.className = 'site-popup-modal__btn site-popup-modal__btn--secondary';
     secondaryLink.href = secondaryHref;
@@ -402,7 +412,9 @@ function mountSitePopup(popup, locale, { force = false, preview = false } = {}) 
       secondaryLink.target = '_blank';
       secondaryLink.rel = 'noopener noreferrer';
     }
-    secondaryLink.addEventListener('click', () => markPopupDismissed(popup));
+    secondaryLink.addEventListener('click', () => {
+      if (!preview) markPopupDismissed(popup);
+    });
     actions.append(secondaryLink);
   }
 
@@ -437,7 +449,8 @@ function mountSitePopup(popup, locale, { force = false, preview = false } = {}) 
 }
 
 function renderSitePopup(popup, locale = 'zh', { force = false, preview = false } = {}) {
-  if (!popup || (!popup.title && !popup.bodyHtml) || (!force && !popup.enabled)) {
+  const scheduledActive = isSitePopupScheduledActive(popup);
+  if (!popup || (!popup.title && !popup.bodyHtml) || (!force && !scheduledActive)) {
     delete document.documentElement.dataset.sitePopupActive;
     document.querySelector('[data-site-popup-modal]')?.remove();
     return;
@@ -557,9 +570,11 @@ function applySiteBootstrap(payload, apiOrigin, locale = 'zh', previewReq = { en
     if (siteConfig.display) {
       const occasionMode = String(siteConfig.display.occasionMode || 'auto');
       document.documentElement.dataset.occasionMode = occasionMode;
-      // Independent site popup replaces legacy dashboard auto-open when enabled.
+      // Independent site popup replaces legacy dashboard auto-open only while actively within its schedule window.
       document.documentElement.dataset.announcementsAutoOpen =
-        siteConfig.popup?.enabled || siteConfig.display.announcementsAutoOpen === false ? 'false' : 'true';
+        isSitePopupScheduledActive(siteConfig.popup) || siteConfig.display.announcementsAutoOpen === false
+          ? 'false'
+          : 'true';
       document.documentElement.dataset.communityEventsEnabled =
         siteConfig.display.communityEventsEnabled === false ? 'false' : 'true';
       window.dispatchEvent(new CustomEvent('wiki-occasion-mode-change', { detail: { mode: occasionMode } }));

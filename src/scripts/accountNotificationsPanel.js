@@ -219,10 +219,15 @@ export function initAccountNotificationsPanel() {
         const actionsWrap = document.createElement('div');
         actionsWrap.className = 'acct-notif-card__actions';
 
-        if (item.action_url) {
+        const safeActionHref = item.action_url ? localizeSiteHref(String(item.action_url), locale) : '';
+        if (safeActionHref) {
           const a = document.createElement('a');
           a.className = 'acct-notif-pill';
-          a.href = localizeSiteHref(String(item.action_url), locale);
+          a.href = safeActionHref;
+          if (/^https?:\/\//i.test(safeActionHref)) {
+            a.target = '_blank';
+            a.rel = 'noopener noreferrer';
+          }
           a.textContent = item.action_label || (locale === 'en' ? 'Open' : locale === 'ja' ? '開く' : '查看详情');
           a.addEventListener('click', () => {
             if (isUnread) {

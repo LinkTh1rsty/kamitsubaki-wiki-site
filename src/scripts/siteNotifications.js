@@ -112,8 +112,10 @@ function resolveItemTitle(item, locale) {
 }
 
 function resolveItemHref(item, locale) {
-  if (item.action_url && (String(item.action_url).startsWith('/') || /^https?:\/\//i.test(String(item.action_url)))) {
-    return localizeSiteHref(String(item.action_url), locale);
+  const raw = String(item.action_url || '').trim();
+  const safe = localizeSiteHref(raw, locale);
+  if (safe && ((safe.startsWith('/') && !safe.startsWith('//')) || /^https?:\/\//i.test(safe))) {
+    return safe;
   }
   return `/${locale}/account/#notifications`;
 }

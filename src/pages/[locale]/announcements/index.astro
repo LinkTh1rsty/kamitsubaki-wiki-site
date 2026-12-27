@@ -172,7 +172,7 @@ const announcements = (await Promise.all(entries.map(renderAnnouncement))).filte
 </WorkspaceLayout>
 
 <script>
-  import { localizeSiteHref } from '../../../lib/contactRuntime.mjs';
+  import { localizeSiteHref, readAdminPreviewContext } from '../../../lib/contactRuntime.mjs';
 
   const reader = document.querySelector<HTMLElement>('[data-announcement-reader]');
   if (reader) {
@@ -271,8 +271,8 @@ const announcements = (await Promise.all(entries.map(renderAnnouncement))).filte
       }
 
       try {
-        const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
-        const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
+        const previewCtx = readAdminPreviewContext();
+        const isPreview = previewCtx.enabled;
         let detail = cached;
         if (!detail) {
           const res = await fetch(
@@ -324,7 +324,7 @@ const announcements = (await Promise.all(entries.map(renderAnnouncement))).filte
         bodyDiv.innerHTML = scopeHtmlAnchors(detail.bodyHtml || '', itemId);
 
         const resolvedCta = localizeSiteHref(detail.ctaUrl, locale);
-        if (resolvedCta && (resolvedCta.startsWith('/') || /^https?:\/\//i.test(resolvedCta))) {
+        if (resolvedCta && ((resolvedCta.startsWith('/') && !resolvedCta.startsWith('//')) || /^https?:\/\//i.test(resolvedCta))) {
           const ctaWrap = document.createElement('p');
           ctaWrap.className = 'announcement-reader__cta-wrap';
           const cta = document.createElement('a');
@@ -393,23 +393,34 @@ const announcements = (await Promise.all(entries.map(renderAnnouncement))).filte
       }
     };
 
-    const hydrateFromBackend = async (origin: string) => {
-      const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
-      const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
-      const cleanOrigin = String((isPreview && previewState?.apiOrigin) || origin || '').replace(/\/+$/, '');
+    let hydrateSerial = 0;
+    let hydratedWithPreview = false;
+    let hydratedOrigin = '';
+
+    const hydrateFromBackend = async (origin: string, forcePreview = false) => {
+      const previewCtx = readAdminPreviewContext();
+      const isPreview = Boolean(forcePreview || previewCtx.enabled);
+      const cleanOrigin = String((isPreview && previewCtx.apiOrigin) || origin || '').replace(/\/+$/, '');
       if (!cleanOrigin || !archiveNav || !pagesWrap) return;
+      const serial = ++hydrateSerial;
       try {
         const res = await fetch(
           `${cleanOrigin}/api/public/v1/announcements?locale=${encodeURIComponent(locale)}&status=all&page=1&pageSize=50${isPreview ? '&preview=draft' : ''}`,
           { credentials: isPreview ? 'include' : 'omit', cache: 'no-cache', signal: AbortSignal.timeout(7000) },
         );
-        if (!res.ok) return;
+        if (serial !== hydrateSerial || !res.ok) return;
         const env = await res.json();
+        if (serial !== hydrateSerial) return;
         const items = Array.isArray(env?.data?.items) ? env.data.items : [];
         if (!items.length) return;
 
+        if (isPreview !== hydratedWithPreview || cleanOrigin !== hydratedOrigin) {
+          detailCache.clear();
+        }
         mode = 'remote';
         remoteOrigin = cleanOrigin;
+        hydratedOrigin = cleanOrigin;
+        hydratedWithPreview = isPreview;
         remoteItems = items;
 
         archiveNav.replaceChildren();
@@ -490,18 +501,23 @@ const announcements = (await Promise.all(entries.map(renderAnnouncement))).filte
     showStatic(false);
 
     const boot = (window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
+    const initialPreview = readAdminPreviewContext();
     const apiOrigin =
+      (initialPreview.enabled && initialPreview.apiOrigin) ||
       boot?.apiOrigin ||
       (window as any).__KAMITSUBAKI_API_ORIGIN__ ||
       document.body?.dataset?.publicApi ||
       document.querySelector('[data-observer-dashboard]')?.getAttribute('data-api') ||
       '';
-    if (apiOrigin) void hydrateFromBackend(apiOrigin);
+    if (apiOrigin) void hydrateFromBackend(apiOrigin, initialPreview.enabled);
     window.addEventListener(
       'wiki-public-bootstrap-ready',
       (e: any) => {
-        const nextOrigin = e?.detail?.apiOrigin;
-        if (nextOrigin && nextOrigin !== apiOrigin) void hydrateFromBackend(nextOrigin);
+        const nextOrigin = String(e?.detail?.apiOrigin || apiOrigin || '').replace(/\/+$/, '');
+        const bootstrapPreview = Boolean(e?.detail?.previewMode?.active || readAdminPreviewContext().enabled);
+        if (nextOrigin && (nextOrigin !== hydratedOrigin || (bootstrapPreview && !hydratedWithPreview))) {
+          void hydrateFromBackend(nextOrigin, bootstrapPreview);
+        }
       },
       { once: true },
     );

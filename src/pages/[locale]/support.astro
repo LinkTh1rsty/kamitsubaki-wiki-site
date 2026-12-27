@@ -32,7 +32,7 @@ const rosterLinkLabel=locale==='en'?'View contributors directory':locale==='ja'?
 <BaseLayout lang={locale} metadata={metadata} alternates={supportedLocales.map(code=>({locale:code,href:`/${code}${currentPath}`}))}>
  <SiteNav navItems={homeContent.navItems} localeLinks={buildLocaleLinks(homeContent,locale,currentPath)} brandLines={homeContent.hero.brandLines} homeHref={`/${locale}/`}/>
  <WorkspaceShell width="wide" class="support-shell" data-support-page data-support-layout="story" data-api-base={apiBase} data-locale={locale}>
-  <script is:inline type="application/json" data-support-copy set:html={JSON.stringify(copy).replace(/</g,'\u003c')}/>
+  <script is:inline type="application/json" data-support-copy set:html={JSON.stringify(copy).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')}/>
   <WorkspaceHeader title={copy.heroTitle} intro={copy.intro} eyebrow="SUPPORT THE OBSERVATORY" backHref={`/${locale}/`} backLabel={copy.home}/>
   <SupportHero locale={locale}/>
   <WorkspaceNavigation label={copy.pageNav} kind="support">{[{id:'ways-to-support',label:copy.navChannels},{id:'running-costs',label:copy.navCosts},{id:'transparency',label:copy.navReports},{id:'sponsor-wall',label:copy.navWall}].map(item=><a id={`support-tab-${item.id}`} href={`#${item.id}`} data-support-tab={item.id}>{item.label}</a>)}</WorkspaceNavigation>

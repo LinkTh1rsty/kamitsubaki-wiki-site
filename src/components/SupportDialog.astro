@@ -41,7 +41,7 @@ const api=import.meta.env.PUBLIC_SUPPORT_API_BASE||'https://api.kamitsubaki.wiki
   <div class="support-dialog__status"><p data-support-load-status role="status"></p><WorkspaceButton data-support-refresh tone="quiet" hidden>{copy.refresh}</WorkspaceButton></div>
  </div>
  <footer><p class="support-dialog__free">{copy.free}</p><a class="support-dialog__details" href={`/${locale}/support/`}><span>{experience.more}</span><Icon name="arrow-right"/></a></footer>
- <script type="application/json" is:inline data-support-dialog-data set:html={JSON.stringify({copy:{...copy,...experience},channels:getSupportData().channels}).replace(/</g,'\u003c')}/>
+ <script type="application/json" is:inline data-support-dialog-data set:html={JSON.stringify({copy:{...copy,...experience},channels:getSupportData().channels}).replace(/</g,'\\u003c').replace(/\u2028/g,'\\u2028').replace(/\u2029/g,'\\u2029')}/>
 </dialog>
 <script>import '../scripts/supportDialogBootstrap.js';</script>
 <style is:global>dialog.support-dialog:not([open]){display:none}</style>

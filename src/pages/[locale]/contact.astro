@@ -275,7 +275,7 @@ const metadata = {
 </BaseLayout>
 
 <script>
-  import { contactIconSvg, copyToClipboard, localizeSiteHref } from '../../lib/contactRuntime.mjs';
+  import { contactIconSvg, copyToClipboard, localizeSiteHref, readAdminPreviewContext } from '../../lib/contactRuntime.mjs';
 
   const root = document.querySelector<HTMLElement>('[data-contact-page]');
   if (root) {
@@ -397,18 +397,31 @@ const metadata = {
 
     bindCopy(root);
 
-    const existing = (window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__?.siteConfig?.contact;
-    if (existing) renderContactConfig(existing);
+    let contactRenderRank = 0;
+    const applyContactIfFresher = (cfg: any, rank: number) => {
+      if (rank < contactRenderRank) return;
+      contactRenderRank = rank;
+      renderContactConfig(cfg);
+    };
+
+    const existingBootstrap = (window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
+    const existing = existingBootstrap?.siteConfig?.contact;
+    if (existing) {
+      applyContactIfFresher(existing, existingBootstrap?.previewMode?.active ? 2 : 1);
+    }
 
     window.addEventListener('wiki-public-bootstrap-ready', (event: any) => {
       const contactCfg = event?.detail?.siteConfig?.contact;
-      if (contactCfg) renderContactConfig(contactCfg);
+      if (contactCfg) {
+        applyContactIfFresher(contactCfg, event?.detail?.previewMode?.active ? 3 : 2);
+      }
     });
 
-    const previewState = (window as any).__KAMITSUBAKI_ADMIN_PREVIEW__;
-    const isPreview = Boolean(previewState?.enabled || window.sessionStorage.getItem('kamitsubaki:admin-preview:v1') === 'draft');
-    const apiOrigin = (isPreview && previewState?.apiOrigin) || document.body?.dataset?.publicApi || '';
+    const previewCtx = readAdminPreviewContext();
+    const isPreview = previewCtx.enabled;
+    const apiOrigin = (isPreview && previewCtx.apiOrigin) || document.body?.dataset?.publicApi || '';
     if (apiOrigin && (!existing || isPreview)) {
+      const fetchRank = isPreview ? 3 : 1;
       void fetch(`${apiOrigin.replace(/\/+$/, '')}/api/public/v1/site-config?locale=${encodeURIComponent(locale)}${isPreview ? '&preview=draft' : ''}`, {
         credentials: isPreview ? 'include' : 'omit',
         cache: 'no-cache',
@@ -416,7 +429,10 @@ const metadata = {
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((env) => {
-          if (env?.data?.contact) renderContactConfig(env.data.contact);
+          if (env?.data?.contact) {
+            const resolvedRank = env?.meta?.previewMode ? 4 : fetchRank;
+            applyContactIfFresher(env.data.contact, resolvedRank);
+          }
         })
         .catch(() => {});
     }
