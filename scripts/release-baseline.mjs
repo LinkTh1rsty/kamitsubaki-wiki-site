@@ -44,7 +44,7 @@ export async function checkReleaseBaseline({final=false}={}) {
   const started=await readFile('.local/release-start.json','utf8').then(JSON.parse).catch(()=>null);
   if(started?.commit && started.commit!==head)throw Error('Source changed during build.');
   await mkdir('dist/.well-known',{recursive:true});
-  await writeFile('dist/.well-known/wiki-release.json',JSON.stringify({version:'3.6.2',commit:head,branch:'main',builtAt:new Date().toISOString(),includes:['account-20261011','gallery-icons-20261011','observer-projects-20261013','novel-editor-20261013','support-dialog-20261014','observer-map-20261219','account-sitewide-polish-20261221','contribution-review-unification-20261222','media-r2-workbench-20261224']},null,2)+'\n');
+  await writeFile('dist/.well-known/wiki-release.json',JSON.stringify({version:'3.7.0',commit:head,branch:'main',builtAt:new Date().toISOString(),includes:['account-20261011','gallery-icons-20261011','observer-projects-20261013','novel-editor-20261013','support-dialog-20261014','observer-map-20261219','account-sitewide-polish-20261221','contribution-review-unification-20261222','media-r2-workbench-20261224','observer-public-profiles-20261228']},null,2)+'\n');
  }else{
   await mkdir('.local',{recursive:true});
   await writeFile('.local/release-start.json',JSON.stringify({commit:head}));
