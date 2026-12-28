@@ -9,6 +9,7 @@ name: "神绮一织"
 seo:
   keywords:
     - "カンザキイオリ"
+    - "神绮一织"
     - "神崎一织"
     - "Kanzaki Iori"
     - "命に嫌われている。"
@@ -17,7 +18,8 @@ seo:
     - "KAMITSUBAKI STUDIO"
 schemaVersion: 2
 id: "kanzaki-iori"
-aliases: []
+aliases:
+  - "神崎一织"
 presentation:
   image: "https://placehold.co/1200x800/0a0a12/a0a0b0?text=KANZAKI-IORI"
   theme:
