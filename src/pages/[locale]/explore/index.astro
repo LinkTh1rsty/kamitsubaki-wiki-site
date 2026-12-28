@@ -11,13 +11,14 @@ export function getStaticPaths(){return supportedLocales.map(locale=>({params:{l
 const {locale='zh'}=Astro.params;
 const section=featuresFor(locale,'main').find(item=>item.id==='explore')!;
 const features=featuresFor(locale,'explore');
+const labs=featuresFor(locale,'labs');
 const chronicle=features.find(item=>item.id==='chronicle')!;
 const gallery=features.find(item=>item.id==='gallery')!;
 const rest=features.filter(item=>item.section==='connections');
 const copy=resolveLocaleCopy({
- zh:{lead:'从一条线索，走进神椿。',leadNote:'想知道一件事发生在何时，或想看清一张照片？从时间与影像开始，再沿关联阅读人物与世界。',timeKicker:'01 / 按时间阅读',timeAction:'打开剪辑式时间轴',imageKicker:'02 / 按影像阅读',imageAction:'浏览图片档案',more:'继续探索',moreNote:'从一个人物、一部作品或一段故事，找到下一条线索。',journal:'站点公告',journalNote:'阅读网站更新和历史记录。',journalAction:'阅读公告历史'},
- ja:{lead:'ひとつの手がかりから、神椿へ。',leadNote:'出来事がいつ起きたか、写真を詳しく見たいときは、時間と画像から始めましょう。',timeKicker:'01 / 時間から読む',timeAction:'トラック型の年代記を開く',imageKicker:'02 / 画像から読む',imageAction:'画像アーカイブを見る',more:'さらに探索',moreNote:'人物・作品・物語のつながりから次の手がかりへ。',journal:'サイトのお知らせ',journalNote:'更新履歴と過去のお知らせを読む。',journalAction:'お知らせ一覧へ'},
- en:{lead:'Start with one thread. Explore KAMITSUBAKI.',leadNote:'Find when something happened, examine photos and visual references, then follow the connections between people and worlds.',timeKicker:'01 / Explore by time',timeAction:'Open the track timeline',imageKicker:'02 / Explore by image',imageAction:'Browse the image archive',more:'Follow the connections',moreNote:'Move from a person, work or story to the next thread.',journal:'Site announcements',journalNote:'Read updates and the complete notice history.',journalAction:'Read the archive'}
+ zh:{lead:'从一条线索，走进神椿。',leadNote:'沿时间轴与影像回溯历史，沿关联网络理解世界，也在互动空间与观测地图中遇见更多同好。',timeKicker:'01 / 按时间阅读',timeAction:'打开剪辑式时间轴',imageKicker:'02 / 按影像阅读',imageAction:'浏览图片档案',more:'关联与世界',moreNote:'从一个人物、一部作品或一段故事，找到下一条线索。',interactiveKicker:'04 / INTERACTIVE & LABS',interactive:'互动与社群体验',interactiveNote:'原 LABs 实验空间已并入探索：查找地区同好群、与角色对话、生成观测者证或挑战每日课题。',journal:'站点公告',journalNote:'阅读网站更新和历史记录。',journalAction:'阅读公告历史'},
+ ja:{lead:'ひとつの手がかりから、神椿へ。',leadNote:'年代記と画像で歴史をたどり、関係図で世界を読み解き、観測マップや対話・ゲームもここから楽しめます。',timeKicker:'01 / 時間から読む',timeAction:'トラック型の年代記を開く',imageKicker:'02 / 画像から読む',imageAction:'画像アーカイブを見る',more:'つながりと世界',moreNote:'人物・作品・物語のつながりから次の手がかりへ。',interactiveKicker:'04 / INTERACTIVE & LABS',interactive:'インタラクティブ・コミュニティ体験',interactiveNote:'旧 LABs を統合しました。観測マップ、キャラクター対話、記憶回廊、観測者証、デイリー課題へ直接アクセスできます。',journal:'サイトのお知らせ',journalNote:'更新履歴と過去のお知らせを読む。',journalAction:'お知らせ一覧へ'},
+ en:{lead:'Start with one thread. Explore KAMITSUBAKI.',leadNote:'Trace history by timeline and archive, follow entity connections, and jump into the observer map, character chat, and interactive labs.',timeKicker:'01 / Explore by time',timeAction:'Open the track timeline',imageKicker:'02 / Explore by image',imageAction:'Browse the image archive',more:'Connections & Worlds',moreNote:'Move from a person, work or story to the next thread.',interactiveKicker:'04 / INTERACTIVE & LABS',interactive:'Interactive & Community Labs',interactiveNote:'Formerly LABs — now unified here: regional observer map, AI character chat, Memory Corridor, Observer Card, and daily challenges.',journal:'Site announcements',journalNote:'Read updates and the complete notice history.',journalAction:'Read the archive'}
 },locale);
 ---
 <WorkspaceLayout locale={locale} title={section.title} intro={section.summary} path="/explore/" eyebrow="EXPLORE" backHref={`/${locale}/`} backLabel={pageLabels(locale).home} width="wide" mainAttributes={{class:'explore-page'}}>
@@ -38,6 +39,7 @@ const copy=resolveLocaleCopy({
   </div>
   <VisualRoamPortal locale={locale}/>
   <section class="explore-related"><header><span>03 / CONNECTIONS</span><h2>{copy.more}</h2><p>{copy.moreNote}</p></header><div>{rest.map((item,index)=><WorkspaceLinkCard href={item.href} index={String(index+1).padStart(2,'0')} title={item.title} description={item.summary}/>)}</div></section>
+  <section id="interactive" class="explore-related explore-interactive"><header><span>{copy.interactiveKicker}</span><h2>{copy.interactive}</h2><p>{copy.interactiveNote}</p></header><div class="explore-interactive__grid">{labs.map((item,i)=><WorkspaceLinkCard href={item.href} index={String(i+1).padStart(2,'0')} title={item.title} description={item.summary} badge={item.beta?'BETA':undefined}/>)}</div></section>
   <a class="explore-journal" href={`/${locale}/announcements/`}><span>SITE / JOURNAL</span><strong>{copy.journal}</strong><small>{copy.journalNote}</small><b>{copy.journalAction} <Icon name="arrow-up-right" /></b></a>
 </WorkspaceLayout>
 <style>
@@ -63,12 +65,14 @@ const copy=resolveLocaleCopy({
 .explore-path__copy{display:grid;gap:6px}.explore-path__copy strong{font:400 26px/1.4 var(--font-serif)}.explore-path__copy small{font:12px/1.7 var(--font-sans);color:var(--workspace-muted)}
 .explore-path__action{display:flex;justify-content:space-between;gap:12px;margin-top:auto;padding-top:22px;border-top:1px solid var(--workspace-line);font:12px var(--font-sans)}
 .explore-path__action>span{font-size:19px}
-.explore-related{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:24px 50px;margin-top:62px;border-top:1px solid var(--workspace-line);padding-top:30px}
+.explore-related{display:grid;grid-template-columns:minmax(220px,1fr) minmax(0,2fr);gap:24px 50px;margin-top:62px;border-top:1px solid var(--workspace-line);padding-top:30px;scroll-margin-top:100px}
+.explore-related > div{display:grid;gap:14px;min-width:0;align-content:start}
+.explore-interactive__grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .explore-related h2{margin:10px 0 8px;font:400 27px/1.4 var(--font-serif)}.explore-related p{max-width:35ch;color:var(--workspace-muted);font:13px/1.8 var(--font-sans)}
-.explore-journal{display:grid;grid-template-columns:145px minmax(120px,1fr) minmax(180px,2fr) auto;align-items:center;gap:16px;margin-top:38px;padding:23px 0;border-block:1px solid var(--workspace-line);color:var(--theme-fg);text-decoration:none}
+.explore-journal{display:grid;grid-template-columns:145px minmax(120px,1fr) minmax(180px,2fr) auto;align-items:center;gap:16px;margin-top:46px;padding:23px 0;border-block:1px solid var(--workspace-line);color:var(--theme-fg);text-decoration:none}
 .explore-journal strong{font:400 19px var(--font-serif)}.explore-journal small{font:12px/1.6 var(--font-sans);color:var(--workspace-muted)}.explore-journal b{font:12px var(--font-sans)}
 .explore-journal:hover b{color:var(--theme-accent-color)}
-@media(max-width:850px){.explore-introduction{grid-template-columns:1fr;gap:12px}.explore-paths{grid-template-columns:1fr}.explore-path{min-height:400px}.explore-related{grid-template-columns:1fr}.explore-journal{grid-template-columns:1fr 1fr}.explore-journal small{grid-column:1/-1}.explore-journal b{text-align:right}}
+@media(max-width:850px){.explore-introduction{grid-template-columns:1fr;gap:12px}.explore-paths{grid-template-columns:1fr}.explore-path{min-height:400px}.explore-related{grid-template-columns:1fr}.explore-interactive__grid{grid-template-columns:1fr}.explore-journal{grid-template-columns:1fr 1fr}.explore-journal small{grid-column:1/-1}.explore-journal b{text-align:right}}
 @media(max-width:600px){.explore-path{padding:18px;min-height:380px}.explore-path__graphic{height:190px}.explore-journal{gap:8px}.explore-journal>span{grid-column:1/-1}}
 @media(prefers-reduced-motion:reduce){.explore-path{transition:none}.explore-path:hover{transform:none}}
 </style>

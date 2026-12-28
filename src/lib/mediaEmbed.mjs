@@ -197,7 +197,7 @@ export function resolveMediaEmbed(providerName, target) {
   return resolved ? { provider, label: PROVIDER_LABELS[provider], ...resolved } : null;
 }
 
-export function renderMediaEmbed(providerName, target, caption = '') {
+export function renderMediaEmbed(providerName, target, caption = '', { eager = false } = {}) {
   const media = resolveMediaEmbed(providerName, target);
   if (!media) return null;
 
@@ -209,7 +209,12 @@ export function renderMediaEmbed(providerName, target, caption = '') {
     ? `<figcaption class="wiki-embed__caption"><span>${escapeHtml(media.label)}</span>${escapeHtml(title)}</figcaption>`
     : `<figcaption class="wiki-embed__caption wiki-embed__caption--provider">${escapeHtml(media.label)}</figcaption>`;
 
-  return `<figure class="wiki-embed wiki-embed--${media.kind} wiki-embed--${media.provider}" data-media-provider="${media.provider}"${height}><div class="wiki-embed__frame"><iframe src="${escapeHtml(media.src)}" title="${escapeHtml(iframeTitle)}" loading="lazy" allow="${escapeHtml(media.allow)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen${sandbox}></iframe></div>${figcaption}</figure>`;
+  if (eager) {
+    return `<figure class="wiki-embed wiki-embed--${media.kind} wiki-embed--${media.provider}" data-media-provider="${media.provider}"${height}><div class="wiki-embed__frame"><iframe src="${escapeHtml(media.src)}" title="${escapeHtml(iframeTitle)}" loading="lazy" allow="${escapeHtml(media.allow)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen${sandbox}></iframe></div>${figcaption}</figure>`;
+  }
+
+  const facadeLabel = title ? `${media.label} · ${title}` : media.label;
+  return `<figure class="wiki-embed wiki-embed--${media.kind} wiki-embed--${media.provider}" data-media-provider="${media.provider}"${height}><div class="wiki-embed__frame" data-embed-deferred="true"><iframe data-embed-src="${escapeHtml(media.src)}" title="${escapeHtml(iframeTitle)}" loading="lazy" allow="${escapeHtml(media.allow)}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen${sandbox}></iframe><button type="button" class="wiki-embed__facade" data-embed-activate aria-label="${escapeHtml(facadeLabel)}"><span class="wiki-embed__facade-play" aria-hidden="true">▶</span><span class="wiki-embed__facade-copy"><strong>${escapeHtml(media.label)}</strong><small>${escapeHtml(title || iframeTitle)}</small></span></button></div>${figcaption}</figure>`;
 }
 
 function renderMediaPlaceholder(providerName, target, caption = '') {
@@ -231,7 +236,7 @@ function mediaEmbedNode(media) {
   if (media.height) figureProperties.style = `--wiki-embed-height:${media.height}px`;
 
   const iframeProperties = {
-    src: media.src,
+    dataEmbedSrc: media.src,
     title: iframeTitle,
     loading: 'lazy',
     allow: media.allow,
@@ -240,6 +245,7 @@ function mediaEmbedNode(media) {
   };
 
   if (media.sandbox) iframeProperties.sandbox = media.sandbox.split(' ');
+  const facadeLabel = title ? `${media.label} · ${title}` : media.label;
 
   return {
     type: 'element',
@@ -249,8 +255,37 @@ function mediaEmbedNode(media) {
       {
         type: 'element',
         tagName: 'div',
-        properties: { className: ['wiki-embed__frame'] },
-        children: [{ type: 'element', tagName: 'iframe', properties: iframeProperties, children: [] }],
+        properties: { className: ['wiki-embed__frame'], dataEmbedDeferred: 'true' },
+        children: [
+          { type: 'element', tagName: 'iframe', properties: iframeProperties, children: [] },
+          {
+            type: 'element',
+            tagName: 'button',
+            properties: {
+              type: 'button',
+              className: ['wiki-embed__facade'],
+              dataEmbedActivate: '',
+              ariaLabel: facadeLabel,
+            },
+            children: [
+              {
+                type: 'element',
+                tagName: 'span',
+                properties: { className: ['wiki-embed__facade-play'], ariaHidden: 'true' },
+                children: [{ type: 'text', value: '▶' }],
+              },
+              {
+                type: 'element',
+                tagName: 'span',
+                properties: { className: ['wiki-embed__facade-copy'] },
+                children: [
+                  { type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: media.label }] },
+                  { type: 'element', tagName: 'small', properties: {}, children: [{ type: 'text', value: title || iframeTitle }] },
+                ],
+              },
+            ],
+          },
+        ],
       },
       {
         type: 'element',

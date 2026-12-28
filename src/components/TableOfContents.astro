@@ -1,4 +1,6 @@
 ---
+import Icon from './Icon.astro';
+
 interface Heading {
   depth: number;
   slug: string;
@@ -9,16 +11,24 @@ interface Props {
   headings: Heading[];
   title?: string;
   animated?: boolean;
+  collapsible?: boolean;
 }
 
-const { headings, title = 'Contents', animated = true } = Astro.props as Props;
+const { headings, title = 'Contents', animated = true, collapsible = false } = Astro.props as Props;
 const visibleHeadings = headings.filter((heading) => heading.depth === 2 || heading.depth === 3);
 ---
 
 <nav class="wiki-toc w-full max-h-[calc(100vh-10rem)] overflow-y-auto pr-2 custom-scrollbar" aria-label={title} data-animated={animated || undefined}>
-  <div class="mb-4 flex items-center justify-between gap-3">
-    <h3 class="text-xs font-mono tracking-widest text-white/40 uppercase">{title}</h3>
-    <span class="text-[10px] font-mono text-white/25">{visibleHeadings.length}</span>
+  <div class="wiki-toc__head mb-3 flex items-center justify-between gap-2">
+    <div class="flex items-center gap-2 min-w-0">
+      <h3 class="text-xs font-mono tracking-widest text-white/40 uppercase">{title}</h3>
+      <span class="wiki-toc__count text-[10px] font-mono text-white/25">{visibleHeadings.length}</span>
+    </div>
+    {collapsible && (
+      <button type="button" class="wiki-toc__collapse" data-toc-collapse aria-label={title} title={title}>
+        <Icon name="panel-left" />
+      </button>
+    )}
   </div>
   {visibleHeadings.length > 0 && (
     <ul class="space-y-1 text-sm font-sans border-l border-white/10 pl-4 toc-list">
@@ -115,7 +125,72 @@ const visibleHeadings = headings.filter((heading) => heading.depth === 2 || head
         setActiveSlug(activeSlug, scope);
       }
       }
+
+      const maxScroll = Math.max(1, (document.documentElement?.scrollHeight || 0) - window.innerHeight);
+      const progress = Math.max(0, Math.min(1, (window.scrollY || 0) / maxScroll));
+      document.querySelectorAll<HTMLElement>('.wiki-toc-orb').forEach((orb) => {
+        orb.style.setProperty('--toc-progress', progress.toFixed(4));
+      });
     };
+
+    const collapseKey = 'wiki:toc-collapsed:v1';
+    const applyCollapsed = (reader: HTMLElement, collapsed: boolean) => {
+      reader.dataset.tocCollapsed = collapsed ? 'true' : 'false';
+      const sidebarCol = reader.querySelector<HTMLElement>('.reader-toc-column');
+      if (sidebarCol) sidebarCol.inert = collapsed;
+      try {
+        window.sessionStorage?.setItem(collapseKey, collapsed ? '1' : '0');
+      } catch {
+        // Optional session preference.
+      }
+      requestSync();
+    };
+    const readersForCollapse = Array.from(document.querySelectorAll<HTMLElement>('[data-reader]'));
+    let savedCollapsed = false;
+    try {
+      savedCollapsed = window.sessionStorage?.getItem(collapseKey) === '1';
+    } catch {
+      savedCollapsed = false;
+    }
+    if (savedCollapsed) {
+      readersForCollapse.forEach((reader) => {
+        reader.dataset.tocCollapsed = 'true';
+        const sidebarCol = reader.querySelector<HTMLElement>('.reader-toc-column');
+        if (sidebarCol) sidebarCol.inert = true;
+      });
+    }
+    const collapseButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-toc-collapse]'));
+    const expandButtons = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-toc-expand]'));
+    const onCollapse = (event: MouseEvent) => {
+      const btn = event.currentTarget as HTMLElement | null;
+      const reader = btn?.closest<HTMLElement>('[data-reader]');
+      if (reader) applyCollapsed(reader, true);
+    };
+    const onExpand = (event: MouseEvent) => {
+      const btn = event.currentTarget as HTMLElement | null;
+      const reader = btn?.closest<HTMLElement>('[data-reader]');
+      const mobileContents = btn?.closest<HTMLDetailsElement>('.wiki-mobile-toc');
+      if (mobileContents?.open) closeDetails(mobileContents);
+      if (reader) applyCollapsed(reader, false);
+    };
+    const onOutsideClick = (event: MouseEvent) => {
+      const target = event.target;
+      if (!(target instanceof Node)) return;
+      document.querySelectorAll<HTMLDetailsElement>('.wiki-mobile-toc.wiki-toc-orb[open]').forEach((orb) => {
+        if (!orb.contains(target)) closeDetails(orb);
+      });
+    };
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      document.querySelectorAll<HTMLDetailsElement>('.wiki-mobile-toc.wiki-toc-orb[open]').forEach((orb) => {
+        closeDetails(orb);
+        orb.querySelector<HTMLElement>('summary')?.focus({ preventScroll: true });
+      });
+    };
+    collapseButtons.forEach((btn) => btn.addEventListener('click', onCollapse));
+    expandButtons.forEach((btn) => btn.addEventListener('click', onExpand));
+    document.addEventListener('click', onOutsideClick);
+    document.addEventListener('keydown', onEscape);
 
     const scrollToHeading = (event: MouseEvent) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -184,6 +259,10 @@ const visibleHeadings = headings.filter((heading) => heading.depth === 2 || head
     tocWindow.__wikiTocCleanup = () => {
       resizeObserver.disconnect();
       disclosures.forEach(details => details.removeEventListener('toggle', requestSync));
+      collapseButtons.forEach((btn) => btn.removeEventListener('click', onCollapse));
+      expandButtons.forEach((btn) => btn.removeEventListener('click', onExpand));
+      document.removeEventListener('click', onOutsideClick);
+      document.removeEventListener('keydown', onEscape);
       links.forEach((link) => link.removeEventListener('click', scrollToHeading));
       tocWindow.removeEventListener('scroll', requestSync);
       tocWindow.removeEventListener('resize', requestSync);

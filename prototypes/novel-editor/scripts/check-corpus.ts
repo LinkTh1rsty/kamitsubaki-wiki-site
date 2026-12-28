@@ -29,7 +29,7 @@ try {
     if (counts.files % 500 === 0) console.log(`Checked ${counts.files} documents; ${failures.length} failures`);
   }
 } finally { editor.destroy(); dom.window.close(); }
-const report = { scope: 'All repository zh/ja/en Markdown imports and byte-for-byte no-op saves in Node + jsdom; browser interaction QA is separate.', versions: { novel: '1.0.2', tiptap: '2.27.3' }, ...counts, failures };
+const report = { scope: 'All repository zh/ja/en Markdown imports and byte-for-byte no-op saves in Node + jsdom; browser interaction QA is separate.', versions: { engine: 'tiptap', tiptap: '3.31.4' }, ...counts, failures };
 console.log(JSON.stringify(report, null, 2));
 const jsonIndex = process.argv.indexOf('--json');
 if (jsonIndex >= 0 && process.argv[jsonIndex + 1]) { const path = resolve(process.argv[jsonIndex + 1]); await mkdir(resolve(path, '..'), { recursive: true }); await writeFile(path, JSON.stringify(report, null, 2) + '\n'); }

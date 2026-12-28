@@ -33,10 +33,16 @@ lifecycle:
   activity: "active"
   startedAt: "2024-08-08"
 summary: "ゴシックでダーク、耽美な世界観が好きなバーチャルシンガー。"
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "萌娘百科「御莉姬」記事の執筆・編集者"
+  sourceTitle: "御莉姬"
+  sourceUrl: "https://mzh.moegirl.org.cn/御莉姬"
+  modifications: "中国語原文を日本語に翻訳・翻案し、構成、曲目一覧、リンクを整理しました。"
 ---
 ## 紹介
 
-御莉姫は、[KAMITSUBAKI STUDIO](/ja/projects/labels/kamitsubaki-studio) の「[少女革命計画](/ja/projects/labels/girls-revolution-project)」に所属するクロスディメンショナル・ストリーマー（Xtuber）です。3人組ユニット「[心世紀](/ja/artists/girls_revolution_project/sinseiki)」のメンバーで、キャラクターデザインは [PALOW.](/ja/artists/creators/palow) が担当しています。
+御莉姫は、[KAMITSUBAKI STUDIO](/ja/database/studios/kamitsubaki-studio/) の「[少女革命計画](/ja/database/projects/girls-revolution-project/)」に所属するクロスディメンショナル・ストリーマー（Xtuber）です。3人組ユニット「[心世紀](/ja/database/artists/groups/sinseiki/)」のメンバーで、キャラクターデザインは [PALOW.](/ja/database/staff/palow/) が担当しています。
 
 公式紹介では、ゴシックでダーク、耽美な世界観が好きだと自己紹介しています。音楽・配信活動は心世紀のメンバーとして展開しています。
 
@@ -48,16 +54,16 @@ summary: "ゴシックでダーク、耽美な世界観が好きなバーチャ�
 | **別名** | 織姫（「おりひめ」本来の漢字表記。非公式）、姫 |
 | **瞳色 / 髪色** | 黄瞳 / 桃色の髪 |
 | **萌え要素** | カチューシャ、ギャップ萌え |
-| **所属** | [心世紀](/ja/database/artists/groups/sinseiki)（XTuber ユニット） |
+| **所属** | [心世紀](/ja/database/artists/groups/sinseiki/)（XTuber ユニット） |
 
 **知られているエピソード**
 
 - **身長のギャップ**：その音楽性と歌唱力から「次世代のバーチャルダークシンガー」と評される一方、本人は配信で身長が 140cm ちょっとしかないと明かした——心世紀の中では最も低い（ただし少女革命計画全体では最も低くはない）；
 - **VALIS との対比**：御莉姫と佳鏡院は「VALIS のみんなと比べると、私たちはすごくミニに見えるみたい……」と語ったことがある；
-- **生活リズム**：朝七時に眠り、午前十時に起きる。そのリズムは [春猿火](/ja/database/artists/solo/harusaruhi) と近いとされる；
+- **生活リズム**：朝七時に眠り、午前十時に起きる。そのリズムは [春猿火](/ja/database/artists/solo/harusaruhi/) と近いとされる；
 - **名前の読み方**：「御」には ご と お の二通りの読みがあるため、初配信で正しい読みは「**お**りひめ」であり「ゴリ（ゴリラ）ひめ」ではないとわざわざ注意を促した；
 - **ホラーゲーム耐性**：ホラーゲームへの耐性が非常に高く、突然のジャンプスケアでもまったく声を上げない——{{spoiler::ただし虫全般が苦手で、エビなども含まれる。}}；
-- **先輩との交流**：[ヰ世界情緒](/ja/database/artists/solo/isekaijoucho) と《亡国のネメシス》をカバーした後、X にかなり長い感謝の言葉を綴り、情緒を「大好きな情緒先輩」と呼んだ。情緒も長い返信を寄せ、その中で「御莉姫ちゃんの歌声がとても可憐で...ふたりで物語を作るみたい」と述べている。
+- **先輩との交流**：[ヰ世界情緒](/ja/database/artists/solo/isekaijoucho/) と《亡国のネメシス》をカバーした後、X にかなり長い感謝の言葉を綴り、情緒を「大好きな情緒先輩」と呼んだ。情緒も長い返信を寄せ、その中で「御莉姫ちゃんの歌声がとても可憐で...ふたりで物語を作るみたい」と述べている。
 
 > **役割の位置づけ**：御莉姫は少女革命計画の中で最も早く配信活動と個人楽曲を展開したメンバーの一人（2024 年 12 月 17 日に初配信）。その「可愛らしい外見 ＋ ダーク系の歌唱」というギャップこそが、《心》側企画の中核的な魅力である。
 
@@ -74,10 +80,10 @@ summary: "ゴシックでダーク、耽美な世界観が好きなバーチャ�
 | 番号 | 公開日 | 曲 | 作詞 / 作曲 / 編曲 |
 | :--- | :--- | :--- | :--- |
 | ※1 | 2024-11-06 | 《シンユウ》 | wotaku |
-| ※2 | 2024-12-25 | 《Talking Doll》 | [他人事](/ja/database/creators/hitogoto) |
+| ※2 | 2024-12-25 | 《Talking Doll》 | [他人事](/ja/database/creators/hitogoto/) |
 | ※3 | 2025-03-12 | 《ANGER》 | Mahiro（作詞）/ Kazuto Okawa:LLLL（作編曲） |
 | ※4 | 2025-11-26 | 《Masquerade Kill》 | 廉 |
-| ※5 | 2026-04-08 | 《桜心中》 | [平田義久](/ja/database/creators/hiratayoshihisa) |
+| ※5 | 2026-04-08 | 《桜心中》 | [平田義久](/ja/database/creators/hiratayoshihisa/) |
 
 **ユニット曲・合唱曲（抜粋）**
 
@@ -90,13 +96,13 @@ summary: "ゴシックでダーク、耽美な世界観が好きなバーチャ�
 ## 活動略歴
 
 - **2024年8月8日**：KAMITSUBAKI FES '24 にて正式デビュー。
-- **2024年11月6日**：初のソロシングル『[シンユウ](/ja/songs/orihime/originals/shin-yuu)』をリリース。
-- **2024年12月25日**：シングル『[Talking Doll](/ja/songs/orihime/originals/talking-doll)』をリリース。
-- **2025年2月19日**：シングル『[瞬き](/ja/songs/orihime/originals/mabataki)』をリリース（夕凪機とコラボ）。
-- **2025年3月12日**：シングル『[ANGER](/ja/songs/orihime/originals/anger)』をリリース。
-- **2025年7月11日**：KAMITSUBAKI WARS 2025 神椿川崎戦線 少女革命計画 1st LIVE/第一幕『[改変](/ja/songs/grp/originals/kaihen)』に出演。
-- **2025年11月26日**：シングル『[Masquerade Kill](/ja/songs/orihime/originals/masquerade-kill)』をリリース。
-- **2026年4月8日**：シングル『[桜心中](/ja/songs/orihime/originals/sakura-shinjuu)』をリリース。
+- **2024年11月6日**：初のソロシングル『[シンユウ](/ja/database/music/songs/grp-orihime-originals-shin-yuu/)』をリリース。
+- **2024年12月25日**：シングル『[Talking Doll](/ja/database/music/songs/grp-orihime-originals-talking-doll/)』をリリース。
+- **2025年2月19日**：シングル『[瞬き](/ja/database/music/songs/grp-orihime-originals-mabataki/)』をリリース（夕凪機とコラボ）。
+- **2025年3月12日**：シングル『[ANGER](/ja/database/music/songs/grp-orihime-originals-anger/)』をリリース。
+- **2025年7月11日**：KAMITSUBAKI WARS 2025 神椿川崎戦線 少女革命計画 1st LIVE/第一幕『[改変](https://kamitsubaki.jp/event/2025/07/11/6651/)』に出演。
+- **2025年11月26日**：シングル『[Masquerade Kill](/ja/database/music/songs/grp-orihime-originals-masquerade-kill/)』をリリース。
+- **2026年4月8日**：シングル『[桜心中](/ja/database/music/songs/grp-orihime-originals-sakura-shinjuu/)』をリリース。
 - **2026年8月8日**：少女革命計画 2nd LIVE『Revolutio』に出演。
 
 ## 楽曲一覧
@@ -158,5 +164,9 @@ summary: "ゴシックでダーク、耽美な世界観が好きなバーチャ�
 - [少女革命計画 公式サイト](https://girlsrevolutionproject.jp/)
 - [YouTube チャンネル](https://www.youtube.com/@orihime_grp)
 - [X 公式ページ](https://x.com/orihime_gr)
+
+## 出典
+
+- 萌娘百科「御莉姬」記事の執筆・編集者 · [萌娘百科「御莉姬」](https://mzh.moegirl.org.cn/御莉姬) · [原記事の編集履歴](https://mzh.moegirl.org.cn/index.php?title=%E5%BE%A1%E8%8E%89%E5%A7%AC&action=history) · [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)。紹介、キャラクター設定、エピソードおよび曲目資料を翻訳・翻案しました。
 
 <!-- V3 RESEARCH SUPPLEMENT orihime -->

@@ -63,9 +63,17 @@ function setupRecovery(candidates:Classic[]){
 export async function initializeWebsiteDocument(){
  const host=editorHost();if(!host)return;
  const query=new URLSearchParams(location.search),candidates=classicDrafts();setupRecovery(candidates);
- const revisionId=query.get('revision'),articleId=query.get('id'),submissionId=query.get('submission'),draftPath=query.get('draftPath');
- if(!readLastLocalDraft()&&!revisionId&&!articleId&&!submissionId&&!draftPath){const identity=query.get('draft');const known=candidates.find(item=>item.automatic&&(!host.initialTarget||item.raw.path===host.initialTarget)&&(!identity||item.identity===identity));if(known)host.initialDocument=await restoreClassicDraft(known);}
- if(host.mode==='article'&&revisionId){
+ const revisionId=query.get('revision'),reviewId=query.get('reviewId'),articleId=query.get('id'),submissionId=query.get('submission'),draftPath=query.get('draftPath');
+ if(!readLastLocalDraft()&&!revisionId&&!reviewId&&!articleId&&!submissionId&&!draftPath){const identity=query.get('draft');const known=candidates.find(item=>item.automatic&&(!host.initialTarget||item.raw.path===host.initialTarget)&&(!identity||item.identity===identity));if(known)host.initialDocument=await restoreClassicDraft(known);}
+ if(host.mode==='article'&&host.admin&&reviewId){
+  const {revision:r,original}=await json('/api/articles/revisions/'+encodeURIComponent(reviewId));
+  const locale=r.locale||host.contentLocale||'zh';
+  const articleKey=r.article_id||r.id||reviewId;
+  const key='article:review:'+host.ownerId+':'+articleKey+':'+reviewId;
+  const source=properties(articleSourceWithContent(newDocumentSource(locale),r.content||{}),{id:articleKey});
+  const baseSource=original&&typeof original==='object'&&Object.keys(original).length?properties(articleSourceWithContent(newDocumentSource(locale),original),{id:articleKey}):undefined;
+  host.initialDocument={key,path:'',source,baseSource,articleBase:{articleId:articleKey,version:r.base_version||0},...(r.author_id===host.ownerId?{article:{ownerId:host.ownerId,articleId:articleKey,revisionId:r.id,locale,baseVersion:r.base_version||0,fingerprint:r.fingerprint,draftVersion:r.draft_version||1,status:r.status,updatedAt:r.updated_at,withdrawnAt:r.withdrawn_at}}:{})};
+ }else if(host.mode==='article'&&revisionId){
   const {revision:r}=await json('/api/articles/revisions/'+encodeURIComponent(revisionId));if(r.author_id!==host.ownerId)throw Error('请在内容管理中审核其他作者的稿件。');
   const key='article:'+host.ownerId+':'+r.article_id,saved=readLocalDraft(key);const source=r.status==='draft'&&saved&&saved.article&&saved.article.revisionId===r.id&&saved.article.fingerprint===r.fingerprint?saved.source:properties(articleSourceWithContent(newDocumentSource(r.locale),r.content),{id:r.article_id});
   if(saved&&saved.source!==source)saveLocalDraft({...saved,key:saved.key+':before-account-load:'+crypto.randomUUID(),savedAt:Date.now()});
@@ -76,8 +84,15 @@ export async function initializeWebsiteDocument(){
   host.initialDocument={key,path:'',source,attachments:saved?.attachments,article:saved?.article,articleBase:saved?.articleBase||{articleId:article.id,version:article.version}};
  }else if(host.mode==='entry'&&submissionId){
   const s=await json('/api/editor/submissions/'+encodeURIComponent(submissionId));host.initialTarget=undefined;
-  host.initialDocument={key:s.path,path:s.path,source:s.content,baseSource:s.baseContent,create:s.create,attachments:(s.assets||[]).map((a:any)=>({url:a.url,alt:a.alt||'',source:a.source||'',staged:{id:a.id,purpose:'entry',ownerId:host.ownerId,size:a.size,mime:a.mime}}))};
- }else if(host.mode==='entry'&&draftPath){const d=await json('/api/editor/draft?path='+encodeURIComponent(draftPath));if(!d?.content)throw Error('账号草稿不存在。');host.initialTarget=undefined;host.initialDocument={key:d.path,path:d.path,source:d.content,baseSource:d.baseContent,create:d.create};}
+  const legacyAttachments=(s.assets||[]).map((a:any)=>({url:a.url,alt:a.alt||'',source:a.source||'',staged:{id:a.id,purpose:'entry' as const,storage:'legacy' as const,ownerId:host.ownerId||'',size:a.size||0,mime:a.mime||''}}));
+  const r2Attachments=(s.mediaRefs||[]).map((ref:any)=>ref.galleryId?{url:ref.src,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',gallery:{galleryId:ref.galleryId,src:ref.src,author:ref.author,sourceTitle:ref.sourceTitle,sourceUrl:ref.sourceUrl,rightsBasis:ref.rightsBasis,width:ref.width,height:ref.height}}:{url:ref.src||'/_private/entry-assets/'+ref.assetId,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',staged:{id:ref.assetId,purpose:'entry' as const,storage:'r2' as const,ownerId:host.ownerId||'',size:0,mime:'',width:ref.width,height:ref.height,image:ref}});
+  host.initialDocument={key:s.path,path:s.path,source:s.content,baseSource:s.baseContent,create:s.create,attachments:[...legacyAttachments,...r2Attachments]};
+ }else if(host.mode==='entry'&&draftPath){
+  const d=await json('/api/editor/draft?path='+encodeURIComponent(draftPath));if(!d?.content)throw Error('账号草稿不存在。');host.initialTarget=undefined;
+  const isTempDraft=String(d.path||'').startsWith('draft:');
+  const r2Attachments=(d.mediaRefs||[]).map((ref:any)=>ref.galleryId?{url:ref.src,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',gallery:{galleryId:ref.galleryId,src:ref.src,author:ref.author,sourceTitle:ref.sourceTitle,sourceUrl:ref.sourceUrl,rightsBasis:ref.rightsBasis,width:ref.width,height:ref.height}}:{url:ref.src||'/_private/entry-assets/'+ref.assetId,alt:ref.alt||'',source:ref.sourceUrl||ref.sourceTitle||'',staged:{id:ref.assetId,purpose:'entry' as const,storage:'r2' as const,ownerId:host.ownerId||'',size:0,mime:'',width:ref.width,height:ref.height,image:ref}});
+  host.initialDocument={key:isTempDraft?d.path.slice(6):d.path,path:isTempDraft?'':d.path,source:d.content,baseSource:d.baseContent,create:d.create||isTempDraft,cloudPath:d.path,cloudVersion:typeof d.version==='number'?d.version:undefined,...(r2Attachments.length?{attachments:r2Attachments}:{})};
+ }
  if(host.mode==='article'&&!host.initialDocument&&query.get('related'))host.initialDocument={key:crypto.randomUUID(),path:'',source:properties(newDocumentSource(host.contentLocale),{relatedEntities:[query.get('related')]})};
  const draft=host.initialDocument||readLastLocalDraft();if(draft){registerStagedImages(draft.attachments);await restoreBrowserImages(draft.source);}
 }

@@ -4,8 +4,8 @@ chapter: "start"
 locale: "zh-tw"
 order: 1
 title: "選擇投稿與開始準備"
-summary: "四類投稿、站內與 GitHub 兩條路線，以及儲存、稽核和公開的完整步驟。"
-generatedFromHash: "dc484d7ef1e65291678f"
+summary: "七大站內共建通道、站內與 GitHub 兩條路線，以及儲存、稽核和公開的完整步驟。"
+generatedFromHash: "804b246834e63c26b317"
 generated: true
 generatedFrom: "zh"
 ---
@@ -14,7 +14,7 @@ generatedFrom: "zh"
 
 ## 先選擇任務
 
-在[參與共建](/zh-tw/contribute/)選擇：修改或新建**百科詞條**、撰寫**文章**、[上傳獨立照片或設定組](/zh-tw/gallery/manage/)，或[投稿時間軸事件](/zh-tw/chronicle/submit/)。詞條與時間軸由 GitHub PR 承載提案；文章可儲存雲端草稿；相簿圖片先私有暫存，再逐圖提交稽核。人物、圖片型別和設定組可以暫不填寫，公開後再提出分類建議。投稿需要登入，公開前由維護者稽核；各自的儲存狀態與公開條件不同。
+在[參與共建](/zh-tw/contribute/)可選擇七項任務：從[觀測補完錄](/zh-tw/contribute/radar/)領取缺項、修改或新建**百科詞條**、撰寫**文章**、[上傳獨立照片或設定組](/zh-tw/gallery/manage/)、[投稿時間軸事件](/zh-tw/chronicle/submit/)、[發起觀測者企劃](/zh-tw/community/activities/apply/)，或[登記地區同好群](/zh-tw/community/groups/apply/)。詞條與時間軸由 GitHub PR 承載提案；文章支援雲端草稿；相簿圖片先私有暫存，再逐圖提交稽核。投稿需要登入，公開前由維護者稽核，全部進度均在統一稽核時間軸中即時可見。
 
 ## 開始前核對
 

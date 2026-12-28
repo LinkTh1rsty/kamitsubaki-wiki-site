@@ -28,10 +28,12 @@ Object.assign(copy,resolveLocaleCopy({
  <Fragment slot="actions"><WorkspaceButton href={`/${locale}/gallery/manage/`} tone="primary">{copy.upload}</WorkspaceButton></Fragment>
  <div class="gallery-overview" data-gallery-overview>
   <section class="gallery-role-section" id="gallery-role-filters" aria-labelledby="gallery-roles-title">
-   <div class="gallery-role-head"><div><span>PEOPLE / GROUPS</span><h2 id="gallery-roles-title">{copy.roles}</h2><p>{copy.rolesHint}</p></div></div>
-   <div class="gallery-role-tools">
-    <label class="gallery-role-search"><span>{copy.roleSearch}</span><WorkspaceControl type="search" data-gallery-role-search placeholder={copy.roleSearch} autocomplete="off"/></label>
-    <label class="gallery-role-sort"><span>{copy.roleSort}</span><WorkspaceControl as="select" data-gallery-role-sort><option value="site">{copy.roleOrderSite}</option><option value="count">{copy.roleOrderCount}</option><option value="name">{copy.roleOrderName}</option></WorkspaceControl></label>
+   <div class="gallery-role-head">
+    <div class="gallery-role-heading"><span>PEOPLE / GROUPS</span><h2 id="gallery-roles-title">{copy.roles}</h2><p>{copy.rolesHint}</p></div>
+    <div class="gallery-role-tools">
+     <label class="gallery-role-search"><span class="sr-only">{copy.roleSearch}</span><Icon name="search" /><WorkspaceControl type="search" data-gallery-role-search placeholder={copy.roleSearch} autocomplete="off"/></label>
+     <label class="gallery-role-sort"><span>{copy.roleSort}</span><WorkspaceControl as="select" data-gallery-role-sort><option value="site">{copy.roleOrderSite}</option><option value="count">{copy.roleOrderCount}</option><option value="name">{copy.roleOrderName}</option></WorkspaceControl></label>
+    </div>
    </div>
    <div class="gallery-role-list" id="gallery-role-list" data-gallery-roles></div>
    <p class="gallery-role-empty" data-gallery-role-empty hidden role="status">{copy.roleNoMatch}</p>
@@ -39,14 +41,18 @@ Object.assign(copy,resolveLocaleCopy({
    <ExpandControl controls="gallery-role-list" expandLabel={copy.showAllRoles} collapseLabel={copy.collapseRoles} galleryRoles initiallyHidden withCollapse />
   </section>
   <section class="gallery-set-section" aria-labelledby="gallery-sets-title"><div class="gallery-section-heading"><div><span>VISUAL ARCHIVE</span><h2 id="gallery-sets-title" data-gallery-section-title tabindex="-1">{copy.latestPhotos}</h2></div><output data-gallery-count></output></div>
-   <WorkspaceToolbar class="gallery-controls"><div class="gallery-view-switch workspace-tool-segments" role="group" aria-label={copy.title}><WorkspaceButton type="button" data-gallery-view="photos" aria-pressed="true">{copy.photos}</WorkspaceButton><WorkspaceButton type="button" data-gallery-view="sets" aria-pressed="false">{copy.viewSets}</WorkspaceButton></div>
-   <WorkspaceButton class="gallery-filter-toggle" type="button" data-gallery-filter-toggle aria-expanded="false" aria-controls="gallery-filter-panel"><span data-gallery-filter-label>{copy.filters}</span><Icon name="chevron-down" class="gallery-filter-chevron" /></WorkspaceButton>
-   <div class="gallery-filter-panel" id="gallery-filter-panel" hidden>
-    <form class="gallery-toolbar" id="gallery-search-filters" data-gallery-search role="search"><label class="workspace-tool-field"><span class="sr-only">{copy.search}</span><WorkspaceControl type="search" name="q" placeholder={copy.search} autocomplete="off"/></label><WorkspaceButton type="button" data-gallery-clear>{copy.clear}</WorkspaceButton></form>
-    <div class="gallery-extra-tools workspace-tool-group"><label class="workspace-tool-field"><span class="sr-only">{copy.tags}</span><WorkspaceControl as="select" data-gallery-tag><option value="">{copy.tags}</option></WorkspaceControl></label><WorkspaceButton type="button" data-gallery-select>{copy.choose}</WorkspaceButton><a class="workspace-tool-action" data-gallery-classify hidden href={`/${locale}/gallery/classify/`}>{copy.classify}</a></div>
+   <WorkspaceToolbar class="gallery-controls">
+    <div class="gallery-controls__row">
+     <div class="gallery-view-switch workspace-tool-segments" role="group" aria-label={copy.title}><WorkspaceButton type="button" data-gallery-view="photos" aria-pressed="true">{copy.photos}</WorkspaceButton><WorkspaceButton type="button" data-gallery-view="sets" aria-pressed="false">{copy.viewSets}</WorkspaceButton></div>
+     <WorkspaceButton class="gallery-filter-toggle" type="button" data-gallery-filter-toggle aria-expanded="false" aria-controls="gallery-filter-panel"><Icon name="sliders-horizontal" /><span data-gallery-filter-label>{copy.filters}</span><Icon name="chevron-down" class="gallery-filter-chevron" /></WorkspaceButton>
+     <div class="gallery-filter-panel" id="gallery-filter-panel" hidden>
+      <form class="gallery-toolbar" id="gallery-search-filters" data-gallery-search role="search"><label class="workspace-tool-field gallery-search-pill"><span class="sr-only">{copy.search}</span><Icon name="search" /><WorkspaceControl type="search" name="q" placeholder={copy.search} autocomplete="off"/></label><WorkspaceButton type="button" tone="quiet" data-gallery-clear>{copy.clear}</WorkspaceButton></form>
+      <div class="gallery-extra-tools workspace-tool-group"><label class="workspace-tool-field gallery-tag-chip"><span class="sr-only">{copy.tags}</span><WorkspaceControl as="select" data-gallery-tag><option value="">{copy.tags}</option></WorkspaceControl></label><WorkspaceButton type="button" tone="quiet" data-gallery-select>{copy.choose}</WorkspaceButton><a class="workspace-tool-action" data-gallery-classify hidden href={`/${locale}/gallery/classify/`}>{copy.classify}</a></div>
+     </div>
+    </div>
     <nav class="gallery-type-list workspace-tool-filters" data-gallery-types aria-label={copy.allTypes}></nav>
     <nav class="gallery-form-list workspace-tool-filters" id="gallery-form-filters" data-gallery-forms aria-label={copy.allForms}></nav>
-   </div></WorkspaceToolbar>
+   </WorkspaceToolbar>
    <div class="gallery-set-filter" data-gallery-set-filter hidden><span data-gallery-set-filter-name></span><WorkspaceButton type="button" data-gallery-set-filter-clear>{copy.clearSet} <Icon name="x" /></WorkspaceButton></div><div class="gallery-active-filters" data-gallery-active-filters aria-label={copy.filters} hidden></div>
    <p class="gallery-feedback" data-gallery-feedback role="status" aria-live="polite"></p><div class="gallery-set-grid" data-gallery-grid></div>
    <div class="gallery-bottom"><WorkspaceButton type="button" data-gallery-more hidden>{copy.more}</WorkspaceButton><WorkspaceButton type="button" data-gallery-retry hidden>{copy.retry}</WorkspaceButton></div>

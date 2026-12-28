@@ -1,0 +1,52 @@
+---
+import WorkspaceLayout from '../../layouts/WorkspaceLayout.astro';
+import WorkspaceButton from '../../components/WorkspaceButton.astro';
+import ContributorRoster from '../../components/ContributorRoster.astro';
+import SupporterCreditsPreview from '../../components/SupporterCreditsPreview.astro';
+import { supportedLocales, resolveLocaleCopy } from '../../lib/i18n.mjs';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const githubRepo = import.meta.env.PUBLIC_GITHUB_REPO || 'LinkTh1rsty/kamitsubaki-wiki-site';
+const copy = resolveLocaleCopy({
+  zh: {
+    title: '共建者名录与社区致谢',
+    intro: '汇聚站内词条修订、时间轴、深度文章、设定图库、社区企划、地区同好群与 GitHub 开源开发，记录每一位让神椿观测站持续生长的共建者、特别协力者与发电支持者。',
+    home: '首页',
+    contribute: '参与共建',
+    github: 'GitHub 仓库',
+  },
+  ja: {
+    title: '貢献者名簿・コミュニティ謝辞',
+    intro: '記事の校訂、年表、考察記事、設定ギャラリー、企画・交流グループ登録、そして GitHub 開発まで——観測所をともに育てるすべての貢献者・特別協力者・支援者を記録しています。',
+    home: 'ホーム',
+    contribute: '貢献する',
+    github: 'GitHub リポジトリ',
+  },
+  en: {
+    title: 'Observatory Contributors & Community Credits',
+    intro: 'Bringing together wiki edits, chronicle events, essays, reference galleries, community activities, fan groups, and open-source GitHub work—plus our special collaborators and supporters.',
+    home: 'Home',
+    contribute: 'Contribute',
+    github: 'GitHub Repo',
+  },
+}, locale);
+---
+<WorkspaceLayout
+  locale={locale}
+  title={copy.title}
+  intro={copy.intro}
+  path="/contributors/"
+  eyebrow="OBSERVATORY CONTRIBUTORS"
+  width="wide"
+  backHref={`/${locale}/`}
+  backLabel={copy.home}
+>
+  <WorkspaceButton slot="actions" tone="primary" href={`/${locale}/contribute/`}>{copy.contribute}</WorkspaceButton>
+  <WorkspaceButton slot="actions" tone="quiet" href={`https://github.com/${githubRepo}`} target="_blank" rel="noopener noreferrer">{copy.github} ↗</WorkspaceButton>
+  <ContributorRoster mode="full" locale={locale} />
+  <SupporterCreditsPreview locale={locale} />
+</WorkspaceLayout>

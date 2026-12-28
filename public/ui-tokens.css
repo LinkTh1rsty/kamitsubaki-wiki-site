@@ -31,33 +31,92 @@
   --ui-hit-target: 44px;
   --ui-reading-width: 72ch;
   --ui-workspace-width: 1320px;
-  --ui-radius-control: 4px;
-  --ui-radius-panel: 8px;
-  --ui-radius-item: 4px;
+  --ui-radius-control: 8px;
+  --ui-radius-panel: 12px;
+  --ui-radius-item: 6px;
   --ui-focus-width: 2px;
   --ui-focus-offset: 3px;
-  --ui-shadow-panel: 0 8px 24px rgb(0 0 0 / .08);
+  --ui-shadow-panel: 0 10px 30px rgb(0 0 0 / .24);
   --ui-duration: var(--motion-fast, 160ms);
-  --ui-duration-panel: var(--motion-standard, 280ms);
-  --ui-duration-enter: var(--motion-surface, 460ms);
-  --ui-ease: var(--motion-ease-glide, cubic-bezier(.22, 1, .36, 1));
+  --ui-duration-panel: var(--motion-standard, 260ms);
+  --ui-duration-enter: var(--motion-surface, 420ms);
+  --ui-ease: var(--motion-ease-glide, cubic-bezier(.23, 1, .32, 1));
   --ui-layer-navigation: 50;
   --ui-layer-popover: 60;
   --ui-layer-dialog: 100;
+  /* Observatory Command Hub visual language tokens */
+  --obs-surface-input: color-mix(in oklab, var(--theme-bg, #030303) 76%, rgb(var(--theme-fg-rgb, 255 255 255) / .06));
+  --obs-surface-1: rgb(var(--theme-fg-rgb, 255 255 255) / .028);
+  --obs-surface-2: rgb(var(--theme-fg-rgb, 255 255 255) / .054);
+  --obs-surface-hover: rgb(var(--theme-fg-rgb, 255 255 255) / .082);
+  --obs-border: rgb(var(--theme-fg-rgb, 255 255 255) / .09);
+  --obs-border-strong: rgb(var(--theme-fg-rgb, 255 255 255) / .18);
+  --obs-radius-shell: 16px;
+  --obs-radius-card: 12px;
+  --obs-radius-control: 8px;
+  --obs-radius-item: 6px;
+  --obs-hairline: transparent;
+  --obs-card-shadow: 0 1px 2px rgb(0 0 0 / .16);
+  --obs-card-shadow-hover: 0 10px 26px rgb(0 0 0 / .24);
+  --obs-popover-shadow: 0 18px 46px rgb(0 0 0 / .42), 0 4px 14px rgb(0 0 0 / .22);
+  --obs-shell-bg: color-mix(in oklab, var(--theme-panel-solid, #101113) 98%, var(--theme-bg, #030303));
+  --obs-shell-shadow:
+    0 28px 84px rgb(0 0 0 / .46),
+    0 8px 24px rgb(0 0 0 / .22);
+  --obs-backdrop: rgb(4 6 10 / .58);
+  --obs-live-dot: #34d399;
+  --obs-live-dot-glow: transparent;
+  --obs-indicator-bg: var(--theme-panel-solid, #101113);
+  --obs-indicator-shadow: 0 1px 4px rgb(0 0 0 / .2);
 }
 html[data-theme='light'] {
   --ui-color-success: #286b43;
   --ui-color-warning: #8d6300;
   --ui-color-error: #b42d4a;
+  --ui-shadow-panel: 0 1px 2px rgb(15 23 42 / .05), 0 8px 24px rgb(15 23 42 / .08);
+  --obs-surface-input: #ffffff;
+  --obs-surface-1: rgb(var(--theme-fg-rgb, 0 0 0) / .024);
+  --obs-surface-2: rgb(var(--theme-fg-rgb, 0 0 0) / .048);
+  --obs-surface-hover: rgb(var(--theme-fg-rgb, 0 0 0) / .072);
+  --obs-border: rgb(var(--theme-fg-rgb, 0 0 0) / .09);
+  --obs-border-strong: rgb(var(--theme-fg-rgb, 0 0 0) / .16);
+  --obs-hairline: transparent;
+  --obs-card-shadow: 0 1px 2px rgb(15 23 42 / .04), 0 3px 10px rgb(15 23 42 / .03);
+  --obs-card-shadow-hover: 0 4px 12px rgb(15 23 42 / .07), 0 10px 24px rgb(15 23 42 / .05);
+  --obs-popover-shadow: 0 14px 36px rgb(15 23 42 / .12), 0 3px 10px rgb(15 23 42 / .06);
+  --obs-shell-bg: #fcfcfd;
+  --obs-shell-shadow:
+    0 24px 72px rgb(15 23 42 / .14),
+    0 6px 20px rgb(15 23 42 / .06);
+  --obs-backdrop: rgb(15 18 24 / .32);
+  --obs-live-dot: #0d9488;
+  --obs-live-dot-glow: transparent;
+  --obs-indicator-bg: #ffffff;
+  --obs-indicator-shadow: 0 1px 4px rgb(0 0 0 / .08), 0 0 0 .5px rgb(0 0 0 / .04);
+}
+.obs-empty-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+  min-height: 200px;
+  padding: 28px 24px;
+  border-radius: var(--obs-radius-card);
+  border: 1px dashed var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  color: var(--ui-color-muted);
 }
 @media (prefers-reduced-motion: reduce) {
   :root { --ui-duration: 0ms; --ui-duration-panel: 0ms; --ui-duration-enter: 0ms; }
 }
 
 /* Shared workspace components. The Worker consumes this same source via ui:tokens:sync. */
-.ui-workspace-tabs{display:flex;align-items:center;gap:20px;overflow-x:auto;border-bottom:1px solid var(--ui-color-muted);border-bottom-color:color-mix(in srgb,var(--ui-color-text) 14%,transparent);scrollbar-width:thin}
-.ui-workspace-tabs>a,.ui-workspace-tabs>button{flex:none;display:inline-flex;align-items:center;min-height:44px;padding:8px 2px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--ui-color-muted);font:500 13px/1.5 var(--font-sans);text-decoration:none;cursor:pointer}
-.ui-workspace-tabs>:is([aria-current=page],[aria-current=true],[aria-selected=true]){color:var(--ui-color-text);border-bottom-color:currentColor}
+.ui-workspace-tabs{display:inline-flex;align-items:center;gap:3px;max-width:100%;padding:3px;overflow-x:auto;border:0;border-radius:10px;background:var(--obs-surface-2);scrollbar-width:thin}
+.ui-workspace-tabs>a,.ui-workspace-tabs>button{flex:none;display:inline-flex;align-items:center;min-height:34px;padding:6px 14px;border:0;border-radius:7px;background:transparent;color:var(--ui-color-muted);font:500 13px/1.4 var(--font-sans);text-decoration:none;cursor:pointer;transition:color 140ms ease,background-color 140ms ease}
+.ui-workspace-tabs>a:hover,.ui-workspace-tabs>button:hover{color:var(--ui-color-text);background:var(--obs-surface-1)}
+.ui-workspace-tabs>:is([aria-current=page],[aria-current=true],[aria-selected=true]){color:var(--ui-color-text);background:var(--obs-indicator-bg);box-shadow:var(--obs-indicator-shadow)}
 .ui-record-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
 /* Reading and audit roles are shared by the website and Worker console. */
@@ -68,12 +127,12 @@ html[data-theme='light'] {
 .ui-reading :is(h2,h3,h4){line-height:1.45;text-wrap:pretty}
 
 /* Shared disclosure affordance: native semantics, custom thin-line indicator. */
-html body details > summary{list-style:none;cursor:pointer}
-html body details > summary::-webkit-details-marker{display:none}
-html body details > summary::marker{content:''}
-html body details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)) > summary{display:flex;align-items:center;gap:10px}
-html body details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)) > summary::after{content:'';display:block;flex:0 0 7px;width:7px;height:7px;margin:0 4px 3px auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;background:none;opacity:.65;transform:rotate(45deg);transition:transform 210ms cubic-bezier(.22,1,.36,1)}
-html body details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)):is([open]:not([data-expanded=false]),[data-expanded=true]) > summary::after{transform:rotate(225deg)}
-html body .reader-disclosure-toggle{display:none}
-html body details > summary:focus-visible{outline:2px solid var(--ui-color-accent);outline-offset:3px}
-@media(prefers-reduced-motion:reduce){html body details > summary::after{transition:none}}
+:where(details > summary){list-style:none;cursor:pointer}
+:where(details > summary)::-webkit-details-marker{display:none}
+:where(details > summary)::marker{content:''}
+:where(details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)) > summary){display:flex;align-items:center;gap:10px}
+:where(details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)) > summary)::after{content:'';display:block;flex:0 0 7px;width:7px;height:7px;margin:0 4px 3px auto;border:solid currentColor;border-width:0 1.5px 1.5px 0;background:none;opacity:.65;transform:rotate(45deg);transition:transform 210ms cubic-bezier(.23,1,.32,1)}
+:where(details:not(:is([data-chrome-menu],.archive-mega,.wiki-article-language-menu,.ve-tools-menu,.ve-export-menu,.ve-theme-menu,.ve-format-more)):is([open]:not([data-expanded=false]),[data-expanded=true]) > summary)::after{transform:rotate(225deg)}
+:where(.reader-disclosure-toggle){display:none}
+:where(details > summary):focus-visible{outline:2px solid var(--ui-color-accent);outline-offset:3px}
+@media(prefers-reduced-motion:reduce){:where(details > summary)::after{transition:none}}

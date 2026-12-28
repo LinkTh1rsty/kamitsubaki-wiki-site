@@ -4,6 +4,7 @@ import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from '../components/Icon.astro';
 import AiChatAccount from './AiChatAccount.astro';
 import ContentSkeleton from './ContentSkeleton.astro';
+import '../styles/aiChatLegacy.css';
 import '../styles/aiChatEmbedded.css';
 import { getLanguageTag } from '../lib/i18n.mjs';
 import {centralAccountFrontendOrigin} from '../lib/centralAccountOrigins.mjs';
@@ -90,7 +91,8 @@ const apiBase = import.meta.env.PUBLIC_AI_OBSERVER_API_BASE || 'https://api.kami
 const siteOrigin=centralAccountFrontendOrigin(apiBase,import.meta.env.PUBLIC_SITE_URL||Astro.site?.origin);
 const signIn=new URL('/auth/sign-in',apiBase);signIn.searchParams.set('locale',lang);signIn.searchParams.set('returnTo',`${siteOrigin}${Astro.url.pathname}${Astro.url.search}`);
 const terminalOrigin=centralAccountFrontendOrigin(apiBase,import.meta.env.PUBLIC_COMPANION_SITE_URL,'companion');
-const terminalUrl = `${terminalOrigin}/${lang}/`;
+const companionLocale = lang.startsWith('zh') ? 'zh' : lang;
+const terminalUrl = `${terminalOrigin}/${companionLocale}/`;
 ---
 
 {launcher !== 'none' && <div class:list={['ai-chat__launcher', { 'ai-chat__launcher--docked': launcher === 'dock' }]} data-ai-launcher lang={languageTag}>
@@ -190,6 +192,7 @@ const terminalUrl = `${terminalOrigin}/${lang}/`;
 
       <main class="ai-chat__main">
         {presentation==='embedded'&&<ContentSkeleton class="ai-chat__loading" count={2}/>}
+        <section class="ai-brief" data-ai-brief hidden aria-live="polite"></section>
         <div class="ai-chat__messages" data-ai-messages role="log" aria-live="polite">
           <article class="ai-message ai-message--assistant">
             <div class="ai-message__avatar" aria-hidden="true">
@@ -235,7 +238,6 @@ const terminalUrl = `${terminalOrigin}/${lang}/`;
 
   <dialog class="ai-chat__dialog" data-ai-history-dialog>
     <form method="dialog">
-      <div class="ai-chat__dialog-glow" aria-hidden="true"></div>
       <h3 data-ai-dialog-title></h3>
       <p data-ai-dialog-message></p>
       <WorkspaceControl data-ai-dialog-input type="text" maxlength="80" autocomplete="off" />

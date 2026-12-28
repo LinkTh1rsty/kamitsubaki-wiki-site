@@ -42,7 +42,7 @@ test('thumbnail generation preserves sources, dimensions, transparency, cache an
   assert.equal(result.skipped.length, 1);
   assert.deepEqual(await readFile(join(images, '花 譜.jpg')), original);
   const first = (await manifest()).images;
-  assert.deepEqual(first['/images/花 譜.jpg'].variants.map(v => v.width), [96, 192, 480, 960]);
+  assert.deepEqual(first['/images/花 譜.jpg'].variants.map(v => v.width), [192, 960]);
   assert.deepEqual(first['/images/花 譜.jpg'].variants, first['/images/same.jpg'].variants);
   const tiny = first['/images/small.png'].variants;
   assert.equal(tiny.length, 1);
@@ -58,8 +58,13 @@ test('thumbnail generation preserves sources, dimensions, transparency, cache an
   await removePath(join(root, 'node_modules/.astro/kamitsubaki-thumbs'));
   assert.ok((await run()).generated >= 1);
   await sharp(original).negate().jpeg().toFile(join(images, '花 譜.jpg'));
-  await run();
+  const afterEdit = await run();
   assert.notEqual((await manifest()).images['/images/花 譜.jpg'].variants[0].src, first['/images/花 譜.jpg'].variants[0].src);
+  // Stale orphan files left behind in public/thumbnails are pruned automatically.
+  await writeFile(join(root, 'public/thumbnails/stale-orphan-96.webp'), 'orphan');
+  const afterPrune = await run();
+  assert.equal(afterPrune.pruned, 1);
+  assert.ok(afterEdit.generated >= 1);
 });
 
 test('a fresh Pages checkout restores thumbnails using only the Astro build cache', async t => {
@@ -94,7 +99,7 @@ test('EXIF rotation is applied before responsive dimensions are recorded', async
   const entry = JSON.parse(await readFile(join(root, '.cache/image-thumbnails/manifest.json'), 'utf8')).images['/images/rotate.jpg'];
   assert.equal(entry.width, 600); assert.equal(entry.height, 300);
   const output = await sharp(join(root, 'public', entry.variants[0].src)).metadata();
-  assert.equal(output.width, 96); assert.equal(output.height, 48);
+  assert.equal(output.width, 192); assert.equal(output.height, 96);
 });
 
 test('small slots expose only small candidates; high-density displays and originals have safe fallbacks', () => {

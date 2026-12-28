@@ -57,6 +57,12 @@ lifecycle:
   startedAt: "2021-03-13"
 sources: []
 summary: "由五位「数字魔女」组成的虚拟艺术家团体，以强大的人声驱动音乐与跨媒体叙事在神椿体系中占据核心位置。"
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "萌娘百科《V.W.P》条目贡献者"
+  sourceTitle: "V.W.P"
+  sourceUrl: "https://mzh.moegirl.org.cn/V.W.P"
+  modifications: "整理 V.G.P. 两次直播记录并改写措辞。"
 ---
 ## 概述
 
@@ -321,6 +327,8 @@ V.W.P 在官方企划中留下了一段广为流传的"骗局"历史：
 
 - **2021 年 4 月 1 日**：官方宣布将 V.W.P. 改名为 **V.G.P.**，当晚成员们进行了游戏《斯普拉遁》（Splatoon）的联合直播；直播结束后即宣布 V.G.P. 解散，恢复为 V.W.P.；
 - **2022 年 5 月 2 日**：V.G.P. "复仇而来"，成员们一同游玩《PICO PARK》，直播后 V.G.P. 再次解散。
+
+本节两次 V.G.P. 直播的记述改写自 [萌娘百科《V.W.P》条目贡献者](https://mzh.moegirl.org.cn/V.W.P) ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))。
 
 > **文化意义**：这一系列企划把"魔女集会"的庄严叙事与轻喜剧式的成员互动并置，成为神椿粉丝文化中最受欢迎的固定梗之一；同时也让组合形象在"神圣合唱体"之外，多了一层日常性的人味。
 
