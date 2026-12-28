@@ -9,7 +9,15 @@
     "/*/articles/read/*",
     "/community-dynamic-sitemap.xml",
     "/*/community/activities/*",
-    "/*/community/series/*"
+    "/*/community/series/*",
+    "/u/*",
+    "/*/u/*"
   ],
-  "exclude": []
+  "exclude": [
+    "/zh/u/",
+    "/zh-tw/u/",
+    "/zh-hk/u/",
+    "/ja/u/",
+    "/en/u/"
+  ]
 }

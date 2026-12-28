@@ -1,0 +1,184 @@
+---
+import Icon from './Icon.astro';
+import {
+  SHOWCASE_TYPE_META,
+  observerProfileCopy,
+} from '../lib/observerProfileCopy.mjs';
+import { resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/publicProfileStudio.css';
+
+interface Props {
+  locale: string;
+}
+
+const { locale = 'zh' } = Astro.props;
+const baseCopy = observerProfileCopy(locale);
+
+const studioCopy = resolveLocaleCopy(
+  {
+    zh: {
+      kicker: 'LIVE PROFILE STUDIO',
+      title: '公开主页与所见即所得装修',
+      intro: '不用填冗长表单——点击下方按钮直接进入你的公开主页，所见即所得地更换横幅、调整主题色、挑选 3D 唱片架专辑与拼贴画廊，支持桌面与手机双端实时预览。',
+      enterLiveStudio: '进入所见即所得主页装修',
+      viewPublicPage: '打开公开主页',
+      copyPublicUrl: '复制主页链接',
+      runOnboarding: '3 步快速引导',
+      completenessLabel: '档案完善度',
+      publicOn: '已对外公开',
+      publicOff: '仅本人可见',
+      publicToggleLabel: '对外开放我的公开观测者主页',
+      publicToggleDesc: '开启后，其他观测者可通过你的 6 位观测号或 @用户名串门拜访；关闭后仅你本人可访问预览。',
+      showcasesActiveLabel: '已陈列展柜',
+      publicListsTitle: '书库清单公开权限',
+      publicListsHint: '私密书库默认全部仅自己可见；在此勾选公开的清单才会出现在你的公开主页与「公开书库」展柜中。',
+      noLibraryLists: '你的书库里还没有自定义清单，可前往「我的收藏」创建清单。',
+      saving: '正在保存…',
+      saved: '已保存并即时生效',
+    },
+    ja: {
+      kicker: 'LIVE PROFILE STUDIO',
+      title: '公開プロフィール＆ライブ装飾',
+      intro: '長いフォーム入力は不要です。公開プロフィール上で直接バナー、テーマカラー、3Dディスク棚、ギャラリーをリアルタイム編集できます。',
+      enterLiveStudio: '公開ページ上で直接編集する',
+      viewPublicPage: '公開ページを見る',
+      copyPublicUrl: 'URLをコピー',
+      runOnboarding: '3ステップ案内を開く',
+      completenessLabel: 'プロフィール完成度',
+      publicOn: '公開中',
+      publicOff: '非公開（本人のみ）',
+      publicToggleLabel: '公開プロフィールを有効にする',
+      publicToggleDesc: 'オンにすると他の観測者が観測者番号や @ユーザー名から訪問できます。',
+      showcasesActiveLabel: '配置中のショーケース',
+      publicListsTitle: 'ライブラリリストの公開設定',
+      publicListsHint: 'ここで公開をオンにしたリストのみ公開ページに表示されます。',
+      noLibraryLists: 'まだカスタムリストがありません。',
+      saving: '保存中…',
+      saved: '保存しました',
+    },
+    en: {
+      kicker: 'LIVE PROFILE STUDIO',
+      title: 'Public Profile & Live Visual Studio',
+      intro: 'Edit directly on your live public profile—no long forms. Swap banners, tune theme colors, curate your 3D disc shelf and seamless gallery with instant desktop & mobile preview.',
+      enterLiveStudio: 'Customize directly on live page',
+      viewPublicPage: 'View public profile',
+      copyPublicUrl: 'Copy profile link',
+      runOnboarding: '3-step setup wizard',
+      completenessLabel: 'Profile completeness',
+      publicOn: 'Public',
+      publicOff: 'Private preview only',
+      publicToggleLabel: 'Make my Observer profile public',
+      publicToggleDesc: 'When enabled, fellow observers can visit via your 6-digit Observer ID or @username.',
+      showcasesActiveLabel: 'Active showcases',
+      publicListsTitle: 'Public Library Lists',
+      publicListsHint: 'All lists are private by default. Toggle lists public here to display them on your public profile.',
+      noLibraryLists: 'No custom library lists yet. Create one in Saved Library.',
+      saving: 'Saving…',
+      saved: 'Saved',
+    },
+  },
+  locale,
+);
+
+const configBundle = {
+  locale,
+  copy: studioCopy,
+  baseCopy,
+  showcaseMeta: SHOWCASE_TYPE_META.map((m) => ({
+    type: m.type,
+    ...(locale === 'ja' ? m.ja : locale === 'en' ? m.en : m.zh),
+  })),
+};
+---
+
+<div
+  class="pps-studio"
+  data-public-profile-studio
+  data-ui-custom
+  data-studio-config={JSON.stringify(configBundle)}
+>
+  <p class="pps-status" data-pps-status role="status"></p>
+
+  <!-- Live Visual Profile Card Preview + Direct WYSIWYG Launch -->
+  <section class="pps-hero-preview">
+    <div class="pps-hero-preview__banner" data-pps-mini-banner>
+      <img data-pps-mini-banner-img alt="" hidden />
+      <div class="pps-hero-preview__scrim"></div>
+      <span class="pps-hero-preview__vis-badge" data-pps-vis-badge>{studioCopy.publicOn}</span>
+    </div>
+
+    <div class="pps-hero-preview__body">
+      <div class="pps-hero-preview__row">
+        <div class="pps-hero-preview__avatar" data-pps-mini-avatar>?</div>
+        <div class="pps-hero-preview__meta">
+          <span class="account-kicker">{studioCopy.kicker}</span>
+          <h2 data-pps-mini-name>{studioCopy.title}</h2>
+          <div class="pps-hero-preview__ids">
+            <span data-pps-mini-handle hidden></span>
+            <button type="button" class="pps-uid-pill" data-pps-copy-uid>
+              <span>{baseCopy.observerIdLabel}</span>
+              <code data-pps-observer-uid>------</code>
+              <Icon name="copy" size={11} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <p class="account-note">{studioCopy.intro}</p>
+
+      <div class="pps-completeness">
+        <div class="pps-completeness-meta">
+          <span>{studioCopy.completenessLabel}</span>
+          <strong data-pps-completeness-score>0%</strong>
+        </div>
+        <div class="pps-progress-track">
+          <div class="pps-progress-bar" data-pps-completeness-bar style="width:0%"></div>
+        </div>
+      </div>
+
+      <div class="pps-showcase-summary" data-pps-showcase-summary hidden>
+        <span class="account-kicker">{studioCopy.showcasesActiveLabel}</span>
+        <div class="pps-chips" data-pps-showcase-chips></div>
+      </div>
+
+      <div class="pps-hero-preview__actions">
+        <a class="pps-btn pps-btn--primary" data-pps-enter-live href={`/${locale}/u/`}>
+          <Icon name="sliders-horizontal" size={14} />
+          <span>{studioCopy.enterLiveStudio}</span>
+          <Icon name="arrow-up-right" size={14} />
+        </a>
+        <a class="pps-btn" data-pps-open-public href={`/${locale}/u/`} target="_blank" rel="noopener">
+          <span>{studioCopy.viewPublicPage}</span>
+          <Icon name="arrow-up-right" size={13} />
+        </a>
+        <button type="button" class="pps-btn" data-pps-copy-url>
+          <Icon name="link" size={13} />
+          <span>{studioCopy.copyPublicUrl}</span>
+        </button>
+        <button type="button" class="pps-btn" data-pps-open-onboarding>
+          <Icon name="sparkles" size={13} />
+          <span>{studioCopy.runOnboarding}</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Visibility & Public Library Lists -->
+  <section class="pps-card">
+    <label class="pps-switch-row">
+      <div>
+        <strong>{studioCopy.publicToggleLabel}</strong>
+        <small>{studioCopy.publicToggleDesc}</small>
+      </div>
+      <input type="checkbox" data-pps-public-toggle checked />
+    </label>
+
+    <hr class="pps-divider" />
+
+    <div class="pps-field">
+      <label>{studioCopy.publicListsTitle}</label>
+      <small>{studioCopy.publicListsHint}</small>
+      <div class="pps-public-lists-mgr" data-pps-public-lists-mgr></div>
+    </div>
+  </section>
+</div>

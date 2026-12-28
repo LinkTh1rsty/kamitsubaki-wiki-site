@@ -11,7 +11,12 @@ export function profileDirty(host){return dirtyByHost.get(host)||false;}
 export function resetProfile(host){dirtyByHost.set(host,false);reset++;update();}
 function port(host){
  const creatorLabel=locale==='en'?'Submissions & reviews':locale==='ja'?'投稿・審査':'投稿与审稿';
- return {locale,copy,getSnapshot:()=>snapshot,subscribe,setDirty:dirty=>{dirtyByHost.set(host,dirty);const status=document.querySelector('[data-profile-status]');if(dirty&&status)status.textContent=copy.unsaved;},logout,links:[{label:copy.title,href:`/${locale}/account/#overview`},{label:creatorLabel,href:`/${locale}/account/#creator`},{label:copy.library,href:`/${locale}/account/#library`},{label:copy.profile,href:`/${locale}/account/#profile`},{label:document.querySelector('[data-account-config]')?.dataset.securityLabel||copy.linked,href:`/${locale}/account/#security`},{label:copy.data,href:`/${locale}/account/#data`}],save:async value=>{
+ const publicPageLabel=locale==='en'?'My public profile':locale==='ja'?'公開プロフィールを見る':'我的公开主页';
+ const showcaseLabel=locale==='en'?'Customize showcase':locale==='ja'?'ショーケース編集':'装修主页与展示架';
+ const canonical=state.account?.profile?.canonicalIdentifier||state.viewer?.canonicalIdentifier||state.viewer?.observerUid||'';
+ const publicHref=canonical?`/${locale}/u/${encodeURIComponent(canonical)}/`:`/${locale}/u/`;
+ const liveStudioHref=canonical?`/${locale}/u/${encodeURIComponent(canonical)}/?edit=1`:`/${locale}/account/#showcase`;
+ return {locale,copy,getSnapshot:()=>snapshot,subscribe,setDirty:dirty=>{dirtyByHost.set(host,dirty);const status=document.querySelector('[data-profile-status]');if(dirty&&status)status.textContent=copy.unsaved;},logout,links:[{label:publicPageLabel,href:publicHref},{label:showcaseLabel,href:liveStudioHref},{label:copy.title,href:`/${locale}/account/#overview`},{label:creatorLabel,href:`/${locale}/account/#creator`},{label:copy.library,href:`/${locale}/account/#library`},{label:copy.profile,href:`/${locale}/account/#profile`},{label:document.querySelector('[data-account-config]')?.dataset.securityLabel||copy.linked,href:`/${locale}/account/#security`},{label:copy.data,href:`/${locale}/account/#data`}],save:async value=>{
  const owner=state.viewer?.userId;
  if(!owner||!state.account)throw Error('account_changed');
  if(value.avatar==='upload'){if(!host.dataset.avatarData||host.dataset.avatarOwner!==owner)throw Error(copy.imageError);value={...value,avatarData:host.dataset.avatarData};}

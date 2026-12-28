@@ -5,6 +5,7 @@ import searchIndex from './scripts/search-index-integration.mjs';
 import pagefind from './scripts/pagefind-integration.mjs';
 import localPagefind from './scripts/local-pagefind-plugin.mjs';
 import localObserverMap from './scripts/local-observer-map-plugin.mjs';
+import localObserverProfile from './scripts/local-observer-profile-plugin.mjs';
 import {visualExplorerProxy} from './scripts/visual-explorer-proxy.mjs';
 import { productionOrigin } from './src/lib/searchMetadata.mjs';
 
@@ -114,7 +115,7 @@ export default defineConfig({
       watch: { ignored: ['**/.local/**', '**/.pnpm-store/**', '**/.wrangler/**', '**/dist/**'] },
       proxy: {...visualExplorerProxy(), ...nearbyDevProxy},
     },
-    plugins: [excludeLegacyMapSecret, workspaceBoundary(), browserLightTraditionalChinese(), localPagefind(), localObserverMap(), fallbackFontDisplay(), tailwindcss()],
+    plugins: [excludeLegacyMapSecret, workspaceBoundary(), browserLightTraditionalChinese(), localPagefind(), localObserverMap(), localObserverProfile(), fallbackFontDisplay(), tailwindcss()],
   },
   markdown: {
     syntaxHighlight: false,

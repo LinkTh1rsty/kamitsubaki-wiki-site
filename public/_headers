@@ -74,3 +74,27 @@
 
 /maps/community-groups/*
   Cache-Control: public, max-age=604800, stale-while-revalidate=86400
+
+/account-avatars/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=86400
+
+/images/*
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000
+
+/_ui/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/_ui/manifest.json
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/_ui/site-components.js
+  Cache-Control: public, max-age=300, stale-while-revalidate=86400
+
+/u-media-index.json
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800
+
+/*/labs/passport-catalog.json
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800
+
+/ai-index.json
+  Cache-Control: public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800

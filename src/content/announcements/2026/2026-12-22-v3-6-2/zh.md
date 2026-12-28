@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.6.2：全链路投稿与审核体验升级——GitHub 风格审核时间轴、六大站内通道回执统一与前后台协同审阅对齐"
 summary: "彻底修复词条、文章、图库、时间轴、企划与同好群投稿与同步链路，全面重构用户端审核时间轴与结构化快照视图，统一六大站内投稿页的提交回执与退回修改提示，并完成变更预览安全脱敏与管理后台审阅台体验对齐。"
 order: -18
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

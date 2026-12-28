@@ -338,17 +338,33 @@ function renderBreakdown(contributor, copy, { compact = false } = {}) {
   `;
 }
 
-function renderPodiumCard(contributor, copy, ownerLogin, totalCommits, maxCount, track = 'all') {
+function resolveContributorProfileLink(contributor, locale = 'zh') {
+  const slug = typeof contributor?.publicProfileSlug === 'string' && /^[a-zA-Z0-9][a-zA-Z0-9_-]{2,31}$/.test(contributor.publicProfileSlug)
+    ? contributor.publicProfileSlug
+    : '';
+  if (slug) {
+    return { href: `/${locale}/u/${encodeURIComponent(slug)}/`, external: false };
+  }
+  if (contributor?.profileUrl) {
+    return { href: contributor.profileUrl, external: true };
+  }
+  return null;
+}
+
+function renderPodiumCard(contributor, copy, ownerLogin, totalCommits, maxCount, track = 'all', locale = 'zh') {
   const name = contributor.displayName || contributor.githubLogin || 'Contributor';
-  const login = contributor.githubLogin || '';
+  const login = contributor.observerHandle || contributor.githubLogin || '';
   const isOwner = sameLogin(contributor, ownerLogin);
   const count = getTrackCount(contributor, track);
   const share = track === 'all' ? computeShare(contributor, totalCommits) : Math.round((count / Math.max(1, totalCommits)) * 1000) / 10;
   const barWidth = Math.max(6, Math.min(100, Math.round((count / Math.max(1, maxCount)) * 100)));
   const rankNum = String(contributor.rank || 0).padStart(2, '0');
-  const tag = contributor.profileUrl ? 'a' : 'div';
-  const link = contributor.profileUrl
-    ? ` href="${escapeHtml(contributor.profileUrl)}" target="_blank" rel="noopener noreferrer"`
+  const resolvedLink = resolveContributorProfileLink(contributor, locale);
+  const tag = resolvedLink ? 'a' : 'div';
+  const link = resolvedLink
+    ? resolvedLink.external
+      ? ` href="${escapeHtml(resolvedLink.href)}" target="_blank" rel="noopener noreferrer"`
+      : ` href="${escapeHtml(resolvedLink.href)}"`
     : '';
   const badgesHtml = renderIdentityBadges(contributor, copy, isOwner) || (contributor.rank === 1 ? `<span class="contributor-roster__owner-inline" data-owner="false">${escapeHtml(copy.topPodiumBadge)}</span>` : '');
 
@@ -358,7 +374,7 @@ function renderPodiumCard(contributor, copy, ownerLogin, totalCommits, maxCount,
         <div class="contributor-roster__podium-head">
           <span class="contributor-roster__rank"><small>${escapeHtml(copy.rankLabel)}</small>#${rankNum}</span>
           <span class="contributor-roster__badges-row">${badgesHtml}</span>
-          ${contributor.profileUrl ? `<span class="contributor-roster__profile-arrow" aria-hidden="true">${iconMarkup('arrow-up-right', { width: 14, height: 14 })}</span>` : ''}
+          ${resolvedLink ? `<span class="contributor-roster__profile-arrow" aria-hidden="true">${iconMarkup('arrow-up-right', { width: 14, height: 14 })}</span>` : ''}
         </div>
         <div class="contributor-roster__podium-person">
           <span class="contributor-roster__avatar contributor-roster__avatar--podium">${renderAvatar(contributor)}</span>
@@ -402,9 +418,9 @@ function renderOwner(owner, copy) {
     : `<div class="contributor-roster__owner">${body}</div>`;
 }
 
-function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommits = 0, maxCount = 1, track = 'all') {
+function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommits = 0, maxCount = 1, track = 'all', locale = 'zh') {
   const name = contributor.displayName || contributor.githubLogin || 'Contributor';
-  const login = contributor.githubLogin || '';
+  const login = contributor.observerHandle || contributor.githubLogin || '';
   const isOwner = mode !== 'entry' && sameLogin(contributor, ownerLogin);
   const count = mode === 'entry' ? Number(contributor.contributionCount || 0) : getTrackCount(contributor, track);
   const barWidth = Math.max(4, Math.min(100, Math.round((count / Math.max(1, maxCount)) * 100)));
@@ -415,9 +431,12 @@ function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommit
     ? `${count} ${escapeHtml(copy.commitsShort || copy.contributions)}`
     : login
       ? `@${escapeHtml(login)}`
-      : escapeHtml(copy.siteContributorLabel || `${count} ${copy.commitsShort || copy.contributions}`);
+      : contributor.observerUid
+        ? `OBS ${escapeHtml(contributor.observerUid)}`
+        : escapeHtml(copy.siteContributorLabel || `${count} ${copy.commitsShort || copy.contributions}`);
   const badgesHtml = mode !== 'entry' ? renderIdentityBadges(contributor, copy, isOwner) : '';
   const compactBreakdown = mode !== 'entry' ? renderBreakdown(contributor, copy, { compact: true }) : '';
+  const resolvedLink = resolveContributorProfileLink(contributor, locale);
   const body = `
     ${rank}
     <span class="contributor-roster__avatar">${renderAvatar(contributor)}</span>
@@ -428,13 +447,15 @@ function renderContributor(contributor, copy, mode, ownerLogin = '', totalCommit
     </span>
     <span class="contributor-roster__person-count">
       <strong>${count}</strong>
-      ${contributor.profileUrl ? `<span class="contributor-roster__profile-arrow" aria-hidden="true">${iconMarkup('arrow-up-right', { width: 13, height: 13 })}</span>` : ''}
+      ${resolvedLink ? `<span class="contributor-roster__profile-arrow" aria-hidden="true">${iconMarkup('arrow-up-right', { width: 13, height: 13 })}</span>` : ''}
     </span>
     ${mode !== 'entry' ? `<span class="contributor-roster__person-track" aria-hidden="true"><i style="width:${barWidth}%"></i></span>` : ''}
   `;
-  const tag = contributor.profileUrl ? 'a' : 'div';
-  const link = contributor.profileUrl
-    ? ` href="${escapeHtml(contributor.profileUrl)}" target="_blank" rel="noopener noreferrer"`
+  const tag = resolvedLink ? 'a' : 'div';
+  const link = resolvedLink
+    ? resolvedLink.external
+      ? ` href="${escapeHtml(resolvedLink.href)}" target="_blank" rel="noopener noreferrer"`
+      : ` href="${escapeHtml(resolvedLink.href)}"`
     : '';
   return `<${tag} class="contributor-roster__person"${link}>${body}</${tag}>`;
 }
@@ -612,7 +633,7 @@ function renderRoster(root, source, copy, { filterQuery = '', track = 'all', fee
       <div class="contributor-roster__grid">
         <section class="contributor-roster__section contributor-roster__section--people">
           <div class="contributor-roster__section-heading"><h3>${escapeHtml(copy.topTitle)}</h3><span>${String(topContributors.length).padStart(2, '0')}</span></div>
-          <div class="contributor-roster__people">${topContributors.map((item) => renderContributor(item, copy, mode, ownerLogin, totalCommits, maxCount)).join('')}</div>
+          <div class="contributor-roster__people">${topContributors.map((item) => renderContributor(item, copy, mode, ownerLogin, totalCommits, maxCount, 'all', locale)).join('')}</div>
         </section>
         <section class="contributor-roster__section contributor-roster__section--activity">
           <div class="contributor-roster__section-heading"><h3>${escapeHtml(copy.recentTitle)}</h3><span>LOG</span></div>
@@ -730,7 +751,7 @@ function renderRoster(root, source, copy, { filterQuery = '', track = 'all', fee
 
     ${podium.length ? `
       <div class="contributor-roster__podium">
-        ${podium.map((person) => renderPodiumCard(person, copy, ownerLogin, activeTotal, activeMax, track)).join('')}
+        ${podium.map((person) => renderPodiumCard(person, copy, ownerLogin, activeTotal, activeMax, track, locale)).join('')}
       </div>
     ` : ownerFallback}
 
@@ -742,7 +763,7 @@ function renderRoster(root, source, copy, { filterQuery = '', track = 'all', fee
         </div>
         ${filterBar}
         ${rosterList.length
-          ? `<div class="contributor-roster__people">${rosterList.map((item) => renderContributor(item, copy, mode, ownerLogin, activeTotal, activeMax, track)).join('')}</div>`
+          ? `<div class="contributor-roster__people">${rosterList.map((item) => renderContributor(item, copy, mode, ownerLogin, activeTotal, activeMax, track, locale)).join('')}</div>`
           : `<p class="contributor-roster__no-match">${escapeHtml(copy.noFilterMatch || copy.empty)}</p>`
         }
       </section>

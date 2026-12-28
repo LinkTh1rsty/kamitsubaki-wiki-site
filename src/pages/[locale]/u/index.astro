@@ -1,0 +1,309 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import SiteNav from '../../../components/SiteNav.astro';
+import SiteFooter from '../../../components/SiteFooter.astro';
+import LoadingStatus from '../../../components/LoadingStatus.astro';
+import Icon from '../../../components/Icon.astro';
+import { getBuildCollection as getCollection } from '../../../lib/contentAuditContext';
+import { getLocalizedSite } from '../../../lib/homeData.mjs';
+import { buildLocaleLinks, supportedLocales } from '../../../lib/i18n.mjs';
+import {
+  DISCOVERY_SOURCE_OPTIONS,
+  INTEREST_TAG_OPTIONS,
+  SHOWCASE_TYPE_META,
+  observerProfileCopy,
+} from '../../../lib/observerProfileCopy.mjs';
+import '../../../styles/observerPublicProfile.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = Astro.params.locale || 'zh';
+const site = getLocalizedSite(await getCollection('site'), locale);
+const copy = observerProfileCopy(locale);
+const apiBase =
+  import.meta.env.PUBLIC_AI_OBSERVER_API_BASE ||
+  import.meta.env.PUBLIC_ARTICLE_API_URL ||
+  'https://api.kamitsubaki.wiki';
+
+const clientBundle = {
+  locale,
+  apiBase,
+  copy,
+  discoverySources: DISCOVERY_SOURCE_OPTIONS.map((item) => ({
+    id: item.id,
+    label: locale === 'ja' ? item.ja : locale === 'en' ? item.en : item.zh,
+  })),
+  interestTags: INTEREST_TAG_OPTIONS.map((item) => ({
+    id: item.id,
+    label: locale === 'ja' ? item.ja : locale === 'en' ? item.en : item.zh,
+  })),
+  showcaseMeta: SHOWCASE_TYPE_META.map((item) => ({
+    type: item.type,
+    ...(locale === 'ja' ? item.ja : locale === 'en' ? item.en : item.zh),
+  })),
+};
+---
+
+<BaseLayout
+  lang={locale}
+  title={`${copy.pageTitle} · Kamitsubaki Wiki`}
+  metadata={{ noindex: true }}
+>
+  <SiteNav
+    navItems={site.navItems}
+    localeLinks={buildLocaleLinks(site, locale, '/u/')}
+    brandLines={site.hero.brandLines}
+    homeHref={`/${locale}/`}
+  />
+  <main
+    class="obs-public-page"
+    data-observer-profile-page
+    data-ui-custom
+    data-profile-identifier=""
+    data-config={JSON.stringify(clientBundle)}
+  >
+    <div class="obs-owner-banner" data-owner-preview-banner hidden>
+      <span>{copy.ownerPreviewBanner}</span>
+      <button type="button" class="obs-action-btn obs-action-btn--primary" data-enter-live-studio>
+        <Icon name="sliders-horizontal" size={14} />
+        <span>{copy.editMyProfile}</span>
+      </button>
+    </div>
+
+    <section class="obs-state-card" data-profile-state="directory" hidden>
+      <span class="obs-kicker">{copy.eyebrow}</span>
+      <h1>{copy.directoryTitle}</h1>
+      <p>{copy.directoryLead}</p>
+      <form class="obs-lookup-form" data-profile-lookup-form>
+        <input
+          type="text"
+          name="identifier"
+          autocomplete="off"
+          placeholder={copy.lookupPlaceholder}
+          aria-label={copy.lookupPlaceholder}
+        />
+        <button class="obs-action-btn obs-action-btn--primary" type="submit">{copy.lookupAction}</button>
+      </form>
+      <p data-lookup-error role="alert" hidden></p>
+    </section>
+
+    <section class="obs-state-card" data-profile-state="loading" aria-busy="true">
+      <LoadingStatus label={copy.loading} />
+    </section>
+
+    <section class="obs-state-card" data-profile-state="private" hidden>
+      <span class="obs-kicker">{copy.eyebrow} / PRIVATE</span>
+      <h2>{copy.privateTitle}</h2>
+      <p>{copy.privateNote}</p>
+      <div>
+        <a class="obs-action-btn" href={`/${locale}/`}>{copy.backHome}</a>
+      </div>
+    </section>
+
+    <section class="obs-state-card" data-profile-state="not-found" hidden>
+      <span class="obs-kicker">{copy.eyebrow} / 404</span>
+      <h2>{copy.notFoundTitle}</h2>
+      <p>{copy.notFoundNote}</p>
+      <form class="obs-lookup-form" data-profile-lookup-form>
+        <input
+          type="text"
+          name="identifier"
+          autocomplete="off"
+          placeholder={copy.lookupPlaceholder}
+          aria-label={copy.lookupPlaceholder}
+        />
+        <button class="obs-action-btn obs-action-btn--primary" type="submit">{copy.lookupAction}</button>
+      </form>
+      <div>
+        <a class="obs-action-btn" href={`/${locale}/`}>{copy.backHome}</a>
+      </div>
+    </section>
+
+    <section class="obs-state-card" data-profile-state="error" hidden>
+      <span class="obs-kicker">{copy.eyebrow}</span>
+      <h2>{copy.loadError}</h2>
+      <div>
+        <button class="obs-action-btn obs-action-btn--primary" type="button" data-profile-retry>{copy.retry}</button>
+      </div>
+    </section>
+
+    <div data-profile-state="ready" hidden>
+      <section class="obs-hero" data-profile-hero>
+        <div class="obs-hero-banner" data-profile-banner>
+          <img data-profile-banner-img alt="" hidden />
+          <div class="obs-hero-banner-scrim"></div>
+          <div class="obs-hero-banner-accent"></div>
+          <span class="obs-hero-banner-credit" data-profile-banner-credit hidden></span>
+        </div>
+
+        <div class="obs-hero-body">
+          <div class="obs-hero-top-grid">
+            <div class="obs-avatar-wrap">
+              <div class="obs-avatar" data-profile-avatar></div>
+            </div>
+
+            <div class="obs-identity">
+              <div class="obs-identity-head">
+                <div class="obs-title-cluster">
+                  <div class="obs-name-line">
+                    <h1 class="obs-display-name" data-profile-name></h1>
+                    <span class="obs-since-tag" data-profile-since hidden></span>
+                  </div>
+                  <div class="obs-meta-bar">
+                    <span class="obs-handle-text" data-profile-handle hidden></span>
+                    <span class="obs-meta-dot" data-profile-dot-1 hidden>·</span>
+                    <button
+                      type="button"
+                      class="obs-uid-chip"
+                      data-copy-observer-uid
+                      title={copy.copyId}
+                    >
+                      <span data-profile-uid-text></span>
+                      <span class="obs-uid-chip__icon" data-uid-copy-icon aria-hidden="true">
+                        <Icon name="copy" size={11} />
+                      </span>
+                    </button>
+                    <span class="obs-meta-dot" data-profile-dot-2 hidden>·</span>
+                    <span class="obs-joined-text" data-profile-joined hidden></span>
+                  </div>
+                </div>
+
+                <div class="obs-hero-actions">
+                  <button
+                    type="button"
+                    class="obs-action-btn obs-action-btn--primary"
+                    data-owner-edit-link
+                    data-enter-live-studio
+                    hidden
+                  >
+                    <Icon name="sliders-horizontal" size={13} />
+                    <span>{copy.editMyProfile}</span>
+                  </button>
+                  <button type="button" class="obs-action-btn" data-copy-profile-link>
+                    <Icon name="link" size={13} />
+                    <span>{copy.copyLink}</span>
+                  </button>
+                  <button type="button" class="obs-action-btn" data-export-profile-card>
+                    <Icon name="download" size={13} />
+                    <span>{copy.exportCard}</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="obs-badges" data-profile-badges hidden></div>
+              <p class="obs-bio" data-profile-bio hidden></p>
+              <div class="obs-links" data-profile-links hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="obs-layout">
+        <div class="obs-main-col">
+          <div data-profile-showcases></div>
+
+          <section class="obs-editorial-section" data-profile-contributions hidden>
+            <header class="obs-section-head">
+              <div>
+                <span class="obs-kicker">{copy.contributionsKicker}</span>
+                <h2>{copy.contributionsTitle}</h2>
+              </div>
+              <span class="obs-section-stat" data-contrib-total></span>
+            </header>
+
+            <div class="obs-heatmap-shell" data-contrib-heatmap-section hidden>
+              <div class="obs-heatmap-core">
+                <div class="obs-heatmap-head">
+                  <div class="obs-heatmap-title">
+                    <h3>{copy.heatmapTitle}</h3>
+                    <span class="obs-heatmap-summary" data-contrib-heatmap-summary></span>
+                  </div>
+                  <div class="obs-heatmap-legend" aria-hidden="true">
+                    <span>{locale === 'en' ? 'Less' : locale === 'ja' ? '少' : '少'}</span>
+                    <i data-level="0"></i>
+                    <i data-level="1"></i>
+                    <i data-level="2"></i>
+                    <i data-level="3"></i>
+                    <i data-level="4"></i>
+                    <span>{locale === 'en' ? 'More' : locale === 'ja' ? '多' : '多'}</span>
+                  </div>
+                </div>
+                <div class="obs-heatmap-scroll">
+                  <div class="obs-heatmap-body">
+                    <div class="obs-heatmap-weekdays" aria-hidden="true">
+                      <span></span>
+                      <span>{locale === 'en' ? 'Mon' : locale === 'ja' ? '月' : '一'}</span>
+                      <span></span>
+                      <span>{locale === 'en' ? 'Wed' : locale === 'ja' ? '水' : '三'}</span>
+                      <span></span>
+                      <span>{locale === 'en' ? 'Fri' : locale === 'ja' ? '金' : '五'}</span>
+                      <span></span>
+                    </div>
+                    <div class="obs-heatmap-matrix">
+                      <div class="obs-heatmap-months" data-contrib-heatmap-months></div>
+                      <div class="obs-heatmap-grid" data-contrib-heatmap></div>
+                    </div>
+                  </div>
+                </div>
+                <div class="obs-heatmap-tooltip" data-contrib-heatmap-tip hidden></div>
+              </div>
+            </div>
+
+            <div class="obs-contrib-toolbar">
+              <div class="obs-segmented-tabs" role="group" data-contrib-filters></div>
+            </div>
+            <ul class="obs-contrib-list" data-contrib-list></ul>
+          </section>
+        </div>
+
+        <aside class="obs-side-col">
+          <section class="obs-side-card" data-profile-dossier hidden>
+            <header class="obs-side-head">
+              <span class="obs-kicker">DOSSIER</span>
+              <h3>{copy.dossierTitle}</h3>
+            </header>
+            <dl class="obs-dossier-dl" data-dossier-body></dl>
+          </section>
+
+          <section class="obs-side-card" data-profile-side-lists hidden>
+            <header class="obs-side-head">
+              <span class="obs-kicker">PUBLIC LISTS</span>
+              <h3>{copy.listsTitle}</h3>
+            </header>
+            <div class="obs-lists-stack" data-side-lists-body></div>
+          </section>
+
+          <section class="obs-side-card">
+            <header class="obs-side-head">
+              <span class="obs-kicker">DIRECTORY</span>
+              <h3>{copy.visitAnotherTitle}</h3>
+            </header>
+            <p class="obs-side-note">{copy.visitAnotherNote}</p>
+            <form class="obs-lookup-form obs-lookup-form--stacked" data-profile-lookup-form>
+              <input
+                type="text"
+                name="identifier"
+                autocomplete="off"
+                placeholder={copy.lookupPlaceholder}
+                aria-label={copy.lookupPlaceholder}
+              />
+              <button class="obs-action-btn obs-action-btn--primary" type="submit">{copy.lookupAction}</button>
+            </form>
+          </section>
+        </aside>
+      </div>
+    </div>
+
+    <div class="obs-toast" data-profile-toast role="status" hidden></div>
+    <script type="application/json" data-ssr-profile-payload></script>
+  </main>
+  <SiteFooter footer={site.footer} />
+</BaseLayout>
+
+<script>
+  import { initObserverPublicProfile } from '../../../scripts/observerPublicProfile.js';
+  const root = document.querySelector<HTMLElement>('[data-observer-profile-page]');
+  if (root) initObserverPublicProfile(root);
+</script>

@@ -17,7 +17,10 @@ export function articleDate(value,locale='zh'){
 export function articleAuthorHTML(article,locale,{compact=false}={}){
  const e=escapeArticleText,copy=articleCopy(locale),avatar=articleAvatarURL(article.authorAvatarUrl);
  const date=articleDate(article.publishedAt||article.updatedAt,locale);
- return `<div class="article-author${compact?' article-author--compact':''}"><span class="article-avatar" aria-hidden="true">${iconMarkup('user-round')}${avatar?`<img data-article-avatar src="${e(avatar)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"${compact?' loading="lazy"':''}>`:''}</span><span class="article-author-text"><span class="article-author-name">${e(article.author||copy.unknownAuthor)}</span>${date?`<time datetime="${date.day}" title="${e(article.updatedAt||'')}">${e(date.label)}</time>`:''}</span></div>`;
+ const safeSlug=typeof article.authorProfileSlug==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9_-]{2,31}$/.test(article.authorProfileSlug)?article.authorProfileSlug:'';
+ const authorHref=safeSlug?`/${locale}/u/${encodeURIComponent(safeSlug)}/`:'';
+ const nameMarkup=authorHref?`<a class="article-author-name" href="${e(authorHref)}">${e(article.author||copy.unknownAuthor)}</a>`:`<span class="article-author-name">${e(article.author||copy.unknownAuthor)}</span>`;
+ return `<div class="article-author${compact?' article-author--compact':''}"><span class="article-avatar" aria-hidden="true">${iconMarkup('user-round')}${avatar?`<img data-article-avatar src="${e(avatar)}" alt="" width="48" height="48" decoding="async" referrerpolicy="no-referrer"${compact?' loading="lazy"':''}>`:''}</span><span class="article-author-text">${nameMarkup}${date?`<time datetime="${date.day}" title="${e(article.updatedAt||'')}">${e(date.label)}</time>`:''}</span></div>`;
 }
 export function articleMetaHTML(article,locale,{fallback=false}={}){
  const e=escapeArticleText,copy=articleCopy(locale),category=copy.categories[article.category]||article.category;

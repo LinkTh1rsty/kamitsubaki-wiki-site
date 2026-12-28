@@ -18,6 +18,25 @@ if(root){
         badgesHost.hidden=true;
       }else{
         const chips=[];
+        const observerUid=profile?.observerUid||viewer.observerUid||'';
+        const handle=profile?.handle||viewer.handle||'';
+        const canonical=profile?.canonicalIdentifier||viewer.canonicalIdentifier||handle||observerUid;
+        const pubBtn=root.querySelector('[data-account-overview-public]');
+        if(pubBtn){
+          if(canonical){
+            pubBtn.href=`/${locale}/u/${encodeURIComponent(canonical)}/`;
+            pubBtn.hidden=false;
+          }else{
+            pubBtn.hidden=true;
+          }
+        }
+        if(observerUid){
+          const tag=document.createElement('span');
+          tag.className='account-ov-chip is-mono';
+          const idLabel=locale==='en'?'Observer ID':locale==='ja'?'観測者番号':'观测号';
+          tag.textContent=handle?`@${handle} · ${idLabel} ${observerUid}`:`${idLabel} ${observerUid}`;
+          chips.push(tag);
+        }
         const email=viewer.email||profile?.email||'';
         if(email){
           const tag=document.createElement('span');

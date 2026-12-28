@@ -11,6 +11,7 @@ import {accountWorkspaceCopy} from '../../lib/accountWorkspaceCopy.mjs';
 import AppearanceControls from '../../components/AppearanceControls.astro';
 import AccountSections from '../../components/AccountSections.astro';
 import CreatorCenterPanel from '../../components/CreatorCenterPanel.astro';
+import PublicProfileStudioPanel from '../../components/PublicProfileStudioPanel.astro';
 import {getBuildCollection as getCollection} from '../../lib/contentAuditContext';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteNav from '../../components/SiteNav.astro';
@@ -198,8 +199,9 @@ const cloudmailUi = locale === 'ja'
               <p class="account-note" data-account-overview-bio data-default-note={ui.welcomeNote}>{ui.welcomeNote}</p>
             </div>
             <div class="account-home-header-actions">
-              <a class="account-overview-primary" href={`/${locale}/contribute/`}><span>{ui.newSubmission}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
-              <a class="account-overview-secondary" href="#profile"><span>{shortcutCopy.profile}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+              <a class="account-overview-primary" data-account-overview-public href={`/${locale}/u/`} hidden><span>{locale === 'en' ? 'My public profile' : locale === 'ja' ? '公開プロフィールを見る' : '查看我的公开主页'}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+              <a class="account-overview-secondary" href="#showcase"><span>{locale === 'en' ? 'Customize showcase' : locale === 'ja' ? 'ショーケース編集' : '装修展示架'}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+              <a class="account-overview-secondary" href={`/${locale}/contribute/`}><span>{ui.newSubmission}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
             </div>
           </header>
 
@@ -250,6 +252,10 @@ const cloudmailUi = locale === 'ja'
               <a href={`/${locale}/labs/passport/`}><Icon name="sparkles" size={16} /><span>{shortcutCopy.passport}</span><Icon name="arrow-up-right" size={14} class="shortcut-arrow" /></a>
             </div>
           </section>
+        </section>
+
+        <section data-account-panel="showcase" class="account-section" data-account-member hidden>
+          <PublicProfileStudioPanel locale={locale} />
         </section>
 
         <section data-account-panel="notifications" class="account-section account-surface" data-account-member data-locale={locale} hidden>
@@ -480,7 +486,8 @@ import '../../scripts/accountBenefits.js';
 import '../../scripts/accountContributionBadge.js';
 import '../../scripts/accountOverview.js';
 import '../../scripts/creatorCenter.js';
+import {initPublicProfileStudio} from '../../scripts/publicProfileStudio.js';
 import {initializeAccountPage} from '../../scripts/accountPage.js';
-const start=()=>{try{initializeAccountPage();window.dispatchEvent(new Event('kamitsubaki-account-state'));}catch(error){console.error('Account workspace initialization failed',error);const status=document.querySelector('[data-account-action-status]'),guest=document.querySelector<HTMLElement>('[data-account-overview-guest]');if(status)status.textContent=[guest?.dataset.unavailableTitle,guest?.dataset.unavailableNote].filter(Boolean).join(' ')||'Account workspace unavailable. Refresh to retry.';}};
+const start=()=>{try{initializeAccountPage();initPublicProfileStudio();window.dispatchEvent(new Event('kamitsubaki-account-state'));}catch(error){console.error('Account workspace initialization failed',error);const status=document.querySelector('[data-account-action-status]'),guest=document.querySelector<HTMLElement>('[data-account-overview-guest]');if(status)status.textContent=[guest?.dataset.unavailableTitle,guest?.dataset.unavailableNote].filter(Boolean).join(' ')||'Account workspace unavailable. Refresh to retry.';}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
 </script>

@@ -142,7 +142,7 @@ test('V2.4.0 renders its navigation and account links in every locale',async()=>
   }
 });
 
-test('V3.1.1 through V3.6.2 announcements render localized routes and pin only V3.6.2', async () => {
+test('V3.1.1 through V3.7.0 announcements render localized routes and pin only V3.7.0', async () => {
   for (const archivedId of [
     '2026-09-30-v3-0-0',
     '2026-10-15-v3-1-0',
@@ -154,6 +154,7 @@ test('V3.1.1 through V3.6.2 announcements render localized routes and pin only V
     '2026-12-10-v3-5-0',
     '2026-12-19-v3-6-0',
     '2026-12-21-v3-6-1',
+    '2026-12-22-v3-6-2',
   ]) {
     const items = await Promise.all(locales.map((locale) => readAnnouncement(archivedId, locale)));
     assert.equal(items.every((item) => item.pinned === false && item.draft === false), true, archivedId);
@@ -164,7 +165,7 @@ test('V3.1.1 through V3.6.2 announcements render localized routes and pin only V
     assert.equal(items.every((item) => item.autoOpen === false), true, backfillId);
   }
 
-  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-12-22-v3-6-2', locale)));
+  const latestItems = await Promise.all(locales.map((locale) => readAnnouncement('2026-12-28-v3-7-0', locale)));
   assert.equal(
     latestItems.every((item) => item.pinned === true && item.autoOpen === true && item.draft === false),
     true,
@@ -187,9 +188,10 @@ test('V3.1.1 through V3.6.2 announcements render localized routes and pin only V
       '2026-12-19-v3-6-0',
       '2026-12-21-v3-6-1',
       '2026-12-22-v3-6-2',
+      '2026-12-28-v3-7-0',
     ].map((id) => entryFor(id, 'zh')),
   );
-  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-12-22-v3-6-2/zh');
+  assert.equal(selectFeaturedAnnouncement(v3Entries)?.id, '2026/2026-12-28-v3-7-0/zh');
 
   const routeExpectations = [
     ['2026-10-20-v3-1-1', ['account/', 'support/', 'contribute/review/', 'database/isotopes/kafu/']],
@@ -274,6 +276,13 @@ test('V3.1.1 through V3.6.2 announcements render localized routes and pin only V
           'account/#creator',
           'database/artists/solo/tobia/',
           'contribute/',
+        ],
+      ],
+      [
+        '2026-12-28-v3-7-0',
+        [
+          'account/#showcase',
+          'u/',
         ],
       ],
     ];

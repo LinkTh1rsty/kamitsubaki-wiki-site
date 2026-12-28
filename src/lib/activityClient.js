@@ -7,7 +7,10 @@ import {adaptActivityPoster} from './activityPoster.mjs';
 import {iconMarkup} from './icons.mjs';
 import {isGroupSubdivision} from './communityGroupsSchema.mjs';
 
-export const activityBase=value=>String(value||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
+export const activityBase=value=>{
+ const resolved=value||(typeof document!=='undefined'?document.querySelector('[data-account-config]')?.dataset.apiBase:'')||'https://api.kamitsubaki.wiki';
+ return String(resolved).replace(/\/$/,'');
+};
 export const activityHref=(item,locale,entry='')=>item.source==='official'?safeActivityUrl(item.sourceUrl):`/${locale}/community/activities/${encodeURIComponent(item.id)}/`+(entry?'?entry='+encodeURIComponent(entry):'');
 export const element=(tag,text,className)=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;if(className)n.className=className;return n;};
 export function nextDeadline(item,locale,copy,now=Date.now()){

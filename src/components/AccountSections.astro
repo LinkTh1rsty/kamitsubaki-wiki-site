@@ -6,12 +6,14 @@ interface Props {locale:string; active?:'account'|'creator';}
 const {locale,active='account'}=Astro.props;
 const ui=accountWorkspaceCopy(locale),c=accountCopy(locale),base=`/${locale}/account/`;
 const creatorNavLabel=locale==='en'?'Submissions & reviews':locale==='ja'?'投稿・審査':'投稿与审稿';
+const showcaseNavLabel=locale==='en'?'Public profile & showcase':locale==='ja'?'公開プロフィール＆展示':'公开主页与展示架';
 const notificationsNavLabel=locale==='en'?'Notifications & mail':locale==='ja'?'通知・メール設定':'通知中心与偏好';
 const profileNavLabel=locale==='en'?'Profile & benefits':locale==='ja'?'プロフィール・特典':'个人资料与权益';
 const dataNavLabel=locale==='en'?'Data & privacy':locale==='ja'?'データ・プライバシー':'数据与隐私';
 const groups=[
   {label:locale==='en'?'SPACE':locale==='ja'?'スペース':'我的空间',items:[
     ['overview',ui.overview,'layout-grid'],
+    ['showcase',showcaseNavLabel,'sparkles'],
     ['notifications',notificationsNavLabel,'bell'],
     ['creator',creatorNavLabel,'square-pen'],
     ['library',c.library,'heart'],

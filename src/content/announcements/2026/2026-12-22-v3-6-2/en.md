@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.6.2: End-to-End Contribution & Review Overhaul — Unified Review Timeline, Consistent Submission Receipts & Aligned Moderation Studio"
 summary: "Rebuilds the end-to-end contribution and sync pipeline across entries, articles, gallery, chronicle, fan projects, and fan groups; introduces a structured review timeline with readable snapshots and inline code/links; unifies post-submission receipts across all six editors; and aligns preview isolation with the admin review studio."
 order: -18
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

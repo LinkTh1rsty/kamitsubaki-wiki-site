@@ -1,6 +1,7 @@
 ---
 import WorkspaceButton from './WorkspaceButton.astro';
 import Icon from './Icon.astro';
+import ObserverOnboardingModal from './ObserverOnboardingModal.astro';
 import {accountWorkspaceCopy} from '../lib/accountWorkspaceCopy.mjs';
 import { accountCopy } from '../lib/accountCopy.mjs';
 import {centralAccountFrontendOrigin,centralAccountUIOrigin} from '../lib/centralAccountOrigins.mjs';
@@ -26,7 +27,14 @@ const signIn=new URL('/auth/sign-in',centralAccountUIOrigin(apiBase));signIn.sea
   </div>
   <a class="account-link" data-account-guest-menu href={`/${locale}/account/`}><span>{c.title}</span><Icon name="arrow-right" size={15} /></a>
 </dialog>
-<script>import '../scripts/accountStore.js';</script>
+<ObserverOnboardingModal locale={locale} />
+<script>
+  import '../scripts/accountStore.js';
+  import { initObserverOnboarding } from '../scripts/observerOnboarding.js';
+  import { initYearlyActivityTracker } from '../scripts/yearlyActivityTracker.js';
+  initObserverOnboarding();
+  initYearlyActivityTracker();
+</script>
 <style is:global>
   /* Topbar account trigger — keeps identical geometry before & after React menu hydration */
   .account-nav {

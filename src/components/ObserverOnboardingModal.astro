@@ -1,0 +1,284 @@
+---
+import {
+  DISCOVERY_SOURCE_OPTIONS,
+  INTEREST_TAG_OPTIONS,
+  observerProfileCopy,
+} from '../lib/observerProfileCopy.mjs';
+import { resolveLocaleCopy } from '../lib/i18n.mjs';
+import '../styles/publicProfileStudio.css';
+
+interface Props {
+  locale?: string;
+}
+
+const { locale = 'zh' } = Astro.props;
+const baseCopy = observerProfileCopy(locale);
+
+const obCopy = resolveLocaleCopy(
+  {
+    zh: {
+      kicker: 'WELCOME TO THE OBSERVATORY',
+      step1Title: '领走你的专属观测号，设置名片',
+      step2Title: '记录你的神椿观测档案',
+      step3Title: '开启公开主页，准备就绪',
+      step1Sub: '昵称可以自由表达，@用户名遵循全局唯一短链规范（选填，随时可改）。',
+      step2Sub: '这些信息将立即点亮你的公开主页配色与名片，并沉淀为明年的个人年度观测报告。',
+      step3Sub: '写一句简短介绍，随时可以进个人中心装修 Steam 式展示架。',
+      assignedUid: '你的 6 位专属观测号',
+      nicknameLabel: '自由昵称',
+      avatarLabel: '选择头像（可先用内置观测台印章，之后随时裁切上传）',
+      avatarKeep: '保持当前头像',
+      handleLabel: '认领自定义 @用户名（选填）',
+      handlePlaceholder: '例如 link_kaf（3–24 位小写字母/数字/_/-）',
+      oshiLabel: '选择你的主推与喜爱艺人（最多 5 位）',
+      yearLabel: '哪一年入坑神椿？',
+      sourceLabel: '当初是怎么遇见神椿的？',
+      songsLabel: '最爱的 1–3 首代表曲（搜歌名快选）',
+      interestsLabel: '你最关注哪些内容？（多选）',
+      regionLabel: '常驻城市 / 地区（选填，默认私密仅用于匿名统计）',
+      bioLabel: '一句话简介（≤ 160 字，选填）',
+      bioPlaceholder: '比如：花譜箱推 / 专注世界观考据与歌词翻译…',
+      publicLabel: '立即开放我的公开主页（支持互访与展示架）',
+      skip: '先跳过，以后再填',
+      prev: '上一步',
+      next: '下一步',
+      finish: '完成并生成主页',
+      saving: '正在写入档案…',
+      doneTitle: '观测者档案已就绪！',
+      viewMyProfile: '查看我的公开主页',
+      customizeShowcases: '去装修我的展示架',
+      close: '关闭',
+    },
+    ja: {
+      kicker: 'WELCOME TO THE OBSERVATORY',
+      step1Title: '観測者番号とプロフィールを設定',
+      step2Title: 'あなたの神椿観測ファイルを記録',
+      step3Title: '公開プロフィールの準備完了',
+      step1Sub: 'ニックネームは自由に設定可能。@ユーザー名（任意）は重複しない短縮URLになります。',
+      step2Sub: '選んだ推しはページのテーマ色に反映され、来年の年間観測レポートにも活かされます。',
+      step3Sub: '短い自己紹介を書けば準備完了。後からショーケースも自由に飾れます。',
+      assignedUid: 'あなたの6桁観測者番号',
+      nicknameLabel: 'ニックネーム',
+      avatarLabel: 'アイコンを選択',
+      avatarKeep: '現在のまま',
+      handleLabel: 'カスタム @ユーザー名（任意）',
+      handlePlaceholder: '例: link_kaf',
+      oshiLabel: '推しアーティスト（最大5件）',
+      yearLabel: '観測を始めた年',
+      sourceLabel: '神椿を知ったきっかけ',
+      songsLabel: '思い入れの楽曲（最大3曲）',
+      interestsLabel: '関心のある分野',
+      regionLabel: '地域（任意・非公開統計用）',
+      bioLabel: '自己紹介（160文字以内・任意）',
+      bioPlaceholder: '例：花譜推し・考察や翻訳が好きです…',
+      publicLabel: '公開プロフィールをオンにする',
+      skip: 'あとで設定する',
+      prev: '戻る',
+      next: '次へ',
+      finish: '完了してプロフィール作成',
+      saving: '保存中…',
+      doneTitle: '観測者プロフィールが完成しました！',
+      viewMyProfile: '自分の公開ページを見る',
+      customizeShowcases: 'ショーケースを飾る',
+      close: '閉じる',
+    },
+    en: {
+      kicker: 'WELCOME TO THE OBSERVATORY',
+      step1Title: 'Claim your Observer ID & Identity',
+      step2Title: 'Build your Observer Dossier',
+      step3Title: 'Your Public Profile is Ready',
+      step1Sub: 'Pick a free-form display name and an optional unique @username for your shareable URL.',
+      step2Sub: 'Powers your profile accent color, oshi card, and next year’s personalized Observer Wrapped.',
+      step3Sub: 'Add a short bio — you can customize Steam-style showcases anytime in Account Studio.',
+      assignedUid: 'Your permanent 6-digit Observer ID',
+      nicknameLabel: 'Display name',
+      avatarLabel: 'Avatar',
+      avatarKeep: 'Keep current',
+      handleLabel: 'Custom @username (optional)',
+      handlePlaceholder: 'e.g. link_kaf',
+      oshiLabel: 'Favorite artists (up to 5; first sets accent color)',
+      yearLabel: 'Year you joined the fandom',
+      sourceLabel: 'How did you discover KAMITSUBAKI?',
+      songsLabel: '1–3 signature tracks',
+      interestsLabel: 'Focus areas',
+      regionLabel: 'Region (optional, private by default)',
+      bioLabel: 'Short bio (≤ 160 chars, optional)',
+      bioPlaceholder: 'e.g. KAF fan, archiving lore & translations…',
+      publicLabel: 'Make my Observer profile public',
+      skip: 'Skip for now',
+      prev: 'Back',
+      next: 'Next',
+      finish: 'Finish & open profile',
+      saving: 'Saving dossier…',
+      doneTitle: 'Your Observer profile is live!',
+      viewMyProfile: 'View my public profile',
+      customizeShowcases: 'Customize showcases',
+      close: 'Close',
+    },
+  },
+  locale,
+);
+
+const bundle = {
+  locale,
+  copy: obCopy,
+  baseCopy,
+  discoverySources: DISCOVERY_SOURCE_OPTIONS.map((i) => ({
+    id: i.id,
+    label: locale === 'ja' ? i.ja : locale === 'en' ? i.en : i.zh,
+  })),
+  interestTags: INTEREST_TAG_OPTIONS.map((i) => ({
+    id: i.id,
+    label: locale === 'ja' ? i.ja : locale === 'en' ? i.en : i.zh,
+  })),
+};
+---
+
+<dialog
+  class="obs-onboard-dialog"
+  data-observer-onboarding
+  data-ui-custom
+  data-onboarding-config={JSON.stringify(bundle)}
+>
+  <div class="obs-onboard-shell">
+    <header class="obs-onboard-head">
+      <div>
+        <span class="account-kicker">{obCopy.kicker}</span>
+        <h2 data-ob-title>{obCopy.step1Title}</h2>
+        <div class="obs-onboard-steps" aria-hidden="true">
+          <span class="obs-onboard-step-dot" data-ob-dot="1" data-active="true"></span>
+          <span class="obs-onboard-step-dot" data-ob-dot="2" data-active="false"></span>
+          <span class="obs-onboard-step-dot" data-ob-dot="3" data-active="false"></span>
+        </div>
+      </div>
+      <button type="button" class="pps-btn pps-btn--sm" data-ob-skip>{obCopy.skip}</button>
+    </header>
+
+    <div class="obs-onboard-body">
+      <!-- Live Visual Observer Card Preview (Updates in real time as user configures) -->
+      <div class="obs-onb-live-card" data-ob-live-card>
+        <div class="obs-onb-live-card__avatar" data-ob-preview-avatar>?</div>
+        <div class="obs-onb-live-card__meta">
+          <div class="obs-onb-live-card__top">
+            <strong data-ob-preview-name>Observer</strong>
+            <span class="obs-onb-live-card__since" data-ob-preview-since hidden></span>
+          </div>
+          <div class="obs-onb-live-card__route" data-ob-preview-route>/{locale}/u/------/</div>
+          <div class="obs-onb-live-card__tags" data-ob-preview-tags></div>
+        </div>
+      </div>
+
+      <p class="account-note" data-ob-sub>{obCopy.step1Sub}</p>
+      <p class="pps-status" data-ob-status role="status"></p>
+
+      <!-- Step 1 -->
+      <div data-ob-step="1" class="pps-studio">
+        <div class="pps-uid-box">
+          <span>{obCopy.assignedUid}</span>
+          <code data-ob-uid>------</code>
+        </div>
+        <div class="pps-field">
+          <label for="ob-name">{obCopy.nicknameLabel}</label>
+          <input id="ob-name" type="text" maxlength="40" data-ob-name />
+        </div>
+        <div class="pps-field">
+          <label>{obCopy.avatarLabel}</label>
+          <div class="obs-onboard-avatar-presets" data-ob-avatars>
+            <button type="button" class="pps-btn pps-btn--sm" data-ob-avatar="keep" aria-pressed="true">{obCopy.avatarKeep}</button>
+            {['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5'].map((preset) => (
+              <button type="button" class="obs-onboard-preset-btn" data-ob-avatar={preset} aria-pressed="false" title={preset}>
+                <img src={`/account-avatars/${preset}.svg`} alt={preset} />
+              </button>
+            ))}
+          </div>
+        </div>
+        <div class="pps-field">
+          <label for="ob-handle">{obCopy.handleLabel}</label>
+          <div class="pps-handle-input-wrap">
+            <span class="pps-handle-prefix">/{locale}/u/</span>
+            <input id="ob-handle" type="text" maxlength="24" autocomplete="off" placeholder={obCopy.handlePlaceholder} data-ob-handle />
+          </div>
+          <small data-ob-handle-hint></small>
+        </div>
+      </div>
+
+      <!-- Step 2 -->
+      <div data-ob-step="2" class="pps-studio" hidden>
+        <div class="pps-field">
+          <label>{obCopy.oshiLabel}</label>
+          <div class="pps-chips" data-ob-oshi-selected></div>
+          <input type="search" placeholder="搜索艺人（如 花譜、理芽、春猿火、ヰ世界情緒、幸祜）…" data-ob-oshi-search />
+          <div class="pps-picker-results" data-ob-oshi-results></div>
+        </div>
+        <div class="pps-two-col">
+          <div class="pps-field">
+            <label for="ob-year">{obCopy.yearLabel}</label>
+            <select id="ob-year" data-ob-year>
+              <option value="">—</option>
+              {[2018, 2019, 2020, 2021, 2022, 2023, 2024, 2025, 2026].map((y) => (
+                <option value={String(y)}>{y}</option>
+              ))}
+            </select>
+          </div>
+          <div class="pps-field">
+            <label for="ob-source">{obCopy.sourceLabel}</label>
+            <select id="ob-source" data-ob-source>
+              <option value="">—</option>
+              {bundle.discoverySources.map((s) => <option value={s.id}>{s.label}</option>)}
+            </select>
+          </div>
+        </div>
+        <div class="pps-field">
+          <label>{obCopy.songsLabel}</label>
+          <div class="pps-chips" data-ob-songs-selected></div>
+          <input type="search" placeholder="输入歌名搜索…" data-ob-songs-search />
+          <div class="pps-picker-results" data-ob-songs-results></div>
+        </div>
+        <div class="pps-field">
+          <label>{obCopy.interestsLabel}</label>
+          <div class="pps-toggle-chips" data-ob-interests></div>
+        </div>
+        <div class="pps-field">
+          <label for="ob-region">{obCopy.regionLabel}</label>
+          <input id="ob-region" type="text" maxlength="32" data-ob-region />
+        </div>
+      </div>
+
+      <!-- Step 3 -->
+      <div data-ob-step="3" class="pps-studio" hidden>
+        <div class="pps-field">
+          <label for="ob-bio">{obCopy.bioLabel}</label>
+          <textarea id="ob-bio" maxlength="160" placeholder={obCopy.bioPlaceholder} data-ob-bio></textarea>
+        </div>
+        <label class="pps-switch-row">
+          <div><strong>{obCopy.publicLabel}</strong></div>
+          <input type="checkbox" checked data-ob-public />
+        </label>
+      </div>
+
+      <!-- Done -->
+      <div data-ob-step="done" class="pps-studio" hidden>
+        <p class="account-note" style="margin: 0">
+          {locale === 'en'
+            ? 'Your Observer card is now live. Open your public profile or jump straight into live WYSIWYG showcase studio.'
+            : locale === 'ja'
+              ? '公開プロフィールが作成されました。ページを確認するか、ショーケース装飾モードで自由にカスタマイズできます。'
+              : '你的专属观测名片与主页已生成，现在可以直接浏览公开主页，或立即开启所见即所得展台装修。'}
+        </p>
+        <div class="pps-top-actions">
+          <a class="pps-btn pps-btn--primary" data-ob-view-link href={`/${locale}/u/`}>{obCopy.viewMyProfile}</a>
+          <a class="pps-btn" href={`/${locale}/account/#showcase`}>{obCopy.customizeShowcases}</a>
+        </div>
+      </div>
+    </div>
+
+    <footer class="obs-onboard-foot">
+      <button type="button" class="pps-btn" data-ob-prev hidden>{obCopy.prev}</button>
+      <div class="pps-top-actions">
+        <button type="button" class="pps-btn pps-btn--primary" data-ob-next>{obCopy.next}</button>
+        <button type="button" class="pps-btn pps-btn--primary" data-ob-finish hidden>{obCopy.finish}</button>
+        <button type="button" class="pps-btn" data-ob-close hidden>{obCopy.close}</button>
+      </div>
+    </footer>
+  </div>
+</dialog>

@@ -22,5 +22,6 @@ export const siteFeatures=[
  {id:'passport',group:'labs',path:'/labs/passport/',beta:true,title:passportFeatureTitle,summary:passportFeatureSummary},
  {id:'daily',group:'labs',path:'/labs/daily/',beta:true,title:dailyChallengeTitle,summary:dailyChallengeSummary},
  {id:'nearby',group:'labs',path:'/nearby/',beta:true,title:text('观测地图','Observer map','観測マップ'),summary:text('查找地区同好群与线下活动，或在地图上看到附近的观测者','Find regional fan groups and offline events, or see nearby observers on a map','地域のファングループやオフラインイベントを探し、近くの観測者を地図で見つける')},
+ {id:'profiles',group:'labs',path:'/u/',beta:true,title:text('观测者主页','Observer Profiles','観測者プロフィール'),summary:text('凭 6 位观测号或 @用户名串门拜访，欣赏同好的展示架与公开歌单','Visit fellow observers by 6-digit Observer ID or @username','6桁の観測者番号や @ユーザー名 で他の観測者のショーケースを訪問')},
 ];
 export function featuresFor(locale,group){const companionLocale=locale.startsWith('zh')?'zh':locale;return siteFeatures.filter(item=>!group||item.group===group).map(item=>({...item,title:resolveLocaleCopy(item.title,locale),summary:resolveLocaleCopy(item.summary,locale),href:item.id==='chat'?`${item.path.replace(/\/$/,'')}/${companionLocale}/`:item.path.startsWith('https:')?item.path:`/${locale}${item.path}`}));}
