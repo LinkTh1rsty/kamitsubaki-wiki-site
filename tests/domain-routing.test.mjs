@@ -126,3 +126,58 @@ test('languageSwitcher records kwiki_locale cookie when clicking a language choi
     dom.window.close();
   }
 });
+
+test('Pages Function functions/index.js handles / including query params with edge 302 negotiation', async () => {
+  const routes = JSON.parse(await readFile(new URL('../public/_routes.json', import.meta.url), 'utf8'));
+  assert.ok(routes.include.includes('/'));
+
+  const fn = await import('../functions/index.js');
+  const makeReq = (url, { method = 'GET', acceptLanguage, cookie, country } = {}) => {
+    const headers = new Headers();
+    if (acceptLanguage !== undefined) headers.set('Accept-Language', acceptLanguage);
+    if (cookie !== undefined) headers.set('Cookie', cookie);
+    const req = new Request(url, { method, headers });
+    if (country !== undefined) Object.defineProperty(req, 'cf', { value: { country }, configurable: true });
+    return req;
+  };
+
+  const utmEn = fn.onRequestGet({
+    request: makeReq('https://kamitsubaki.wiki/?utm_source=x&utm_medium=social', {
+      acceptLanguage: 'en-US,en;q=0.9',
+    }),
+  });
+  assert.equal(utmEn.status, 302);
+  assert.equal(utmEn.headers.get('Location'), 'https://kamitsubaki.wiki/en/?utm_source=x&utm_medium=social');
+  assert.equal(utmEn.headers.get('Vary'), 'Accept-Language, Cookie');
+  assert.equal(utmEn.headers.get('Cache-Control'), 'private, no-store');
+
+  const jaHead = fn.onRequestHead({
+    request: makeReq('https://kamitsubaki.wiki/?ref=x', {
+      method: 'HEAD',
+      acceptLanguage: 'fr-FR,fr;q=0.9,ja;q=0.8,zh-CN;q=0.7',
+    }),
+  });
+  assert.equal(jaHead.status, 302);
+  assert.equal(jaHead.headers.get('Location'), 'https://kamitsubaki.wiki/ja/?ref=x');
+
+  const cookieOverride = fn.onRequestGet({
+    request: makeReq('https://kamitsubaki.wiki/?utm_source=x', {
+      acceptLanguage: 'en-US,en;q=0.9',
+      cookie: `${LOCALE_COOKIE_NAME}=zh-tw`,
+    }),
+  });
+  assert.equal(cookieOverride.headers.get('Location'), 'https://kamitsubaki.wiki/zh-tw/?utm_source=x');
+
+  const koFallback = fn.onRequestGet({
+    request: makeReq('https://kamitsubaki.wiki/', {
+      acceptLanguage: 'ko-KR,ko;q=0.9',
+      country: 'JP',
+    }),
+  });
+  assert.equal(koFallback.headers.get('Location'), 'https://kamitsubaki.wiki/en/');
+
+  const botJp = fn.onRequestGet({
+    request: makeReq('https://kamitsubaki.wiki/', { country: 'JP' }),
+  });
+  assert.equal(botJp.headers.get('Location'), 'https://kamitsubaki.wiki/ja/');
+});
