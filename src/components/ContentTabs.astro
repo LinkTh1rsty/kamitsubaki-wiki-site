@@ -47,11 +47,20 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-content-tabs]'))
   box-shadow:none;
   transition:color 150ms ease;
 }
-.content-tabs .workspace-button.dui-btn:hover,
+.content-tabs .workspace-button.dui-btn:hover{
+  color:var(--theme-fg);
+  background:var(--obs-surface-1,rgb(var(--theme-fg-rgb)/.04));
+  border-color:transparent;
+}
 .content-tabs .workspace-button.dui-btn[aria-selected=true]{
   color:var(--theme-fg);
-  background:transparent;
+  background:var(--obs-indicator-bg,var(--theme-panel-solid));
   border-color:transparent;
+  box-shadow:var(--obs-indicator-shadow,0 1px 4px rgb(0 0 0/.14));
+}
+.content-tabs[data-slider-ready] .workspace-button.dui-btn[aria-selected=true]{
+  background:transparent;
+  box-shadow:none;
 }
 [data-content-panel][hidden]{display:none!important}
 </style>

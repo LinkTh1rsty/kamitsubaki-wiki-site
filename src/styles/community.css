@@ -203,8 +203,18 @@
 .community-submission-kind { display: grid; gap: 7px; margin: 0; font: 500 13px/1.5 var(--font-sans); }
 .community-submission-kind > span { color: var(--ui-color-muted); }
 .community-apply-banner__help { margin: 0; padding-bottom: 4px; font: 12.5px/1.75 var(--font-sans); color: var(--ui-color-muted); }
-.community-apply-followup:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 22px; padding: 14px 18px; border: 1px solid var(--obs-border); border-radius: var(--obs-radius-card); background: var(--obs-surface-1); font: 13px/1.7 var(--font-sans); }
-.community-apply-followup p { margin: 0; }
+.community-apply-followup:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 0 0 22px; padding: 16px 18px; border: 1px solid var(--obs-border-strong); border-left: 3px solid var(--ui-color-success, var(--theme-accent-color)); border-radius: var(--obs-radius-card); background: color-mix(in srgb, var(--ui-color-success, var(--theme-accent-color)) 7%, var(--obs-surface-1)); box-shadow: var(--obs-card-shadow); font: 13px/1.7 var(--font-sans); }
+.community-apply-followup__info { display: grid; gap: 3px; flex: 1 1 240px; min-width: 0; }
+.community-apply-followup__info strong { font-size: 14.5px; font-weight: 600; color: var(--theme-fg); }
+.community-apply-followup__info small { font: 11.5px/1.4 var(--font-mono); color: var(--ui-color-muted); }
+.community-apply-followup__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.community-apply-followup p { margin: 2px 0 0; }
+.community-review-note-banner { display: grid; gap: 6px; margin: 0 0 18px; padding: 14px 18px; border: 1px solid color-mix(in srgb, var(--ui-color-warning) 45%, var(--obs-border)); border-left: 3px solid var(--ui-color-warning); border-radius: var(--obs-radius-card); background: color-mix(in srgb, var(--ui-color-warning) 8%, var(--obs-surface-1)); font: 13.5px/1.7 var(--font-sans); }
+.community-review-note-banner strong { font-size: 13.5px; font-weight: 600; color: var(--ui-color-warning); }
+.community-review-note-banner__body p { margin: 0; white-space: pre-wrap; }
+.community-review-note-banner__body p + p { margin-top: 6px; }
+.community-review-note-banner .own-review-inline-code { font: 12px/1.45 var(--font-mono); padding: 1px 6px; border-radius: 5px; border: 1px solid var(--obs-border); background: var(--obs-surface-2); }
+.community-review-note-banner .own-review-inline-link { color: var(--theme-accent-color); text-decoration: underline; text-underline-offset: 3px; word-break: break-all; }
 
 .community-editor { counter-reset: editor-step; display: grid; gap: 20px; min-width: 0; font: 14.5px/1.7 var(--font-sans); }
 .community-editor-notice {
@@ -307,8 +317,7 @@
 .community-editor [data-editor-status]:empty { display: none; }
 .community-editor [data-editor-status]:not(:empty) { display: flex; align-items: center; gap: 8px; padding: 10px 14px; margin: 0; border: 1px solid var(--obs-border); border-radius: var(--obs-radius-control); background: var(--obs-surface-1); font: 13px/1.7 var(--font-sans); color: var(--ui-color-muted); }
 .community-error-summary {
-  border: 1px solid color-mix(in oklab, var(--ui-color-error) 35%, var(--obs-border));
-  border-left: 3px solid var(--ui-color-error);
+  border: 1px solid color-mix(in oklab, var(--ui-color-error) 38%, var(--obs-border));
   border-radius: var(--obs-radius-control);
   padding: 12px 16px;
   background: color-mix(in oklab, var(--ui-color-error) 7%, var(--obs-surface-1));

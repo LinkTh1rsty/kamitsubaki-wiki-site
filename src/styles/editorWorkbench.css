@@ -43,7 +43,7 @@ html[data-theme='light'] .ve-workbench {
 }
 .ve-workbench label { font-size: 11px; gap: 5px; margin-bottom: 12px; }
 .ve-workbench label > span { display: inline; color: var(--ve-muted); }
-.ve-workbench input,
+.ve-workbench input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
 .ve-workbench select { min-height: 34px; padding: 5px 9px; font-size: 12px; background: var(--obs-surface-input, var(--ve-paper)); border-color: var(--ve-line); border-radius: var(--obs-radius-control, 8px); }
 .ve-workbench kbd { font: 11px var(--font-mono); color: var(--ve-muted); white-space: nowrap; }
 

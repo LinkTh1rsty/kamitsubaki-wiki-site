@@ -13,6 +13,7 @@ import SiteIntro from '../components/SiteIntro.astro';
 import fontZhUrl from '../styles/fonts-zh.css?url';
 import fontZhHantUrl from '../styles/fonts-zh-hant.css?url';
 import fontJaUrl from '../styles/fonts-ja.css?url';
+import montserratLatinFontUrl from '@fontsource-variable/montserrat/files/montserrat-latin-wght-normal.woff2?url';
 import katexCssUrl from 'katex/dist/katex.min.css?url';
 import {
   getLanguageTag,
@@ -20,6 +21,7 @@ import {
   resolveLocaleCopy,
 } from '../lib/i18n.mjs';
 import { absoluteUrl, buildSearchAlternates, buildPageStructuredData, serializeStructuredData } from '../lib/searchMetadata.mjs';
+import { isPreviewBuild, previewBannerCopy } from '../lib/previewMode.mjs';
 import { getLocalizedSite } from '../lib/homeData.mjs';
 import { uiTokensVersion } from '../lib/uiTokensVersion.mjs';
 import '../styles/global.css';
@@ -89,7 +91,11 @@ const pageImage = metadata.image;
 const pageImageUrl = pageImage ? absoluteUrl(pageImage, siteOrigin) : undefined;
 const searchAlternates = buildSearchAlternates(alternates, siteOrigin);
 const defaultAlternate = searchAlternates.find((alternate) => alternate.locale === 'zh');
-const robots = metadata.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+const isPreview = isPreviewBuild();
+const previewCopy = isPreview ? previewBannerCopy(lang) : null;
+const robots = isPreview
+  ? 'noindex, nofollow'
+  : (metadata.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
 const structuredData = buildPageStructuredData({
   title: pageTitle, description: pageDescription, url: canonicalUrl,
   image: pageImageUrl, imageAlt: metadata.imageAlt, locale: lang,
@@ -100,10 +106,16 @@ const siteContent = getLocalizedSite(siteEntries, lang);
 const aiChatCopy = siteContent?.aiChat;
 const socialContactCopy = siteContent?.socialContact;
 const liveEventsCopy = siteContent?.liveEvents;
+const publicApiOrigin = (
+  import.meta.env.PUBLIC_AI_OBSERVER_API_BASE ||
+  import.meta.env.PUBLIC_COMMUNITY_API_URL ||
+  import.meta.env.PUBLIC_GALLERY_API_URL ||
+  'https://api.kamitsubaki.wiki'
+).replace(/\/+$/, '');
 ---
 
 <!doctype html>
-<html lang={languageTag} class="scroll-smooth">
+<html lang={languageTag} data-preview-mode={isPreview ? 'true' : undefined}>
   <head>
     <meta charset="UTF-8" />
     <script is:inline>
@@ -187,6 +199,24 @@ const liveEventsCopy = siteContent?.liveEvents;
         document.documentElement.dataset.theme = theme;
         document.documentElement.dataset.interfaceAccent = interfaceAccent;
         document.documentElement.dataset.occasionPreference = occasionPreference;
+        document.documentElement.classList.toggle('dark', theme === 'dark');
+
+        try {
+          const hintRaw = window.localStorage.getItem('kamitsubaki-account-hint:v1');
+          if (hintRaw) {
+            const hint = JSON.parse(hintRaw);
+            if (hint && hint.signedIn === true && Date.now() - Number(hint.ts || 0) < 7 * 86400 * 1000) {
+              window.__KAMITSUBAKI_ACCOUNT_HINT__ = hint;
+              document.documentElement.dataset.accountSignedIn = 'true';
+              document.documentElement.dataset.accountAuthHint = 'user';
+            }
+          }
+        } catch {
+          // Ignore storage restrictions.
+        }
+        if (!document.documentElement.dataset.accountAuthHint) {
+          document.documentElement.dataset.accountAuthHint = 'checking';
+        }
 
         if (isLocalizedHome) {
           shouldPlayIntro = true;
@@ -201,10 +231,10 @@ const liveEventsCopy = siteContent?.liveEvents;
           if (shouldPlayIntro) document.documentElement.classList.add('site-intro-enabled');
         }
 
-        if (!shouldPlayIntro) document.documentElement.classList.add('site-page-transition-enabled');
         document.documentElement.classList.add('has-js');
       })();
     </script>
+    <link rel="preload" href={montserratLatinFontUrl} as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href={`/ui-tokens.css?v=${uiTokensVersion}`} />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>{pageTitle}</title>
@@ -242,22 +272,40 @@ const liveEventsCopy = siteContent?.liveEvents;
       <meta name="twitter:image:alt" content={metadata.imageAlt || pageTitle} />
     </>}
     <script type="application/ld+json" is:inline set:html={serializeStructuredData(structuredData)} />
-    {lang === 'zh' && <link rel="stylesheet" href={fontZhUrl} />}
-    {(lang === 'zh-tw' || lang === 'zh-hk') && <link rel="stylesheet" href={fontZhHantUrl} />}
-    {lang === 'ja' && <link rel="stylesheet" href={fontJaUrl} />}
-    {reading && <link rel="stylesheet" href={katexCssUrl} />}
+    {lang === 'zh' && <><link rel="stylesheet" href={fontZhUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontZhUrl} /></noscript></>}
+    {(lang === 'zh-tw' || lang === 'zh-hk') && <><link rel="stylesheet" href={fontZhHantUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontZhHantUrl} /></noscript></>}
+    {lang === 'ja' && <><link rel="stylesheet" href={fontJaUrl} media="print" onload="this.media='all'" /><noscript><link rel="stylesheet" href={fontJaUrl} /></noscript></>}
+    {reading && <link rel="stylesheet" href={katexCssUrl} media="print" onload="this.media='all'" />}
+    {!isPreview && (
+      <script type="speculationrules" is:inline>
+        {
+          "prefetch": [
+            {
+              "where": {
+                "and": [
+                  { "href_matches": "/*" },
+                  { "not": { "href_matches": "/api/*" } },
+                  { "not": { "href_matches": "/auth/*" } },
+                  { "not": { "href_matches": "/admin/*" } },
+                  { "not": { "href_matches": "/*/account*" } },
+                  { "not": { "href_matches": "/*/contribute/editor*" } },
+                  { "not": { "href_matches": "/*/articles/submit*" } },
+                  { "not": { "href_matches": "/*/gallery/manage*" } },
+                  { "not": { "href_matches": "/*/unsubscribe*" } },
+                  { "not": { "selector_matches": "[download], [target=_blank], [data-no-prefetch]" } }
+                ]
+              },
+              "eagerness": "moderate"
+            }
+          ]
+        }
+      </script>
+    )}
 
+    <slot name="head" />
   </head>
-  <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-locale={lang} data-katex-css={katexCssUrl}>
+  <body class:list={['antialiased font-sans selection:bg-white selection:text-black', { 'wiki-reading-page': reading, 'site-home': isLocalizedHome }]} id="body-wrap" data-locale={lang} data-public-api={publicApiOrigin} data-katex-css={katexCssUrl}>
     {isLocalizedHome && <SiteIntro locale={lang} />}
-    <div id="preloader" data-page-transition aria-hidden="true">
-      <div class="flex flex-col items-center">
-        <div class="preloader-line mb-4"></div>
-        <p class="animate-pulse font-mono text-[8px] tracking-[0.5em] text-white/50">
-          CONNECTING TO KAMITSUBAKI_CITY...
-        </p>
-      </div>
-    </div>
 
     <div class="noise-bg"></div>
 
@@ -265,9 +313,16 @@ const liveEventsCopy = siteContent?.liveEvents;
     <SupportDialog locale={lang} />
     <ObserverDashboard locale={lang} isHome={isLocalizedHome} aiCopy={aiChatCopy} socialCopy={socialContactCopy}/>
 
+    {isPreview && previewCopy && (
+      <aside class="wiki-preview-banner" data-preview-banner role="status">
+        <span class="wiki-preview-banner__badge">{previewCopy.badge}</span>
+        <span class="wiki-preview-banner__text">{previewCopy.message}</span>
+        <a class="wiki-preview-banner__link" href={`https://kamitsubaki.wiki${Astro.url.pathname}`} rel="noopener noreferrer">{previewCopy.liveLink}</a>
+      </aside>
+    )}
     <slot />
     <AccountChrome locale={lang} />
-    <NearbyPresence />
+    {!isPreview && <NearbyPresence />}
     <SiteSearch lang={lang} />
     <ObserverSidebar lang={lang} />
 
@@ -292,3 +347,11 @@ const liveEventsCopy = siteContent?.liveEvents;
 <script>
   document.addEventListener('error',event=>{const image=event.target;if(image instanceof HTMLImageElement&&image.closest('.wiki-speech-avatar'))image.hidden=true;},true);
 </script>
+{isPreview && (
+  <style is:global>
+    .wiki-preview-banner{position:sticky;top:0;z-index:10050;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;padding:7px 16px;border-bottom:1px solid var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.18));background:var(--theme-panel-solid,#141518);color:var(--theme-fg);font:12px/1.5 var(--font-sans)}
+    .wiki-preview-banner__badge{display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;border:1px solid var(--obs-border-strong,rgb(var(--theme-fg-rgb)/.25));background:var(--obs-surface-2,rgb(var(--theme-fg-rgb)/.08));font:600 11px/1.5 var(--font-mono)}
+    .wiki-preview-banner__text{color:var(--ui-color-muted)}
+    .wiki-preview-banner__link{color:var(--theme-fg);font-weight:600;text-decoration:underline;text-underline-offset:3px}
+  </style>
+)}

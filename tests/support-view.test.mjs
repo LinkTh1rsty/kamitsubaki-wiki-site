@@ -41,3 +41,23 @@ test('supporter cards retain tier labels alongside reviewed avatars, and embeddi
  const fallback=renderSupportData(data,copy,'zh').wall;
  assert.doesNotMatch(fallback,/untrusted\.example/);assert.match(fallback,/support-wall__avatar/);assert.match(fallback,/观测者花组/);
 });
+
+test('support view renders observer messages safely, tier filters, contributor badge, and graceful empty cost/report states',()=>{
+ const data=payload().data;
+ data.costs=[{name:t('Hosting'),description:t('Edge & domain'),annualEstimate:null}];
+ data.annualReports=[{year:2026,currency:'CNY',received:null,spent:null,asOf:null,note:null,reportUrl:null,entries:[]}];
+ data.sponsors=[
+  {name:'Alice',public:true,tier:'kaf',message:'保持热爱 <script>alert(1)</script>',hasWikiAccount:true},
+  {name:'Bob',public:true,tier:'rim',message:''},
+  {name:'Cara',public:true,tier:'koko',pinned:true},
+ ];
+ assert.equal(validSupportPayload({data}),true);
+ const view=renderSupportData(data,copy,'zh');
+ assert.match(view.costs,/support-cost-cards/);
+ assert.match(view.reports,/support-report__pending-banner/);
+ assert.match(view.wall,/support-wall__filters/);
+ assert.match(view.wall,/data-wall-tier="kaf"/);
+ assert.match(view.wall,/support-wall__wiki-chip/);
+ assert.match(view.wall,/保持热爱 &lt;script&gt;/);
+ assert.doesNotMatch(view.wall,/<script>/);
+});

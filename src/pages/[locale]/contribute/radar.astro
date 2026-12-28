@@ -27,7 +27,7 @@ const filters = [
 ];
 ---
 
-<WorkspaceLayout locale={locale} title={c.title} intro={c.intro} path="/contribute/radar/" width="wide" backHref={`/${locale}/contribute/`} backLabel={c.back}>
+<WorkspaceLayout locale={locale} title={c.title} intro={c.intro} eyebrow="CONTRIBUTE / COMPLETION RADAR" path="/contribute/radar/" width="wide" backHref={`/${locale}/contribute/`} backLabel={c.back}>
   <noscript><p>{c.noscript} <a href={`/${locale}/contribute/`}>{c.back}</a></p></noscript>
   <div class="completion-radar" data-radar data-locale={locale} data-copy={JSON.stringify({ ...c, types })}>
     <div data-radar-loading hidden><LoadingStatus label={c.loading}/></div>

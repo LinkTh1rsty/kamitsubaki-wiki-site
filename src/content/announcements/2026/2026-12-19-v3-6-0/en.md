@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.6.0: Observer Map & Regional Fan Groups — Observer Passport, Daily Challenge, Music Atlas, Rebuilt Docs Center & Unified Contribution Flow"
 summary: "Launches the Observer Map, Regional Fan Groups directory, and offline event map sync alongside Observer Passport, Daily Challenge, Completion Radar, Music Atlas, a rebuilt five-language Docs Center with Repo Wiki, 30 new official stub entries, and unified contribution notifications and review UI."
 order: -16
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---

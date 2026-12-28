@@ -4,8 +4,8 @@ chapter: "start"
 locale: "zh-hk"
 order: 1
 title: "選擇投稿與開始準備"
-summary: "四類投稿、站內與 GitHub 兩條路線，以及保存、審核和公開的完整步驟。"
-generatedFromHash: "dc484d7ef1e65291678f"
+summary: "七大站內共建通道、站內與 GitHub 兩條路線，以及保存、審核和公開的完整步驟。"
+generatedFromHash: "804b246834e63c26b317"
 generated: true
 generatedFrom: "zh"
 ---
@@ -14,7 +14,7 @@ generatedFrom: "zh"
 
 ## 先選擇任務
 
-在[參與共建](/zh-hk/contribute/)選擇：修改或新建**百科詞條**、撰寫**文章**、[上傳獨立照片或設定組](/zh-hk/gallery/manage/)，或[投稿時間軸事件](/zh-hk/chronicle/submit/)。詞條與時間軸由 GitHub PR 承載提案；文章可保存雲端草稿；圖庫圖片先私有暫存，再逐圖提交審核。人物、圖片類型和設定組可以暫不填寫，公開後再提出分類建議。投稿需要登錄，公開前由維護者審核；各自的保存狀態與公開條件不同。
+在[參與共建](/zh-hk/contribute/)可選擇七項任務：從[觀測補完錄](/zh-hk/contribute/radar/)領取缺項、修改或新建**百科詞條**、撰寫**文章**、[上傳獨立照片或設定組](/zh-hk/gallery/manage/)、[投稿時間軸事件](/zh-hk/chronicle/submit/)、[發起觀測者企劃](/zh-hk/community/activities/apply/)，或[登記地區同好羣](/zh-hk/community/groups/apply/)。詞條與時間軸由 GitHub PR 承載提案；文章支持雲端草稿；圖庫圖片先私有暫存，再逐圖提交審核。投稿需要登錄，公開前由維護者審核，全部進度均在統一審核時間軸中實時可見。
 
 ## 開始前核對
 

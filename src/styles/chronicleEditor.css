@@ -4,8 +4,7 @@
   min-height: 44px;
   padding: 12px 16px;
   margin: 0 0 22px;
-  border: 1px solid var(--obs-border);
-  border-left: 3px solid var(--theme-accent-color);
+  border: 1px solid var(--obs-border-strong);
   border-radius: var(--obs-radius-card);
   background: var(--obs-surface-1);
   font: 12.5px/1.7 var(--font-sans);
@@ -57,9 +56,10 @@
   box-shadow: var(--obs-card-shadow);
 }
 .chronicle-editor-layout h2 { font: 500 22px/1.45 var(--font-serif); margin: 0 0 14px; }
-.chronicle-editor-layout form p { font: 12.5px/1.8 var(--font-sans); color: var(--ui-color-muted); }
+.chronicle-editor-layout form p { margin: 8px 0 0; font: 12.5px/1.8 var(--font-sans); color: var(--ui-color-muted); }
+.chronicle-editor-layout form p:empty { display: none; }
 .chronicle-editor-layout label { display: grid; gap: 6px; margin: 12px 0; font: 500 12px/1.5 var(--font-sans); color: var(--ui-color-muted); }
-.chronicle-editor-layout input:not([type='checkbox']),
+.chronicle-editor-layout input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
 .chronicle-editor-layout textarea,
 .chronicle-editor-layout select {
   width: 100%;

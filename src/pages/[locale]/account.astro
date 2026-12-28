@@ -10,6 +10,7 @@ import WorkspaceHeader from '../../components/WorkspaceHeader.astro';
 import {accountWorkspaceCopy} from '../../lib/accountWorkspaceCopy.mjs';
 import AppearanceControls from '../../components/AppearanceControls.astro';
 import AccountSections from '../../components/AccountSections.astro';
+import CreatorCenterPanel from '../../components/CreatorCenterPanel.astro';
 import {getBuildCollection as getCollection} from '../../lib/contentAuditContext';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteNav from '../../components/SiteNav.astro';
@@ -22,11 +23,68 @@ import {editorEnabled} from '../../lib/editorConfig.mjs';
 import {accountCopy} from '../../lib/accountCopy.mjs';
 import {labsCopy} from '../../lib/labsCopy.mjs';
 import '../../styles/account.css';
+import '../../styles/creatorWorkspace.css';
 import '../../styles/labs.css';
+import '../../styles/siteNotifications.css';
 export function getStaticPaths(){return supportedLocales.map(locale=>({params:{locale}}));}
 const locale=Astro.params.locale||'zh', c=accountCopy(locale), site=getLocalizedSite(await getCollection('site'),locale);
 const ui=accountWorkspaceCopy(locale);
 const libraryCopy={...labsCopy(locale),savedLocal:c.library,storageNote:c.privacy};
+const gateFeatures = locale === 'ja'
+  ? [
+      {num:'01', title:'投稿・審査の同期', note:'項目・記事・ギャラリー・年表の下書きと審査コメントをクラウドで管理。'},
+      {num:'02', title:'クロスデバイス保存', note:'お気に入りの作品やリストを端末間で安全に同期。'},
+      {num:'03', title:'AI 観測端末と連携', note:'Wiki と AI 観測研究台を単一アカウントでシームレスに利用。'},
+    ]
+  : locale === 'en'
+    ? [
+        {num:'01', title:'Synced contributions', note:'Save drafts and follow editorial reviews for entries, articles, gallery sets, and timelines.'},
+        {num:'02', title:'Cross-device library', note:'Keep your private bookmarks and custom lists synced across every browser.'},
+        {num:'03', title:'Unified Observatory ID', note:'One account shared seamlessly across KAMITSUBAKI Wiki and the AI Observer Studio.'},
+      ]
+    : [
+        {num:'01', title:'创作与审稿同步', note:'词条、文章、图库与时间轴草稿云端留存，实时跟进编辑审稿反馈。'},
+        {num:'02', title:'跨设备私密收藏', note:'喜欢的作品、条目与自定义清单加密同步，换设备也能接着看。'},
+        {num:'03', title:'观测站全生态通行', note:'一个账号打通百科主站与 AI 观测研究台，支持 Passkey 无密码快捷登录。'},
+      ];
+const shortcutCopy = resolveLocaleCopy({
+  zh: {
+    heading: '快捷入口',
+    reviews: '我的审核记录与讨论',
+    profile: '个人资料与头像',
+    security: '登录方式与设备安全',
+    appearance: '主题与配色偏好',
+    passport: '观测者护照',
+    dangerKicker: 'DANGER ZONE',
+    dangerTitle: '删除账号',
+    securityAction: '打开账号安全中心',
+    securitySummary: '在这里集中管理登录密码、Passkey 通行密钥、两步验证、关联第三方账号、活跃设备会话与安全日志。',
+  },
+  en: {
+    heading: 'Quick access',
+    reviews: 'My reviews & feedback',
+    profile: 'Profile & avatar',
+    security: 'Sign-in & device security',
+    appearance: 'Theme & interface color',
+    passport: 'Observer passport',
+    dangerKicker: 'DANGER ZONE',
+    dangerTitle: 'Delete account',
+    securityAction: 'Open security center',
+    securitySummary: 'Manage your password, Passkeys, two-factor authentication, linked OAuth providers, active sessions, and audit logs right here.',
+  },
+  ja: {
+    heading: 'クイックアクセス',
+    reviews: '審査記録と議論を見る',
+    profile: 'プロフィール・アイコン',
+    security: 'ログイン方法と端末の安全',
+    appearance: 'テーマ・配色設定',
+    passport: '観測者パスポート',
+    dangerKicker: 'DANGER ZONE',
+    dangerTitle: 'アカウント削除',
+    securityAction: 'セキュリティセンターを開く',
+    securitySummary: 'パスワード、パスキー、二段階認証、連携サービス、アクティブなセッション、セキュリティ履歴をここでまとめて管理できます。',
+  },
+}, locale);
 const cloudmailUi = locale === 'ja'
   ? {
       kicker: 'TEAM MAIL / CLOUDMAIL',
@@ -61,47 +119,367 @@ const cloudmailUi = locale === 'ja'
   <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,'/account/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
   <WorkspaceShell width="wide" class="account-shell" data-account-page data-summary-error={ui.summaryError}>
     <WorkspaceHeader title={c.title} intro={ui.intro} eyebrow="MY OBSERVATORY" backHref={`/${locale}/`} backLabel={pageLabels(locale).home}>
-      <WorkspaceButton tone="quiet" href={`/${locale}/labs/passport/`}>{resolveLocaleCopy(passportFeatureTitle,locale)} <Icon name="arrow-right" /></WorkspaceButton>
+      <WorkspaceButton tone="quiet" href={`/${locale}/labs/passport/`}>{resolveLocaleCopy(passportFeatureTitle,locale)} <Icon name="arrow-right" size={15} /></WorkspaceButton>
       <Fragment slot="status"><p data-account-action-status role="status"></p><WorkspaceButton type="submit" class="account-button" data-account-reload hidden>{c.reloadAccount}</WorkspaceButton></Fragment>
     </WorkspaceHeader>
     <noscript>{c.javascript}</noscript>
-    <section class="account-gate account-surface" data-account-gate><header class="account-panel-heading"><span class="account-kicker">ACCOUNT / ACCESS</span><h2 data-account-gate-title>{c.loginTitle}</h2><p>{c.loginNote}</p></header><WorkspaceButton type="submit" tone="primary" class="account-button account-primary" data-account-login>{c.login}</WorkspaceButton><WorkspaceButton data-account-retry hidden>{ui.retry}</WorkspaceButton></section>
-    <div class="account-workspace" data-account-workspace hidden><AccountSections locale={locale}/><div class="account-panels">
-    <section data-account-panel="overview" class="account-section account-overview">
-      <header class="account-home-header"><div><p class="account-kicker">{c.title}</p><h2 class="account-overview-identity" data-account-identity data-guest-title={ui.welcome}>{ui.welcome}</h2><p class="account-note">{ui.welcomeNote}</p></div><div class="account-home-header-actions"><a class="account-overview-primary" href={`/${locale}/contribute/`}>{ui.newSubmission}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a><a class="account-overview-secondary" href={`/${locale}/account/creator/`}>{ui.openCreator}<span aria-hidden="true"><Icon name="arrow-right" /></span></a></div></header>
-      <section class="account-overview-guest" data-account-overview-guest data-checking-title={ui.checkingTitle} data-checking-note={ui.checkingNote} data-unavailable-title={ui.unavailableTitle} data-unavailable-note={ui.unavailableNote} data-guest-eyebrow={ui.guestEyebrow} data-guest-title={ui.guestTitle} data-guest-note={ui.guestNote}><div><span class="account-kicker" data-guest-eyebrow>{ui.guestEyebrow}</span><h3 data-guest-title><LoadingStatus label={ui.checkingTitle}/></h3><p data-guest-note></p></div><div class="account-guest-actions"><WorkspaceButton tone="primary" type="button" class="account-button account-primary" data-account-login>{ui.guestAction} <Icon name="arrow-right" /></WorkspaceButton><WorkspaceButton type="button" class="account-button" data-account-retry hidden>{ui.retry}</WorkspaceButton></div></section>
-      <div class="account-home-grid">
-        <section class="account-home-work"><span class="account-kicker">01 / {ui.workArea}</span><h3>{ui.creator}</h3><p>{ui.writeNote}</p>
-          <div class="account-overview-progress" data-account-overview-progress hidden>
-            <a href={`/${locale}/account/creator/?state=attention`}><span>{ui.attention}</span><strong data-account-summary="attention">—</strong></a>
-            <a href={`/${locale}/account/creator/?state=draft`}><span>{ui.draft}</span><strong data-account-summary="draft">—</strong></a>
-            <a href={`/${locale}/account/creator/?state=review`}><span>{ui.review}</span><strong data-account-summary="review">—</strong></a>
+
+    <section class="account-loading-shell" data-account-loading-shell aria-busy="true" aria-label={c.checking}>
+      <aside class="account-loading-rail" aria-hidden="true">
+        <div class="dui-skeleton h-4 w-20 rounded"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-full rounded-lg"></div>
+        <div class="dui-skeleton h-9 w-5/6 rounded-lg"></div>
+      </aside>
+      <div class="account-loading-main" aria-hidden="true">
+        <div class="account-loading-card">
+          <div class="dui-skeleton h-3 w-28 rounded"></div>
+          <div class="dui-skeleton h-7 w-48 rounded mt-3"></div>
+          <div class="dui-skeleton h-4 w-80 max-w-full rounded mt-3"></div>
+        </div>
+        <div class="account-loading-grid">
+          <div class="account-loading-card">
+            <div class="dui-skeleton h-3 w-24 rounded"></div>
+            <div class="dui-skeleton h-5 w-36 rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-full rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-2/3 rounded mt-2"></div>
           </div>
-          <p class="account-overview-summary-status" data-account-overview-summary-status role="status"></p>
-          <div class="account-home-actions"><a href={`/${locale}/account/creator/`}>{ui.openCreator}<span aria-hidden="true"><Icon name="arrow-right" /></span></a></div>
-        </section>
-        <section class="account-home-library"><span class="account-kicker">02 / {ui.saved}</span><h3>{c.library}</h3><p>{ui.savedNote}</p><div data-account-recent data-empty-label={ui.empty}><p>{ui.empty}</p></div><a class="account-home-library-link" href="#library">{ui.open}<span aria-hidden="true"><Icon name="arrow-right" /></span></a></section>
+          <div class="account-loading-card">
+            <div class="dui-skeleton h-3 w-24 rounded"></div>
+            <div class="dui-skeleton h-5 w-36 rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-full rounded mt-3"></div>
+            <div class="dui-skeleton h-4 w-3/4 rounded mt-2"></div>
+          </div>
+        </div>
       </div>
     </section>
-    <section data-account-panel="appearance" class="account-section account-surface" hidden><header class="account-panel-heading"><span class="account-kicker">APPEARANCE</span><h2>{ui.appearance}</h2><p>{ui.settingsNote}</p></header><AppearanceControls locale={locale}/></section>
 
-    <section data-account-panel="library" class="account-section account-surface account-library-panel" hidden><header class="account-panel-heading"><span class="account-kicker">LIBRARY</span><h2>{c.library}</h2><p>{ui.savedNote}</p></header><p class="account-note">{c.privacy}</p><div data-account-library data-copy={JSON.stringify(libraryCopy)}><LibraryPanel copy={libraryCopy} locale={locale}/></div></section>
-    <section class="account-section" data-account-panel="library" data-account-member hidden><details><summary>{c.importTitle}</summary><p>{c.importNote}</p><WorkspaceButton type="submit" class="account-button" data-guest-preview>{c.preview}</WorkspaceButton><div data-guest-preview-result hidden><p data-guest-count></p><ul class="account-import-items" data-guest-items></ul><div class="account-actions"><WorkspaceButton type="submit" class="account-button" data-guest-merge>{c.merge}</WorkspaceButton><WorkspaceButton type="submit" class="account-button" data-guest-cancel>{c.importCancel}</WorkspaceButton></div></div></details></section>
+    <section class="account-gate account-surface" data-account-gate hidden>
+      <div class="account-gate-lead">
+        <header class="account-panel-heading">
+          <span class="account-kicker">ACCOUNT / ACCESS</span>
+          <h2 data-account-gate-title>{c.loginTitle}</h2>
+          <p>{c.loginNote}</p>
+        </header>
+        <div class="account-gate-actions">
+          <WorkspaceButton type="submit" tone="primary" class="account-button account-primary" data-account-login>{c.login} <Icon name="arrow-right" size={15} /></WorkspaceButton>
+          <WorkspaceButton data-account-retry hidden>{ui.retry}</WorkspaceButton>
+          <a class="account-gate-secondary" href={`/${locale}/explore/`}>{c.browse} <Icon name="arrow-up-right" size={14} /></a>
+        </div>
+      </div>
+      <div class="account-gate-features" aria-hidden="true">
+        {gateFeatures.map(item => (
+          <div class="account-gate-feature">
+            <span class="account-kicker">{item.num}</span>
+            <strong>{item.title}</strong>
+            <p>{item.note}</p>
+          </div>
+        ))}
+      </div>
+    </section>
 
-    <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden><header class="account-panel-heading"><span class="account-kicker">01 / PROFILE</span><h2>{c.profile}</h2><p>{ui.profileNote}</p></header><div data-profile-component></div><p data-profile-status role="status"></p></section>
-    <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden><header class="account-panel-heading"><span class="account-kicker">02 / SECURITY</span><h2>{ui.security}</h2><p>{ui.securityNote}</p></header><div class="account-actions"><a class="account-overview-secondary" style="max-width:260px" data-account-security href="#security">{ui.security}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a></div></section>
-    <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden><header class="account-panel-heading"><span class="account-kicker">03 / BENEFITS</span><h2>{benefitsCopy(locale).title}</h2><p>{benefitsCopy(locale).intro}</p></header><div data-account-benefits><WorkspaceButton type="button" data-benefit-refresh>{benefitsCopy(locale).refresh}</WorkspaceButton><p data-benefit-status role="status"></p><div data-benefit-view></div></div></section>
-    <section data-account-panel="profile" class="account-section account-surface" data-account-member data-account-cloudmail hidden><header class="account-panel-heading"><span class="account-kicker">{cloudmailUi.kicker}</span><h2>{cloudmailUi.title}</h2><p>{cloudmailUi.intro}</p></header><ul class="account-cloudmail-list" data-account-cloudmail-list data-copy-label={cloudmailUi.copy} data-copied-label={cloudmailUi.copied} data-note-fallback={cloudmailUi.noteFallback}></ul><div class="account-actions"><a class="account-overview-secondary" style="max-width:260px" data-account-cloudmail-portal href="#" target="_blank" rel="noopener noreferrer" hidden>{cloudmailUi.openPortal}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></a></div><p data-account-cloudmail-status role="status"></p></section>
-    <section data-account-panel="profile" class="account-section account-surface" data-account-member hidden><header class="account-panel-heading"><span class="account-kicker">04 / DATA</span><h2>{c.data}</h2></header><p>{c.exportNote}</p><div class="account-actions"><WorkspaceButton type="submit" class="account-button" data-account-export>{c.export}</WorkspaceButton><WorkspaceButton type="submit" class="account-button" data-ai-export>{c.exportAI}</WorkspaceButton></div><details class="account-delete"><summary>{c.requestDelete}</summary><p>{c.deleteNote}</p><form data-deletion-form><label>{c.deleteConfirm}<WorkspaceControl name="confirmation" required pattern="DELETE" autocomplete="off"/></label><WorkspaceButton class="account-button" type="submit">{c.requestDelete}</WorkspaceButton></form></details><p data-deletion-status role="status"></p><WorkspaceButton type="submit" class="account-button" data-deletion-cancel hidden>{c.cancelDelete}</WorkspaceButton><p data-data-status role="status"></p></section>
-    </div></div>
+    <div class="account-workspace" data-account-workspace hidden>
+      <AccountSections locale={locale}/>
+      <div class="account-panels">
+        <section class="account-section account-surface account-member-loading" data-account-member-loading aria-busy="true" hidden>
+          <div class="dui-skeleton h-3 w-28 rounded"></div>
+          <div class="dui-skeleton h-6 w-48 rounded mt-3"></div>
+          <div class="dui-skeleton h-4 w-96 max-w-full rounded mt-3"></div>
+          <div class="dui-skeleton h-28 w-full rounded-xl mt-6"></div>
+          <div class="dui-skeleton h-20 w-full rounded-xl mt-4"></div>
+        </section>
+        <section data-account-panel="overview" class="account-section account-overview">
+          <header class="account-home-header">
+            <div class="account-home-identity-wrap">
+              <p class="account-kicker">OBSERVER PROFILE</p>
+              <h2 class="account-overview-identity" data-account-identity data-guest-title={ui.welcome}>{ui.welcome}</h2>
+              <div class="account-overview-badges" data-account-overview-badges hidden></div>
+              <p class="account-note" data-account-overview-bio data-default-note={ui.welcomeNote}>{ui.welcomeNote}</p>
+            </div>
+            <div class="account-home-header-actions">
+              <a class="account-overview-primary" href={`/${locale}/contribute/`}><span>{ui.newSubmission}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+              <a class="account-overview-secondary" href="#profile"><span>{shortcutCopy.profile}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+            </div>
+          </header>
+
+          <section class="account-overview-guest" data-account-overview-guest data-checking-title={ui.checkingTitle} data-checking-note={ui.checkingNote} data-unavailable-title={ui.unavailableTitle} data-unavailable-note={ui.unavailableNote} data-guest-eyebrow={ui.guestEyebrow} data-guest-title={ui.guestTitle} data-guest-note={ui.guestNote}>
+            <div>
+              <span class="account-kicker" data-guest-eyebrow>{ui.guestEyebrow}</span>
+              <h3 data-guest-title><LoadingStatus label={ui.checkingTitle}/></h3>
+              <p data-guest-note></p>
+            </div>
+            <div class="account-guest-actions">
+              <WorkspaceButton tone="primary" type="button" class="account-button account-primary" data-account-login>{ui.guestAction} <Icon name="arrow-right" size={15} /></WorkspaceButton>
+              <WorkspaceButton type="button" class="account-button" data-account-retry hidden>{ui.retry}</WorkspaceButton>
+            </div>
+          </section>
+
+          <div class="account-home-grid">
+            <section class="account-home-work">
+              <span class="account-kicker">01 / {ui.workArea}</span>
+              <h3>{ui.creator}</h3>
+              <p>{ui.writeNote}</p>
+              <div class="account-overview-progress" data-account-overview-progress hidden>
+                <a href="?state=attention#creator"><span>{ui.attention}</span><strong data-account-summary="attention">—</strong></a>
+                <a href="?state=draft#creator"><span>{ui.draft}</span><strong data-account-summary="draft">—</strong></a>
+                <a href="?state=review#creator"><span>{ui.review}</span><strong data-account-summary="review">—</strong></a>
+              </div>
+              <p class="account-overview-summary-status" data-account-overview-summary-status role="status"></p>
+              <div class="account-home-actions">
+                <a href="#creator"><span>{ui.openCreator}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+                <a href={`/${locale}/contribute/review/`}><span>{shortcutCopy.reviews}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+              </div>
+            </section>
+            <section class="account-home-library">
+              <span class="account-kicker">02 / {ui.saved}</span>
+              <h3>{c.library}</h3>
+              <p>{ui.savedNote}</p>
+              <div data-account-recent data-empty-label={ui.empty}><p>{ui.empty}</p></div>
+              <a class="account-home-library-link" href="#library"><span>{ui.open}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+            </section>
+          </div>
+
+          <section class="account-home-shortcuts" aria-label={shortcutCopy.heading}>
+            <span class="account-kicker">03 / {shortcutCopy.heading}</span>
+            <div class="account-shortcuts-grid">
+              <a href={`/${locale}/contribute/review/`}><Icon name="message-circle" size={16} /><span>{shortcutCopy.reviews}</span><Icon name="arrow-up-right" size={14} class="shortcut-arrow" /></a>
+              <a href="#profile"><Icon name="user-round" size={16} /><span>{shortcutCopy.profile}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>
+              <a href="#security"><Icon name="link" size={16} /><span>{shortcutCopy.security}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>
+              <a href="#appearance"><Icon name="sliders-horizontal" size={16} /><span>{shortcutCopy.appearance}</span><Icon name="arrow-right" size={14} class="shortcut-arrow" /></a>
+              <a href={`/${locale}/labs/passport/`}><Icon name="sparkles" size={16} /><span>{shortcutCopy.passport}</span><Icon name="arrow-up-right" size={14} class="shortcut-arrow" /></a>
+            </div>
+          </section>
+        </section>
+
+        <section data-account-panel="notifications" class="account-section account-surface" data-account-member data-locale={locale} hidden>
+          <header class="account-panel-heading">
+            <span class="account-kicker">NOTIFICATIONS / PREFERENCES</span>
+            <h2>{locale === 'en' ? 'Notification Center & Mail Preferences' : locale === 'ja' ? '通知センター・メール設定' : '通知中心与邮件偏好'}</h2>
+            <p>{locale === 'en' ? 'View submission reviews, replies, and site announcements. Control in-app, email, and browser desktop notifications per category.' : locale === 'ja' ? '投稿の審査状況や返信、重要なお知らせを確認し、カテゴリごとに受信チャネルを細かく設定できます。' : '查看投稿审核进展、讨论回复与站内重要公告，并按分类精细管理站内、系统邮件与浏览器桌面推送偏好。'}</p>
+          </header>
+
+          <div class="acct-notif-alert" data-acct-notif-suppression hidden>
+            <div>
+              <strong>{locale === 'en' ? 'Notification emails paused due to bounce' : locale === 'ja' ? 'バウンス検出により通知メールが一時停止中です' : '你的邮箱近期触发过退信，站内通知邮件已自动暂停'}</strong>
+              <div class="acct-notif-alert__detail">{locale === 'en' ? 'Security verification codes are unaffected. Re-verify or update your email in Security to restore delivery immediately.' : locale === 'ja' ? 'セキュリティ認証コードには影響しません。セキュリティ設定でメールアドレスを再確認すると自動復旧します。' : '账号安全验证码不受影响；前往「账号安全」重新验证或更换邮箱后将自动解除暂停。'}</div>
+            </div>
+            <a class="account-overview-secondary" href="#security">{locale === 'en' ? 'Go to Security' : locale === 'ja' ? 'セキュリティ設定へ' : '前往账号安全'}</a>
+          </div>
+
+          <div class="acct-notif-stats" aria-label={locale === 'en' ? 'Notification summary' : '通知概览'}>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'UNREAD' : locale === 'ja' ? '未読' : '未读通知'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="unread">—</strong>
+            </div>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'RECENT' : locale === 'ja' ? '通知総数' : '近期记录'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="total">—</strong>
+            </div>
+            <div class="acct-notif-stat">
+              <span class="acct-notif-stat__label">{locale === 'en' ? 'EMAIL HEALTH' : locale === 'ja' ? 'メール配信' : '邮箱投递'}</span>
+              <strong class="acct-notif-stat__value" data-acct-notif-stat="mail">—</strong>
+            </div>
+          </div>
+
+          <div class="acct-notif-toolbar">
+            <div class="acct-notif-pills" role="group" aria-label={locale === 'en' ? 'Filter notifications' : '通知筛选'}>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="all" aria-pressed="true">{locale === 'en' ? 'All' : locale === 'ja' ? 'すべて' : '全部通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="unread" aria-pressed="false">{locale === 'en' ? 'Unread' : locale === 'ja' ? '未読' : '仅未读'}</WorkspaceButton>
+              <WorkspaceButton type="button" tone="quiet" class="acct-notif-pill" data-acct-notif-filter="archived" aria-pressed="false">{locale === 'en' ? 'Archived' : locale === 'ja' ? 'アーカイブ' : '已归档'}</WorkspaceButton>
+            </div>
+            <WorkspaceButton type="button" class="account-button" data-acct-notif-readall>{locale === 'en' ? 'Mark all read' : locale === 'ja' ? 'すべて既読' : '全部标为已读'}</WorkspaceButton>
+          </div>
+          <p class="account-inline-status" data-acct-notif-status role="status"></p>
+          <div class="acct-notif-list-shell" data-acct-notif-list></div>
+
+          <hr class="acct-notif-divider" />
+
+          <header class="account-panel-heading">
+            <span class="account-kicker">CHANNEL MATRIX / WEB PUSH</span>
+            <h3>{locale === 'en' ? 'Delivery Channels & Desktop Push' : locale === 'ja' ? '受信チャネル・デスクトップ通知' : '通知渠道矩阵与浏览器桌面推送'}</h3>
+            <p>{locale === 'en' ? 'Security verification codes and critical account alerts are always delivered regardless of these toggles.' : locale === 'ja' ? 'ログイン認証コードや重要なセキュリティ通知は設定に関わらず必ず送信されます。' : '账号验证码与高危安全告警始终强制送达，不受下方订阅开关影响。'}</p>
+          </header>
+
+          <div class="acct-notif-matrix-wrap">
+            <table class="acct-notif-matrix">
+              <thead>
+                <tr>
+                  <th>{locale === 'en' ? 'Category' : locale === 'ja' ? '通知カテゴリ' : '通知分类'}</th>
+                  <th>{locale === 'en' ? 'In-App' : locale === 'ja' ? 'サイト内' : '站内通知'}</th>
+                  <th>{locale === 'en' ? 'Email' : locale === 'ja' ? 'メール' : '系统邮件'}</th>
+                  <th>{locale === 'en' ? 'Push' : locale === 'ja' ? 'プッシュ' : '桌面推送'}</th>
+                </tr>
+              </thead>
+              <tbody data-acct-notif-matrix-body></tbody>
+            </table>
+          </div>
+
+          <div class="acct-notif-toolbar">
+            <label class="acct-notif-digest-label">
+              <span>{locale === 'en' ? 'Review mail delivery pace:' : locale === 'ja' ? '審査メール送信頻度：' : '审稿类邮件频率：'}</span>
+              <WorkspaceControl as="select" class="acct-notif-digest-select" data-acct-notif-digest>
+                <option value="batch">{locale === 'en' ? 'Smart 3-min digest (Recommended)' : locale === 'ja' ? '3分間まとめて送信（推奨）' : '智能 3 分钟防轰炸合并（推荐）'}</option>
+                <option value="instant">{locale === 'en' ? 'Instant per event' : locale === 'ja' ? '即時送信' : '每条立即单独发送'}</option>
+              </WorkspaceControl>
+            </label>
+            <div class="acct-notif-save-group">
+              <span class="acct-notif-dirty-hint" data-acct-notif-dirty hidden>{locale === 'en' ? 'Unsaved changes' : locale === 'ja' ? '未保存の変更があります' : '有未保存的更改'}</span>
+              <WorkspaceButton type="button" tone="primary" class="account-button account-primary" data-acct-notif-save-prefs>{locale === 'en' ? 'Save preferences' : locale === 'ja' ? '設定を保存' : '保存通知偏好'}</WorkspaceButton>
+            </div>
+          </div>
+          <p class="account-inline-status" data-acct-notif-pref-status role="status"></p>
+
+          <div class="acct-notif-push-box">
+            <div class="acct-notif-push-copy">
+              <strong>{locale === 'en' ? 'Browser Desktop Notifications (Web Push)' : locale === 'ja' ? 'ブラウザデスクトップ通知（Web Push）' : '浏览器桌面通知（Web Push）'}</strong>
+              <p class="account-inline-status" data-acct-push-status role="status"></p>
+            </div>
+            <div class="acct-notif-push-actions">
+              <WorkspaceButton type="button" class="account-button" data-acct-push-enable hidden>{locale === 'en' ? 'Enable on this device' : locale === 'ja' ? 'この端末でオン' : '开启本设备桌面通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" class="account-button" data-acct-push-disable hidden>{locale === 'en' ? 'Disable' : locale === 'ja' ? 'オフにする' : '关闭桌面通知'}</WorkspaceButton>
+              <WorkspaceButton type="button" class="account-button" data-acct-push-test hidden>{locale === 'en' ? 'Send test' : locale === 'ja' ? 'テスト送信' : '发送测试推送'}</WorkspaceButton>
+            </div>
+          </div>
+        </section>
+
+        <section data-account-panel="creator" class="account-section creator-page" data-account-member hidden>
+          <CreatorCenterPanel locale={locale} embedded/>
+        </section>
+
+        <section data-account-panel="appearance" class="account-section account-surface" hidden>
+          <header class="account-panel-heading">
+            <span class="account-kicker">APPEARANCE</span>
+            <h2>{ui.appearance}</h2>
+            <p>{ui.settingsNote}</p>
+          </header>
+          <AppearanceControls locale={locale}/>
+        </section>
+
+        <section data-account-panel="library" class="account-section account-surface account-library-panel" hidden>
+          <header class="account-panel-heading">
+            <span class="account-kicker">LIBRARY</span>
+            <h2>{c.library}</h2>
+            <p>{ui.savedNote}</p>
+          </header>
+          <p class="account-note">{c.privacy}</p>
+          <div data-account-library data-copy={JSON.stringify(libraryCopy)}><LibraryPanel copy={libraryCopy} locale={locale}/></div>
+        </section>
+        <section class="account-section account-surface account-import-card" data-account-panel="library" data-account-member hidden>
+          <details>
+            <summary>{c.importTitle}</summary>
+            <p class="account-note">{c.importNote}</p>
+            <WorkspaceButton type="submit" class="account-button" data-guest-preview>{c.preview}</WorkspaceButton>
+            <div data-guest-preview-result hidden>
+              <p data-guest-count></p>
+              <ul class="account-import-items" data-guest-items></ul>
+              <div class="account-actions">
+                <WorkspaceButton type="submit" class="account-button account-primary" data-guest-merge>{c.merge}</WorkspaceButton>
+                <WorkspaceButton type="submit" class="account-button" data-guest-cancel>{c.importCancel}</WorkspaceButton>
+              </div>
+            </div>
+          </details>
+        </section>
+
+        <div data-account-panel="profile" class="account-profile-shell" data-account-member hidden>
+          <div class="account-profile-subtabs" role="tablist" aria-label={c.profile} data-profile-subtabs>
+            <button type="button" role="tab" aria-selected="true" class="account-profile-subtab" data-profile-tab="basic">
+              <Icon name="user-round" size={14} />
+              <span>{locale === 'en' ? 'Profile & identity' : locale === 'ja' ? '基本プロフィール' : '基本资料与名片'}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="account-profile-subtab" data-profile-tab="benefits">
+              <Icon name="sparkles" size={14} />
+              <span>{benefitsCopy(locale).title}</span>
+            </button>
+            <button type="button" role="tab" aria-selected="false" class="account-profile-subtab" data-profile-tab="cloudmail" data-account-cloudmail-tab hidden>
+              <Icon name="mail" size={14} />
+              <span>{cloudmailUi.title}</span>
+            </button>
+          </div>
+
+          <section class="account-section account-profile-panel" data-profile-tab-panel="basic">
+            <div data-profile-component></div>
+            <p class="account-inline-status" data-profile-status role="status"></p>
+          </section>
+
+          <section class="account-section account-surface" data-profile-tab-panel="benefits" hidden>
+            <header class="account-panel-heading">
+              <span class="account-kicker">SUPPORTER BENEFITS</span>
+              <h2>{benefitsCopy(locale).title}</h2>
+              <p>{benefitsCopy(locale).intro}</p>
+            </header>
+            <div data-account-benefits>
+              <WorkspaceButton type="button" class="account-button" data-benefit-refresh>{benefitsCopy(locale).refresh}</WorkspaceButton>
+              <p data-benefit-status role="status"></p>
+              <div data-benefit-view></div>
+            </div>
+          </section>
+
+          <section class="account-section account-surface" data-profile-tab-panel="cloudmail" data-account-cloudmail hidden>
+            <header class="account-panel-heading">
+              <span class="account-kicker">{cloudmailUi.kicker}</span>
+              <h2>{cloudmailUi.title}</h2>
+              <p>{cloudmailUi.intro}</p>
+            </header>
+            <ul class="account-cloudmail-list" data-account-cloudmail-list data-copy-label={cloudmailUi.copy} data-copied-label={cloudmailUi.copied} data-note-fallback={cloudmailUi.noteFallback}></ul>
+            <div class="account-actions">
+              <a class="account-overview-secondary account-inline-cta" data-account-cloudmail-portal href="#" target="_blank" rel="noopener noreferrer" hidden><span>{cloudmailUi.openPortal}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
+            </div>
+            <p data-account-cloudmail-status role="status"></p>
+          </section>
+        </div>
+
+        <section data-account-panel="security" class="account-section account-security-panel" data-account-member hidden>
+          <header class="account-panel-heading account-security-heading">
+            <span class="account-kicker">ACCOUNT SECURITY</span>
+            <h2>{ui.security}</h2>
+            <p>{shortcutCopy.securitySummary}</p>
+          </header>
+          <div data-security-component></div>
+          <p class="account-inline-status" data-security-status role="status"></p>
+        </section>
+
+        <section data-account-panel="data" class="account-section account-surface" data-account-member hidden>
+          <header class="account-panel-heading">
+            <span class="account-kicker">DATA &amp; PRIVACY</span>
+            <h2>{c.data}</h2>
+            <p>{c.exportNote}</p>
+          </header>
+          <div class="account-actions">
+            <WorkspaceButton type="submit" class="account-button" data-account-export><Icon name="download" size={15} /> {c.export}</WorkspaceButton>
+            <WorkspaceButton type="submit" class="account-button" data-ai-export><Icon name="download" size={15} /> {c.exportAI}</WorkspaceButton>
+          </div>
+          <p class="account-inline-status" data-data-status role="status"></p>
+          <div class="account-danger-zone">
+            <span class="account-kicker account-kicker--danger">{shortcutCopy.dangerKicker}</span>
+            <details class="account-delete">
+              <summary>{c.requestDelete}</summary>
+              <p>{c.deleteNote}</p>
+              <form data-deletion-form>
+                <label>{c.deleteConfirm}<WorkspaceControl name="confirmation" required pattern="DELETE" autocomplete="off"/></label>
+                <label data-deletion-factor-field hidden>
+                  {locale==='en'?'Authenticator code or recovery code':locale==='ja'?'認証コードまたは復旧コード':'6 位验证器动态码或恢复码'}
+                  <WorkspaceControl name="factor" autocomplete="one-time-code" placeholder="000000 / XXXX-XXXX"/>
+                </label>
+                <WorkspaceButton class="account-button account-button--danger" type="submit">{c.requestDelete}</WorkspaceButton>
+              </form>
+            </details>
+            <p class="account-inline-status" data-deletion-status role="status"></p>
+            <WorkspaceButton type="submit" class="account-button" data-deletion-cancel hidden>{c.cancelDelete}</WorkspaceButton>
+          </div>
+        </section>
+      </div>
+    </div>
   </WorkspaceShell>
   <SiteFooter footer={site.footer}/>
 </BaseLayout>
 <script>
 import '../../scripts/accountNavigation.js';
+import '../../scripts/accountNotificationsPanel.js';
 import '../../scripts/accountBenefits.js';
 import '../../scripts/accountContributionBadge.js';
 import '../../scripts/accountOverview.js';
+import '../../scripts/creatorCenter.js';
 import {initializeAccountPage} from '../../scripts/accountPage.js';
 const start=()=>{try{initializeAccountPage();window.dispatchEvent(new Event('kamitsubaki-account-state'));}catch(error){console.error('Account workspace initialization failed',error);const status=document.querySelector('[data-account-action-status]'),guest=document.querySelector<HTMLElement>('[data-account-overview-guest]');if(status)status.textContent=[guest?.dataset.unavailableTitle,guest?.dataset.unavailableNote].filter(Boolean).join(' ')||'Account workspace unavailable. Refresh to retry.';}};
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();

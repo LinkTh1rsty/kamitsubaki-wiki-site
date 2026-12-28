@@ -129,12 +129,17 @@ export function collectContributionEvents(output, commitBaseUrl, { repository = 
 
   for (const chunk of chunks) {
     const lines = chunk.trim().split(/\r?\n/).filter(Boolean);
-    const [commitSha, authorName, authorEmail, committedAt, summary] = (lines.shift() || '').split('\x1f');
+    const [commitSha, authorName, authorEmail, committedAt, summary, wikiSubmission = '', wikiAuthor = ''] = (lines.shift() || '').split('\x1f');
     if (!commitSha || !committedAt) {
       continue;
     }
+    // Commits created by the in-site editor carry a Wiki-Submission trailer and are attributed
+    // authoritatively via D1 editor_submissions (preventing bot/token misattribution or double counting).
+    if (String(wikiSubmission || '').trim()) {
+      continue;
+    }
 
-    const author = contributorFromAuthor(authorName, authorEmail);
+    const author = contributorFromAuthor(String(wikiAuthor || '').trim() || authorName, authorEmail);
     for (const path of lines) {
       const parsed = parseContributionPath(path, { repository });
       if (!parsed) {

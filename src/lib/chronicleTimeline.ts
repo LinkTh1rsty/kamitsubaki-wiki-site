@@ -188,4 +188,40 @@ export function initTimeline(){
  addEventListener('popstate',restore);addEventListener('hashchange',restore);
  new ResizeObserver(()=>{if(previousWidth===viewport.clientWidth)return;const center=(viewport.scrollLeft+previousWidth/2)/width;previousWidth=viewport.clientWidth;draw();if(activeEra){const era=eras.find(e=>e.id===activeEra)!;fitRange(dateBounds(era.start).start,dateBounds(era.end).end);}else viewport.scrollLeft=Math.max(0,center*width-viewport.clientWidth/2);}).observe(viewport);
  restore();previousWidth=viewport.clientWidth;
+
+ // Live-sync site timeline events from backend Public API v1 announcements.
+ const apiOrigin=(window as any).__KAMITSUBAKI_PUBLIC_BOOTSTRAP__?.apiOrigin||document.body?.dataset?.publicApi||'';
+ if(apiOrigin){
+  void fetch(`${String(apiOrigin).replace(/\/+$/,'')}/api/public/v1/announcements?locale=${encodeURIComponent(data.locale||'zh')}&status=all&page=1&pageSize=50`,{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(7000)})
+   .then(r=>r.ok?r.json():null)
+   .then(env=>{
+    const items=Array.isArray(env?.data?.items)?env.data.items:[];
+    if(!items.length)return;
+    const baseChronicle=events.filter(e=>!e.tracks.includes('site-updates'));
+    const liveSiteEvents:TimelineEvent[]=items.map((item:any)=>{
+     const slug=String(item.slug||item.id);
+     return {
+      id:`site-${slug}`,
+      title:String(item.title||slug),
+      summary:String(item.summary||''),
+      era:'',
+      date:{start:String(item.date||'2026.01.01').replaceAll('.','-'),precision:'day'},
+      tracks:['site-updates'],
+      eventTypes:[],
+      importance:item.pinned?'milestone':'standard',
+      sourceLocale:data.locale||'zh',
+      translationPending:false,
+      related:[],
+      links:[{label:ui.siteNotice,url:`/${data.locale||'zh'}/announcements/?highlight=${encodeURIComponent(slug)}`}],
+      sources:[],
+     };
+    });
+    events.splice(0,events.length,...baseChronicle,...liveSiteEvents);
+    const siteBtnCount=root.querySelector<HTMLElement>('[data-timeline-scope="site"] small');
+    if(siteBtnCount)siteBtnCount.textContent=String(liveSiteEvents.length);
+    apply(false);
+    if(scope==='site'&&viewControl.value==='timeline')fitSiteRange();
+   })
+   .catch(()=>{});
+ }
 }

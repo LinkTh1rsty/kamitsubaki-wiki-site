@@ -4,6 +4,8 @@
 // outbound clicks, UTM attribution, and display preferences (theme/accent/viewport/network).
 // Strictly respects DNT/GPC, never writes cookies or user IDs, and avoids private paths.
 
+import { isPreviewRuntime } from '../lib/previewMode.mjs';
+
 const PRIVATE_PREFIXES = ['/auth', '/admin', '/api', '/support/profile', '/_astro', '/_editor', '/_ui'];
 const FIRST_DAY_STORAGE_KEY = 'kamitsubaki:wa:first-day';
 const MAX_ERRORS_PER_PAGE = 3;
@@ -122,7 +124,7 @@ function transmitBeacon(endpoint, payload) {
 }
 
 function sendEvent(payload) {
-  if (isPrivacyOptedOut()) return;
+  if (isPrivacyOptedOut() || isPreviewRuntime()) return;
   const apiOrigin = resolveApiOrigin();
   if (!apiOrigin) return;
   transmitBeacon(`${apiOrigin}/api/analytics/collect`, payload);
@@ -144,6 +146,16 @@ function computeScrollPercent() {
 function installWebVitalsObservers() {
   if (typeof PerformanceObserver !== 'function') return;
 
+  // Match Google web-vitals spec: ignore FCP/LCP painted after the tab was ever hidden
+  // (e.g. background-opened tabs switched to foreground 20s later).
+  let firstHiddenTime = document.visibilityState === 'hidden' ? 0 : Infinity;
+  const recordFirstHidden = (event) => {
+    if (document.visibilityState === 'hidden' && firstHiddenTime === Infinity) {
+      firstHiddenTime = typeof event?.timeStamp === 'number' ? event.timeStamp : performance.now();
+    }
+  };
+  document.addEventListener('visibilitychange', recordFirstHidden, { capture: true, passive: true });
+
   // Navigation TTFB & FCP
   try {
     const nav = performance.getEntriesByType?.('navigation')?.[0];
@@ -155,7 +167,7 @@ function installWebVitalsObservers() {
   try {
     const paintObs = new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (entry.name === 'first-contentful-paint' && entry.startTime >= 0) {
+        if (entry.name === 'first-contentful-paint' && entry.startTime >= 0 && entry.startTime < firstHiddenTime) {
           collectedVitals.FCP = Math.round(entry.startTime);
         }
       }
@@ -163,12 +175,12 @@ function installWebVitalsObservers() {
     paintObs.observe({ type: 'paint', buffered: true });
   } catch {}
 
-  // LCP (final largest candidate before user interaction / pagehide)
+  // LCP (final largest candidate before user interaction / pagehide / first hidden)
   try {
     const lcpObs = new PerformanceObserver((list) => {
       const entries = list.getEntries();
       const last = entries[entries.length - 1];
-      if (last && typeof last.startTime === 'number' && last.startTime >= 0) {
+      if (last && typeof last.startTime === 'number' && last.startTime >= 0 && last.startTime < firstHiddenTime) {
         collectedVitals.LCP = Math.round(last.startTime);
       }
     });
@@ -476,6 +488,7 @@ function installGlobalTelemetryListeners() {
 
 export function initSiteAnalytics() {
   if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  if (isPreviewRuntime()) return;
   if (window.__KAMITSUBAKI_ANALYTICS_INIT__) return;
   window.__KAMITSUBAKI_ANALYTICS_INIT__ = true;
 

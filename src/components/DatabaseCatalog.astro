@@ -44,8 +44,8 @@ const payload=JSON.stringify({records:initial,total:records.length,recordsUrl:`/
           <label class="database-search"><span class="database-visually-hidden">{copy.search}</span><Icon name="search" /><WorkspaceControl class="dui-input dui-input-ghost" type="search" name="q" aria-label={copy.search} placeholder={copy.placeholder} autocomplete="off"/></label>
           <WorkspaceButton type="button" class="database-filter-toggle dui-btn dui-btn-ghost" data-database-filter-toggle aria-expanded="false" aria-controls="database-filters"><Icon name="sliders-horizontal" /><span>{copy.filters}</span><Icon name="chevron-down" class="database-filter-chevron" /></WorkspaceButton>
           <div class="database-view-switch" role="group" aria-label={locale==='en'?'Record layout':locale==='ja'?'表示形式':'记录视图'}>
-            <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="grid" aria-pressed="true"><Icon name="layout-grid" />Grid</WorkspaceButton>
-            <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="list" aria-pressed="false"><Icon name="list" />List</WorkspaceButton>
+            <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="grid" aria-pressed="true"><Icon name="layout-grid" />{locale==='en'?'Grid':locale==='ja'?'グリッド':'网格'}</WorkspaceButton>
+            <WorkspaceButton type="button" class="dui-btn dui-btn-ghost" data-database-view="list" aria-pressed="false"><Icon name="list" />{locale==='en'?'List':locale==='ja'?'リスト':'列表'}</WorkspaceButton>
           </div>
         </div>
         <div class="database-filter-bar">

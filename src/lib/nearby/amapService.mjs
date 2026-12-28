@@ -60,7 +60,12 @@ export async function handleAmapService(request, env, fetchMap = fetch) {
       await result.body?.cancel();
       return mapResponse(502);
     }
-    return mapResponse(result.status, result.body, result.headers.get('content-type') || 'application/octet-stream');
+    // AMap labels some JSONP replies as octet-stream or JSON, which nosniff keeps the browser from running.
+    const jsonp = /^[\w$.]{1,128}$/.test(incoming.searchParams.get('callback') || '');
+    const contentType = jsonp
+      ? 'application/javascript; charset=utf-8'
+      : result.headers.get('content-type') || 'application/octet-stream';
+    return mapResponse(result.status, result.body, contentType);
   } catch {
     return mapResponse(502);
   }

@@ -30,13 +30,31 @@ const FIR_TREE_ICON_SVG = `
 `;
 
 function ensureChristmasStylesheet() {
-  if (typeof document === 'undefined' || !christmasCssUrl) return;
-  if (document.querySelector('link[data-occasion-style="christmas"]')) return;
-  const link = document.createElement('link');
-  link.rel = 'stylesheet';
-  link.href = christmasCssUrl;
-  link.dataset.occasionStyle = 'christmas';
-  document.head.append(link);
+  if (typeof document === 'undefined' || !christmasCssUrl) return Promise.resolve();
+  const existing = document.querySelector('link[data-occasion-style="christmas"]');
+  if (existing) {
+    if (existing.dataset.loaded === 'true' || existing.sheet) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => resolve();
+      existing.addEventListener('load', done, { once: true });
+      existing.addEventListener('error', done, { once: true });
+      window.setTimeout(done, 2500);
+    });
+  }
+  return new Promise((resolve) => {
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = christmasCssUrl;
+    link.dataset.occasionStyle = 'christmas';
+    const done = () => {
+      link.dataset.loaded = 'true';
+      resolve();
+    };
+    link.addEventListener('load', done, { once: true });
+    link.addEventListener('error', done, { once: true });
+    document.head.append(link);
+    window.setTimeout(done, 2500);
+  });
 }
 
 function isLightTheme() {
@@ -187,9 +205,18 @@ function buildSnowSprites(lightMode) {
 }
 
 function createAmbientSnowfall({ defaultEnabled }) {
+  if (!defaultEnabled) {
+    return {
+      setPaused() {},
+      destroy() {},
+    };
+  }
+
   const canvas = document.createElement('canvas');
   canvas.className = 'occasion-xmas-snow';
   canvas.setAttribute('aria-hidden', 'true');
+  // Lock fixed viewport geometry BEFORE DOM insertion so async stylesheet arrival never triggers a full-viewport CLS.
+  canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:38;opacity:0;';
   document.body.append(canvas);
 
   const ctx = canvas.getContext('2d');
@@ -298,6 +325,7 @@ function createAmbientSnowfall({ defaultEnabled }) {
 
   function start() {
     if (rafId || !enabled || paused || document.hidden) return;
+    canvas.style.opacity = '';
     canvas.classList.add('is-active');
     lastTime = 0;
     rafId = window.requestAnimationFrame(step);
@@ -376,7 +404,7 @@ export function mountChristmasOccasion({ occasion, locale, isPreview, exitPrevie
   const copy = getOccasionCopy(occasion, localeKey);
   if (!copy) return () => {};
 
-  ensureChristmasStylesheet();
+  const stylesheetReady = ensureChristmasStylesheet();
 
   const artistLocale = localeKey.startsWith('zh') ? 'zh' : (localeKey === 'ja' ? 'ja' : 'en');
   const photos = CHRISTMAS_TREE_PHOTOS.map((item) => ({
@@ -396,6 +424,8 @@ export function mountChristmasOccasion({ occasion, locale, isPreview, exitPrevie
   const floatWrap = document.createElement('aside');
   floatWrap.className = 'occasion-xmas-float';
   floatWrap.setAttribute('aria-label', copy.launcherLabel);
+  // Pre-apply fixed coordinates before insertion to avoid CLS/FOUC while christmas.css is loading.
+  floatWrap.style.cssText = 'position:fixed;z-index:42;left:max(var(--floating-action-edge,24px),env(safe-area-inset-left));bottom:max(var(--floating-action-edge,24px),env(safe-area-inset-bottom));display:flex;align-items:center;gap:8px;opacity:0;pointer-events:none;';
 
   const launcher = document.createElement('button');
   launcher.type = 'button';
@@ -420,6 +450,11 @@ export function mountChristmasOccasion({ occasion, locale, isPreview, exitPrevie
   }
 
   document.body.append(floatWrap);
+  let unmounted = false;
+  void stylesheetReady.then(() => {
+    if (unmounted) return;
+    floatWrap.style.cssText = '';
+  });
 
   // Floating Non-Fullscreen 3D Showcase Window
   const dialog = document.createElement('dialog');
@@ -1075,6 +1110,7 @@ export function mountChristmasOccasion({ occasion, locale, isPreview, exitPrevie
   window.addEventListener('wiki:command-submit', onCommandSubmit);
 
   return function unmountChristmas() {
+    unmounted = true;
     window.clearTimeout(sigDebounce);
     window.removeEventListener('keydown', onWindowKeyDown);
     window.removeEventListener('wiki:command-submit', onCommandSubmit);

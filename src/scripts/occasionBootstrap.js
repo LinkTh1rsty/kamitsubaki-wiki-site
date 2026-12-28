@@ -177,8 +177,19 @@ async function syncOccasionRuntime() {
   }
 }
 
+function scheduleOccasionSync() {
+  const run = () => {
+    void syncOccasionRuntime();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(run, { timeout: 1800 });
+  } else {
+    window.setTimeout(run, 350);
+  }
+}
+
 function initializeOccasions() {
-  void syncOccasionRuntime();
+  scheduleOccasionSync();
 
   window.addEventListener('kamitsubaki-occasion-preference-change', () => {
     void syncOccasionRuntime();

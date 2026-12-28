@@ -3,6 +3,37 @@ import {activityCard,element,getActivities,cachedActivities,observeActivities} f
 import {readBoundedJson} from '../lib/boundedJson.mjs';
 import {claimFloatingPanel,onFloatingPanelChange} from '../lib/floatingPanels.js';
 import {lockModalScroll} from '../lib/modalScroll.mjs';
+import {contactIconSvg,copyToClipboard,localizeSiteHref} from '../lib/contactRuntime.mjs';
+
+function noticeTypeLabel(type, locale) {
+  const isJa = locale === 'ja';
+  const isEn = locale === 'en';
+  const isHant = locale === 'zh-tw' || locale === 'zh-hk';
+  const key = String(type || 'notice').toLowerCase();
+  if (key.includes('maint')) return isEn ? 'Maintenance' : isJa ? 'メンテナンス' : isHant ? '維護通告' : '维护通告';
+  if (key.includes('event')) return isEn ? 'Event' : isJa ? '企画・イベント' : isHant ? '企劃活動' : '企划活动';
+  if (key.includes('update') || key.includes('site')) return isEn ? 'Update' : isJa ? 'サイト更新' : isHant ? '站點更新' : '站点更新';
+  return isEn ? 'Notice' : isJa ? 'お知らせ' : '公告';
+}
+
+function normalizeRemoteNotice(item, remoteOrigin) {
+  return {
+    id: String(item.id || item.slug),
+    slug: String(item.slug || item.id),
+    title: String(item.title || item.id || ''),
+    summary: String(item.summary || ''),
+    date: String(item.date || ''),
+    type: String(item.type || 'site_update'),
+    draft: false,
+    pinned: Boolean(item.pinned),
+    important: Boolean(item.important ?? (item.pinned && item.autoOpen !== false)),
+    reminderVersion: Number(item.reminderVersion || 1),
+    ctaLabel: String(item.ctaLabel || ''),
+    ctaUrl: String(item.ctaUrl || ''),
+    _remote: true,
+    _remoteOrigin: remoteOrigin,
+  };
+}
 
 export function initObserverDashboard(root){
  if(!root||root.dataset.ready)return;root.dataset.ready='true';
@@ -85,15 +116,12 @@ export function initObserverDashboard(root){
   observeSelected();
   if(next==='announcements')await loadNotice(noticeId||index?.featuredId);
   if(next==='ai'){
-   // Hand off cleanly to the unified zero-backdrop right AI Agent Side Rail
-   // instead of trapping the reader behind the modal backdrop.
    if(document.querySelector('[data-obs-rail]')){
     close({instant:true,focus:false});
     window.dispatchEvent(new CustomEvent('wiki:open-observer'));
     return;
    }
    const status=$('[data-dashboard-ai-status]'),retry=$('[data-dashboard-ai-retry]'),spinner=$('[data-dashboard-ai-skeleton]'),feedback=$('[data-dashboard-ai-feedback]');status.hidden=true;status.textContent='';if(spinner)spinner.hidden=false;retry.hidden=true;
-   // A loaded controller keeps its own state; only the first import needs the shell skeleton.
    if(feedback)feedback.hidden=!!$('[data-ai-chat]')?.dataset.aiControllerReady;
    try{await(aiFlight||=import('./aiChatWidget.js').catch(error=>{aiFlight=null;throw error;}));if(!active)return;status.hidden=true;if(spinner)spinner.hidden=true;if(feedback)feedback.hidden=true;if(dialog.open&&section==='ai')$('[data-ai-chat]')?.dispatchEvent(new CustomEvent('ai-widget:open'));}
    catch{status.textContent=c.aiError;status.hidden=false;if(spinner)spinner.hidden=true;if(feedback)feedback.hidden=false;retry.hidden=false;}
@@ -147,8 +175,6 @@ export function initObserverDashboard(root){
  function renderActivities(source,data,{fade=false}={}){
   const cards=$('[data-dashboard-activities="'+source+'"]');
   const items=data.items.slice(0,2),signature=JSON.stringify(items),changed=renderedActivities[source]!==signature;
-  // Keep loaded artwork and keyboard focus when a background refresh returns
-  // the same records. Cache revalidation should not restart image skeletons.
   if(changed){cards.replaceChildren(...items.map((item,i)=>activityCard(source==='official'?{...item,poster:''}:item,{locale,copy:c,base,placement:'dashboard',compact:source==='community'&&i>0})));renderedActivities[source]=signature;}cards.dataset.loaded='true';
   activityState(source,{message:data.cache?.stale?c.cached+(data.cache.fetchedAt?' · '+c.fetched+' '+new Date(data.cache.fetchedAt).toLocaleString(locale):''):data.items.length?'':c.emptyRange});
   if(changed&&fade&&!reduced())animate(cards,[{opacity:0},{opacity:1}],{duration:180,easing:'cubic-bezier(.23,1,.32,1)'});
@@ -168,51 +194,188 @@ export function initObserverDashboard(root){
   }));
  }
  root.querySelectorAll('[data-dashboard-activity-retry]').forEach(n=>n.onclick=()=>loadActivities(true));
- function renderNotices(){
-  const summary=$('[data-dashboard-notice-summary]'),list=$('[data-dashboard-notice-list]'),recent=$('[data-dashboard-recent-notices]')||summary,count=$('[data-dashboard-notice-count]');summary.replaceChildren();if(recent!==summary)recent.replaceChildren();list.replaceChildren();
-  if(count)count.textContent=String(index.items.length).padStart(2,'0');
-  if(!index.items.length){summary.append(element('p',c.noNotices));return;}
-  for(const [i,n]of index.items.entries()){
-   const a=element('button',null,'dashboard-notice-preview'+(i===0?' is-featured':''));a.type='button';a.append(element('span',n.draft?c.preview:i===0&&n.important?c.important:n.date,'dashboard-notice-meta'),element(i===0?'h4':'strong',n.title));if(i===0)a.append(element('p',n.summary));a.onclick=()=>{noticeId=n.id;void select('announcements');};(i===0?summary:recent).append(a);
-   const b=element('button',null,'dashboard-notice-index');b.type='button';b.append(element('time',n.date),element('strong',n.title));b.onclick=()=>loadNotice(n.id);b.dataset.noticeId=n.id;list.append(b);
+
+ function renderDynamicContacts(contactCfg){
+  const list=$('[data-dashboard-contact-list]');
+  if(!list||!contactCfg||!Array.isArray(contactCfg.items)||!contactCfg.items.length)return;
+  const helper=$('[data-dashboard-contact-helper]');
+  if(helper&&contactCfg.intro)helper.textContent=contactCfg.intro;
+  const featured=contactCfg.items.filter(item=>item&&item.featured!==false).slice(0,6);
+  const chosen=featured.length?featured:contactCfg.items.slice(0,6);
+  const copyLabel=list.dataset.copyLabel||'Copy',copiedLabel=list.dataset.copiedLabel||'Copied';
+  list.replaceChildren();
+  for(const item of chosen){
+   const href=localizeSiteHref(item.href,locale);
+   const isExt=/^https?:\/\//i.test(href);
+   const isMail=/^mailto:/i.test(href);
+   const wrap=document.createElement('div');
+   wrap.className='dashboard-contact-card-wrap';
+
+   const card=href?document.createElement('a'):document.createElement('div');
+   card.className='dashboard-contact-card';
+   if(href&&card instanceof HTMLAnchorElement){
+    card.href=href;
+    if(isExt){card.target='_blank';card.rel='noopener noreferrer';}
+   }
+   const iconSpan=document.createElement('span');
+   iconSpan.className='dashboard-contacts__icon';
+   iconSpan.innerHTML=contactIconSvg(item.icon);
+   const textSpan=document.createElement('span');
+   textSpan.className='dashboard-contacts__text';
+   const titleRow=document.createElement('span');
+   titleRow.className='dashboard-contacts__title-row';
+   const strong=document.createElement('strong');
+   strong.textContent=item.label||'';
+   titleRow.append(strong);
+   if(item.badge){
+    const badge=document.createElement('em');
+    badge.className='dashboard-contacts__badge';
+    badge.textContent=item.badge;
+    titleRow.append(badge);
+   }
+   textSpan.append(titleRow);
+   if(item.handle||item.description){
+    const small=document.createElement('small');
+    small.textContent=item.handle||item.description;
+    textSpan.append(small);
+   }
+   card.append(iconSpan,textSpan);
+   if(href){
+    const arrow=document.createElement('span');
+    arrow.className='dashboard-contacts__ext';
+    arrow.setAttribute('aria-hidden','true');
+    arrow.textContent=isExt||isMail?'↗':'→';
+    card.append(arrow);
+   }
+   wrap.append(card);
+
+   if(item.copyText){
+    const copyBtn=document.createElement('button');
+    copyBtn.type='button';
+    copyBtn.className='dashboard-contacts__copy';
+    copyBtn.textContent=copyLabel;
+    copyBtn.setAttribute('aria-label',`${copyLabel} ${item.copyText}`);
+    copyBtn.onclick=async(ev)=>{
+     ev.preventDefault();ev.stopPropagation();
+     const ok=await copyToClipboard(item.copyText);
+     if(!ok)return;
+     copyBtn.textContent=copiedLabel;
+     copyBtn.dataset.copied='true';
+     window.setTimeout(()=>{copyBtn.textContent=copyLabel;delete copyBtn.dataset.copied;},1600);
+    };
+    wrap.append(copyBtn);
+   }
+   list.append(wrap);
   }
  }
+
+ function renderNotices(){
+  const summary=$('[data-dashboard-notice-summary]'),list=$('[data-dashboard-notice-list]'),recent=$('[data-dashboard-recent-notices]')||summary,count=$('[data-dashboard-notice-count]'),overviewCount=$('[data-dashboard-overview-count]');
+  summary.replaceChildren();if(recent!==summary)recent.replaceChildren();list.replaceChildren();
+  const totalCount=Math.max(Number(index?.total||0),index.items.length);
+  const formattedCount=String(totalCount).padStart(2,'0');
+  if(count)count.textContent=formattedCount;
+  if(overviewCount){overviewCount.textContent=formattedCount;overviewCount.hidden=!totalCount;}
+  if(!index.items.length){summary.append(element('p',c.noNotices,'dashboard-notice-empty'));return;}
+  for(const [i,n]of index.items.entries()){
+   if(i===0){
+    const a=element('button',null,'dashboard-notice-preview is-featured');a.type='button';
+    const metaRow=element('div',null,'dashboard-notice-preview__head');
+    const tag=element('span',n.draft?c.preview:n.important?c.important:noticeTypeLabel(n.type,locale),'dashboard-notice-pill'+(n.important?' is-important':''));
+    metaRow.append(tag);
+    if(n.date)metaRow.append(element('time',n.date,'dashboard-notice-date'));
+    a.append(metaRow,element('h4',n.title));
+    if(n.summary)a.append(element('p',n.summary));
+    a.onclick=()=>{noticeId=n.id;void select('announcements');};
+    summary.append(a);
+   }else if(i<=4){
+    const a=element('button',null,'dashboard-notice-preview');a.type='button';
+    a.append(element('time',n.date,'dashboard-notice-meta'),element('strong',n.title));
+    a.onclick=()=>{noticeId=n.id;void select('announcements');};
+    recent.append(a);
+   }
+   const b=element('button',null,'dashboard-notice-index');b.type='button';
+   const idxHead=element('span',null,'dashboard-notice-index__head');
+   idxHead.append(element('time',n.date));
+   if(n.pinned||n.important){
+    idxHead.append(element('em',n.important?c.important:noticeTypeLabel(n.type,locale),'dashboard-notice-index__pin'));
+   }
+   b.append(idxHead,element('strong',n.title));
+   b.onclick=()=>loadNotice(n.id);b.dataset.noticeId=n.id;
+   if(noticeId&&noticeId===n.id)b.setAttribute('aria-current','true');
+   list.append(b);
+  }
+ }
+
  function tryAuto(){
   if(!active)return;
+  if(document.documentElement.dataset.sitePopupActive==='true'||document.documentElement.dataset.announcementsAutoOpen==='false')return;
   const stored=preferences.read();if(dashboardShouldOpen({home:root.dataset.home==='true',hash:location.hash,visible:document.visibilityState==='visible',intro:document.documentElement.classList.contains('site-intro-enabled'),interacted,stored,day:dashboardDay(),important:noticeKey()}))void open('overview',{automatic:true});
  }
- function mergeRemoteAnnouncements(remoteItems, remoteOrigin){
-  if(!Array.isArray(remoteItems)||!remoteItems.length||!active)return;
-  const baseItems=Array.isArray(index?.items)?index.items:[];
+
+ function applyRemoteAnnouncements(remoteItems, remoteOrigin, remoteTotal){
+  if(!Array.isArray(remoteItems)||!active)return false;
   const seen=new Set();
-  const merged=[];
+  const normalized=[];
   for(const item of remoteItems){
    if(!item||typeof item.id!=='string'||seen.has(item.id))continue;
    seen.add(item.id);
-   merged.push({
-    id:item.id,title:item.title||item.id,summary:item.summary||'',date:item.date||'',type:item.type||'site_update',
-    draft:false,pinned:Boolean(item.pinned),important:Boolean(item.important??(item.pinned&&item.autoOpen!==false)),
-    reminderVersion:Number(item.reminderVersion||1),_remote:true,_remoteOrigin:remoteOrigin||base,
-   });
+   normalized.push(normalizeRemoteNotice(item,remoteOrigin||base));
   }
-  for(const item of baseItems){if(!item||typeof item.id!=='string'||seen.has(item.id))continue;seen.add(item.id);merged.push(item);}
-  if(!merged.length)return;
-  index={...(index||{}),items:merged,featuredId:merged[0]?.id||index?.featuredId||'',preview:Boolean(index?.preview)};
+  if(!normalized.length)return false;
+  index={
+   items:normalized,
+   total:Math.max(Number(remoteTotal||0),normalized.length),
+   featuredId:normalized[0]?.id||'',
+   preview:false,
+   source:'remote',
+  };
+  preferences=dashboardPreferences(window,root.dataset.preview==='true');
   renderNotices();updateDot();
-  if(section==='announcements'&&dialog.open&&!noticeId)void loadNotice(index.featuredId);
+  if(dialog.open)acknowledge();
+  if(section==='announcements'&&dialog.open&&(!noticeId||!normalized.some(n=>n.id===noticeId)))void loadNotice(index.featuredId);
+  return true;
  }
+
+ async function fetchRemoteList(origin){
+  const previewState=window.__KAMITSUBAKI_ADMIN_PREVIEW__;
+  let isPreview=Boolean(previewState?.enabled);
+  try{if(!isPreview&&window.sessionStorage.getItem('kamitsubaki:admin-preview:v1')==='draft')isPreview=true;}catch{}
+  const cleanOrigin=String((isPreview&&previewState?.apiOrigin)||origin||'').replace(/\/+$/,'');
+  if(!cleanOrigin)return null;
+  const r=await fetch(`${cleanOrigin}/api/public/v1/announcements?locale=${encodeURIComponent(locale)}&status=published&page=1&pageSize=20${isPreview?'&preview=draft':''}`,{credentials:isPreview?'include':'omit',cache:'no-cache',signal:AbortSignal.timeout(8000)});
+  if(!r.ok)return null;
+  const env=await readBoundedJson(r,262144);
+  if(env?.ok!==true||!Array.isArray(env?.data?.items))return null;
+  return {items:env.data.items,total:Number(env?.meta?.pagination?.total||env.data.items.length),origin:cleanOrigin};
+ }
+
  async function loadIndex(force=false){
   if(index&&!force)return index;if(indexFlight)return indexFlight;
   indexFlight=(async()=>{
    try{
-    const r=await fetch('/'+locale+'/dashboard/announcements.json',{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const data=await readBoundedJson(r);if(!Array.isArray(data.items)||!active)throw Error();index=data;const boot=window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;if(Array.isArray(boot?.announcements?.items)&&boot.announcements.items.length)mergeRemoteAnnouncements(boot.announcements.items,boot.apiOrigin);preferences=dashboardPreferences(window,root.dataset.preview==='true'||!!index.preview);renderNotices();updateDot();if(dialog.open)acknowledge();if(section==='announcements'&&dialog.open)void loadNotice(noticeId||index.featuredId);return index;
+    const boot=window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
+    const remoteOrigin=boot?.apiOrigin||document.body?.dataset?.publicApi||base||'';
+    if(Array.isArray(boot?.announcements?.items)&&boot.announcements.items.length&&!force){
+     applyRemoteAnnouncements(boot.announcements.items,remoteOrigin,boot.announcements.total);
+    }
+    const remote=await fetchRemoteList(remoteOrigin).catch(()=>null);
+    if(remote&&remote.items.length){
+     applyRemoteAnnouncements(remote.items,remote.origin,remote.total);
+     return index;
+    }
+    if(index?.source==='remote'&&index.items.length)return index;
+    // Fallback to static bundle index (offline / test harness compatibility)
+    const r=await fetch('/'+locale+'/dashboard/announcements.json',{credentials:'omit',cache:'no-cache',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();const data=await readBoundedJson(r);if(!Array.isArray(data.items)||!active)throw Error();index={...data,total:data.items.length,source:'static'};
+    preferences=dashboardPreferences(window,root.dataset.preview==='true'||!!index.preview);renderNotices();updateDot();if(dialog.open)acknowledge();if(section==='announcements'&&dialog.open)void loadNotice(noticeId||index.featuredId);return index;
    }catch{
     const boot=window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
-    if(Array.isArray(boot?.announcements?.items)&&boot.announcements.items.length){mergeRemoteAnnouncements(boot.announcements.items,boot.apiOrigin);return index;}
+    if(Array.isArray(boot?.announcements?.items)&&boot.announcements.items.length){applyRemoteAnnouncements(boot.announcements.items,boot.apiOrigin,boot.announcements.total);return index;}
     const area=$('[data-dashboard-notice-summary]');area.replaceChildren(element('p',c.noticeError));const retry=element('button',c.retry,'activity-text-action');retry.type='button';retry.onclick=()=>loadIndex(true);area.append(retry);$('[data-dashboard-notice-status]').textContent=c.noticeError;$('[data-dashboard-notice-status]').hidden=false;$('[data-dashboard-notice-retry]').hidden=false;
    }finally{indexFlight=null;tryAuto();}
   })();return indexFlight;
  }
+
  async function loadNotice(id){
   if(!id){if(!index)await loadIndex();id=index?.featuredId;if(!id){$('[data-dashboard-notice-status]').textContent=c.noNotices;$('[data-dashboard-notice-status]').hidden=false;return;}}
   const matched=index?.items.find(n=>n.id===id);
@@ -222,23 +385,36 @@ export function initObserverDashboard(root){
    let data=bodyCache.get(id);
    if(!data){
     if(matched._remote){
+     const previewState=window.__KAMITSUBAKI_ADMIN_PREVIEW__;
+     let isPreview=Boolean(previewState?.enabled);
+     try{if(!isPreview&&window.sessionStorage.getItem('kamitsubaki:admin-preview:v1')==='draft')isPreview=true;}catch{}
      const origin=(matched._remoteOrigin||base||'').replace(/\/+$/,'');
-     const r=await fetch(origin+'/api/public/v1/announcements/'+encodeURIComponent(id)+'?locale='+encodeURIComponent(locale),{credentials:'omit',signal:AbortSignal.timeout(10000)});
+     const r=await fetch(origin+'/api/public/v1/announcements/'+encodeURIComponent(id)+'?locale='+encodeURIComponent(locale)+(isPreview?'&preview=draft':''),{credentials:isPreview?'include':'omit',signal:AbortSignal.timeout(10000)});
      if(!r.ok)throw Error();
      const env=await readBoundedJson(r,524288);
      const d=env?.data;
      if(!d||typeof d.title!=='string')throw Error();
-     data={id:d.id,title:d.title,summary:d.summary||'',date:d.date||'',draft:false,html:d.bodyHtml||'',ctaLabel:d.ctaLabel||'',ctaUrl:d.ctaUrl||''};
+     data={id:d.id,slug:d.slug||d.id,type:d.type||'site_update',title:d.title,summary:d.summary||'',date:d.date||'',draft:d.status==='draft'||Boolean(d.isDraftPreview),html:d.bodyHtml||'',ctaLabel:d.ctaLabel||'',ctaUrl:d.ctaUrl||''};
     }else{
      const r=await fetch('/'+locale+'/dashboard/announcements/'+encodeURIComponent(id)+'.json',{credentials:'omit',signal:AbortSignal.timeout(10000)});if(!r.ok)throw Error();data=await readBoundedJson(r,524288);
     }
     bodyCache.set(id,data);
    }
    if(!active||current!==noticeGeneration.value)return;
-   body.replaceChildren();body.append(element('p',data.draft?c.preview:data.date,'dashboard-notice-meta'),element('h2',data.title),element('p',data.summary));const prose=element('div');prose.innerHTML=data.html;body.append(prose);
-   if(data.ctaUrl&&(data.ctaUrl.startsWith('/')||/^https?:\/\//i.test(data.ctaUrl))){const cta=document.createElement('a');cta.href=data.ctaUrl;cta.className='dashboard-archive';cta.textContent=data.ctaLabel||data.ctaUrl;if(/^https?:\/\//i.test(data.ctaUrl)){cta.target='_blank';cta.rel='noopener noreferrer';}body.append(cta);}
+   body.replaceChildren();
+   const headerMeta=element('div',null,'dashboard-notice-stage__meta');
+   headerMeta.append(element('span',data.draft?c.preview:noticeTypeLabel(data.type||matched.type,locale),'dashboard-notice-pill'));
+   if(data.date)headerMeta.append(element('time',data.date,'dashboard-notice-date'));
+   body.append(headerMeta,element('h2',data.title));
+   if(data.summary)body.append(element('p',data.summary,'dashboard-notice-lead'));
+   const prose=element('div');prose.innerHTML=data.html;body.append(prose);
+   const resolvedCta=localizeSiteHref(data.ctaUrl,locale);
+   if(resolvedCta&&(resolvedCta.startsWith('/')||/^https?:\/\//i.test(resolvedCta))){const cta=document.createElement('a');cta.href=resolvedCta;cta.className='dashboard-archive dashboard-archive--cta';cta.textContent=data.ctaLabel||resolvedCta;if(/^https?:\/\//i.test(resolvedCta)){cta.target='_blank';cta.rel='noopener noreferrer';}body.append(cta);}
+   const archiveLink=$('.dashboard-archive');
+   if(archiveLink instanceof HTMLAnchorElement){
+    archiveLink.href=`/${locale}/announcements/?highlight=${encodeURIComponent(data.slug||data.id)}`;
+   }
    body.hidden=false;body.setAttribute('aria-busy','false');if(skeleton)skeleton.hidden=true;status.textContent='';
-   // Notice links remain regular links; generated heading IDs are scoped to this reader.
    for(const n of prose.querySelectorAll('[id]'))n.id='dashboard-notice-'+id+'--'+n.id;
    for(const a of prose.querySelectorAll('a[href^="#"]'))a.setAttribute('href','#dashboard-notice-'+id+'--'+a.hash.slice(1));
   }catch{if(current===noticeGeneration.value){status.textContent=c.noticeError;status.hidden=false;if(skeleton)skeleton.hidden=true;body.setAttribute('aria-busy','false');retry.hidden=false;}}
@@ -258,7 +434,17 @@ export function initObserverDashboard(root){
  const onSection=event=>{if(dialog.open)void select(event.detail?.section||'overview',{focus:true});};
  const onClose=()=>close({instant:true});
  const onHistory=()=>{if(location.hash==='#social-contact')openContact();else if(hashOpened){hashOpened=false;close({instant:true});}};
- const onPublicBootstrap=(event)=>{const detail=event?.detail;if(Array.isArray(detail?.announcements?.items)&&detail.announcements.items.length)mergeRemoteAnnouncements(detail.announcements.items,detail.apiOrigin);};
+ const onPublicBootstrap=(event)=>{
+  const detail=event?.detail;
+  if(detail?.siteConfig?.contact)renderDynamicContacts(detail.siteConfig.contact);
+  if(Array.isArray(detail?.announcements?.items)&&detail.announcements.items.length){
+   applyRemoteAnnouncements(detail.announcements.items,detail.apiOrigin,detail.announcements.total);
+   tryAuto();
+  }
+ };
+ if(window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__?.siteConfig?.contact){
+  renderDynamicContacts(window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__.siteConfig.contact);
+ }
  window.addEventListener('wiki-public-bootstrap-ready',onPublicBootstrap);
  window.addEventListener('wiki-dashboard-section',onSection);window.addEventListener('wiki-dashboard-close',onClose);window.addEventListener('hashchange',onHistory);window.addEventListener('popstate',onHistory);
  window.addEventListener('wiki-site-intro-complete',tryAuto);document.addEventListener('visibilitychange',tryAuto);

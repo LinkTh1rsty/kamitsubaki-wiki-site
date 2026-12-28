@@ -5,7 +5,7 @@ import { createEntitySchema } from '../../../src/lib/entitySchema.mjs';
 import { metadataForSave } from '../src/lib/metadata-output';
 
 const schema = createEntitySchema(z);
-const person = { schemaVersion: 2, id: 'local-person', locale: 'zh', entityType: 'person', name: '测试人物', romanizedName: 'Test', roles: ['vocalist'], lifecycle: { activity: 'active', startedAt: '2018-10-18' }, affiliations: [{ organization: 'kamitsubaki-studio', current: false, startDate: '2018', endDate: '2026-10-13' }] };
+const person = { schemaVersion: 2, id: 'test-person', locale: 'zh', entityType: 'person', name: '测试人物', romanizedName: 'Test', roles: ['vocalist'], lifecycle: { activity: 'active', startedAt: '2018-10-18' }, affiliations: [{ organization: 'kamitsubaki-studio', current: false, startDate: '2018', endDate: '2026-10-13' }] };
 test('clearing optional affiliation and activity dates produces schema-valid omitted fields', () => {
   const changed = structuredClone(person);
   changed.lifecycle.startedAt = ''; changed.affiliations[0].startDate = ''; changed.affiliations[0].endDate = '';

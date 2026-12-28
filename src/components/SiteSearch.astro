@@ -3,7 +3,6 @@ import WorkspaceButton from './WorkspaceButton.astro';
 import WorkspaceControl from './WorkspaceControl.astro';
 import Icon from './Icon.astro';
 import { getLanguageTag, resolveLocaleCopy } from '../lib/i18n.mjs';
-import '../styles/siteSearch.css';
 
 const { lang = 'zh' } = Astro.props as { lang?: string };
 const languageTag = getLanguageTag(lang);
@@ -143,5 +142,8 @@ const serializedCopy = {
 </dialog>
 
 <script>
-  import '../scripts/siteSearch.js';
+  import '../scripts/siteSearchBootstrap.js';
 </script>
+<style is:global>
+  dialog.site-search:not([open]), dialog.site-search[hidden] { display: none; }
+</style>

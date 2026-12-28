@@ -115,11 +115,12 @@ test('package scripts expose the local nearby server without touching production
   assert.equal(pkg.scripts['nearby:dev:seed'], 'node scripts/nearby-dev-server.mjs --seed');
 });
 
-test('LABs renders Observer map in the same numbered card list as the other features', () => {
+test('Explore renders Observer map in the unified interactive section and /labs/ redirects cleanly', () => {
+  const explore = readFileSync(new URL('../src/pages/[locale]/explore/index.astro', import.meta.url), 'utf8');
   const labs = readFileSync(new URL('../src/pages/[locale]/labs/index.astro', import.meta.url), 'utf8');
-  assert.match(labs, /const labs=featuresFor\(locale,'labs'\)/);
-  assert.match(labs, /labs\.map\(\(item,i\)=><WorkspaceLinkCard href={item\.href}[^>]+index={String\(i\+1\)\.padStart\(2,'0'\)}/);
-  assert.doesNotMatch(labs, /labs-nearby|otherLabs/);
+  assert.match(explore, /const labs=featuresFor\(locale,'labs'\)/);
+  assert.match(explore, /labs\.map\(\(item,i\)=><WorkspaceLinkCard href={item\.href}[^>]+index={String\(i\+1\)\.padStart\(2,'0'\)}/);
+  assert.match(labs, /explore\/#interactive/);
 });
 
 test('the community group dev mock is a separate plugin that loads node:sqlite per dev server', () => {

@@ -6,8 +6,18 @@ const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || (import.meta.env.DEV ?
 ---
 <div data-nearby-presence data-api-base={apiBase} hidden aria-hidden="true"></div>
 <script>
-  import {state} from '../scripts/accountStore.js';
-  import {startNearbyPresence} from '../scripts/nearbyPresence.js';
-  const root = document.querySelector<HTMLElement>('[data-nearby-presence]');
-  if (root) startNearbyPresence({apiBase: root.dataset.apiBase || '', getViewer: () => state.viewer});
+  const boot = async () => {
+    const root = document.querySelector<HTMLElement>('[data-nearby-presence]');
+    if (!root) return;
+    const [{ state }, { startNearbyPresence }] = await Promise.all([
+      import('../scripts/accountStore.js'),
+      import('../scripts/nearbyPresence.js'),
+    ]);
+    startNearbyPresence({apiBase: root.dataset.apiBase || '', getViewer: () => state.viewer});
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => void boot(), { timeout: 3000 });
+  } else {
+    window.setTimeout(() => void boot(), 1200);
+  }
 </script>

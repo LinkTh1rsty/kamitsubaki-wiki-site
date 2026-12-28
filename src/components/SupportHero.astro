@@ -17,6 +17,13 @@ const cards=[
  {key:'joint',tier:tier('joint'),note:c.joint[0]}
 ];
 const long=tier('long-term');
+const groupDots=[
+ {id:'kaf',label:locale==='en'?'KAF':'花'},
+ {id:'rim',label:locale==='en'?'RIM':'芽'},
+ {id:'harusaruhi',label:locale==='en'?'Haru':'春'},
+ {id:'isekaijoucho',label:locale==='en'?'Joucho':'ヰ'},
+ {id:'koko',label:locale==='en'?'KOKO':'幸'},
+];
 ---
 <section class="support-hero" aria-labelledby="support-hero-title" data-support-hero>
  <div class="support-hero__lead">
@@ -25,15 +32,16 @@ const long=tier('long-term');
   <ul class="support-hero__uses">{text.uses.map((item: string)=><li>{item}</li>)}</ul>
   <div class="support-hero__actions">
    <WorkspaceButton tone="primary" class="support-hero__cta" href={supportCatalog.planUrl} target="_blank" rel="noopener noreferrer" data-support-primary>{text.cta}<Icon name="arrow-up-right"/></WorkspaceButton>
-   <button type="button" class="support-hero__alt" data-support-open data-support-preferred-channel="wechat">{text.other}</button>
+   <a class="support-hero__alt" href="#ways-to-support">{text.other}</a>
   </div>
   <p class="support-hero__note">{text.ctaNote} {text.free}</p>
  </div>
  <ul class="support-hero__plans" aria-label={text.label}>
-  {cards.map(card=><li><a class="support-plan" data-featured={card.featured?'':undefined} href={supportCatalog.planUrl} target="_blank" rel="noopener noreferrer">
+  {cards.map(card=><li><a class="support-plan" data-featured={card.featured?'':undefined} data-plan-kind={card.key} href={supportCatalog.planUrl} target="_blank" rel="noopener noreferrer">
    {card.featured&&<span class="support-plan__badge">{text.recommended}</span>}
    <span class="support-plan__price"><strong>¥{card.tier.monthlyAmount}</strong><span>{c.month}</span></span>
    <span class="support-plan__name">{card.key==='group'?text.groups:card.tier.name}</span>
+   {card.key==='group'&&<span class="support-plan__groups" aria-label={text.groups}>{groupDots.map(g=><em data-supporter-tier={g.id}><i aria-hidden="true"></i>{g.label}</em>)}</span>}
    <span class="support-plan__note">{card.note}</span>
   </a></li>)}
   <li><a class="support-plan support-plan--custom" href={supportCatalog.planUrl} target="_blank" rel="noopener noreferrer">

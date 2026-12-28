@@ -2,10 +2,9 @@
 import WorkspaceButton from './WorkspaceButton.astro';
 import Icon from './Icon.astro';
 import ContactIcon from './ContactIcon.astro';
+import { isPreviewBuild } from '../lib/previewMode.mjs';
 import {dashboardCopy} from '../lib/dashboardCopy.mjs';
 import ContentSkeleton from './ContentSkeleton.astro';
-import '../styles/activityCenter.css';
-import '../styles/observerDashboard.css';
 interface Props {locale?:string;isHome?:boolean;aiCopy?:any;socialCopy?:{enabled?:boolean;maxVisible?:number;helper?:string;items:Array<{label:string;href:string;handle?:string;description?:string;icon?:string;enabled?:boolean;featured?:boolean}>};}
 const {locale='zh',isHome=false,aiCopy,socialCopy}=Astro.props,c=dashboardCopy(locale);
 const api=import.meta.env.PUBLIC_COMMUNITY_API_URL||import.meta.env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki';
@@ -45,8 +44,15 @@ const footerKeys = locale === 'ja'
     : isHant
       ? { switchTab: '切換分區', search: '檢索', close: '關閉' }
       : { switchTab: '切换分区', search: '检索', close: '关闭' };
+const contactPageCopy = locale === 'ja'
+  ? { fullPage: '公式窓口・コミュニティ一覧を見る', copy: 'コピー', copied: 'コピー済み' }
+  : locale === 'en'
+    ? { fullPage: 'View all official contacts & communities', copy: 'Copy', copied: 'Copied' }
+    : isHant
+      ? { fullPage: '檢視完整官方聯絡與社群入口', copy: '複製', copied: '已複製' }
+      : { fullPage: '查看完整官方联络与社群入口', copy: '复制', copied: '已复制' };
 ---
-<div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV)} data-copy={JSON.stringify(c)}>
+<div data-observer-dashboard data-locale={locale} data-api={api} data-home={String(isHome)} data-preview={String(import.meta.env.DEV || isPreviewBuild())} data-copy={JSON.stringify(c)}>
  <aside class="dashboard-float" id="social-contact">
   <WorkspaceButton class="dashboard-launcher" data-dashboard-open hidden aria-label={c.enter} title={c.enter} aria-controls="observer-dashboard" aria-haspopup="dialog" aria-expanded="false"><span class="dashboard-launcher__cards" aria-hidden="true"><i></i><i></i><i></i></span><span class="dashboard-launcher__label">{launcherShortLabel}</span><span class="dashboard-launcher__dot" data-dashboard-dot hidden></span></WorkspaceButton>
   <noscript><nav aria-label={c.shortcuts}><a href={`/${locale}/events/`}>{c.viewCalendar}</a><a href={`/${locale}/announcements/`}>{c.announcements}</a><a href={`/${locale}/contribute/`}>{c.tools}</a><a href={`/${locale}/support/`}>{c.support}</a></nav></noscript>
@@ -85,7 +91,7 @@ const footerKeys = locale === 'ja'
        {['community','official'].map((source,i)=><section id={`dashboard-activities-${source}`} role="tabpanel" aria-labelledby={`dashboard-source-${source}`} data-dashboard-source-panel={source} hidden={i!==0} aria-busy="true"><div class="dashboard-activity-empty"><span class="dashboard-empty-badge" aria-hidden="true"><Icon name="radio"/></span><p data-dashboard-activity-status={source} role="status" hidden></p><WorkspaceButton data-dashboard-activity-retry={source} tone="quiet" class="dashboard-retry-btn" hidden><Icon name="refresh-cw" class="dashboard-retry-icon"/><span>{c.retry}</span></WorkspaceButton></div><ContentSkeleton kind={source==='community'?'cards':'lines'} class={source==='community'?'dashboard-activity-skeleton':'dashboard-official-skeleton'} data-dashboard-activity-skeleton={source}/><div data-dashboard-activities={source} class:list={['dashboard-activity-list',source==='community'&&'dashboard-project-list']}></div></section>)}
        <nav class="dashboard-quick-dock" aria-label={quickDockCopy.label}>
         <button type="button" class="dashboard-quick-chip" data-dashboard-search-shortcut><Icon name="search"/><span>{c.search}</span></button>
-        <button type="button" class="dashboard-quick-chip" data-dashboard-open-observer><Icon name="panel-right"/><span>{quickDockCopy.ai}</span></button>
+        <button type="button" class="dashboard-quick-chip" data-dashboard-open-observer><Icon name="ai-sparkle"/><span>{quickDockCopy.ai}</span></button>
         <a class="dashboard-quick-chip" href={`/${locale}/gallery/`}><Icon name="images"/><span>{c.gallery}</span></a>
         <a class="dashboard-quick-chip" href={`/${locale}/contribute/`}><Icon name="square-pen"/><span>{c.contribute}</span></a>
        </nav>
@@ -93,7 +99,10 @@ const footerKeys = locale === 'ja'
       <div class="dashboard-bulletin">
        <section id="dashboard-notices">
         <div class="dashboard-section-heading">
-         <h3>{c.announcements}</h3>
+         <div class="dashboard-bulletin__title">
+          <h3>{c.announcements}</h3>
+          <span class="dashboard-bulletin__count" data-dashboard-overview-count hidden></span>
+         </div>
          <WorkspaceButton data-dashboard-go="announcements" tone="quiet" class="dashboard-link-action">{c.viewAll} <Icon name="arrow-right" class="dashboard-inline-arrow"/></WorkspaceButton>
         </div>
         <div data-dashboard-notice-summary><ContentSkeleton data-dashboard-summary-skeleton/></div>
@@ -135,9 +144,12 @@ const footerKeys = locale === 'ja'
        </div>
       </section>
       <section class="dashboard-tools__community" data-dashboard-contact>
-       <h3>{c.contact}</h3>
-       {socialCopy?.helper&&<p class="dashboard-tools__helper">{socialCopy.helper}</p>}
-       <div class="dashboard-contacts">{contacts.map(item=><a href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><span class="dashboard-contacts__icon"><ContactIcon name={item.icon||'link'}/></span><span class="dashboard-contacts__text"><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span><Icon name="arrow-up-right" class="dashboard-contacts__ext"/></a>)}</div>
+       <div class="dashboard-tools__community-head">
+        <h3>{c.contact}</h3>
+        <a class="dashboard-tools__contact-all" href={`/${locale}/contact/`}><span>{contactPageCopy.fullPage}</span><Icon name="arrow-right" class="dashboard-inline-arrow"/></a>
+       </div>
+       <p class="dashboard-tools__helper" data-dashboard-contact-helper>{socialCopy?.helper || ''}</p>
+       <div class="dashboard-contacts" data-dashboard-contact-list data-copy-label={contactPageCopy.copy} data-copied-label={contactPageCopy.copied}>{contacts.map(item=><a class="dashboard-contact-card" href={item.href} target={item.href.startsWith('http')?'_blank':undefined} rel={item.href.startsWith('http')?'noopener noreferrer':undefined}><span class="dashboard-contacts__icon"><ContactIcon name={item.icon||'link'}/></span><span class="dashboard-contacts__text"><strong>{item.label}</strong>{(item.handle||item.description)&&<small>{item.handle||item.description}</small>}</span><Icon name="arrow-up-right" class="dashboard-contacts__ext"/></a>)}</div>
       </section>
      </div>
     </section>
@@ -152,4 +164,18 @@ const footerKeys = locale === 'ja'
   </div>
  </dialog>
 </div>
-<script>import {initObserverDashboard} from '../scripts/observerDashboard.js';document.querySelectorAll('[data-observer-dashboard]').forEach(initObserverDashboard);</script>
+<script>import '../scripts/observerDashboardBootstrap.js';</script>
+<style is:global>
+  dialog.observer-dashboard:not([open]){display:none}
+  .dashboard-float{position:fixed;right:var(--floating-action-edge);bottom:max(var(--floating-action-edge),env(safe-area-inset-bottom));z-index:42}
+  .dashboard-launcher.workspace-button.dui-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative;width:var(--floating-action-size);height:var(--floating-action-size);min-height:var(--floating-action-size);min-width:var(--floating-action-size);padding:0}
+  .dashboard-launcher__label{font:500 10px/1.15 var(--font-sans);letter-spacing:.02em;white-space:nowrap}
+  .dashboard-launcher__cards{position:relative;display:block;width:18px;height:18px}
+  .dashboard-launcher__cards i{display:block;position:absolute;inset:4px 3px;border:1.5px solid currentColor;border-radius:2px;background:var(--theme-panel-solid);transform-origin:center;transition:transform 140ms cubic-bezier(.22,1,.36,1)}
+  .dashboard-launcher__cards i:nth-child(1){transform:translate(-3px,-3px) rotate(-9deg)}
+  .dashboard-launcher__cards i:nth-child(2){transform:translate(1px,-1px) rotate(5deg)}
+  .dashboard-launcher__cards i:nth-child(3){transform:translate(3px,3px)}
+  .dashboard-launcher__cards i:nth-child(3)::after{content:'';display:block;position:absolute;inset:4px;border-top:1px solid currentColor;border-bottom:1px solid currentColor}
+  .dashboard-launcher__dot{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:var(--theme-accent-color);box-shadow:0 0 0 2px var(--theme-panel-solid)}
+  [data-observer-dashboard] [hidden]{display:none!important}
+</style>

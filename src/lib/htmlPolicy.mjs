@@ -6,6 +6,7 @@ const allowedDivClasses = [
   'wiki-fact-card__label',
   'wiki-fact-card__value',
   'wiki-embed-stack',
+  'wiki-image-grid__items',
   'my-lyric-controls',
   'my-lyric-box',
   'lyric-line',
@@ -14,7 +15,19 @@ const allowedDivClasses = [
   'trans-lyric',
 ];
 
-const allowedSpanClasses = ['wiki-spoiler', 'lrc-tag'];
+const allowedFigureClasses = [
+  'wiki-figure',
+  'wiki-figure--compact',
+  'wiki-figure--wide',
+  'wiki-figure--float-right',
+  'wiki-image-grid',
+  'wiki-image-grid--cols-2',
+  'wiki-image-grid--cols-3',
+  'wiki-image-grid--cols-4',
+  'wiki-image-grid__item',
+];
+
+const allowedSpanClasses = ['wiki-spoiler', 'lrc-tag', 'wiki-figure__credit'];
 const allowedLyricButtonClasses = ['sync-play-btn', 'sync-reset-btn'];
 
 export const wikiHtmlSchema = {
@@ -52,6 +65,9 @@ export const wikiHtmlSchema = {
       'dataTime',
       'hidden',
       'lang',
+    ],
+    figure: [
+      ['className', ...allowedFigureClasses],
     ],
     rt: [['className', 'furi', 'roma']],
     button: [

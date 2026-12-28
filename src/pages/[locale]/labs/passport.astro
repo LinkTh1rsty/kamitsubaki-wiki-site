@@ -28,7 +28,7 @@ const initialBackground = emptySideBackground();
 ---
 <WorkspaceLayout locale={locale} width="wide" path="/labs/passport/"
   title={resolveLocaleCopy(passportFeatureTitle, locale)} intro={resolveLocaleCopy(passportFeatureSummary, locale)}
-  eyebrow="KAMITSUBAKI OBSERVER CARD" backHref={`/${locale}/labs/`} backLabel="LABs">
+  eyebrow="EXPLORE / OBSERVER CARD" backHref={`/${locale}/explore/#interactive`} backLabel={locale === 'en' ? 'Explore' : '探索'}>
   <noscript><p>{c.noscript}</p></noscript>
   <div class="passport" data-passport data-copy={JSON.stringify(c)} data-locale={locale}
     data-catalog={`/${locale}/labs/passport-catalog.json`} data-gallery-api={import.meta.env.PUBLIC_GALLERY_API_URL || PASSPORT_GALLERY_API}>

@@ -312,6 +312,21 @@ test('signing out clears the local list and asks for a retryable sign-in', async
   }
 });
 
+test('an unreachable account service does not sign a loaded viewer out', async () => {
+  const { dom, window } = createPage();
+  try {
+    await tick(400);
+    window.document.querySelector('[data-consent-agree]').click();
+    await tick(250);
+    window.dispatchEvent(new window.CustomEvent('kamitsubaki-account-state', { detail: { viewer: null, auth: 'unavailable' } }));
+    assert.ok(window.document.querySelector('[data-user-id="u2"]'));
+    window.dispatchEvent(new window.CustomEvent('kamitsubaki-account-state', { detail: { viewer: null, auth: 'guest' } }));
+    assert.equal(window.document.querySelector('[data-user-id="u2"]'), null);
+  } finally {
+    dom.window.close();
+  }
+});
+
 test('without a map key the map degrades to a visible fallback while the page still loads', async () => {
   const { dom, window } = createPage();
   try {
@@ -363,6 +378,63 @@ test('the full-screen map fallback offers a one-click return to auto when a manu
     assert.equal(root.querySelector('[data-provider-option="auto"]').getAttribute('aria-pressed'), 'true');
     assert.equal(autoButton.hidden, true);
     assert.equal(root.querySelector('[data-map-unavailable]').hidden, false, 'without any key the fallback stays visible');
+  } finally {dom.window.close();}
+});
+
+test('signing back in uncovers a map that was already loaded', async () => {
+  const {dom, window} = createPage({mapKeys: {tiandituKey: 'tdt-key'}});
+  try {
+    const root = window.document;
+    window.T = createTiandituSdk(window).sdk;
+    await tick(400);
+    const unavailable = root.querySelector('[data-map-unavailable]');
+    assert.equal(root.querySelector('[data-map-status]').dataset.state, 'ready');
+    window.dispatchEvent(new window.CustomEvent('kamitsubaki-account-state', { detail: { viewer: null } }));
+    assert.equal(unavailable.hidden, false, 'signing out covers the map');
+    window.dispatchEvent(new window.CustomEvent('kamitsubaki-auth-changed'));
+    await tick(200);
+    assert.equal(unavailable.hidden, true, 'an account without a share can still pick on the map');
+    assert.equal(root.querySelector('[data-map-status]').dataset.state, 'ready');
+  } finally {dom.window.close();}
+});
+
+test('the retry button asks for the location again right after a failure', async () => {
+  const {dom, window, geoCalls} = createPage({deferGeolocation: true});
+  try {
+    await tick(400);
+    window.document.querySelector('[data-consent-agree]').click();
+    await tick();
+    geoCalls[0].failure({code: 3});
+    const retry = window.document.querySelector('[data-status-location] button');
+    assert.equal(retry.textContent, copy.retry);
+    retry.click();
+    assert.equal(geoCalls.length, 2);
+  } finally {dom.window.close();}
+});
+
+test('an account without a share is not left in the syncing state', async () => {
+  const {dom, window} = createPage();
+  try {
+    await tick(400);
+    const sync = window.document.querySelector('[data-presence-sync]');
+    assert.equal(sync.dataset.syncState, 'idle');
+    window.document.dispatchEvent(new window.Event('visibilitychange'));
+    assert.equal(sync.dataset.syncState, 'idle');
+  } finally {dom.window.close();}
+});
+
+test('a list update announces both the total and the online count', async () => {
+  const {dom, window} = createPage();
+  try {
+    await tick(400);
+    const live = window.document.querySelector('[data-live]');
+    const messages = [];
+    new window.MutationObserver(() => { if (live.textContent) messages.push(live.textContent); }).observe(live, {childList: true});
+    window.document.querySelector('[data-consent-agree]').click();
+    await tick(250);
+    window.document.querySelector('[data-radius="500"]').click();
+    await tick(250);
+    assert.ok(messages.some(text => /list updated: 1/.test(text) && /0 online/.test(text)), messages.join('\n'));
   } finally {dom.window.close();}
 });
 
