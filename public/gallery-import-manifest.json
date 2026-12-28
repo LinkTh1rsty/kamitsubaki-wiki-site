@@ -23750,24 +23750,6 @@
           "path": "src/content/people/solo/koko/ja.md",
           "locale": "ja",
           "entityId": "koko"
-        },
-        {
-          "kind": "content",
-          "path": "src/content/people/solo/koko/zh-hk.md",
-          "locale": "zh-hk",
-          "entityId": "koko"
-        },
-        {
-          "kind": "content",
-          "path": "src/content/people/solo/koko/zh-tw.md",
-          "locale": "zh-tw",
-          "entityId": "koko"
-        },
-        {
-          "kind": "content",
-          "path": "src/content/people/solo/koko/zh.md",
-          "locale": "zh",
-          "entityId": "koko"
         }
       ],
       "suggestedEntities": [
