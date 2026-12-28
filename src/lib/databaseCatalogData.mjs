@@ -42,7 +42,7 @@ export function buildDatabaseCatalogData(registry, locale = 'zh') {
       const imageProps = artwork
         ? imageAttributes(artwork, {
             widths: [192, 480, 960],
-            sizes: '(max-width:760px) 50vw, (max-width:1050px) 46vw, (max-width:1440px) 30vw, 450px',
+            sizes: '(max-width:760px) 44vw, (max-width:1050px) 46vw, (max-width:1440px) 30vw, 450px',
           })
         : null;
       return [{ ...record, searchText, typeLabel, imageProps, sortOrder: entity.data.presentation?.sortOrder ?? 999 }];

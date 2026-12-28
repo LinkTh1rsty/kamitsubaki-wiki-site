@@ -6,13 +6,7 @@ import {
 import { resolveActiveOccasion } from '../lib/occasions/resolver.mjs';
 
 const OCCASION_LOADERS = {
-  christmas: () =>
-    Promise.all([import('./occasions/christmas.js'), import('../lib/occasions/registry.mjs')]).then(
-      ([mod, reg]) => ({
-        mount: mod.mountChristmasOccasion,
-        resolveFullOccasion: (id) => reg.findOccasionById(id),
-      }),
-    ),
+  christmas: () => import('./occasions/christmas.js').then((mod) => mod.mountChristmasOccasion),
 };
 
 let activeUnmount = null;
@@ -153,18 +147,13 @@ async function syncOccasionRuntime() {
   unmountActive();
 
   try {
-    const loaded = await loader();
+    const mount = await loader();
     if (currentToken !== mountToken) return;
-    const mount = typeof loaded === 'function' ? loaded : loaded?.mount;
     if (typeof mount !== 'function') return;
-    const fullOccasion =
-      typeof loaded?.resolveFullOccasion === 'function'
-        ? loaded.resolveFullOccasion(nextId) || resolved.occasion
-        : resolved.occasion;
     activeId = nextId;
     activePreview = resolved.isPreview;
     activeUnmount = mount({
-      occasion: fullOccasion,
+      occasion: resolved.occasion,
       locale: resolvePageLocale(),
       isPreview: resolved.isPreview,
       disableOccasion,
@@ -181,11 +170,16 @@ function scheduleOccasionSync() {
   const run = () => {
     void syncOccasionRuntime();
   };
-  if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(run, { timeout: 1800 });
-  } else {
-    window.setTimeout(run, 350);
-  }
+  const whenIdle = () => {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(run, { timeout: 4000 });
+    } else {
+      window.setTimeout(run, 350);
+    }
+  };
+  // Decoration must never compete with the page's own CSS, fonts and images.
+  if (document.readyState === 'complete') whenIdle();
+  else window.addEventListener('load', whenIdle, { once: true });
 }
 
 function initializeOccasions() {

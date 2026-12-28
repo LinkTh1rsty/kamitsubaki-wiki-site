@@ -18,6 +18,7 @@ import {
   parseOccasionDate,
   resolveActiveOccasion,
 } from '../src/lib/occasions/resolver.mjs';
+import { resolveSnowProfile } from '../src/lib/occasions/snowProfile.mjs';
 
 const readSource = (path) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -127,15 +128,17 @@ test('all 36 Polaroid gallery thumbnails and HD derivatives exist and resolve to
 });
 
 test('showcase window is non-fullscreen, isolated from AI edits, licensed, and default-muted', async () => {
-  const [layout, appearance, christmas, threeStage, css] = await Promise.all([
+  const [layout, appearance, launcher, christmas, threeStage, css] = await Promise.all([
     readSource('../src/layouts/BaseLayout.astro'),
     readSource('../src/components/AppearanceControls.astro'),
     readSource('../src/scripts/occasions/christmas.js'),
+    readSource('../src/scripts/occasions/christmasShowcase.js'),
     readSource('../src/scripts/occasions/grandLuxuryTree.js'),
-    readSource('../src/styles/occasions/christmas.css'),
+    readSource('../src/styles/occasions/christmasShowcase.css'),
   ]);
 
   assert.match(layout, /occasionBootstrap\.js/);
+  assert.doesNotMatch(launcher, /ObserverSidebar/);
   assert.doesNotMatch(christmas, /ObserverSidebar/);
   assert.doesNotMatch(threeStage, /ObserverSidebar/);
   assert.match(appearance, /data-occasion-toggle/);
@@ -149,4 +152,30 @@ test('showcase window is non-fullscreen, isolated from AI edits, licensed, and d
   assert.match(threeStage, /renderPostcard/);
   assert.ok(existsSync(resolve('licenses/three.txt')));
   assert.ok(existsSync(resolve('licenses/grand-luxury-tree.txt')));
+});
+
+test('snow stays off for visitors who asked for less and is capped everywhere else', () => {
+  for (const hint of [{ reducedMotion: true }, { saveData: true }, { cores: 2 }, { memory: 2 }]) {
+    assert.equal(resolveSnowProfile(hint), null, JSON.stringify(hint));
+  }
+  const desktop = resolveSnowProfile({ width: 1440, devicePixelRatio: 3 });
+  assert.deepEqual(desktop, { count: 108, fps: 30, dpr: 1.25, pauseOnScroll: false });
+  const weakPhone = resolveSnowProfile({ width: 390, devicePixelRatio: 3, cores: 4, memory: 4 });
+  assert.ok(weakPhone.count < 56 && weakPhone.fps <= 20 && weakPhone.dpr === 1 && weakPhone.pauseOnScroll);
+});
+
+test('the seasonal launcher fetches neither the dialog, the artwork list nor three.js up front', async () => {
+  const [bootstrap, launcher, showcase] = await Promise.all([
+    readSource('../src/scripts/occasionBootstrap.js'),
+    readSource('../src/scripts/occasions/christmas.js'),
+    readSource('../src/scripts/occasions/christmasShowcase.js'),
+  ]);
+  for (const source of [bootstrap, launcher]) {
+    assert.doesNotMatch(source, /occasions\/registry\.mjs|grandLuxuryTree|^import .*christmasShowcase\.js/m);
+  }
+  assert.match(launcher, /import\('\.\/christmasShowcase\.js'\)/);
+  assert.doesNotMatch(showcase, /from '\.\/grandLuxuryTree\.js'/);
+  assert.match(showcase, /import\('\.\/grandLuxuryTree\.js'\)/);
+  assert.match(bootstrap, /addEventListener\('load', whenIdle/);
+  assert.doesNotMatch(launcher, /MutationObserver/);
 });

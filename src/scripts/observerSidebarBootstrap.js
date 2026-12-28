@@ -2,7 +2,7 @@
 // Defers the 4,065-line observerSidebar.css and 86 KB observerSidebar.js runtime
 // until the user hovers/opens the rail, presses Cmd/Ctrl+I, or returns from Studio.
 import observerSidebarCssUrl from '../styles/observerSidebar.css?url';
-import { ensureStylesheet, prefetchStylesheet, scheduleIdle } from '../lib/lazyAsset.js';
+import { ensureStylesheet, prefetchStylesheet, scheduleAfterLoad } from '../lib/lazyAsset.js';
 
 const AUTO_OPEN_KEY = 'kamitsubaki:observer-auto-open:v1';
 let runtimePromise = null;
@@ -82,7 +82,7 @@ function installBootstrap() {
     void loadObserverSidebarRuntime();
   } else {
     // Silently warm CSS stylesheet in browser cache after initial render settles.
-    scheduleIdle(() => {
+    scheduleAfterLoad(() => {
       if (!loaded) prefetchStylesheet(observerSidebarCssUrl);
     }, 3500);
   }

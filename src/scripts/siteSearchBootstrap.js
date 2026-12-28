@@ -3,7 +3,7 @@
 // clicks a search button, presses Cmd/Ctrl+K, or dispatches wiki:open-search.
 import siteSearchCssUrl from '../styles/siteSearch.css?url';
 import { getSearchShortcut } from '../lib/searchShortcut.mjs';
-import { ensureStylesheet, prefetchStylesheet, scheduleIdle } from '../lib/lazyAsset.js';
+import { ensureStylesheet, prefetchStylesheet, scheduleAfterLoad } from '../lib/lazyAsset.js';
 
 let runtimePromise = null;
 let loaded = false;
@@ -14,7 +14,7 @@ function updateShortcutHints() {
     userAgent: navigator.userAgent,
   });
   document.querySelectorAll('[data-search-shortcut]').forEach((hint) => {
-    hint.textContent = shortcut;
+    if (hint.textContent !== shortcut) hint.textContent = shortcut;
   });
 }
 
@@ -81,7 +81,7 @@ function installBootstrap() {
   document.addEventListener('keydown', onKeyDown);
   document.addEventListener('astro:page-load', updateShortcutHints);
 
-  scheduleIdle(() => {
+  scheduleAfterLoad(() => {
     if (!loaded) prefetchStylesheet(siteSearchCssUrl);
   }, 4200);
 }

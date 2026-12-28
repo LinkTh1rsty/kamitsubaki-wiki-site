@@ -1,3 +1,7 @@
+import { CHRISTMAS_LAUNCHER_COPY, normalizeLocaleKey } from './launcherCopy.mjs';
+
+export { normalizeLocaleKey };
+
 export const OCCASION_STORAGE_KEY = 'kamitsubaki-occasion-preference';
 export const OCCASION_PREVIEW_STORAGE_KEY = 'kamitsubaki-occasion-preview';
 export const OCCASION_DATE_STORAGE_KEY = 'kamitsubaki-occasion-preview-date';
@@ -363,8 +367,7 @@ export const CHRISTMAS_TREE_PHOTOS = Object.freeze([
 // Minimalist, human-crafted UI copy — zero verbose AI filler.
 const CHRISTMAS_COPY = Object.freeze({
   zh: Object.freeze({
-    launcherLabel: '圣诞树',
-    launcherAria: '打开神椿圣诞树',
+    ...CHRISTMAS_LAUNCHER_COPY.zh,
     headline: 'Merry Christmas',
     modeTree: '圣诞树',
     modeScatter: '星云',
@@ -374,7 +377,6 @@ const CHRISTMAS_COPY = Object.freeze({
     chimeAriaOn: '静音',
     chimeAriaOff: '八音盒',
     close: '关闭',
-    exitPreview: '退出预览',
     cardBrandName: '神椿观测站',
     cardBrandSub: 'KAMITSUBAKI STUDIO FAN WIKI',
     cardTagline: '收录神椿艺人、音乐、歌词与世界观的非官方粉丝百科',
@@ -403,8 +405,7 @@ const CHRISTMAS_COPY = Object.freeze({
     longPressHint: '支持直接复制粘贴至群聊，移动端可长按预览图保存',
   }),
   'zh-tw': Object.freeze({
-    launcherLabel: '聖誕樹',
-    launcherAria: '開啟神椿聖誕樹',
+    ...CHRISTMAS_LAUNCHER_COPY['zh-tw'],
     headline: 'Merry Christmas',
     modeTree: '聖誕樹',
     modeScatter: '星雲',
@@ -414,7 +415,6 @@ const CHRISTMAS_COPY = Object.freeze({
     chimeAriaOn: '靜音',
     chimeAriaOff: '八音盒',
     close: '關閉',
-    exitPreview: '退出預覽',
     cardBrandName: '神椿觀測站',
     cardBrandSub: 'KAMITSUBAKI STUDIO FAN WIKI',
     cardTagline: '收錄神椿藝人、音樂、歌詞與世界觀的非官方粉絲百科',
@@ -443,8 +443,7 @@ const CHRISTMAS_COPY = Object.freeze({
     longPressHint: '支援直接複製貼上至群組，行動端可長按預覽圖儲存',
   }),
   'zh-hk': Object.freeze({
-    launcherLabel: '聖誕樹',
-    launcherAria: '開啟神椿聖誕樹',
+    ...CHRISTMAS_LAUNCHER_COPY['zh-hk'],
     headline: 'Merry Christmas',
     modeTree: '聖誕樹',
     modeScatter: '星雲',
@@ -454,7 +453,6 @@ const CHRISTMAS_COPY = Object.freeze({
     chimeAriaOn: '靜音',
     chimeAriaOff: '八音盒',
     close: '關閉',
-    exitPreview: '退出預覽',
     cardBrandName: '神椿觀測站',
     cardBrandSub: 'KAMITSUBAKI STUDIO FAN WIKI',
     cardTagline: '收錄神椿藝人、音樂、歌詞與世界觀的非官方粉絲百科',
@@ -483,8 +481,7 @@ const CHRISTMAS_COPY = Object.freeze({
     longPressHint: '支援直接複製貼上至群組，手機端可長按預覽圖儲存',
   }),
   ja: Object.freeze({
-    launcherLabel: 'クリスマスツリー',
-    launcherAria: '神椿クリスマスツリーを開く',
+    ...CHRISTMAS_LAUNCHER_COPY.ja,
     headline: 'Merry Christmas',
     modeTree: 'ツリー',
     modeScatter: '星雲',
@@ -494,7 +491,6 @@ const CHRISTMAS_COPY = Object.freeze({
     chimeAriaOn: '消音',
     chimeAriaOff: 'オルゴール',
     close: '閉じる',
-    exitPreview: '終了',
     cardBrandName: '神椿観測所',
     cardBrandSub: 'KAMITSUBAKI STUDIO FAN WIKI',
     cardTagline: '神椿スタジオの音楽・アーティスト・世界観を記録する非公式ファン百科',
@@ -523,8 +519,7 @@ const CHRISTMAS_COPY = Object.freeze({
     longPressHint: '画像をコピーしてチャットに貼り付け可能。スマホは長押しで保存できます',
   }),
   en: Object.freeze({
-    launcherLabel: 'Christmas Tree',
-    launcherAria: 'Open KAMITSUBAKI Christmas Tree',
+    ...CHRISTMAS_LAUNCHER_COPY.en,
     headline: 'Merry Christmas',
     modeTree: 'Tree',
     modeScatter: 'Nebula',
@@ -534,7 +529,6 @@ const CHRISTMAS_COPY = Object.freeze({
     chimeAriaOn: 'Mute',
     chimeAriaOff: 'Music box',
     close: 'Close',
-    exitPreview: 'Exit',
     cardBrandName: 'KAMITSUBAKI Observatory',
     cardBrandSub: 'UNOFFICIAL KAMITSUBAKI FAN WIKI',
     cardTagline: 'An unofficial encyclopedia of KAMITSUBAKI artists, discography, lyrics & lore',
@@ -605,15 +599,6 @@ export function findOccasionById(id, registry = occasionRegistry) {
   if (!id) return null;
   const normalized = String(id).trim().toLowerCase();
   return registry.find((entry) => entry.id === normalized) ?? null;
-}
-
-export function normalizeLocaleKey(locale = 'zh') {
-  const normalized = String(locale || 'zh').toLowerCase();
-  if (normalized.startsWith('zh-tw') || normalized.startsWith('zh-hant-tw')) return 'zh-tw';
-  if (normalized.startsWith('zh-hk') || normalized.startsWith('zh-hant-hk')) return 'zh-hk';
-  if (normalized.startsWith('zh')) return 'zh';
-  if (normalized.startsWith('ja')) return 'ja';
-  return 'en';
 }
 
 export function getOccasionCopy(occasion, locale = 'zh') {

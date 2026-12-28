@@ -7,5 +7,7 @@ interface Props extends Omit<HTMLAttributes<'img'>, 'src'> {
 }
 const { src, widths, sizes, loading = 'lazy', ...attributes } = Astro.props;
 const image = imageAttributes(src, { widths, sizes });
+// Only images that open in the viewer (they pass data-original) need the original's dimensions.
+const viewer = attributes['data-original'] ? { 'data-original-width': image.width, 'data-original-height': image.height } : {};
 ---
-<img data-original={src} data-original-width={image.width} data-original-height={image.height} {...image} decoding="async" loading={loading} {...attributes} />
+<img {...image} decoding="async" loading={loading} {...viewer} {...attributes} />

@@ -1,0 +1,6 @@
+---
+/** Ordinary links for visitors and crawlers without scripts; other browsers never build these nodes. */
+interface Props { label:string; items:{url:string;title:string}[] }
+const {label,items}=Astro.props;
+---
+<noscript><nav class="catalog-plain-index" aria-label={label}><h2>{label}</h2><ul>{items.map(item=><li><a href={item.url}>{item.title}</a></li>)}</ul></nav></noscript>

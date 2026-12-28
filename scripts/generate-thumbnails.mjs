@@ -5,6 +5,16 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
 
 export const THUMBNAIL_WIDTHS = [192, 960];
+/**
+ * Phones draw cards at about 480 device pixels. A file for every source would
+ * use up the Cloudflare Pages file limit, so only images whose large derivative
+ * is heavy get this extra step.
+ */
+export const MIDDLE_WIDTH = 480;
+export const MIDDLE_WIDTH_MIN_BYTES = 60 * 1024;
+const LARGE_WIDTH = Math.max(...THUMBNAIL_WIDTHS);
+const baseTargets = (width) => [...new Set(THUMBNAIL_WIDTHS.map(w => Math.min(w, width)))];
+const needsMiddle = (variant) => variant?.width === LARGE_WIDTH && variant.bytes > MIDDLE_WIDTH_MIN_BYTES;
 const RECIPE = `webp-q78-effort4-auto-orient-v1-sharp${sharp.versions.sharp}`;
 const projectRoot = fileURLToPath(new URL('../', import.meta.url));
 const formats = new Set(['.jpg', '.jpeg', '.png', '.webp', '.avif', '.tif', '.tiff', '.gif']);
@@ -60,7 +70,7 @@ export async function generateThumbnails({ root = projectRoot, concurrency = 4, 
   // Restore only currently active width derivatives from the durable cache when public/thumbnails was wiped.
   if (previous.recipe === RECIPE && previous.images) {
     for (const info of Object.values(previous.images)) {
-      const expectedSet = info.width ? new Set(THUMBNAIL_WIDTHS.map(w => Math.min(w, info.width))) : null;
+      const expectedSet = info.width ? new Set([...baseTargets(info.width), MIDDLE_WIDTH]) : null;
       for (const variant of info.variants || []) {
         if (expectedSet && !expectedSet.has(variant.width)) continue;
         const publicPath = resolve(publicDir, variant.src.slice(1));
@@ -85,8 +95,9 @@ export async function generateThumbnails({ root = projectRoot, concurrency = 4, 
       const hash = createHash('sha256').update(RECIPE).update(input).digest('hex').slice(0, 20);
       const cached = previous.recipe === RECIPE && previous.images?.[source];
       if (cached?.hash === hash && cached.width && Array.isArray(cached.variants)) {
-        const expectedTargets = [...new Set(THUMBNAIL_WIDTHS.map(w => Math.min(w, cached.width)))];
         const byWidth = new Map(cached.variants.map(v => [v.width, v]));
+        const expectedTargets = baseTargets(cached.width);
+        if (needsMiddle(byWidth.get(LARGE_WIDTH))) expectedTargets.splice(1, 0, MIDDLE_WIDTH);
         const matchedVariants = expectedTargets.map(w => byWidth.get(w)).filter(Boolean);
         if (
           matchedVariants.length === expectedTargets.length &&
@@ -116,7 +127,7 @@ export async function generateThumbnails({ root = projectRoot, concurrency = 4, 
       const width = rotated ? metadata.height : metadata.width;
       const height = rotated ? metadata.width : metadata.height;
       const variants = [];
-      for (const target of [...new Set(THUMBNAIL_WIDTHS.map(w => Math.min(w, width)))]) {
+      const derive = async (target) => {
         const src = `/thumbnails/${hash}-${target}.webp`;
         const output = resolve(publicDir, src.slice(1));
         if (!await exists(output)) {
@@ -124,12 +135,13 @@ export async function generateThumbnails({ root = projectRoot, concurrency = 4, 
             .rotate().resize({ width: target, withoutEnlargement: true })
             .webp({ quality: 78, effort: 4 }).toBuffer({ resolveWithObject: true });
           await atomicWrite(output, data);
-          variants.push({ src, width: info.width, height: info.height, bytes: info.size });
           report.generated += 1;
-        } else {
-          variants.push({ src, width: target, height: Math.round(height * target / width), bytes: (await stat(output)).size });
+          return { src, width: info.width, height: info.height, bytes: info.size };
         }
-      }
+        return { src, width: target, height: Math.round(height * target / width), bytes: (await stat(output)).size };
+      };
+      for (const target of baseTargets(width)) variants.push(await derive(target));
+      if (needsMiddle(variants.at(-1))) variants.splice(1, 0, await derive(MIDDLE_WIDTH));
       const entry = { hash, width, height, bytes: input.length, variants };
       generatedByHash.set(hash, entry);
       manifest.images[source] = entry;

@@ -3,6 +3,7 @@ import { supportedLocales } from '../../lib/i18n.mjs';
 import { getEntityRegistry } from '../../lib/entityRegistry.mjs';
 import { buildDatabaseCatalogData } from '../../lib/databaseCatalogData.mjs';
 
+// Pages released before database-records.v2.json still read this shape; remove it one release later.
 export const prerender = true;
 
 export function getStaticPaths() {

@@ -402,6 +402,7 @@ function extractContactChannels(contacts: Array<{ label: string; href?: string }
   import { orderSupporters } from '../lib/supporterOrder.mjs';
   import { loadCollaborators } from '../scripts/collaborators.js';
   import { directoryPage } from '../lib/collaboratorDirectory.mjs';
+  import { scheduleIdle } from '../lib/lazyAsset.js';
   function initializeManualContributors() {
     document.querySelectorAll<HTMLElement>('[data-manual-contributors]').forEach((root) => {
       if (root.dataset.initialized === 'true') return;
@@ -565,7 +566,8 @@ function extractContactChannels(contacts: Array<{ label: string; href?: string }
       root.addEventListener('collaborators:dispose', cleanup, { once: true });
       document.addEventListener('astro:before-swap', cleanup, { once: true });
       updateDirectory();
-      loadCollaborators(root, initializeManualContributors);
+      // The static cards are complete; refresh them from the API in idle time.
+      if (!root.dataset.apiInitialized) scheduleIdle(() => loadCollaborators(root, initializeManualContributors));
     });
   }
 

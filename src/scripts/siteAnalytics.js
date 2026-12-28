@@ -288,7 +288,8 @@ function trackCurrentPage() {
   lastTrackedPath = path;
   leaveSentForPath = '';
   accumulatedMs = 0;
-  maxScrollPct = computeScrollPercent();
+  // Measured on scroll and again on leave; reading it here would force layout during startup.
+  maxScrollPct = 0;
   pageErrorsReported = 0;
   visibleSince = document.visibilityState === 'hidden' ? 0 : Date.now();
 
@@ -333,18 +334,12 @@ function reportClientError(errorType, message, source) {
 }
 
 function installGlobalTelemetryListeners() {
-  // Throttled scroll depth tracking
-  let scrollQueued = false;
+  // Scroll events already arrive once per frame, before animation frames write styles,
+  // so measuring here reads a clean layout.
   window.addEventListener(
     'scroll',
     () => {
-      if (scrollQueued) return;
-      scrollQueued = true;
-      window.requestAnimationFrame(() => {
-        scrollQueued = false;
-        const pct = computeScrollPercent();
-        if (pct > maxScrollPct) maxScrollPct = pct;
-      });
+      if (maxScrollPct < 100) maxScrollPct = Math.max(maxScrollPct, computeScrollPercent());
     },
     { passive: true },
   );

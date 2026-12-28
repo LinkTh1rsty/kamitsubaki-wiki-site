@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import {JSDOM} from 'jsdom';
 import {collectDatabaseFacets,toDatabaseRecord} from '../src/lib/databaseBrowse.mjs';
 import {databaseBrowseCopy} from '../src/lib/databaseBrowseCopy.mjs';
+import {packDatabaseRecords} from '../src/lib/packCatalog.mjs';
 
 const require=createRequire(import.meta.url);
 const {build}=createRequire(require.resolve('vite'))('esbuild');
@@ -34,7 +35,7 @@ function options(values) {
   return '<option value="">全部</option>'+values.map(value=>`<option value="${value}">${value}</option>`).join('');
 }
 
-function browser(search='') {
+function browser(search='',{inline={records,facets,copy},rows:serverRows='<li>Server-rendered first record</li>',setup}={}) {
   const dom=new JSDOM(`<main data-database-catalog data-locale="zh" data-view="grid" data-filters-open="false">
     <nav><a href="/zh/database/" data-database-collection="">All</a><a href="?collection=people" data-database-collection="people">People</a><a href="?collection=music" data-database-collection="music">Music</a></nav>
     <form data-database-form><input name="q" type="search">
@@ -48,7 +49,7 @@ function browser(search='') {
       </div>
       <p data-database-count></p><button type="reset" data-database-clear hidden>Clear</button>
       <button type="button" data-database-view="grid">Grid</button><button type="button" data-database-view="list">List</button>
-    </form><ul data-database-records><li>Server-rendered first record</li></ul>
+    </form><ul data-database-records>${serverRows}</ul>
     <div data-database-empty hidden><button type="button" data-database-empty-clear>Clear</button></div>
     <button type="button" data-database-more>More</button>
     <details data-database-classification><summary>Classification</summary><button data-root-choice="people">People</button><button data-choose="city-project">City</button></details>
@@ -56,7 +57,8 @@ function browser(search='') {
   </main>`,{url:'https://wiki.example/zh/database/'+search,runScripts:'outside-only'});
   const w=dom.window;
   const document=w.document;
-  document.querySelector('[data-database-record-data]').textContent=JSON.stringify({records,facets,copy});
+  document.querySelector('[data-database-record-data]').textContent=JSON.stringify(inline);
+  setup?.(w);
   const scrolled=[];
   w.HTMLElement.prototype.scrollIntoView=function(){scrolled.push(this);};
   w.requestAnimationFrame=callback=>{callback();return 1;};
@@ -311,4 +313,61 @@ test('only a valid legacy section opens and scrolls classification, while a hash
       assert.equal(tree.open,open);assert.deepEqual(b.scrolled,scroll?[tree]:[]);
     } finally {b.w.close();}
   }
+});
+
+test('the packed first page loads the packed catalogue on demand and keeps a shared Type filter',async()=>{
+  const requests=[];
+  const inline={records:packDatabaseRecords(records.slice(0,24),'zh'),total:records.length,recordsUrl:'/zh/database-records.v2.json',facets,copy};
+  const setup=w=>{w.fetch=async url=>{requests.push(url);return {ok:true,json:async()=>JSON.parse(JSON.stringify(packDatabaseRecords(records,'zh')))};};};
+  const b=browser('',{inline,setup});
+  try {
+    assert.equal(b.rows().length,24);b.rows().forEach(assertCaption);assert.deepEqual(requests,[]);
+    assertWideImage(b.rows()[0],'music');
+  } finally {b.w.close();}
+  const shared=browser('?collection=people&type=virtual-avatar',{inline,setup});
+  try {
+    const list=shared.document.querySelector('[data-database-records]');
+    assert.equal(list.getAttribute('aria-busy'),'true');assert.equal(shared.document.querySelector('[data-database-empty]').hidden,true,'no false empty state while loading');
+    await new Promise(resolve=>setTimeout(resolve,5));
+    assert.deepEqual(requests,['/zh/database-records.v2.json']);assert.equal(list.hasAttribute('aria-busy'),false);
+    assert.equal(shared.select('type').value,'virtual-avatar');assert.deepEqual(shared.rows().map(row=>row.dataset.recordId),['kaf']);
+  } finally {shared.w.close();}
+});
+
+test('a failed catalogue download says so instead of showing partial results, and Retry recovers',async()=>{
+  const inline={records:packDatabaseRecords(records.slice(0,24),'zh'),total:records.length,recordsUrl:'/zh/database-records.v2.json',facets,copy};
+  let online=false,calls=0;
+  const b=browser('?collection=people',{inline,setup:w=>{
+    w.document.querySelector('[data-database-more]').insertAdjacentHTML('beforebegin','<button type="button" data-database-retry hidden>Retry</button>');
+    w.fetch=async()=>{calls+=1;return online?{ok:true,json:async()=>JSON.parse(JSON.stringify(packDatabaseRecords(records,'zh')))}:{ok:false,status:503};};
+  }});
+  try {
+    const at=selector=>b.document.querySelector(selector);
+    const settle=()=>new Promise(resolve=>setTimeout(resolve,5));
+    assert.equal(at('[data-database-count]').textContent,copy.loading);
+    await settle();
+    assert.equal(at('[data-database-count]').textContent,copy.loadFailed);
+    assert.equal(at('[data-database-retry]').hidden,false);assert.equal(at('[data-database-empty]').hidden,true,'not reported as no matches');
+    assert.equal(at('[data-database-records]').hasAttribute('aria-busy'),false);
+    online=true;at('[data-database-retry]').click();await settle();
+    assert.equal(calls,2);assert.equal(at('[data-database-retry]').hidden,true);
+    assert.deepEqual(b.rows().map(row=>row.dataset.recordId),['kaf']);
+    assert.notEqual(at('[data-database-count]').textContent,copy.loadFailed);
+  } finally {b.w.close();}
+});
+
+test('matching server-rendered rows are kept, with their artwork fallback attached',()=>{
+  // jsdom does not reflect these two image properties to attributes.
+  const reflect=w=>{for(const name of ['loading','decoding'])Object.defineProperty(w.HTMLImageElement.prototype,name,{get(){return this.getAttribute(name);},set(value){this.setAttribute(name,value);}});};
+  const first=browser('',{setup:reflect});const html=first.document.querySelector('[data-database-records]').innerHTML;first.w.close();
+  let original;
+  const b=browser('',{rows:html,setup:w=>{
+    reflect(w);
+    Object.defineProperty(w.HTMLImageElement.prototype,'complete',{get:()=>false});
+    original=[...w.document.querySelectorAll('[data-record-id]')];
+  }});
+  try {
+    assert.deepEqual(b.rows(),original);
+    b.rows()[0].querySelector('img').dispatchEvent(new b.w.Event('error'));assertPlaceholder(b.rows()[0],'music');
+  } finally {b.w.close();}
 });

@@ -90,6 +90,31 @@ test('a fresh Pages checkout restores thumbnails using only the Astro build cach
   }
 });
 
+test('only images with a heavy large derivative get the phone-sized step, and it survives cached runs', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'wiki-image-middle-'));
+  t.after(() => removeDirectory(root));
+  const images = join(root, 'public/images');
+  await mkdir(images, { recursive: true });
+  const noise = Buffer.from(Array.from({ length: 1200 * 1200 * 3 }, (_, i) => (Math.imul(i + 1, 2654435761) >>> 24)));
+  await sharp(noise, { raw: { width: 1200, height: 1200, channels: 3 } }).png().toFile(join(images, 'heavy.png'));
+  await sharp({ create: { width: 1200, height: 1200, channels: 3, background: 'red' } }).png().toFile(join(images, 'light.png'));
+  const run = () => generateThumbnails({ root, log: () => {} });
+  const manifest = async () => JSON.parse(await readFile(join(root, '.cache/image-thumbnails/manifest.json'), 'utf8')).images;
+  assert.equal((await run()).generated, 5);
+  const first = await manifest();
+  assert.deepEqual(first['/images/heavy.png'].variants.map(v => v.width), [192, 480, 960]);
+  assert.deepEqual(first['/images/light.png'].variants.map(v => v.width), [192, 960]);
+  // A manifest from before this step existed is completed, not trusted as is.
+  const old = structuredClone(first);
+  old['/images/heavy.png'].variants.splice(1, 1);
+  const path = join(root, '.cache/image-thumbnails/manifest.json');
+  await writeFile(path, JSON.stringify({ ...JSON.parse(await readFile(path, 'utf8')), images: old }));
+  await removePath(join(root, 'public', first['/images/heavy.png'].variants[1].src));
+  assert.equal((await run()).generated, 1);
+  assert.deepEqual(await manifest(), first);
+  assert.equal((await run()).generated, 0);
+});
+
 test('EXIF rotation is applied before responsive dimensions are recorded', async t => {
   const root = await mkdtemp(join(tmpdir(), 'wiki-image-orientation-'));
   t.after(() => removeDirectory(root));
