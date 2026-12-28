@@ -105,11 +105,11 @@ V.W.P は五人合唱の形で複数のアニメ主題歌を担い、主流の�
 
 - **2021年3月13日**：花譜 2nd ONE-MAN LIVE「不可解弐Q2」にて電撃結成。
 - **2021年**：V.W.P 正式結成、系譜曲シリーズを発表。
-- **2023年3月**：1st ONE-MAN LIVE「現象」開催。
-- **2024年1月**：2nd ONE-MAN LIVE「現象Ⅱ」を代々木第一体育館で開催（神椿代々木決戦二〇二四）。同年、1st Album『[運命](/ja/albums/vwp/fate)』をリリース。
+- **2022年4月16日**：1st ONE-MAN LIVE「現象」開催。
+- **2024年1月13日**：2nd ONE-MAN LIVE「現象Ⅱ」を代々木第一体育館で開催（神椿代々木決戦二〇二四）。同年、1st Album『[運命](/ja/albums/vwp/fate)』をリリース。
 - **2024年3月27日**：2nd Album『[覚醒](/ja/albums/vwp/awakening)』をリリース。
-- **2024年11月**：KAMITSUBAKI WARS 2024の集大成として「神椿幕張戦線：V.W.P 2nd ONE-MAN LIVE 現象II（再）-魔女拡成-」を開催。
-- **2025年1月**：SINKA LIVE SERIES EP.Ⅵ V.W.P 3rd ONE-MAN LIVE「現象III-神椿市探訪中-」を開催。
+- **2024年11月2日**：KAMITSUBAKI WARS 2024の集大成として「神椿幕張戦線：V.W.P 2nd ONE-MAN LIVE 現象II（再）-魔女拡成-」を開催。
+- **2025年3月27日**：SINKA LIVE SERIES EP.Ⅵ V.W.P 3rd ONE-MAN LIVE「現象III-神椿市探訪中-」を開催。
 - **2026年1月**：3rd Album『[反転](/ja/albums/vwp/inversion)』をリリース。
 - **2026年2月28日**：4th ONE-MAN LIVE「現象IV-反転運命-」をぴあアリーナMMで開催。グループ史上最大規模の熱狂を生み出し、バーチャルアーティストとしての活躍の幅を広げる。
 - **2026年3月31日**：メンバー全員が表現の地力を高めるための「INTERVAL」充電期間に突入。各自活動を研ぎ澄ませ、「魔女再誕」の時を目指して再集結予定。
