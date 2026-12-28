@@ -13,6 +13,7 @@ import {formatCommunityLocation} from '../src/lib/communityLocationFormat.mjs';
 import {createCommunityLocationPicker} from '../src/lib/communityLocationPicker.js';
 import {initCommunityCalendar} from '../src/scripts/communityCalendar.js';
 import {renderCommunityPage} from '../functions/_shared/communityPage.mjs';
+import {initCommunityDocument} from '../src/scripts/communityDocument.js';
 
 function editor(locale='en'){const dom=new JSDOM(communityEditorMarkup(communityCopy(locale)),{url:'https://wiki.example/en/community/activities/apply/?draft=local',runScripts:'outside-only'}),w=dom.window;w.setLoadingStatus=setLoadingStatus;w.Intl=Intl;w.CommunityDateTime=DateTime;w.structuredClone=structuredClone;w.AbortSignal=AbortSignal;w.HTMLElement.prototype.scrollIntoView=()=>{};w.fetch=async url=>({ok:true,json:async()=>url.endsWith('/session')?{accountId:'bob',administrator:false}:{items:[]}});w.eval('window.initEditor='+initCommunityEditor.toString());const root=w.document.querySelector('form'),e=w.initEditor(root,{locale,copy:communityCopy(locale),operationId:'local'});return {dom,w,root,e};}
 test('editing preserves each original language and deadline labels remain distinct from categories',async()=>{
@@ -42,7 +43,7 @@ test('a nonexistent daylight-saving time keeps the input and explains recovery',
 test('time overlap choices only appear when they are relevant to the entered local date',async()=>{const b=editor();try{await b.e.ready;b.e.load({schedule:{kind:'timed',timeZone:'Asia/Shanghai',startAt:'2026-11-01T01:30:00+08:00',endAt:'2026-11-01T02:30:00+08:00'}});assert.equal(b.root.querySelector('[data-repeated-times]').hidden,true);b.root.elements.timeZone.value='America/New_York';b.root.dispatchEvent(new b.w.Event('input',{bubbles:true}));b.root.elements.timeZone.dispatchEvent(new b.w.Event('input',{bubbles:true}));assert.equal(b.root.elements.disambiguation.closest('label').hidden,false);assert.equal(b.root.elements.endDisambiguation.closest('label').hidden,true);}finally{b.dom.window.close();}});
 test('incomplete and invalid local times retain raw input, and recovery keeps its original version',async()=>{const b=editor();try{await b.e.ready;b.root.elements.title.value='Unsaved input';b.root.elements.scheduleKind.value='timed';b.root.elements.timeZone.value='invalid-zone';b.root.elements.startLocal.value='2026-01-01T12:00';b.root.dispatchEvent(new b.w.Event('input',{bubbles:true}));const key=b.w.localStorage.key(0),saved=JSON.parse(b.w.localStorage.getItem(key));assert.equal(saved.content,null);assert.equal(saved.rawFields.title,'Unsaved input');assert.equal(saved.rawFields.timeZone,'invalid-zone');b.e.load({title:'New cloud input'},{revisionId:'revision',version:5});b.w.localStorage.setItem('community-editor:v1:bob:revision',JSON.stringify({...saved,version:2}));b.w.confirm=()=>true;b.e.restore();assert.equal(b.root.elements.title.value,'Unsaved input');assert.equal(b.e.getState().version,2);assert.match(b.root.querySelector('[data-editor-status]').textContent,/different cloud version/);}finally{b.dom.window.close();}});
 test('an account switch hides previous private input and cannot silently reassign it',async()=>{const b=editor();try{await b.e.ready;b.root.elements.contact.value='private@example.org';b.w.dispatchEvent(new b.w.CustomEvent('kamitsubaki-account-state',{detail:{auth:'user',viewer:{userId:'alice'}}}));assert.equal(b.root.hidden,true);assert.equal(b.e.getState().owner,'bob');assert.equal(b.root.elements.contact.disabled,true);assert.equal(JSON.parse(b.w.localStorage.getItem(b.w.localStorage.key(0))).rawFields.contact,'private@example.org');}finally{b.dom.window.close();}});
-test('published pages render accessible content and share metadata on the server, with registered images only',async()=>{const original=globalThis.fetch,poster='https://images.kamitsubaki.wiki/community-activities/assets/bob/a.png';globalThis.fetch=async()=>Response.json({activity:{id:'activity',title:'测试标题',summary:'公开摘要',body:'## 正文\n\n![registered]('+poster+')\n\n![tracker][x]\n\n[x]: https://evil.example/a.png',media:[{src:poster,role:'poster',alt:'海报',author:'作者',sourceTitle:'来源'}],sourceLocale:'zh',updatedAt:'2026-10-13T00:00:00Z',organizer:'主办方',country:'CN',sourceUrl:'https://example.org'},points:[]});try{const template='<html><head><title>template</title><meta name="description" content=""><meta name="robots" content="noindex"><link rel="canonical" href="template"><meta property="og:title" content=""><meta name="twitter:title" content=""><script type="application/ld+json">{}</script></head><body><main data-community-document="activity"><section data-community-content><h1>Template</h1></section></main></body></html>';const response=await renderCommunityPage({request:new Request('https://kamitsubaki.wiki/en/community/activities/activity/'),env:{ASSETS:{fetch:async()=>new Response(template)}},params:{locale:'en',id:'activity'}});assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'public, max-age=30');const dom=new JSDOM(await response.text());assert.equal(dom.window.document.querySelector('h1').textContent,'测试标题');assert.equal(dom.window.document.querySelector('h2').textContent,'正文');assert.equal(dom.window.document.querySelector('img[src^="https://evil.example"]'),null);assert.match(dom.window.document.body.textContent,/Original-language content/);assert.equal(dom.window.document.querySelector('meta[name=robots]').content,'index, follow, max-image-preview:large');dom.window.close();}finally{globalThis.fetch=original;}});
+test('published pages render accessible content and share metadata on the server, with registered images only',async()=>{const original=globalThis.fetch,poster='https://images.kamitsubaki.wiki/community-activities/assets/bob/a.png';globalThis.fetch=async()=>Response.json({activity:{id:'activity',title:'测试标题',summary:'公开摘要',body:'## 正文\n\n![registered]('+poster+')\n\n![tracker][x]\n\n[x]: https://evil.example/a.png',media:[{src:poster,role:'poster',alt:'海报',author:'作者',sourceTitle:'来源'}],sourceLocale:'zh',updatedAt:'2026-10-13T00:00:00Z',organizer:'主办方',country:'CN',sourceUrl:'https://example.org'},points:[]});try{const template='<html><head><title>template</title><meta name="description" content=""><meta name="robots" content="noindex"><link rel="canonical" href="template"><meta property="og:title" content=""><meta name="twitter:title" content=""><script type="application/ld+json">{}</script></head><body><main data-community-document="activity"><section data-community-content><h1>Template</h1></section></main></body></html>';const response=await renderCommunityPage({request:new Request('https://kamitsubaki.wiki/en/community/activities/activity/'),env:{ASSETS:{fetch:async()=>new Response(template)}},params:{locale:'en',id:'activity'}});assert.equal(response.status,200);assert.equal(response.headers.get('Cache-Control'),'public, max-age=60, s-maxage=300, stale-while-revalidate=86400');const dom=new JSDOM(await response.text());assert.equal(dom.window.document.querySelector('h1').textContent,'测试标题');assert.equal(dom.window.document.querySelector('h2').textContent,'正文');assert.equal(dom.window.document.querySelector('img[src^="https://evil.example"]'),null);assert.match(dom.window.document.body.textContent,/Original-language content/);assert.equal(dom.window.document.querySelector('meta[name=robots]').content,'index, follow, max-image-preview:large');dom.window.close();}finally{globalThis.fetch=original;}});
 test('all five locales cover every label without leaking translation keys',()=>{for(const locale of ['zh','zh-tw','zh-hk','ja','en']){const c=communityCopy(locale);assert.ok(Object.values(c).every(value=>typeof value==='string'&&value.length));const dom=new JSDOM(communityEditorMarkup(c));assert.equal(dom.window.document.querySelector('input[name=country]'),null);assert.ok(dom.window.document.querySelector('select[name=country]'));assert.ok(!dom.window.document.body.textContent.includes('disambiguation'));dom.window.close();}});
 
 test('failed stale saves retain editable input and give localized recovery guidance',async()=>{const b=editor();try{await b.e.ready;b.e.load({title:'Retain this text'},{revisionId:'revision',version:2});b.w.fetch=async()=>({ok:false,status:409,json:async()=>({error:{message:'版本已变化'}})});b.root.querySelector('[data-editor-save]').click();await new Promise(resolve=>setTimeout(resolve,20));assert.equal(b.root.elements.title.value,'Retain this text');assert.equal(b.root.elements.title.disabled,false);assert.match(b.root.querySelector('[data-editor-status]').textContent,/account or cloud version changed/);assert.equal(JSON.parse(b.w.localStorage.getItem('community-editor:v1:bob:revision')).version,2);}finally{b.dom.window.close();}});
@@ -85,4 +86,49 @@ test('public activity and series HTML start with bounded images and keep origina
   assert.ok(!dom.window.document.body.innerHTML.includes('evil.example'));dom.window.close();
  }}finally{globalThis.fetch=original;}
 
+});
+
+test('public community links and image credits only link to HTTP(S) destinations', async (t) => {
+  const originalFetch = globalThis.fetch;
+  t.after(() => { globalThis.fetch = originalFetch; });
+  const document = {
+    title: 'Public series', sourceLocale: 'en', body: 'Details',
+    links: [{ label: 'Public website', url: 'https://series.example/' }, { label: 'Email', url: 'mailto:info@example.org' }],
+    media: [{ author: 'Artist', sourceUrl: 'ftp://media.example/source' }],
+  };
+  const template = '<html><head><title>Template</title></head><body><main data-community-document="series"><section data-community-content></section></main></body></html>';
+  globalThis.fetch = async () => Response.json({ series: document, activities: [] });
+  const response = await renderCommunityPage({
+    request: new Request('https://wiki.example/en/community/series/public/'),
+    params: { locale: 'en', id: 'public' },
+    env: { ASSETS: { fetch: async () => new Response(template) } },
+  }, 'series');
+  const dom = new JSDOM(await response.text());
+  t.after(() => dom.window.close());
+  assert.deepEqual([...dom.window.document.querySelectorAll('a[href]')].map(({ href }) => href), ['https://series.example/']);
+  assert.match(dom.window.document.querySelector('.community-image-credit').textContent, /Artist/);
+
+  const fallback = new JSDOM(template.replace('data-community-document="series"',
+    'data-community-document="series" data-community-id="public" data-locale="en" data-copy="{}"'));
+  const previous = globalThis.document;
+  globalThis.document = fallback.window.document;
+  try {
+    await initCommunityDocument(fallback.window.document.querySelector('main'));
+    assert.deepEqual([...fallback.window.document.querySelectorAll('.community-actions a[href]')].map(({ href }) => href),
+      ['https://series.example/']);
+  } finally {
+    globalThis.document = previous;
+    fallback.window.close();
+  }
+});
+
+test('a response without the requested public document uses the upstream error page', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => Response.json({ activity: { title: 'Other type', sourceLocale: 'en' } }));
+  const response = await renderCommunityPage({
+    request: new Request('https://wiki.example/en/community/series/missing/'),
+    params: { locale: 'en', id: 'missing' },
+    env: { ASSETS: { fetch: async () => new Response(null, { status: 404 }) } },
+  }, 'series');
+  assert.equal(response.status, 503);
+  assert.match(response.headers.get('cache-control'), /no-store/);
 });

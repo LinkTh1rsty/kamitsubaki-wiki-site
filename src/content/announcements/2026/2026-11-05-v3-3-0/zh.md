@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.3.0：访谈发言块、文章阅读焕新与投稿体验升级"
 summary: "编辑器与阅读器新增访谈发言块和对话快速导入，文章列表与阅读页焕新并展示作者头像，优化投稿状态同步与日期兼容，新增跳亜（tobia）词条。"
 order: -13
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---
@@ -32,6 +32,6 @@ autoOpen: true
 
 ## 04 · 新增 tobia（跳亜）词条与内容校订
 
-站内新增唱作人 [tobia（跳亜）](/zh/database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/) 词条，整理其活动经历、厂牌变迁与音乐作品信息，并同步加入[神椿图片档案](/zh/gallery/)的人物筛选目录；同时合入了社群提交的词条年份修正与正文精简。
+站内新增唱作人 [tobia（跳亜）](/zh/database/artists/solo/tobia/) 词条，整理其活动经历、厂牌变迁与音乐作品信息，并同步加入[神椿图片档案](/zh/gallery/)的人物筛选目录；同时合入了社群提交的词条年份修正与正文精简。
 
 感谢每一位翻译对谈、撰写文章、补充词条与持续支持小站的观测者。

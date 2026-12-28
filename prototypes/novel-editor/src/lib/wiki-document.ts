@@ -107,7 +107,33 @@ function readWikiContent(editor: Editor, source: string, path = '') {
     } else if (domainBlocks.has(block.type) || /^\s*<(?:div|details|dl|!--)\b/i.test(raw)) {
       content = [asDomainNode(block.type === 'paragraph' ? { ...block, type: 'preserved' } : block)];
     } else if (block.type === 'image') {
-      content = [{ type: 'image', attrs: { src: block.url, alt: block.text, title: null, caption: block.caption ?? '' } }];
+      content = [{
+        type: 'image',
+        attrs: {
+          src: block.url,
+          alt: block.text,
+          title: null,
+          caption: block.caption ?? '',
+          size: block.size ?? 'default',
+          credit: block.credit ?? '',
+          creditUrl: block.creditUrl ?? '',
+        },
+      }];
+    } else if (block.type === 'image-grid') {
+      content = [{
+        type: 'imageGrid',
+        attrs: {
+          cols: Math.max(2, Math.min(4, Number(block.cols) || 2)),
+          caption: block.caption ?? '',
+          items: Array.isArray(block.items)
+            ? block.items.map((item: any) => ({
+                url: String(item?.url || ''),
+                text: String(item?.text || ''),
+                caption: String(item?.caption || ''),
+              }))
+            : [],
+        },
+      }];
     } else {
       const html = editor.storage.markdown.parser.parse(raw);
       content = generateJSON(html, editor.options.extensions).content ?? [];
@@ -136,7 +162,7 @@ export function loadWikiDocument(editor: Editor, source: string, path = '', addT
   const origins = originsFor(editor);
   if (!addToHistory) origins.documents.clear();
   else if (origins.current) origins.documents.set(documentIdentity(editor), origins.current);
-  editor.chain().setContent(json, false).command(({ tr }) => { tr.setDocAttribute('wikiMetadata', structuredClone(draft.meta)); tr.setMeta('addToHistory', addToHistory); if (addToHistory) closeHistory(tr); return true; }).run();
+  editor.chain().setContent(json, { emitUpdate: false }).command(({ tr }) => { tr.setDocAttribute('wikiMetadata', structuredClone(draft.meta)); tr.setMeta('addToHistory', addToHistory); if (addToHistory) closeHistory(tr); return true; }).run();
   const actual = editor.getJSON();
   for (const group of groups) group.snapshot = contentSnapshot(actual.content?.filter(node => node.attrs?.wikiSourceId === group.id) ?? []);
   const metadata = structuredClone(draft.meta);
@@ -206,12 +232,29 @@ export function createDomainBlock(type: string): WikiBlockData {
   return block;
 }
 
-export function newDocumentSource(locale = 'zh', type: DocumentTemplateType = 'editorial-article') {
+export function slugifyEntityId(raw: string): string {
+  return String(raw || '')
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
+export function isValidEntityId(value: string): boolean {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && !value.startsWith('local-');
+}
+
+export function newDocumentSource(locale = 'zh', type: DocumentTemplateType = 'editorial-article', slug = '') {
   if (!['zh', 'ja', 'en'].includes(locale)) throw new Error('请选择简体中文、日文或英文。');
   if (!documentTemplates.some(template => template.type === type)) throw new Error('请选择有效的词条类型。');
+  const normalizedSlug = slug.trim();
+  if (normalizedSlug && !isValidEntityId(normalizedSlug)) {
+    throw new Error('永久 ID 仅支持小写英文、数字和短横线，且不能以 local- 开头。');
+  }
   const metadata = {
     ...newDraft((collectionByType as Record<string, string>)[type], locale).meta,
-    id: 'local-' + crypto.randomUUID(),
+    id: type === 'editorial-article' ? (normalizedSlug || 'article-draft') : normalizedSlug,
     entityType: type,
   };
   const document = parseDocument('');

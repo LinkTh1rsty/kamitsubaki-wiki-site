@@ -6,7 +6,7 @@ type: "SITE UPDATE"
 title: "V3.3.0: Interview speech blocks, refreshed article reading, and submission improvements"
 summary: "Shared speech blocks and dialogue import arrive in the editor and reader, article lists and reading layouts are refreshed with author avatars, submission workflows are refined, and the tobia entry is added."
 order: -13
-pinned: true
+pinned: false
 draft: false
 autoOpen: true
 ---
@@ -32,6 +32,6 @@ Across export and submission paths, the editing workbench also normalizes ambigu
 
 ## 04 · New tobia entry and community copy edits
 
-A new entry for singer-songwriter [tobia (跳亜)](/en/database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/) is now live and indexed in the [Gallery](/en/gallery/) entity directory, alongside community corrections to entry dates and prose.
+A new entry for singer-songwriter [tobia (跳亜)](/en/database/artists/solo/tobia/) is now live and indexed in the [Gallery](/en/gallery/) entity directory, alongside community corrections to entry dates and prose.
 
 Thank you to everyone translating interviews, writing articles, refining entries, and supporting the observatory.

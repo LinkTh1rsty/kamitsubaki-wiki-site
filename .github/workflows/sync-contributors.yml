@@ -49,7 +49,7 @@ jobs:
           fi
           pnpm contributors:sync
         env:
-          CONTRIBUTORS_API_BASE: ${{ vars.CONTRIBUTORS_API_BASE || 'https://kamitsubaki-ai-observer.linkth1rstyg.workers.dev' }}
+          CONTRIBUTORS_API_BASE: ${{ vars.CONTRIBUTORS_API_BASE || 'https://api.kamitsubaki.wiki' }}
           CONTRIBUTOR_SYNC_TOKEN: ${{ secrets.CONTRIBUTOR_SYNC_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

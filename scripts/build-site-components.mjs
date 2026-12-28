@@ -1,11 +1,11 @@
-import {spawnSync} from 'node:child_process';
 import {cp,mkdir,rm,stat,writeFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
+import {runPnpm} from './pnpm-command.mjs';
 import {writeSiteComponentManifest,checkSiteComponentManifest} from './site-component-artifacts.mjs';
 const packageRoot=new URL('../../kamitsubaki-wiki-site-backend/auth-ui/',import.meta.url);
 const target=new URL('../public/_ui/',import.meta.url),sourceAvailable=await stat(new URL('package.json',packageRoot)).then(()=>true).catch(()=>false);
 if(process.argv.includes('--check')||!sourceAvailable){await checkSiteComponentManifest(fileURLToPath(target),sourceAvailable?fileURLToPath(packageRoot):undefined);console.log('Pinned site component artifacts verified.');process.exit(0);}
-const build=spawnSync('pnpm',['exec','vite','build','--config','vite.site.config.ts'],{cwd:packageRoot,stdio:'inherit'});
+const build=runPnpm(['exec','vite','build','--config','vite.site.config.ts'],{cwd:packageRoot,stdio:'inherit'});
 if(build.error)throw build.error;if(build.status!==0)process.exit(build.status??1);
 const manifest=await writeSiteComponentManifest(fileURLToPath(new URL('dist-site/',packageRoot)),fileURLToPath(packageRoot));
 const companion=new URL('../../kamitsubaki-companion-site/public/_ui/',import.meta.url);

@@ -1,25 +1,145 @@
 import { parseVisualBlocks } from '../../../../src/lib/visualEditor.mjs';
 import MarkdownIt from 'markdown-it';
-export type ReviewAttachment = { url: string; originalUrl?: string; alt: string; source: string; staged?: { purpose: 'entry' | 'article'; id: string; ownerId: string; size: number; mime: string; source?: string; alt?: string; image?: import('./article-document').ArticleImage } };
+import type { ArticleImage } from './article-document';
+
+export type GalleryReuseInfo = {
+  galleryId: string;
+  src: string;
+  title?: string;
+  author?: string;
+  sourceTitle?: string;
+  sourceUrl?: string;
+  rightsBasis?: string;
+  width?: number;
+  height?: number;
+};
+
+export type ReviewAttachment = {
+  url: string;
+  originalUrl?: string;
+  alt: string;
+  source: string;
+  gallery?: GalleryReuseInfo;
+  staged?: {
+    purpose: 'entry' | 'article';
+    storage?: 'r2' | 'legacy';
+    id: string;
+    ownerId: string;
+    size: number;
+    mime: string;
+    width?: number;
+    height?: number;
+    strippedGps?: boolean;
+    convertedFrom?: string;
+    source?: string;
+    alt?: string;
+    image?: ArticleImage;
+  };
+};
+
+export const PRIVATE_ENTRY_ASSET_RE = /^\/_private\/entry-assets\/([a-f0-9]{64})$/;
+export const PRIVATE_ARTICLE_ASSET_RE = /^\/_private\/article-assets\/([a-f0-9]{64})$/;
+
+export function isPrivateEntryAssetUrl(url: string): boolean {
+  return PRIVATE_ENTRY_ASSET_RE.test(String(url || ''));
+}
+
+export function isPrivateArticleAssetUrl(url: string): boolean {
+  return PRIVATE_ARTICLE_ASSET_RE.test(String(url || ''));
+}
+
+export function isUploadingAssetUrl(url: string): boolean {
+  return String(url || '').startsWith('/_uploading/');
+}
+
 const markdown = new MarkdownIt({ html: true });
 export function reviewAttachments(content: string, blocks: any[], ledger: ReviewAttachment[] = [], metadata: Record<string, any> = {}): ReviewAttachment[] {
   const images = new Map<string, ReviewAttachment>();
   const referenced = new Set<string>();
-  const collect = (nodes: any[]) => { for (const node of nodes) { if (node.type === 'image') { referenced.add(node.url); images.set(node.url, { url: node.url, alt: node.text || '', source: node.caption || '' }); } if (node.type === 'speech-roles') for(const role of node.roles||[]) { if(role.avatar){referenced.add(role.avatar);images.set(role.avatar,{url:role.avatar,alt:role.name+'头像',source:''});}} if (['details','speech'].includes(node.type) && node.text) collect(parseVisualBlocks(node.text)); } };
+  const collect = (nodes: any[]) => {
+    for (const node of nodes) {
+      if (node.type === 'image') {
+        referenced.add(node.url);
+        images.set(node.url, { url: node.url, alt: node.text || '', source: node.caption || '' });
+      }
+      if (node.type === 'image-grid') {
+        for (const item of node.items || []) {
+          if (item?.url) {
+            referenced.add(item.url);
+            images.set(item.url, { url: item.url, alt: item.text || '', source: item.caption || '' });
+          }
+        }
+      }
+      if (node.type === 'speech-roles') {
+        for (const role of node.roles || []) {
+          if (role.avatar) {
+            referenced.add(role.avatar);
+            images.set(role.avatar, { url: role.avatar, alt: role.name + '头像', source: '' });
+          }
+        }
+      }
+      if (['details', 'speech'].includes(node.type) && node.text) collect(parseVisualBlocks(node.text));
+    }
+  };
   collect(blocks);
-  const remember = (url: string, alt = '') => { referenced.add(url); if (!images.has(url)) images.set(url, { url, alt, source: '' }); };
-  const scan = (tokens: ReturnType<typeof markdown.parse>) => { for (const token of tokens) {
-    if (token.type === 'image') remember(token.attrGet('src') || '', token.content);
-    if (token.children) scan(token.children);
-    if (token.type === 'html_block' || token.type === 'html_inline') for (const image of token.content.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) remember(image[1]);
-  } };
+  const remember = (url: string, alt = '') => {
+    if (!url) return;
+    referenced.add(url);
+    if (!images.has(url)) images.set(url, { url, alt, source: '' });
+  };
+  const scan = (tokens: ReturnType<typeof markdown.parse>) => {
+    for (const token of tokens) {
+      if (token.type === 'image') remember(token.attrGet('src') || '', token.content);
+      if (token.children) scan(token.children);
+      if (token.type === 'html_block' || token.type === 'html_inline') {
+        for (const image of token.content.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+          remember(image[1]);
+        }
+      }
+    }
+  };
   scan(markdown.parse(content.replace(/^(?:\uFEFF)?---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, ''), {}));
-  for (const url of [metadata.image, metadata.presentation?.image]) if (typeof url === 'string' && url) remember(url, metadata.name || metadata.title || '词条封面');
-  const saved = ledger.filter(asset => referenced.has(asset.url) || asset.originalUrl && referenced.has(asset.originalUrl)).map(asset => {
-    const url = referenced.has(asset.url) ? asset.url : asset.originalUrl!;
-    return { ...asset, url, alt: images.get(url)?.alt || asset.alt };
-  });
-  return [...new Map([...saved, ...[...referenced].filter(url => url.startsWith('/images/novel-prototype/')).map(url => images.get(url)!)].map(asset => [asset.url, asset])).values()];
+  for (const url of [metadata.image, metadata.presentation?.image]) {
+    if (typeof url === 'string' && url) remember(url, metadata.name || metadata.title || '词条封面');
+  }
+  const saved = ledger
+    .filter(asset => referenced.has(asset.url) || (asset.originalUrl && referenced.has(asset.originalUrl)))
+    .map(asset => {
+      const url = referenced.has(asset.url) ? asset.url : asset.originalUrl!;
+      return { ...asset, url, alt: images.get(url)?.alt || asset.alt };
+    });
+  const implicit = [...referenced]
+    .filter(url => url.startsWith('/images/novel-prototype/') || isPrivateEntryAssetUrl(url))
+    .map(url => {
+      const base = images.get(url)!;
+      const entryMatch = url.match(PRIVATE_ENTRY_ASSET_RE);
+      if (entryMatch) {
+        return {
+          ...base,
+          staged: {
+            purpose: 'entry' as const,
+            storage: 'r2' as const,
+            id: entryMatch[1],
+            ownerId: '',
+            size: 0,
+            mime: '',
+            image: {
+              assetId: entryMatch[1],
+              alt: base.alt || '',
+              caption: base.source || '',
+              author: '',
+              sourceTitle: '',
+              sourceUrl: '',
+              rightsBasis: '',
+              rightsEvidence: '',
+              syncToGallery: false,
+            },
+          },
+        };
+      }
+      return base;
+    });
+  return [...new Map([...implicit, ...saved].map(asset => [asset.url, asset])).values()];
 }
 export function canAdoptSubmission(current: string, submitted: string | undefined, canonical: string) {
   return current === canonical || current === submitted;

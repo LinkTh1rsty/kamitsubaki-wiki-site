@@ -1,21 +1,26 @@
 {
   "name": "kamitsubaki-wiki-site",
-  "version": "3.3.0",
+  "version": "3.6.2",
   "private": true,
   "type": "module",
   "scripts": {
     "i18n:generate": "node scripts/generate-traditional-chinese.mjs",
-    "predev": "node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && pnpm build:editor && pnpm i18n:generate",
+    "predev": "node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs",
     "dev": "astro dev",
-    "prebuild": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && node scripts/build-game-ui.mjs && pnpm build:editor && pnpm validate:content && pnpm i18n:generate && pnpm gallery:entities:check && pnpm gallery:imports:check && pnpm gallery:publication:check",
+    "dev:tunnel": "node scripts/dev-tunnel.mjs",
+    "dev:https": "node scripts/dev-tunnel.mjs --with-astro",
+    "dev:sync": "pnpm build:site-components && pnpm build:editor && pnpm i18n:generate",
+    "prebuild": "node scripts/check-node-version.mjs && node scripts/sync-support-catalog.mjs && node scripts/generate-support-qr.mjs --check && node scripts/sync-traditional-definition.mjs && pnpm build:site-components && node scripts/build-game-ui.mjs && pnpm build:editor && pnpm validate:content && pnpm i18n:generate && node scripts/sync-gallery-entities.mjs --frontend-only && pnpm gallery:imports:build && pnpm gallery:publication:build",
     "build": "astro build",
     "build:online": "node scripts/build-online.mjs",
+    "build:preview": "node scripts/build-preview.mjs",
     "check:online-build": "node scripts/audit-online-build.mjs",
     "preview": "astro preview",
     "precheck": "node scripts/sync-traditional-definition.mjs && pnpm i18n:generate",
     "check": "astro check",
     "pretest": "node scripts/sync-traditional-definition.mjs && pnpm i18n:generate",
     "test": "node scripts/run-tests.mjs",
+    "eval:search": "node scripts/eval-search-harness.mjs dist",
     "lyrics:timestamps:fetch": "node scripts/fetch-lyrics-timestamps.mjs",
     "lyrics:timestamps:apply": "node scripts/apply-lyrics-timestamps.mjs",
     "lyrics:timestamps:audit": "node scripts/audit-lyrics-timestamps.mjs",
@@ -25,6 +30,7 @@
     "images:generate": "node scripts/generate-thumbnails.mjs",
     "dev:editor": "PUBLIC_EDITOR_ENABLED=true PUBLIC_EDITOR_LOCAL=true CHOKIDAR_USEPOLLING=true CHOKIDAR_INTERVAL=750 astro dev --config astro.editor.config.mjs --host 127.0.0.1 --port 4358",
     "validate:content": "node scripts/validate-content.mjs",
+    "audit:v3-migration": "node scripts/audit-v3-migration.mjs",
     "ui:tokens:sync": "node scripts/sync-ui-tokens.mjs",
     "ui:tokens:check": "node scripts/sync-ui-tokens.mjs --check",
     "gallery:entities:sync": "node scripts/sync-gallery-entities.mjs",
@@ -44,7 +50,9 @@
     "build:editor": "node scripts/build-editor-workbench.mjs",
     "build:site-components": "node scripts/build-site-components.mjs",
     "check:mature-components": "node scripts/build-site-components.mjs --check && node scripts/sync-companion-ui.mjs --check && node scripts/complete-ui-controls.mjs --check && node scripts/build-game-ui.mjs --check && node scripts/sync-traditional-definition.mjs --check && node scripts/sync-support-catalog.mjs --check && node scripts/generate-support-qr.mjs --check",
-    "node:check": "node scripts/check-node-version.mjs"
+    "node:check": "node scripts/check-node-version.mjs",
+    "nearby:dev": "node scripts/nearby-dev-server.mjs",
+    "nearby:dev:seed": "node scripts/nearby-dev-server.mjs --seed"
   },
   "dependencies": {
     "@codemirror/autocomplete": "^6.20.3",
@@ -73,9 +81,9 @@
     "@uppy/locales": "5.3.0",
     "@uppy/status-bar": "6.0.0",
     "@uppy/xhr-upload": "6.0.1",
-    "@vitalets/google-translate-api": "^9.2.1",
-    "astro": "latest",
+    "astro": "^6.4.8",
     "dexie": "4.4.6",
+    "dompurify": "^3.5.1",
     "eventsource-parser": "3.0.6",
     "fuse.js": "7.5.0",
     "katex": "^0.17.0",
@@ -94,12 +102,13 @@
     "remark-parse": "11.0.0",
     "remark-rehype": "11.1.2",
     "simple-icons": "^16.27.0",
+    "three": "^0.187.0",
     "tom-select": "2.6.2",
     "unified": "11.0.5",
     "wanakana": "^5.3.1"
   },
   "devDependencies": {
-    "@astrojs/check": "latest",
+    "@astrojs/check": "^0.9.9",
     "@astrojs/markdown-remark": "^7.2.4",
     "@shikijs/rehype": "^4.3.1",
     "@tailwindcss/typography": "^0.5.19",
@@ -120,7 +129,7 @@
     "remark-math": "6.0.0",
     "sharp": "0.34.5",
     "tailwindcss": "^4.3.0",
-    "typescript": "latest",
+    "typescript": "^6.0.3",
     "vite": "7.3.5",
     "yaml": "^2.9.0"
   },
@@ -132,6 +141,6 @@
   },
   "packageManager": "pnpm@11.1.1",
   "engines": {
-    "node": ">=22.23.4 <23"
+    "node": ">=24.22.1 <25"
   }
 }

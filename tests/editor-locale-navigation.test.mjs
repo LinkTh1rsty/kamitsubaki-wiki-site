@@ -33,6 +33,10 @@ test('Creator Center return accepts both Traditional Chinese routes and preserve
     { href: '/zh-tw/account/creator/?tab=drafts', label: '創作者中心' });
   assert.deepEqual(editorCreatorReturn(origin, '/zh-hk/account/creator/', 'zh-hk'),
     { href: '/zh-hk/account/creator/', label: '創作者中心' });
+  assert.deepEqual(editorCreatorReturn(origin, '/zh/account/#creator', 'zh'),
+    { href: '/zh/account/#creator', label: '创作者中心' });
+  assert.deepEqual(editorCreatorReturn(origin, '/zh-tw/account/?recordType=entry&record=1#creator', 'zh-tw'),
+    { href: '/zh-tw/account/?recordType=entry&record=1#creator', label: '創作者中心' });
   assert.equal(editorCreatorReturn(origin, 'https://evil.example/zh-tw/account/creator/', 'zh-tw'), null);
   assert.equal(editorCreatorReturn(origin, '/zh-tw/account/creator/extra', 'zh-tw'), null);
 });

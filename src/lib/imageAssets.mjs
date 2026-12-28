@@ -28,7 +28,7 @@ export function thumbnailCatalog(catalog, size = 48) {
     // The viewport backdrop is a display derivative too; keep original URLs
     // for explicit enlargement/download rather than loading them on hover.
     item.backgroundImage = thumbnailUrl(item.image, 960);
-    const attrs = imageAttributes(item.image, { widths: [96, 192], sizes: `${size}px` });
+    const attrs = imageAttributes(item.image, { widths: [192], sizes: `${size}px` });
     item.image = attrs.src;
     item.imageSrcset = attrs.srcset;
     item.imageSizes = attrs.sizes;

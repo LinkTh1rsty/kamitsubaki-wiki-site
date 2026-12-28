@@ -14,6 +14,7 @@ import {entityLabel} from '../lib/entityLabels.mjs';
 import EntryCompleteness from './EntryCompleteness.astro';
 import ContextAction from './ContextAction.astro';
 import {entityCompleteness} from '../lib/entityCompleteness.mjs';
+import {entityEditTarget} from '../lib/editorSource.mjs';
 import {metadataLabel} from '../lib/editorMetadata.mjs';
 import LyricsPractice from './labs/LyricsPractice.astro';
 import MemoryCorridorEntryLink from './MemoryCorridorEntryLink.astro';
@@ -24,11 +25,14 @@ import GalleryEntityPreview from './GalleryEntityPreview.astro';
 import galleryEntities from '../data/gallery-entities.json';
 import WikiArticleHeader from './WikiArticleHeader.astro';
 import EntitySectionNav from './EntitySectionNav.astro';
+import ObserverPageBriefCard from './ObserverPageBriefCard.astro';
 import {entityPresentationKind,entityReaderRelations,entityArtwork} from '../lib/entityPresentation.mjs';
 import {buildEntityReaderNavigation,prepareEntityReaderHtml} from '../lib/entityReaderNavigation.mjs';
 import {getLocalizedSite} from '../lib/homeData.mjs';
 import {buildLocaleLinks,resolveLocaleCopy} from '../lib/i18n.mjs';
 import {getEntityRegistry,entityBody} from '../lib/entityRegistry.mjs';
+import {musicAtlasEntryLinks} from '../lib/musicAtlasRegistry.mjs';
+import {musicAtlasCopy} from '../lib/musicAtlasCopy.mjs';
 import {loadFeatureData,featureText} from '../lib/featureData.mjs';
 import {renderMarkdownDocument} from '../lib/markdown.mjs';
 import {prepareResearchMarkdown} from '../lib/researchMarkdown.mjs';
@@ -49,10 +53,10 @@ const groups=entityReaderRelations(relations);
 const {works,articles}=groups;
 const other=presentationKind?groups.other:relations.filter(r=>!works.includes(r)&&!articles.includes(r));
 const editorPath=entry.filePath.slice(entry.filePath.indexOf('src/content/'));
-const entryEditHref=`/${locale}/contribute/editor/?target=${encodeURIComponent(editorPath.replace(/\/(zh-tw|zh-hk)\.md$/,'/zh.md'))}`;
+const entryEditHref=`/${locale}/contribute/editor/?target=${encodeURIComponent(entityEditTarget(entry.filePath))}`;
 const localeLinks=buildLocaleLinks(site,locale,entry.url.replace(`/${locale}`,''));
 const theme=d.presentation?.theme;
-const themeStyle=theme?[`--wiki-accent-color:${theme.accentColor}`,`--wiki-muted-color:${theme.mutedColor||theme.accentColor}`,`--wiki-surface-color:${theme.surfaceColor||'#0f1419'}`,`--wiki-highlight-color:${theme.highlightColor||'#f6f7fb'}`].join(';'):'--wiki-accent-color:#89f5df';
+const themeStyle=theme?[`--wiki-accent-color:${theme.accentColor}`,`--wiki-muted-color:${theme.mutedColor||theme.accentColor}`,`--wiki-surface-color:${theme.surfaceColor||'#0f1419'}`,`--wiki-highlight-color:${theme.highlightColor||'#f6f7fb'}`].join(';'):'--wiki-accent-color:var(--ui-accent-color)';
 const contentsTitle=locale==='en'?'Contents':locale==='ja'?'目次':'目录';
 const completeness=entityCompleteness(d);
 const completenessLabels=resolveLocaleCopy({zh:{kicker:'条目完善度',scoreLabel:'元数据完整度 / 100',missingLabel:'可补充资料',missingSummary:'查看待补充项',missingEmpty:'元数据已完整',editHint:'在编辑器中补充，提交审核后公开',tiers:{complete:'完整',good:'充实',brief:'简略',stub:'待完善'}},ja:{kicker:'記事の整備状況',scoreLabel:'メタデータ / 100',missingLabel:'追記できる情報',missingSummary:'不足項目',missingEmpty:'メタデータは揃っています',editHint:'エディターで追記し、審査後に公開',tiers:{complete:'充実',good:'良好',brief:'概要',stub:'追記待ち'}},en:{kicker:'Entry completeness',scoreLabel:'Metadata coverage / 100',missingLabel:'Details to add',missingSummary:'View missing details',missingEmpty:'Metadata is complete',editHint:'Add details in the editor; published after review',tiers:{complete:'Complete',good:'Good',brief:'Brief',stub:'Stub'}}},locale);
@@ -60,11 +64,13 @@ const permanent=d.lifecycle?.archive?.mode==='permanent';
 const hasGallery=galleryEntities.some(entity=>entity.id===d.id);
 const readerHtml=presentationKind==='music'?prepareEntityReaderHtml(linked.html):linked.html;
 const sections=buildEntityReaderNavigation({kind:presentationKind,data:d,headings:rendered.headings,html:readerHtml,groups,locale,hasGallery,footprintCount:footprints.length});
+const atlasLinks=await musicAtlasEntryLinks(d,locale,registry);
+const atlasCopy=atlasLinks.length?musicAtlasCopy(locale):null;
 ---
 <BaseLayout title={`${title} · Kamitsubaki Studio Fan Wiki`} lang={locale} reading metadata={{title,description:d.summary||d.description||d.profileTagline,image:d.presentation?.image,canonicalPath:entry.url,type:'article',noindex:d.contentStatus==='stub'||d.seo?.noindex}} alternates={['zh','ja','en','zh-tw','zh-hk'].map(l=>({locale:l,href:registry.resolveEntityUrl(d.id,l)}))}>
  <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,entry.url.replace(`/${locale}`,''))} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
  <main class="entity-reader wiki-theme-shell" data-presentation={presentationKind||undefined} data-archive={permanent?'permanent':undefined} style={themeStyle}>
-  <div class="fixed left-0 top-0 z-[60] h-px w-full origin-left bg-white/70" data-reading-progress></div>
+  <div class="fixed left-0 top-0 z-[60] h-px w-full origin-left bg-[var(--theme-accent-color)] opacity-80" data-reading-progress></div>
   <div class="reader-frame reader-heading-frame mx-auto px-4 sm:px-6">
   <WikiArticleHeader data={{name:title,romanizedName:d.romanizedName||d.romanizedTitle||'',profileTagline:d.summary}} localeLinks={localeLinks} labels={{home:locale==='en'?'Home':locale==='ja'?'ホーム':'首页',section:isArticle?copy.articles:copy.database,source:isArticle?(locale==='en'?'Suggest an edit':locale==='ja'?'修正を提案':'提交修改'):copy.edit,languages:locale==='en'?'Languages':locale==='ja'?'言語':'语言'}} sourceHref={entryEditHref} sharePath={entry.url} homeHref={`/${locale}/`}><a slot="section" href={`/${locale}/${isArticle?'articles':'database'}/`}>{isArticle?copy.articles:copy.database}</a></WikiArticleHeader>
   {presentationKind&&<EntitySectionNav items={sections} locale={locale}/>}
@@ -74,8 +80,9 @@ const sections=buildEntityReaderNavigation({kind:presentationKind,data:d,heading
   {permanent&&<aside class="archive-notice"><span class="eyebrow">STATUS: PERMANENT OBSERVATION</span><h2>{copy.archive}</h2><p>{d.lifecycle.archive.archiveNote}</p></aside>}
   </div>
   <Reader headings={rendered.headings} contentsTitle={contentsTitle} variant="entry" backgroundImage={presentationKind?(artwork.placeholder?undefined:artwork.src):d.presentation?.image}>
+   <ObserverPageBriefCard locale={locale} />
    {!presentationKind&&d.entityType==='work-track'&&<LyricsPractice locale={locale} sourceLinks={d.lyricsSources||[]}/>}
-   <article id={presentationKind?'entry-overview':undefined} class="wiki-reader wiki-prose wiki-artist-prose prose prose-invert max-w-none" set:html={readerHtml}/>
+   <article id={presentationKind?'entry-overview':undefined} data-page-context-root data-entity-id={d.id} data-entity-kind={d.entityType} class="wiki-reader wiki-prose wiki-artist-prose prose prose-invert max-w-none" set:html={readerHtml}/>
    {presentationKind&&d.entityType==='work-track'&&<LyricsPractice locale={locale} sourceLinks={d.lyricsSources||[]}/>}
    <Fragment slot="sidebar">
     <EntityInfoBox entry={entry} registry={registry} locale={locale}/>
@@ -84,6 +91,7 @@ const sections=buildEntityReaderNavigation({kind:presentationKind,data:d,heading
    </Fragment>
   <div class="entity-related">{isArticle&&<p class="article-review-note">{locale==='en'?'Anyone can suggest an edit. Changes are published after review by the site owner.':locale==='ja'?'誰でも修正を提案できます。管理者の審査後に公開されます。':'人人可参与编辑。提交的修改经站长审核后发布。'}</p>}<h2 class="entity-related-kicker">{locale==='en'?'ABOUT THIS ENTRY':locale==='ja'?'この記事について':'关于本条目'}</h2>
   {hasGallery&&<GalleryEntityPreview entityId={d.id} locale={locale}/>}
+  {atlasCopy&&<div class="entity-related__list-actions">{atlasLinks.map(({href,label})=><ContextAction href={href} tone="quiet">{atlasCopy[label]}</ContextAction>)}</div>}
   {presentationKind==='artist'&&groups.music.length>0&&<ReaderDisclosure id="entry-music" title={locale==='en'?'Music':locale==='ja'?'楽曲':'音乐作品'} count={groups.music.length}><ReaderRecordList locale={locale} id="reader-music-more" filterable records={groups.music.map(r=>({href:r.entry.url,title:r.entry.data.title||r.entry.data.name||r.entry.data.id,releaseDate:r.entry.data.releaseDate,searchTerms:[r.entry.data.romanizedTitle,r.entry.data.romanizedName,...(r.entry.data.aliases||[])].filter(Boolean),detail:[entityLabel(r.role||r.type,locale),r.entry.data.releaseDate].filter(Boolean).join(' · ')}))}/></ReaderDisclosure>}
   {presentationKind==='artist'&&groups.albums.length>0&&<ReaderDisclosure id="entry-albums" title={locale==='en'?'Albums & releases':locale==='ja'?'アルバム・作品':'专辑与发行'} count={groups.albums.length}><ReaderRecordList locale={locale} id="reader-albums-more" filterable records={groups.albums.map(r=>({href:r.entry.url,title:r.entry.data.title||r.entry.data.name||r.entry.data.id,releaseDate:r.entry.data.releaseDate,searchTerms:[r.entry.data.romanizedTitle,r.entry.data.romanizedName,...(r.entry.data.aliases||[])].filter(Boolean),detail:[r.entry.data.releaseType&&entityLabel(r.entry.data.releaseType,locale),r.entry.data.releaseDate].filter(Boolean).join(' · ')}))}/></ReaderDisclosure>}
   {presentationKind==='artist'&&groups.live.length>0&&<ReaderDisclosure id="entry-live" title={locale==='en'?'Live':locale==='ja'?'ライブ':'现场演出'} count={groups.live.length}><ReaderRecordList locale={locale} id="reader-live-more" records={groups.live.map(r=>({href:r.entry.url,title:r.entry.data.title||r.entry.data.name||r.entry.data.id,detail:r.entry.data.dateRange?.start}))}/></ReaderDisclosure>}

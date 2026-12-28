@@ -10,7 +10,7 @@ async function readProjectFile(path) {
 test('contributor roster fetches public summary and entry contribution APIs', async () => {
   const component = await readProjectFile('../src/components/ContributorRoster.astro');
   const script = await readProjectFile('../src/scripts/contributorRoster.js');
-  const css = await readProjectFile('../src/styles/global.css');
+  const css = await readProjectFile('../src/styles/contributorRoster.css');
 
   assert.match(component, /data-contributor-roster/);
   assert.match(component, /PUBLIC_AI_OBSERVER_API_BASE/);
@@ -340,7 +340,9 @@ test('contributor renderer builds honor wall cards, readable activity, and retry
   assert.match(script, /contributor-roster__rank/);
   assert.match(script, /renderOwner/);
   assert.match(script, /contributor-roster__breakdown/);
-  assert.match(script, /topLimit', '24/);
+  assert.match(script, /topLimit', '60/);
+  assert.match(script, /data-contributor-track/);
+  assert.match(script, /data-contributor-feed/);
   assert.match(script, /contributor-roster__actions/);
   assert.doesNotMatch(script, /dataset\.syntaxHref/);
   assert.doesNotMatch(script, /dataset\.formatHref/);
@@ -360,7 +362,7 @@ test('contributor renderer builds honor wall cards, readable activity, and retry
 });
 
 test('contributor honor wall styles cover cards, actions, activity, focus, and mobile layouts', async () => {
-  const css = await readProjectFile('../src/styles/global.css');
+  const css = await readProjectFile('../src/styles/contributorRoster.css');
 
   assert.match(css, /\.contributor-roster__rank/);
   assert.match(css, /\.contributor-roster__owner/);

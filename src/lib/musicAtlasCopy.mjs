@@ -1,0 +1,75 @@
+import { resolveLocaleCopy } from './i18n.mjs';
+
+export const musicAtlasTitle = {
+  zh: '音乐与创作谱系', ja: '音楽図譜と制作系譜', en: 'Music & Credits Atlas',
+};
+export const musicAtlasSummary = {
+  zh: '筛选合唱与制作署名，追踪专辑收录和现场演出。',
+  ja: '共演や制作クレジットで絞り込み、収録作品やライブをたどる。',
+  en: 'Explore shared vocals, production credits, album appearances, and live setlists.',
+};
+
+const copy = {
+  zh: {
+    back: '音乐目录', filters: '筛选曲目', query: '搜索', placeholder: '曲名、艺人、曲师或罗马音',
+    artists: '添加艺人', match: '多选匹配', and: '合唱交集', or: '任一参与', remove: '移除{artist}',
+    creator: '创作者', role: '制作职位', from: '起始年份', to: '结束年份', release: '发行作品', event: 'Live 场次',
+    all: '不限', sort: '排序', sorts: { newest: '发行日期从新到旧', oldest: '发行日期从旧到新', live: 'Live 演出次数', title: '曲名' },
+    live: '有 Live 演出记录', album: '收录于专辑', duet: '至少两位演唱者', reset: '清除筛选',
+    quick: '快捷查询', presets: { duet: '多人合唱曲', album: '专辑收录曲', composers: '作曲合作' },
+    view: '结果视图', tracks: '曲目目录', radar: '创作谱系', count: '{count} 首曲目', more: '加载更多曲目',
+    credits: '制作署名', lyrics: '有歌词来源', liveCount: 'Live {count} 次',
+    save: '收藏', saved: '已收藏', saveFailed: '无法写入收藏夹。请检查浏览器的存储设置。', library: '个人收藏夹',
+    ranking: '署名排行', years: '年度发行分布', matrix: '合作矩阵', matrixCorner: '创作者 / 艺人',
+    radarHint: '每格统计同一曲目中该艺人的参与和当前职位的署名。点击创作者、年份或次数可继续筛选。',
+    noCredits: '当前曲目暂无这类署名。', noYears: '当前曲目暂无发行年份。', noPairs: '当前曲目暂无可显示的合作记录。',
+    noSetlists: '当前索引尚无关联到曲目的 Live 歌单记录。',
+    copy: '复制当前视图链接', copied: '链接已复制。', manualCopy: '请手动复制以下链接。',
+    loading: '正在加载音乐索引…', error: '无法加载音乐索引。', retry: '重试',
+    empty: '没有符合当前条件的曲目。', noscript: '打开交互图谱需要 JavaScript。你也可以浏览静态目录。',
+    entry: '在音乐谱系查看此曲目', artistEntry: '在音乐谱系查看参与曲目', creatorEntry: '在音乐谱系查看制作署名',
+    releaseEntry: '在音乐谱系查看收录曲目', liveEntry: '在音乐谱系查看演出曲目',
+  },
+  ja: {
+    back: '音楽作品一覧', filters: '楽曲の絞り込み', query: '検索', placeholder: '曲名、アーティスト、制作者、ローマ字',
+    artists: 'アーティストを追加', match: '複数選択の条件', and: '全員が参加', or: 'いずれかが参加', remove: '{artist}を外す',
+    creator: '制作者', role: '制作担当', from: '開始年', to: '終了年', release: 'リリース', event: 'ライブ公演',
+    all: '指定なし', sort: '並び順', sorts: { newest: 'リリースが新しい順', oldest: 'リリースが古い順', live: 'ライブ披露回数順', title: '曲名順' },
+    live: 'ライブ披露の記録あり', album: 'アルバム収録あり', duet: '歌唱者が2組以上', reset: '条件をクリア',
+    quick: 'クイック検索', presets: { duet: '複数の歌唱者が参加', album: 'アルバム収録曲', composers: '作曲のつながり' },
+    view: '表示切替', tracks: '楽曲一覧', radar: '制作系譜', count: '{count}曲', more: 'さらに楽曲を表示',
+    credits: '制作クレジット', lyrics: '歌詞の出典あり', liveCount: 'ライブ {count}回',
+    save: '保存', saved: '保存済み', saveFailed: '保存できませんでした。ブラウザーのストレージ設定を確認してください。', library: 'マイライブラリ',
+    ranking: 'クレジット件数', years: '年別リリース数', matrix: '共作マトリクス', matrixCorner: '制作者 / アーティスト',
+    radarHint: '各セルは、同じ曲にアーティストが参加し、選択中の担当で制作者がクレジットされた曲数です。制作者、年、件数を選ぶと絞り込めます。',
+    noCredits: '表示中の曲にこの担当のクレジットはありません。', noYears: '表示中の曲にリリース年の記録はありません。', noPairs: '表示できる共作記録がありません。',
+    noSetlists: '楽曲に紐づくライブのセットリストはまだありません。',
+    copy: '現在の表示リンクをコピー', copied: 'リンクをコピーしました。', manualCopy: '次のリンクを手動でコピーしてください。',
+    loading: '音楽インデックスを読み込み中…', error: '音楽インデックスを読み込めませんでした。', retry: '再試行',
+    empty: '条件に一致する楽曲がありません。', noscript: 'アトラスの操作にはJavaScriptが必要です。音楽作品一覧はそのまま閲覧できます。',
+    entry: '音楽図譜でこの曲を見る', artistEntry: '音楽図譜で参加曲を見る', creatorEntry: '音楽図譜で制作クレジットを見る',
+    releaseEntry: '音楽図譜で収録曲を見る', liveEntry: '音楽図譜で披露曲を見る',
+  },
+  en: {
+    back: 'Music directory', filters: 'Track filters', query: 'Search', placeholder: 'Track, artist, creator or romanization',
+    artists: 'Add an artist', match: 'Match selected artists', and: 'All selected', or: 'Any selected', remove: 'Remove {artist}',
+    creator: 'Creator', role: 'Credit role', from: 'From year', to: 'To year', release: 'Release', event: 'Live event',
+    all: 'Any', sort: 'Sort', sorts: { newest: 'Newest release first', oldest: 'Oldest release first', live: 'Most live appearances', title: 'Track title' },
+    live: 'Appears in a live setlist', album: 'Appears on an album', duet: 'At least two vocal performers', reset: 'Clear filters',
+    quick: 'Quick queries', presets: { duet: 'Shared vocals', album: 'Album tracks', composers: 'Composer collaborations' },
+    view: 'Results view', tracks: 'Track catalog', radar: 'Credits Lineage', count: '{count} tracks', more: 'Load more tracks',
+    credits: 'Production credits', lyrics: 'Lyrics source available', liveCount: '{count} live appearances',
+    save: 'Save', saved: 'Saved', saveFailed: 'Could not save to your library. Check your browser storage settings.', library: 'Personal Library',
+    ranking: 'Top credits', years: 'Releases by year', matrix: 'Collaboration matrix', matrixCorner: 'Creator / Artist',
+    radarHint: 'Each cell counts tracks with that artist and a credit in the selected role. Select a creator, year, or count to narrow the results.',
+    noCredits: 'These tracks have no credits in this role.', noYears: 'These tracks have no recorded release years.', noPairs: 'There are no collaborations to show for these tracks.',
+    noSetlists: 'The index currently has no live setlist entries linked to tracks.',
+    copy: 'Copy current view link', copied: 'Link copied.', manualCopy: 'Copy the link below manually.',
+    loading: 'Loading the music index…', error: 'The music index could not be loaded.', retry: 'Retry',
+    empty: 'No tracks match these filters.', noscript: 'The interactive atlas needs JavaScript. You can still browse the music directory.',
+    entry: 'Find this track in the Music & Credits Atlas', artistEntry: 'Explore track appearances in the Music & Credits Atlas', creatorEntry: 'Explore production credits in the Music & Credits Atlas',
+    releaseEntry: 'Explore this release’s tracks in the Music & Credits Atlas', liveEntry: 'Explore this setlist in the Music & Credits Atlas',
+  },
+};
+
+export const musicAtlasCopy = locale => resolveLocaleCopy(copy, locale);

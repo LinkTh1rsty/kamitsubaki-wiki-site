@@ -1,0 +1,776 @@
+/* KAMITSUBAKI Christmas Showcase — Native Observatory Minimalist Surface (zero gaudy glows) */
+
+:root {
+  --glx-bg: #0a0c10;
+  --glx-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.occasion-xmas-snow {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  width: 100vw;
+  height: 100vh;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms var(--glx-ease);
+}
+
+.occasion-xmas-snow.is-active {
+  opacity: 1;
+}
+
+/* Bottom-Left Entry — 100% Native Observatory Floating Action Architecture */
+.occasion-xmas-float {
+  position: fixed;
+  z-index: 42;
+  left: max(var(--floating-action-edge, 24px), env(safe-area-inset-left));
+  bottom: max(var(--floating-action-edge, 24px), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.occasion-xmas-launcher {
+  position: relative;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+  box-sizing: border-box;
+  height: var(--floating-action-size, 48px) !important;
+  min-height: var(--floating-action-size, 48px) !important;
+  padding: 0 15px 0 9px !important;
+  border-radius: var(--obs-radius-card, 12px) !important;
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.15)) !important;
+  background: color-mix(in oklab, var(--theme-panel-solid, #111214) 88%, transparent) !important;
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  color: rgb(var(--theme-fg-rgb) / 0.9) !important;
+  box-shadow: var(--obs-popover-shadow, 0 8px 26px rgb(0 0 0 / 0.16)) !important;
+  cursor: pointer;
+  animation: glxInviteArrive 360ms var(--glx-ease) both;
+  transition:
+    translate 160ms var(--ui-ease, ease),
+    scale 140ms var(--ui-ease, ease),
+    background-color 160ms ease,
+    border-color 160ms ease,
+    color 160ms ease;
+}
+
+.occasion-xmas-launcher__badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: rgb(42 110 78 / 0.22);
+  border: 1px solid rgb(104 186 144 / 0.26);
+  color: #79cfa1;
+  flex: none;
+}
+
+html[data-theme='light'] .occasion-xmas-launcher__badge {
+  background: rgb(25 108 71 / 0.1);
+  border-color: rgb(25 108 71 / 0.2);
+  color: #1c6f4b;
+}
+
+.occasion-xmas-launcher__icon {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
+
+.occasion-xmas-launcher__star {
+  color: #ecc673;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: glxStarBreath 3.2s ease-in-out infinite;
+}
+
+html[data-theme='light'] .occasion-xmas-launcher__star {
+  color: #c88719;
+}
+
+.occasion-xmas-launcher__label {
+  font: 500 13px/1 var(--font-sans);
+  letter-spacing: 0.02em;
+  color: rgb(var(--theme-fg-rgb) / 0.9) !important;
+  white-space: nowrap;
+}
+
+.occasion-xmas-launcher:focus-visible {
+  outline: 2px solid var(--theme-accent-color, currentColor);
+  outline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .occasion-xmas-launcher:hover {
+    translate: 0 -2px;
+    border-color: color-mix(in oklab, var(--theme-fg) 30%, transparent) !important;
+    background: color-mix(in oklab, var(--theme-panel-solid, #111214) 95%, transparent) !important;
+    color: var(--theme-fg) !important;
+  }
+}
+
+.occasion-xmas-launcher:active {
+  translate: 0 0;
+  scale: 0.97;
+}
+
+.occasion-xmas-exit-preview {
+  border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.14)) !important;
+  min-height: 0 !important;
+  height: 28px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  background: color-mix(in oklab, var(--theme-panel-solid, #111214) 86%, transparent) !important;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: none !important;
+  color: rgb(var(--theme-fg-rgb) / 0.66) !important;
+  font: 400 11px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.occasion-xmas-exit-preview:hover {
+  color: var(--theme-fg) !important;
+}
+
+body:has(.pswp--open) .occasion-xmas-float,
+body:has(.ve-workbench) .occasion-xmas-float,
+body:has(.pswp--open) .occasion-xmas-snow,
+body:has(.ve-workbench) .occasion-xmas-snow {
+  display: none;
+}
+
+/* Floating Non-Fullscreen Showcase Modal — Monochrome Graphite Frame (matches support-dialog) */
+.occasion-glx-dialog {
+  width: min(980px, calc(100vw - 44px)) !important;
+  max-width: min(980px, calc(100vw - 44px)) !important;
+  height: min(650px, calc(100dvh - 56px)) !important;
+  max-height: min(650px, calc(100dvh - 56px)) !important;
+  margin: auto;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: var(--glx-bg);
+  box-shadow:
+    0 32px 84px rgb(0 0 0 / 0.56),
+    0 4px 16px rgb(0 0 0 / 0.24);
+  color: #f3f4f6;
+  overflow: hidden;
+}
+
+.occasion-glx-dialog::backdrop {
+  background: var(--obs-backdrop, rgb(4 6 10 / 0.58));
+  backdrop-filter: blur(12px) saturate(110%);
+  -webkit-backdrop-filter: blur(12px) saturate(110%);
+}
+
+.occasion-glx-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--glx-bg);
+  overflow: hidden;
+}
+
+.occasion-glx-canvas-host {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.occasion-glx-canvas-host canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Quiet Minimalist Overlay Inside Window (zero headline clutter) */
+.occasion-glx-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.occasion-glx-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  pointer-events: auto;
+  display: grid;
+  place-items: center;
+  width: 32px !important;
+  min-width: 32px !important;
+  height: 32px !important;
+  min-height: 32px !important;
+  padding: 0 !important;
+  border-radius: 8px !important;
+  border: 1px solid rgb(255 255 255 / 0.1) !important;
+  background: rgb(17 19 24 / 0.66) !important;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.72) !important;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease,
+    color 150ms ease;
+}
+
+.occasion-glx-close:hover {
+  border-color: rgb(255 255 255 / 0.24) !important;
+  background: rgb(255 255 255 / 0.12) !important;
+  color: #ffffff !important;
+}
+
+/* Focused Polaroid Monochrome Bar */
+.occasion-glx-focus-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 64px;
+  transform: translateX(-50%) translateY(6px);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(15 17 22 / 0.82);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.45);
+  pointer-events: none;
+  opacity: 0;
+  transition:
+    opacity 220ms var(--glx-ease),
+    transform 220ms var(--glx-ease);
+}
+
+.occasion-glx-focus-bar.is-visible {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+  pointer-events: auto;
+}
+
+.occasion-glx-focus-nav {
+  display: grid;
+  place-items: center;
+  width: 26px !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  min-height: 26px !important;
+  padding: 0 !important;
+  border-radius: 7px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.68) !important;
+  cursor: pointer;
+}
+
+.occasion-glx-focus-nav:hover {
+  background: rgb(255 255 255 / 0.1) !important;
+  color: #ffffff !important;
+}
+
+.occasion-glx-focus-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  text-decoration: none;
+  color: #f3f4f6 !important;
+  white-space: nowrap;
+  transition: background-color 150ms ease;
+}
+
+.occasion-glx-focus-link:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+.occasion-glx-focus-link strong {
+  font: 500 13px/1.2 var(--font-sans);
+  color: #ffffff !important;
+}
+
+.occasion-glx-focus-link span {
+  font: 400 12px/1.2 var(--font-sans);
+  color: rgb(255 255 255 / 0.56) !important;
+}
+
+.occasion-glx-focus-link svg {
+  width: 12px;
+  height: 12px;
+  color: rgb(255 255 255 / 0.56);
+}
+
+/* Monochrome Segmented Bottom Control Bar (matches support-dialog__tabs) */
+.occasion-glx-dock {
+  position: absolute;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(16 18 23 / 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.42);
+}
+
+.occasion-glx-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.occasion-glx-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 30px !important;
+  height: 30px !important;
+  padding: 0 12px !important;
+  border-radius: 7px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.66) !important;
+  font: 500 12.5px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease;
+}
+
+.occasion-glx-btn--icon {
+  width: 30px !important;
+  min-width: 30px !important;
+  padding: 0 !important;
+}
+
+.occasion-glx-btn:hover {
+  color: #ffffff !important;
+  background: rgb(255 255 255 / 0.07) !important;
+}
+
+.occasion-glx-btn.is-active,
+.occasion-glx-btn[aria-pressed='true'] {
+  background: rgb(255 255 255 / 0.13) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08) !important;
+}
+
+.occasion-glx-btn svg {
+  width: 13.5px;
+  height: 13.5px;
+  flex: none;
+}
+
+/* In-Window Postcard Preview & Share Studio (Monochrome Graphite Sheet) */
+.occasion-glx-studio {
+  position: absolute;
+  inset: 0;
+  z-index: 26;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 292px;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  background: rgb(9 11 15 / 0.88);
+  backdrop-filter: blur(22px) saturate(120%);
+  -webkit-backdrop-filter: blur(22px) saturate(120%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms var(--glx-ease);
+}
+
+.occasion-glx-studio.is-open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.occasion-glx-studio__preview {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow: hidden;
+}
+
+.occasion-glx-studio__img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.13);
+  box-shadow:
+    0 24px 64px rgb(0 0 0 / 0.68),
+    0 4px 16px rgb(0 0 0 / 0.35);
+  background: #090b0f;
+  transition: opacity 150ms ease, transform 220ms var(--glx-ease);
+}
+
+.occasion-glx-studio__img.is-rendering {
+  opacity: 0.45;
+}
+
+.occasion-glx-studio__sidebar {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 0;
+  padding: 18px 18px 16px;
+  border-left: 1px solid rgb(255 255 255 / 0.09);
+  background: rgb(13 15 20 / 0.82);
+  overflow-y: auto;
+}
+
+.occasion-glx-studio__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.occasion-glx-studio__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 10px 0 8px !important;
+  border-radius: 7px !important;
+  border: 1px solid rgb(255 255 255 / 0.1) !important;
+  background: rgb(255 255 255 / 0.04) !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.78) !important;
+  font: 500 12.5px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.occasion-glx-studio__back:hover {
+  background: rgb(255 255 255 / 0.1) !important;
+  border-color: rgb(255 255 255 / 0.2) !important;
+  color: #ffffff !important;
+}
+
+.occasion-glx-studio__controls {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.occasion-glx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.occasion-glx-field__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.occasion-glx-field__label {
+  font: 500 11.5px/1.2 var(--font-sans);
+  color: rgb(255 255 255 / 0.52);
+  letter-spacing: 0.02em;
+}
+
+.occasion-glx-seg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgb(255 255 255 / 0.05);
+  border: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.occasion-glx-seg__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px !important;
+  min-height: 30px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.62) !important;
+  font: 500 12px/1 var(--font-sans);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.occasion-glx-seg__btn:hover {
+  color: #ffffff !important;
+}
+
+.occasion-glx-seg__btn.is-active {
+  background: rgb(255 255 255 / 0.14) !important;
+  color: #ffffff !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08) !important;
+}
+
+.occasion-glx-pick-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 9px;
+  border: 1px solid rgb(255 255 255 / 0.09);
+  background: rgb(255 255 255 / 0.035);
+}
+
+.occasion-glx-pick-card.is-muted {
+  opacity: 0.56;
+}
+
+.occasion-glx-pick-card__thumb {
+  width: 34px;
+  height: 34px;
+  border-radius: 5px;
+  object-fit: cover;
+  flex: none;
+  background: rgb(255 255 255 / 0.06);
+}
+
+.occasion-glx-pick-card__meta {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.occasion-glx-pick-card__meta strong {
+  font: 500 12.5px/1.25 var(--font-sans);
+  color: #f3f4f6;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occasion-glx-pick-card__meta span {
+  font: 400 11px/1.2 var(--font-sans);
+  color: rgb(255 255 255 / 0.5);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.occasion-glx-mini-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.occasion-glx-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px !important;
+  min-height: 22px !important;
+  padding: 0 7px !important;
+  border-radius: 5px !important;
+  border: 1px solid rgb(255 255 255 / 0.1) !important;
+  background: rgb(255 255 255 / 0.04) !important;
+  box-shadow: none !important;
+  color: rgb(255 255 255 / 0.68) !important;
+  font: 400 11px/1 var(--font-sans);
+  cursor: pointer;
+}
+
+.occasion-glx-mini-btn:hover {
+  background: rgb(255 255 255 / 0.11) !important;
+  color: #ffffff !important;
+}
+
+.occasion-glx-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid rgb(255 255 255 / 0.11);
+  background: rgb(255 255 255 / 0.04);
+  color: #f5f6f8;
+  font: 400 12.5px/1 var(--font-sans);
+  outline: none;
+  transition: border-color 150ms ease, background-color 150ms ease;
+}
+
+.occasion-glx-input::placeholder {
+  color: rgb(255 255 255 / 0.34);
+}
+
+.occasion-glx-input:focus {
+  border-color: rgb(255 255 255 / 0.32);
+  background: rgb(255 255 255 / 0.065);
+}
+
+.occasion-glx-studio__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.occasion-glx-action-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: 100%;
+  height: 38px !important;
+  min-height: 38px !important;
+  padding: 0 14px !important;
+  border-radius: 9px !important;
+  border: 1px solid rgb(255 255 255 / 0.9) !important;
+  background: #f4f5f7 !important;
+  box-shadow: none !important;
+  color: #0b0d11 !important;
+  font: 600 13px/1 var(--font-sans);
+  cursor: pointer;
+  transition: opacity 150ms ease, transform 120ms ease;
+}
+
+.occasion-glx-action-primary:hover {
+  opacity: 0.92;
+}
+
+.occasion-glx-action-primary:active {
+  transform: scale(0.985);
+}
+
+.occasion-glx-action-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.occasion-glx-action-sec {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 34px !important;
+  min-height: 34px !important;
+  padding: 0 10px !important;
+  border-radius: 8px !important;
+  border: 1px solid rgb(255 255 255 / 0.13) !important;
+  background: rgb(255 255 255 / 0.06) !important;
+  box-shadow: none !important;
+  color: #eef0f4 !important;
+  font: 500 12px/1 var(--font-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.occasion-glx-action-sec:hover {
+  background: rgb(255 255 255 / 0.12) !important;
+  border-color: rgb(255 255 255 / 0.24) !important;
+}
+
+.occasion-glx-studio__hint {
+  margin: 2px 0 0;
+  font: 400 11px/1.45 var(--font-sans);
+  color: rgb(255 255 255 / 0.42);
+}
+
+@keyframes glxInviteArrive {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes glxStarBreath {
+  0%, 100% {
+    opacity: 0.76;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.12);
+  }
+}
+
+@media (max-width: 680px) {
+  .occasion-xmas-float {
+    left: max(12px, env(safe-area-inset-left));
+    bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  .occasion-xmas-launcher {
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 13px 0 8px !important;
+  }
+  .occasion-xmas-launcher__badge {
+    width: 28px;
+    height: 28px;
+  }
+  .occasion-glx-dialog {
+    width: calc(100vw - 20px) !important;
+    max-width: calc(100vw - 20px) !important;
+    height: min(620px, calc(100dvh - 32px)) !important;
+    max-height: min(620px, calc(100dvh - 32px)) !important;
+  }
+  .occasion-glx-studio {
+    grid-template-columns: 1fr;
+    grid-template-rows: minmax(210px, 1fr) auto;
+  }
+  .occasion-glx-studio__preview {
+    padding: 12px 14px 8px;
+  }
+  .occasion-glx-studio__sidebar {
+    border-left: 0;
+    border-top: 1px solid rgb(255 255 255 / 0.1);
+    padding: 12px 14px 14px;
+    gap: 10px;
+  }
+  .occasion-glx-studio__controls {
+    gap: 10px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .occasion-xmas-launcher,
+  .occasion-xmas-launcher__star {
+    animation: none !important;
+    transition: none !important;
+    translate: none !important;
+    scale: 1 !important;
+  }
+}

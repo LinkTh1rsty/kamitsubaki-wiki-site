@@ -24,3 +24,35 @@ test('unclaimed recovery is explicit and never enumerates another verified owner
  records.set('kamitsubaki-wiki-novel:v1:guest:article:draft',JSON.stringify(draft));records.set('kamitsubaki-wiki-novel:v1:bob:article:draft',JSON.stringify({...draft,title:'Bob private'}));
  try{const {unclaimedLocalDrafts}=await import('../src/lib/local-drafts');assert.deepEqual(unclaimedLocalDrafts().map(d=>d.title),['Guest work']);assert.equal(records.size,2);(globalThis as any).window.__WIKI_EDITOR_HOST__.ownerId='guest';assert.equal(unclaimedLocalDrafts().length,0);}finally{(globalThis as any).window=oldWindow;(globalThis as any).localStorage=oldStorage;}
 });
+
+test('source reads use static buckets for guests and fall back on API 401/503 without losing catalog native metadata',async()=>{
+ const oldWindow=globalThis.window,oldFetch=globalThis.fetch,calls:string[]=[];
+ const targetPath='src/content/people/solo/kaf/zh.md';
+ (globalThis as any).window={__WIKI_EDITOR_HOST__:{locale:'zh',apiBase:'https://api.example',siteOrigin:'https://wiki.example',transport:'production',ownerId:'guest'}};
+ globalThis.fetch=async (url:any)=>{
+  const href=String(url);calls.push(href);
+  if(href.includes('/editor-source/people/'))return Response.json({files:{[targetPath]:'---\nid: kaf\n---\nStatic body'}});
+  if(href.endsWith('/zh/editor-catalog.json'))return Response.json([{id:'tobia',kind:'people',title:'跳亜',typeLabel:'人物',path:'src/content/people/unlisted/tobia/zh.md',sourceLocale:'zh'}]);
+  if(href.endsWith('/ja/editor-catalog.json'))return Response.json([{id:'tobia',kind:'people',title:'跳亜',typeLabel:'人物(JA)',path:'src/content/people/unlisted/tobia/zh.md',sourceLocale:'zh'}]);
+  if(href.endsWith('/en/editor-catalog.json'))return Response.json([{id:'tobia',kind:'people',title:'tobia',typeLabel:'Person',path:'src/content/people/unlisted/tobia/zh.md',sourceLocale:'zh'}]);
+  if(href.includes('/api/editor/source'))return Response.json({error:'请先登录'},{status:401});
+  return new Response('Not found',{status:404});
+ };
+ try{
+  const guestRes=await editorFetch('/__novel/source?path='+encodeURIComponent(targetPath));
+  assert.equal(guestRes.ok,true);
+  assert.equal((await guestRes.json()).source,'---\nid: kaf\n---\nStatic body');
+  assert.equal(calls.some(u=>u.includes('/api/editor/source')),false,'guest read should avoid futile 401 API hit');
+
+  (globalThis as any).window.__WIKI_EDITOR_HOST__.ownerId='alice';
+  const fallbackRes=await editorFetch('/__novel/source?path='+encodeURIComponent(targetPath));
+  assert.equal(fallbackRes.ok,true);
+  assert.equal((await fallbackRes.json()).source,'---\nid: kaf\n---\nStatic body');
+  assert.equal(calls.some(u=>u.includes('/api/editor/source')),true,'logged-in read tries live API before static fallback');
+
+  const catalogRes=await editorFetch('/__novel/catalog');
+  const catalogData=await catalogRes.json();
+  assert.equal(catalogData.entries.length,1);
+  assert.equal(catalogData.entries[0].typeLabel,'人物','native zh metadata must not be overwritten by en fallback');
+ }finally{globalThis.fetch=oldFetch;(globalThis as any).window=oldWindow;}
+});

@@ -53,7 +53,7 @@
       "Studio",
       "Fan Wiki"
     ],
-    "systemVersion": "SYS.VER_3.3.0",
+    "systemVersion": "SYS.VER_3.6.2",
     "coordinates": "COORD: 35.6620° N, 139.7038° E",
     "status": "STATUS: OBSERVING",
     "leftVertical": "音楽と物語で、世界を少しだけ変える。",
@@ -64,7 +64,7 @@
   },
   "sections": {
     "about": {
-      "heading": "04. PREFACE",
+      "heading": "05. PREFACE",
       "subheading": "観測者へ告ぐ",
       "body": [
         "これはKAMITSUBAKI STUDIOの非公式ファン百科事典サイトです。神椿所属のアーティスト・音楽・プロジェクト・世界線を「観測者」たちのために整理・記録することを目的としています。すべての内容はファンによって作成・管理されており、KAMITSUBAKI STUDIOおよびTHINKRとは無関係です。"
@@ -104,7 +104,7 @@
     "links": [
       {
         "label": "ABOUT",
-        "href": "/ja/#about"
+        "href": "/ja/about/"
       },
       {
         "label": "CONTRIBUTE",
@@ -112,7 +112,7 @@
       },
       {
         "label": "CONTACT",
-        "href": "/ja/#social-contact"
+        "href": "/ja/contact/"
       },
       {
         "label": "REPOSITORY",
@@ -127,7 +127,7 @@
     "license": {
       "notice": "別途記載がない限り、本サイトが許諾権限を有するオリジナル文章は CC BY-NC-SA 4.0 国際ライセンスで提供されます。",
       "mediaNotice": "画像、ジャケット、歌詞、音声・映像、キャラクターデザイン、ロゴ、商標、その他の第三者素材は対象外です。",
-      "detailsLabel": "著作権情報",
+      "detailsLabel": "著作権・OSS 一覧",
       "detailsHref": "/ja/license",
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
@@ -140,14 +140,28 @@
     "title": "連絡・フォロー",
     "buttonLabel": "ソーシャルリンクを開く",
     "closeLabel": "ソーシャルリンクを閉じる",
-    "helper": "コミュニティへの参加、フィードバック、資料追加を歓迎します。",
+    "helper": "運営窓口、権利連絡およびコミュニティへの入口です。",
     "maxVisible": 12,
     "items": [
       {
-        "label": "QQ Group",
-        "href": "https://qun.qq.com/",
+        "label": "運営連絡メール",
+        "href": "mailto:support@kamitsubaki.wiki",
+        "handle": "support@kamitsubaki.wiki",
+        "icon": "mail",
+        "featured": true
+      },
+      {
+        "label": "QQ 交流グループ",
+        "href": "https://qm.qq.com/q/5xdXjKAUyQ",
         "handle": "グループ番号：1056086519",
         "icon": "qq",
+        "featured": true
+      },
+      {
+        "label": "Discord",
+        "href": "https://discord.gg/cnXcvkS4j7",
+        "handle": "観測者コミュニティ",
+        "icon": "discord",
         "featured": true
       },
       {
@@ -158,28 +172,21 @@
         "featured": true
       },
       {
-        "label": "Discord",
-        "href": "https://discord.gg/cnXcvkS4j7",
-        "handle": "中国語圏オブザーバーコミュニティ",
-        "icon": "discord",
-        "featured": true
-      },
-      {
         "label": "GitHub",
-        "href": "https://github.com/LinkTh1rsty",
+        "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site",
         "handle": "@LinkTh1rsty",
         "icon": "github"
       },
       {
         "label": "Feedback",
         "href": "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues",
-        "handle": "Issues / Contact",
+        "handle": "Issues / Feedback",
         "icon": "link"
       },
       {
-        "label": "Contribute",
+        "label": "編集・投稿入口",
         "href": "/ja/contribute/",
-        "handle": "Wiki を一緒に更新する",
+        "handle": "Wiki の充実に参加",
         "icon": "link"
       }
     ]

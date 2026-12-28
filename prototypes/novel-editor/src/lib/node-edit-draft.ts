@@ -7,7 +7,7 @@ export type StoredNodeEdit = { type: NodeEditTarget['type']; attrs: any; origina
 function nodeSignature(type: string, attrs: any) {
   if (type === 'wikiInline') return serializeInline(attrs);
   if (type === 'wikiBlock') return attrs.edited ? blockMarkdown(attrs.data, attrs.data.locale || 'zh') : attrs.source || blockMarkdown(attrs.data);
-  return JSON.stringify({ src: attrs.src, alt: attrs.alt, title: attrs.title ?? null, caption: attrs.caption || '' });
+  return JSON.stringify({ src: attrs.src, alt: attrs.alt, title: attrs.title ?? null, caption: attrs.caption || '', size: attrs.size || 'default', credit: attrs.credit || '', creditUrl: attrs.creditUrl || '' });
 }
 export function editAnchorSignature(editor: Editor, target: Pick<NodeEditTarget, 'type' | 'position' | 'range' | 'attrs'>) {
   if (target.position !== undefined) {

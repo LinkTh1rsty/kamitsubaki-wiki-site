@@ -36,7 +36,9 @@ export const GET: APIRoute = async ({ params }) => {
   const locale = params.locale || 'zh';
   const groups = [await getCollection('logs')];
   const collectionNames = ['logs'];
-  const entries = (await buildEntityIndex(locale)).map(({text,...entry})=>entry);
+  const entries = (await buildEntityIndex(locale)).map(
+    ({ text, sections, relatedIds, ...entry }) => entry,
+  );
 
   for (const [groupIndex, group] of groups.entries()) {
     for (const entry of group) {

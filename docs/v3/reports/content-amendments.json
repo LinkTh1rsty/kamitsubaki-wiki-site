@@ -1,0 +1,118 @@
+{
+  "schemaVersion": 1,
+  "files": [
+    {
+      "path": "src/content/people/orihime/en.md",
+      "originalHash": "4ca2cdda3232106cec2289fa08835863e9f5efa9bd373e32234cf77fee755e9b",
+      "revisedHash": "52f63feafadedafd450216ff540610fd678caf33626be9bba277f3c4be42d035",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the Moegirlpedia contributors and repair links for issue #115, including the original event announcement for the live show.",
+      "sourceUrls": [
+        "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues/115",
+        "https://mzh.moegirl.org.cn/御莉姬",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息",
+        "https://kamitsubaki.jp/event/2025/07/11/6651/"
+      ]
+    },
+    {
+      "path": "src/content/people/orihime/ja.md",
+      "originalHash": "07d1618b5dc1bcae17d2e80397ecd641005620fba5e649c418621a58ca108ae9",
+      "revisedHash": "61eb63b86cc4bac7f81e583e9a763b9a6f0a53620793f83822b9a222308cca06",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the Moegirlpedia contributors and repair links for issue #115, including the original event announcement for the live show.",
+      "sourceUrls": [
+        "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues/115",
+        "https://mzh.moegirl.org.cn/御莉姬",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息",
+        "https://kamitsubaki.jp/event/2025/07/11/6651/"
+      ]
+    },
+    {
+      "path": "src/content/people/orihime/zh.md",
+      "originalHash": "d59e6fbf97dcf79bfd9d3f4af45996d40ea323bcc52905ac8ca3063946f5bc37",
+      "revisedHash": "a31a54c02cd4cc0f6e547409179ef95eef3191e582e46b579a83e073971e80f5",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the Moegirlpedia contributors and repair links for issue #115, including the original event announcement for the live show.",
+      "sourceUrls": [
+        "https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/issues/115",
+        "https://mzh.moegirl.org.cn/御莉姬",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息",
+        "https://kamitsubaki.jp/event/2025/07/11/6651/"
+      ]
+    },
+    {
+      "path": "src/content/units/vwp/en.md",
+      "originalHash": "a55aa4be8df2a34892bdb020046a7b456ad474f8fd8cc8a33e3e2ad8e2162302",
+      "revisedHash": "160e286fce650816eac076fa78a18c21ca8c5034603965bc65679b962e9d094b",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the identifiable Moegirlpedia adaptation for the two V.G.P. streams.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/V.W.P",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息"
+      ]
+    },
+    {
+      "path": "src/content/units/vwp/ja.md",
+      "originalHash": "f1cfd85446d2389b8f85d0f1e76a2c71eb6963a54b4409b1540245eb1aab9822",
+      "revisedHash": "6812d7c497e738309a2632dd3566b4dbede7a4904b04bae391b80c6df8073f62",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the identifiable Moegirlpedia adaptation for the two V.G.P. streams.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/V.W.P",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息"
+      ]
+    },
+    {
+      "path": "src/content/units/vwp/zh.md",
+      "originalHash": "53bf264d51f3f03156f4a82df3f5b378b0c7e48f885fc9bb21faf69731841786",
+      "revisedHash": "0721344db93dc432d16bff1ca224ffa842d8f466bf800de0dbda866cc9bebd5b",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the identifiable Moegirlpedia adaptation for the two V.G.P. streams.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/V.W.P",
+        "https://mzh.moegirl.org.cn/萌娘百科:著作权信息"
+      ]
+    }
+  ],
+  "reviewedBodies": [
+    {
+      "path": "src/content/people/creators/onuma-parsley/zh.md",
+      "originalHash": "2042f09beb88e3086e4277f7799a120b51fdb41f2584355266337d0a6339626f",
+      "revisedHash": "abd54a0aa0baf37f13807d689e4082a90d568f9a54e101d21275ddc824095f5c",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    },
+    {
+      "path": "src/content/people/creators/onuma-parsley/ja.md",
+      "originalHash": "4974ae8a3c5adce2c8789e0ce56146f04ab659b9be8eae291b0731f0805c866a",
+      "revisedHash": "e8909e8e3ecf53cb9f7bc16972ddcc4ae723d969806f652974b376f783bf2b7e",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    },
+    {
+      "path": "src/content/people/creators/onuma-parsley/en.md",
+      "originalHash": "96b0ffa718dc060f8e2d74a83cc07383c4ae1bbb2bcf9837717c13c9dc74378f",
+      "revisedHash": "6abf378d622891fa8dc8566dffa0cdaa4bcac13d43d4ca2fd0f4ebc137c73c5a",
+      "reviewedAt": "2026-12-05",
+      "reason": "Credit the previously adapted Moegirlpedia chronology and replace unsupported biography and label claims with an independently sourced current account.",
+      "sourceUrls": [
+        "https://mzh.moegirl.org.cn/zh-hans/大沼Paseri",
+        "https://alltstudio.jp/artist/parsleyonuma/",
+        "https://www.youtube.com/watch?v=qUDwRYbssnU",
+        "https://note.com/futashika/n/n4fdca2f7b788"
+      ]
+    }
+  ]
+}

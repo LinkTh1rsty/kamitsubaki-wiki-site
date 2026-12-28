@@ -58,7 +58,7 @@ export function mountImageLibrary(root,{onChoose,onCover}={}){
    const button=node('button',onChoose?c.choose:c.copy);button.type='button';button.onclick=async()=>{button.disabled=true;try{await choose({id:mine?item.item_id:item.id});}catch(error){status(error.message,true);}finally{button.disabled=false;}};body.append(button);
    if(onCover){const cover=node('button',c.cover);cover.type='button';cover.onclick=async()=>{cover.disabled=true;try{await choose({id:mine?item.item_id:item.id},true);}catch(error){status(error.message,true);}finally{cover.disabled=false;}};body.append(cover);}
   }
-  if(mine&&item.batch_id){const a=node('a',c.editBatch);a.href=`/${locale}/account/creator/?recordType=gallery&record=${encodeURIComponent(item.batch_id)}`;body.append(a);}
+  if(mine&&item.batch_id){const a=node('a',c.editBatch);a.href=`/${locale}/account/?recordType=gallery&record=${encodeURIComponent(item.batch_id)}#creator`;body.append(a);}
   if(!mine){const a=node('a',c.view);a.href=`/${locale}/gallery/?photo=${encodeURIComponent(item.id)}`;a.target='_blank';a.rel='noopener';body.append(a);}
   el.append(image,body);return el;
  }
@@ -107,7 +107,7 @@ export function mountImageLibrary(root,{onChoose,onCover}={}){
   try{
    const result=await submitSharedImages(operation,{request,onState:()=>persist(),onPhase:phase=>status(phase==='upload'?c.staging:c.reviewing),onBatch:batch=>link(c.recover,`/${locale}/gallery/manage/photos/?batch=${encodeURIComponent(batch.id)}`),upload:(files,batchId)=>uploadGalleryFiles(files.map(file=>({...file,url:`${api}/api/gallery/uploads/${batchId}/${file.id}?accountId=${encodeURIComponent(owner)}`,metadata:{name:file.file.name}})),{locale,signal:uploadController.signal,statusTarget:uploadStatusTarget(root)})});
    if(state.viewer?.userId!==expectedOwner)throw Error(c.login);
-   status(c.submitted);$('[data-library-links]').replaceChildren();link(c.creator,`/${locale}/account/creator/?recordType=gallery&record=${encodeURIComponent(result.batchId||operation.id)}`);
+   status(c.submitted);$('[data-library-links]').replaceChildren();link(c.creator,`/${locale}/account/?recordType=gallery&record=${encodeURIComponent(result.batchId||operation.id)}#creator`);
    operation=null;busy=false;setFiles([]);form.elements.images.value='';
   }catch(error){status((error.message==='upload_incomplete'?c.failed:error.message)||c.failed,true);if(error.itemId)link(c.view,`/${locale}/gallery/?photo=${encodeURIComponent(error.itemId)}`);}
   finally{busy=false;window.removeEventListener('kamitsubaki-account-state',accountChanged);form.querySelectorAll('input,select,textarea,button').forEach(el=>el.disabled=!owner);}

@@ -1,0 +1,24 @@
+# Example Cloudflare configuration for the nearby D1 database.
+# Copy this file to nearby-service/wrangler.toml, then replace the placeholder
+# database id with the one returned by:
+#   npx wrangler d1 create kamitsubaki-wiki-nearby
+# Apply migrations with:
+#   npx wrangler d1 migrations apply NEARBY_DB --remote --config nearby-service/wrangler.toml
+# Bind NEARBY_DB on the backend serving the Nearby API.
+name = "kamitsubaki-wiki"
+pages_build_output_dir = "../dist"
+compatibility_date = "2025-01-01"
+
+[[d1_databases]]
+binding = "NEARBY_DB"
+database_name = "kamitsubaki-wiki-nearby"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+# COMMUNITY_GROUPS_DB: optional D1 binding for the fan group directory.
+# It falls back to NEARBY_DB. Apply migrations/0002_community_groups.sql to the database used by the directory.
+# COMMUNITY_GROUPS_REVIEWERS: comma-separated account IDs in the server environment.
+# PUBLIC_COMMUNITY_GROUPS_API_BASE: frontend build-time API base, defaults to https://api.kamitsubaki.wiki in production.
+# Set NEARBY_ALLOWED_ORIGINS on the API for browser calls from other origins.
+# Local Node verification does not need this file:
+#   node scripts/nearby-dev-server.mjs --seed

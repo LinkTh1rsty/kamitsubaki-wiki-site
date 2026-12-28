@@ -23,8 +23,23 @@ test('dynamic article HTML is readable without JS and escapes unsafe content',as
   assert.match(html,/<strong>complete<\/strong>/);
   assert.doesNotMatch(html,/<script>alert\(1\)<\/script>/);
   assert.match(html,/data-article-id="safe-id"/);
+  assert.match(html,/data-article-ssr="true"/);
   assert.match(html,/rel="canonical" href="https:\/\/kamitsubaki\.wiki\/zh\/articles\/read\/safe-id\/"/);
   assert.match(html,/content="index, follow, max-image-preview:large"/);
+ }finally{globalThis.fetch=original;}
+});
+
+test('language switcher links preserve article id while back links keep articles index',async()=>{
+ const original=globalThis.fetch;
+ const navShell=shell.replace('<body>','<body><a href="/zh/articles/">返回文章专栏</a><a href="/ja/articles/" hreflang="ja">JA</a><a href="/en/articles/" hreflang="en">EN</a>');
+ globalThis.fetch=async()=>Response.json({article:{id:'safe-id',title:'标题',summary:'简介',body:'正文',version:1}});
+ try{
+  const response=await renderArticlePage({request:new Request('https://kamitsubaki.wiki/zh/articles/read/safe-id/'),env:{ASSETS:{fetch:async()=>new Response(navShell,{headers:{'Content-Type':'text/html'}})}},params:{locale:'zh',id:'safe-id'}});
+  assert.equal(response.status,200);
+  const html=await response.text();
+  assert.match(html,/<a href="\/zh\/articles\/">返回文章专栏<\/a>/);
+  assert.match(html,/<a href="\/ja\/articles\/read\/safe-id\/" hreflang="ja">JA<\/a>/);
+  assert.match(html,/<a href="\/en\/articles\/read\/safe-id\/" hreflang="en">EN<\/a>/);
  }finally{globalThis.fetch=original;}
 });
 

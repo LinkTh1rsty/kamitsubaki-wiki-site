@@ -2,7 +2,7 @@ import type {Editor,JSONContent} from '@tiptap/core';
 import {Fragment} from '@tiptap/pm/model';
 import {Selection} from '@tiptap/pm/state';
 import {closeHistory} from '@tiptap/pm/history';
-import {normalizeSpeechRoles,mergeSpeechImport} from '../../../../src/lib/speech.mjs';
+import {normalizeSpeechRoles,mergeSpeechImport,speechColors} from '../../../../src/lib/speech.mjs';
 import {parseWikiBody} from './wiki-document';
 export type SpeechRole={id:string;name:string;color:string;entityId:string;href:string;avatar:string};
 export function speechRegistry(editor:Editor){
@@ -16,6 +16,29 @@ export function saveSpeechRoles(editor:Editor,roles:SpeechRole[]){
   const attrs={data:{type:'speech-roles',roles:validated},source:'',edited:true};
   if(registry)tr.setNodeMarkup(registry.position,undefined,{...registry.node.attrs,...attrs});else tr.insert(0,editor.schema.nodes.wikiBlock.create(attrs));
   editor.view.dispatch(tr);editor.view.dispatch(closeHistory(editor.state.tr));
+}
+export function ensureSpeechRoleId(editor:Editor,previousRoleId?:string):string{
+  let roles:SpeechRole[]=[];
+  try{roles=documentSpeechRoles(editor);}catch{roles=[];}
+  if(!roles.length){
+    const fallback:SpeechRole={id:'speaker_1',name:'发言者 1',color:speechColors[0],entityId:'',href:'',avatar:''};
+    saveSpeechRoles(editor,[fallback]);
+    return fallback.id;
+  }
+  let lastRole=previousRoleId||'';
+  if(!lastRole){
+    const anchorPos=editor.state.selection.from;
+    editor.state.doc.forEach((node,pos)=>{
+      if(pos<anchorPos&&node.type.name==='wikiBlock'&&node.attrs.data?.type==='speech'&&node.attrs.data.roleId){
+        lastRole=String(node.attrs.data.roleId);
+      }
+    });
+  }
+  if(lastRole&&roles.length>1){
+    const idx=roles.findIndex(r=>r.id===lastRole);
+    if(idx>=0)return roles[(idx+1)%roles.length].id;
+  }
+  return roles[0].id;
 }
 export function speechInsertPosition(editor:Editor){const s=editor.state.selection;return s.$to.depth?s.$to.after(1):s.to;}
 export function insertSpeechImport(editor:Editor,imported:any,position:number,locale='zh'){

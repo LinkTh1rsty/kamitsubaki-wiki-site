@@ -1,0 +1,272 @@
+---
+import Icon from './Icon.astro';
+import WorkspaceButton from './WorkspaceButton.astro';
+import { resolveLocaleCopy } from '../lib/i18n.mjs';
+
+interface Props {
+  locale?: string;
+}
+
+const { locale = 'zh' } = Astro.props as Props;
+const apiBase =
+  import.meta.env.PUBLIC_SUPPORT_API_BASE ||
+  import.meta.env.PUBLIC_AI_OBSERVER_API_BASE ||
+  'https://api.kamitsubaki.wiki';
+
+const copy = resolveLocaleCopy({
+  zh: {
+    kicker: 'POWERING THE OBSERVATORY',
+    title: '发电致谢 · 点亮观测站的人',
+    subtitle: '感谢每一位通过爱发电与赞赏分担域名、服务器、存储与 AI 服务费用的观测者。Wiki 永远免费开放，不按金额排名。',
+    viewAll: '查看完整支持页与感谢名单',
+    supportAction: '为观测站发电',
+    empty: '感谢名单同步中，前往支持页可查看费用用途与完整渠道。',
+    count: '{n} 位公开支持者',
+    more: '+{n} 位',
+  },
+  ja: {
+    kicker: 'POWERING THE OBSERVATORY',
+    title: '支援者謝辞 · 観測所を支える皆さま',
+    subtitle: 'ドメイン・サーバー・ストレージ・AI API の運用を支えてくださる皆さまに感謝します。Wiki は常に無料で公開されます。',
+    viewAll: '支援ページ・謝辞一覧を見る',
+    supportAction: '観測所を支援する',
+    empty: '支援者一覧は支援ページで確認できます。',
+    count: '{n} 名の公開サポーター',
+    more: 'ほか {n} 名',
+  },
+  en: {
+    kicker: 'POWERING THE OBSERVATORY',
+    title: 'Supporters keeping the lights on',
+    subtitle: 'Thank you to everyone helping cover hosting, domains, gallery storage, and AI API costs. The wiki stays free for all, with no ranking by amount.',
+    viewAll: 'Open support & supporter wall',
+    supportAction: 'Support the observatory',
+    empty: 'Visit the support page for upkeep details, transparency records, and acknowledgements.',
+    count: '{n} public supporters',
+    more: '+{n} more',
+  },
+}, locale);
+---
+
+<section
+  class="supporter-credits-preview"
+  aria-labelledby="supporter-credits-preview-title"
+  data-supporter-preview
+  data-api-base={apiBase}
+  data-copy={JSON.stringify(copy)}
+>
+  <header class="supporter-credits-preview__head">
+    <div>
+      <p class="supporter-credits-preview__kicker">{copy.kicker}</p>
+      <h3 id="supporter-credits-preview-title">{copy.title}</h3>
+      <p class="supporter-credits-preview__subtitle">{copy.subtitle}</p>
+    </div>
+    <span class="supporter-credits-preview__count" data-supporter-preview-count hidden></span>
+  </header>
+
+  <div class="supporter-credits-preview__body" data-supporter-preview-list>
+    <p class="supporter-credits-preview__empty">{copy.empty}</p>
+  </div>
+
+  <div class="supporter-credits-preview__actions">
+    <WorkspaceButton tone="primary" href={`/${locale}/support/#sponsor-wall`}>
+      <span>{copy.viewAll}</span>
+      <Icon name="arrow-right" />
+    </WorkspaceButton>
+    <WorkspaceButton tone="quiet" href={`/${locale}/support/`}>
+      <span>{copy.supportAction}</span>
+      <Icon name="arrow-up-right" />
+    </WorkspaceButton>
+  </div>
+</section>
+
+<script>
+  import { supporterAvatar } from '../lib/supportView.mjs';
+  import { orderSupporters } from '../lib/supporterOrder.mjs';
+  import { supportTier } from '../lib/supportCatalog.mjs';
+
+  function esc(v: unknown) {
+    return String(v ?? '')
+      .replaceAll('&', '&amp;')
+      .replaceAll('<', '&lt;')
+      .replaceAll('>', '&gt;')
+      .replaceAll('"', '&quot;')
+      .replaceAll("'", '&#39;');
+  }
+
+  function initSupporterPreview() {
+    document.querySelectorAll<HTMLElement>('[data-supporter-preview]').forEach(async (root) => {
+      if (root.dataset.initialized === 'true') return;
+      root.dataset.initialized = 'true';
+      const apiBase = root.dataset.apiBase || 'https://api.kamitsubaki.wiki';
+      const copy = JSON.parse(root.dataset.copy || '{}');
+      const host = root.querySelector<HTMLElement>('[data-supporter-preview-list]');
+      const countEl = root.querySelector<HTMLElement>('[data-supporter-preview-count]');
+      if (!host) return;
+      try {
+        const res = await fetch(new URL('/api/supporters', apiBase), {
+          credentials: 'omit',
+          signal: AbortSignal.timeout(8000),
+        });
+        if (!res.ok) return;
+        const payload = await res.json();
+        const raw = Array.isArray(payload?.data)
+          ? payload.data.filter((item: any) => item && typeof item.name === 'string' && item.public === true)
+          : [];
+        if (!raw.length) return;
+        const ordered = orderSupporters(raw);
+        if (countEl) {
+          countEl.textContent = (copy.count || '{n}').replace('{n}', String(ordered.length));
+          countEl.hidden = false;
+        }
+        const shown = ordered.slice(0, 12);
+        const rest = Math.max(0, ordered.length - shown.length);
+        host.innerHTML = `<ul class="supporter-credits-preview__grid" role="list">${shown
+          .map((item: any) => {
+            const tier = item.tier || 'observer';
+            const tierName = supportTier(item.tier)?.name || '';
+            const avatar = supporterAvatar(item.avatarUrl, apiBase);
+            const initial = esc(Array.from(item.name)[0] || '·');
+            return `<li data-supporter-tier="${esc(tier)}"><span class="supporter-credits-preview__avatar" aria-hidden="true">${initial}${avatar ? `<img src="${esc(avatar)}" alt="" width="34" height="34" loading="lazy" referrerpolicy="no-referrer"/>` : ''}</span><span class="supporter-credits-preview__meta"><strong>${esc(item.name)}</strong>${tierName ? `<small><i aria-hidden="true"></i>${esc(tierName)}</small>` : ''}</span></li>`;
+          })
+          .join('')}${rest > 0 ? `<li class="supporter-credits-preview__more"><strong>${esc((copy.more || '+{n}').replace('{n}', String(rest)))}</strong></li>` : ''}</ul>`;
+      } catch {
+        /* Fallback copy remains visible */
+      }
+    });
+  }
+
+  initSupporterPreview();
+  document.addEventListener('astro:page-load', initSupporterPreview);
+</script>
+
+<style>
+  .supporter-credits-preview {
+    margin: 2.5rem 0 1.5rem;
+    padding-top: 2.5rem;
+    border-top: 1px solid var(--obs-border, var(--ui-line));
+  }
+  .supporter-credits-preview__head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .supporter-credits-preview__kicker {
+    margin: 0 0 6px;
+    font: 500 10.5px/1.4 var(--font-mono);
+    letter-spacing: 0.22em;
+    color: color-mix(in srgb, var(--theme-accent-color) 76%, var(--theme-fg) 24%);
+  }
+  .supporter-credits-preview__head h3 {
+    margin: 0;
+    font: 500 clamp(20px, 2.3vw, 28px)/1.3 var(--font-serif);
+    color: var(--theme-fg);
+  }
+  .supporter-credits-preview__subtitle {
+    max-width: 44rem;
+    margin: 8px 0 0;
+    font: 13.5px/1.75 var(--font-sans);
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.58));
+  }
+  .supporter-credits-preview__count {
+    padding: 5px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--obs-border, var(--ui-line));
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+    font: 500 11.5px/1.2 var(--font-mono);
+    color: var(--ui-color-muted);
+  }
+  .supporter-credits-preview__empty {
+    margin: 0;
+    padding: 16px 18px;
+    border: 1px dashed var(--obs-border);
+    border-radius: 12px;
+    font: 13px/1.7 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__grid) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+    gap: 10px;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .supporter-credits-preview__body :global(li) {
+    --tier-color: var(--theme-accent-color);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1px solid color-mix(in oklab, var(--tier-color) 26%, var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1)));
+    border-radius: 12px;
+    background: color-mix(in oklab, var(--tier-color) 4%, var(--obs-surface-1, transparent));
+    min-width: 0;
+  }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='kaf']) { --tier-color: #f48fb1; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='rim']) { --tier-color: #5cc8e6; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='harusaruhi']) { --tier-color: #f0625d; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='isekaijoucho']) { --tier-color: #a8c7fa; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='koko']) { --tier-color: #b388eb; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='joint']) { --tier-color: #6ee7b7; }
+  .supporter-credits-preview__body :global(li[data-supporter-tier='long-term']) { --tier-color: #f5c26b; }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__avatar) {
+    position: relative;
+    overflow: hidden;
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    flex: none;
+    border-radius: 50%;
+    background: color-mix(in oklab, var(--tier-color) 16%, transparent);
+    color: var(--theme-fg);
+    font: 500 14px var(--font-serif);
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__avatar img) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__meta) {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__meta strong) {
+    font: 500 13px/1.3 var(--font-sans);
+    color: var(--theme-fg);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__meta small) {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font: 400 11px/1.3 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__meta small i) {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: var(--tier-color);
+  }
+  .supporter-credits-preview__body :global(.supporter-credits-preview__more) {
+    justify-content: center;
+    border-style: dashed;
+    font: 500 12.5px var(--font-mono);
+    color: var(--ui-color-muted);
+  }
+  .supporter-credits-preview__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 18px;
+  }
+</style>

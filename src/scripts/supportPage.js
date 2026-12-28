@@ -14,6 +14,23 @@ if(page) {
   retry.hidden=false;
   const key='wiki-support:v1:'+api;
   let busy=false;
+  function bindWallFilters() {
+    const wallHost = page.querySelector('[data-support-wall]');
+    if (!wallHost) return;
+    const buttons = [...wallHost.querySelectorAll('[data-wall-tier]')];
+    const items = [...wallHost.querySelectorAll('.support-wall > li')];
+    if (!buttons.length || !items.length) return;
+    buttons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const tier = btn.dataset.wallTier || 'all';
+        buttons.forEach((b) => b.setAttribute('aria-selected', String(b === btn)));
+        items.forEach((li) => {
+          li.hidden = tier !== 'all' && li.dataset.supporterTier !== tier;
+        });
+      });
+    });
+  }
+  bindWallFilters();
   function show(payload) {
     if(!validSupportPayload(payload))throw new Error('Invalid support data');
     const views=renderSupportData(payload.data,copy,locale,page.dataset.apiBase,true);
@@ -21,6 +38,7 @@ if(page) {
     // Rendering and validation finish before any visible content is replaced.
     for(const [name,html] of Object.entries(views))page.querySelector(`[data-support-${name}]`).innerHTML=html;
     for(const node of page.querySelectorAll('.support-report'))if(openYears.has(node.dataset.year))node.open=openYears.get(node.dataset.year);
+    bindWallFilters();
     const updated=new Date(payload.updatedAt);
     status.textContent=Number.isNaN(updated.getTime())?'':copy.updated+' '+updated.toLocaleString(locale);
   }
@@ -42,6 +60,7 @@ if(page) {
       const payload=await readBoundedJson(response);if(!Array.isArray(payload.data)||payload.data.some(p=>typeof p.name!=='string'||p.public!==true))return;
       const views=renderSupportData({channels:[],costs:[],annualReports:[],sponsors:payload.data,currency:'CNY'},copy,locale,page.dataset.apiBase,true);
       page.querySelector('[data-support-wall]').innerHTML=views.wall;
+      bindWallFilters();
     } catch { /* Existing public content remains visible. */ }
   }
   void refresh().then(refreshWall);
