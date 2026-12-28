@@ -9,7 +9,7 @@ contentStatus: published
 locale: "zh"
 summary: "2019 至 2021 年间在社交媒体与现实都市开展的交替现实游戏（ARG），观测者首次通过解谜直接介入神椿市世界线命运。"
 relations:
-  - type: affiliated-with
+  - type: related-project
     target: kamitsubaki-city
 ---
 
