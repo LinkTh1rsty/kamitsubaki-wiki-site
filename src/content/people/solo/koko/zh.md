@@ -140,11 +140,11 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 - **2023 年 1 月 24 日：** 于新发布的个人原创曲「ミラージュコード」的MV中，首次登场由SWAV设计的新衣装**Type-2nd**「**ζ Capricorni**」；
 - **2023 年 9 月 3 日：** 于第二场个人演唱会 「PLAYER Ⅱ -神椿市肆番街-」中，首次登场由SWAV设计的新衣装**Type-real**「**Betelgeuse**」；
 
-- **2025 年 2 月 12 日：** 于新发布的个人原创曲「むすんでひらいて」的MV中，首次登场由SWAV设计的新衣装**Type-3rd**「**Spica**」；
+- **2025 年 2 月 5 日：** 于新发布的个人原创曲「むすんでひらいて」的MV中，首次登场由SWAV设计的新衣装**Type-3rd**「**Spica**」；
 - **2025 年 5 月 14 日：** 于第三场个人演唱会「PLAYERⅢ」中，首次登场由SWAV设计的新衣装**Type-real**「**Eclipse Spica**」；
 - **2026 年 7 月 24 日：** 于X个人账号上，首次公布新衣装**Type-4th**「**Aries**」的主视觉图。此前的7月23日，因量子AI「[[qualiznex|QUALIZ]]」黑入数据库，导致新衣装主视觉图的一部分被提前泄露在账号中。3D形态于同年9月23日发布的个人原创曲「共回線」MV中首次登场。
 
-<table style="width: 516px;"><colgroup><col style="width: 149px;"><col style="width: 367px;"></colgroup><tbody><tr><th colwidth="149" width="149"><p>衣装名</p></th><th colwidth="367" width="367"><p>衣装设计图</p></th></tr><tr><td colwidth="149" width="149"><p>Type-1st「Bellatrix」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/8215b2f4ca50651d9c22c7587735d373f00e0bdf3b7de45ebf5073f3b90c487b.png" alt="幸祜Type-1st「Bellatrix」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Alnair」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/0b638c57af11cae5ec1b00ca46694e557d4490ff3b82f30ca934803695624050.png" alt="幸祜Type-real「Alnair」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-2nd「ζ Capricorni」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-ef67d139263fbde971b366de9b5f5c63/designrev-ef67d139263fbde971b366de9b5f5c63" alt="幸祜Type-2nd「ζ Capricorni」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Betelgeuse」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-d70c7d0d89a9db3731a37d3d385ba633/designrev-d70c7d0d89a9db3731a37d3d385ba633" alt="幸祜Type-real「Betelgeuse」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-3rd「Spica」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-ae42c3cc96185e121ecd31c4498f7fa0/designrev-ae42c3cc96185e121ecd31c4498f7fa0" alt="幸祜Type-3rd「Spica」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Eclipse Spica」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-6ef6be27474b96ead0335780ec22d1dd/designrev-6ef6be27474b96ead0335780ec22d1dd" alt="幸祜Type-real「Eclipse Spica」衣装设定图"></td></tr><tr><td rowspan="2" colwidth="149" width="149"><p>Type-4th「Aries」</p></td><td rowspan="2" colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/37b1f8f22e449407a815112cfa027e0af0d4572f0a5f490c899337318dd5f101.jpg" alt="幸祜Type-4th「Aries」衣装设定图"><p>脱帽版设定图：</p><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/e68d3441224485506f7146b62e5c82d0917713ac4f48d89aba491e996d5c04ab.jpg" alt="幸祜Type-4th「Aries」衣装设定图（脱帽版）"></td></tr><tr></tr></tbody></table>
+<table style="width: 516px;"><colgroup><col style="width: 149px;"><col style="width: 367px;"></colgroup><tbody><tr><th colwidth="149" width="149"><p>衣装名</p></th><th colwidth="367" width="367"><p>衣装设计图</p></th></tr><tr><td colwidth="149" width="149"><p>Type-1st「Bellatrix」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/8215b2f4ca50651d9c22c7587735d373f00e0bdf3b7de45ebf5073f3b90c487b.png" alt="幸祜Type-1st「Bellatrix」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Alnair」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/0b638c57af11cae5ec1b00ca46694e557d4490ff3b82f30ca934803695624050.png" alt="幸祜Type-real「Alnair」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-2nd「ζ Capricorni」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-ef67d139263fbde971b366de9b5f5c63/designrev-ef67d139263fbde971b366de9b5f5c63" alt="幸祜Type-2nd「ζ Capricorni」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Betelgeuse」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-d70c7d0d89a9db3731a37d3d385ba633/designrev-d70c7d0d89a9db3731a37d3d385ba633" alt="幸祜Type-real「Betelgeuse」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-3rd「Spica」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-ae42c3cc96185e121ecd31c4498f7fa0/designrev-ae42c3cc96185e121ecd31c4498f7fa0" alt="幸祜Type-3rd「Spica」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-real「Eclipse Spica」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/design-6ef6be27474b96ead0335780ec22d1dd/designrev-6ef6be27474b96ead0335780ec22d1dd" alt="幸祜Type-real「Eclipse Spica」衣装设定图"></td></tr><tr><td colwidth="149" width="149"><p>Type-4th「Aries」</p></td><td colwidth="367" width="367"><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/37b1f8f22e449407a815112cfa027e0af0d4572f0a5f490c899337318dd5f101.jpg" alt="幸祜Type-4th「Aries」衣装设定图"><p>脱帽版设定图：</p><img src="https://images.kamitsubaki.wiki/gallery/entry-assets/e68d3441224485506f7146b62e5c82d0917713ac4f48d89aba491e996d5c04ab.jpg" alt="幸祜Type-4th「Aries」衣装设定图（脱帽版）"></td></tr></tbody></table>
 
 ## 活动历程
 
@@ -165,7 +165,7 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 - **10月21日：** 随KAMITSUBAKI x Monark Collaboration Album《Awake》的发行，幸祜为游戏《Monark / 罪恶王权》献唱的另外两首歌曲《强欲》《Dear》公开。
 - **12月1日：** 随专辑《Memories》的发行，幸祜为《神椿市建设中。》献唱的主题曲《Mayday》和与春猿火一同演唱的主题曲《÷》（Divide）公开。
-- **12月25日：** 发布个人原创单曲《LIT》
+- **12月25日：** 发布个人原创单曲《LIT》。
 - **12月29日**：举办首场个人演唱会「PLAYER」，公布 3D 新形态 Type-real「Alnair」；同日首张个人专辑《[prayer](/zh/albums/koko/prayer)》开启预售。
 
 ### 2022年
@@ -184,9 +184,9 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 - **1月24日：** 发布个人原创单曲《ミラージュコード》，同时公布新形象 Type-2nd「ζ Capricorni」。
 - **2月18日：** 举办Virtual mini live \[ code / chord \] vol.1 。
-- **3月24日：** 发布个人原创单曲 **《** Abstractions Void **》。**
+- **3月24日：** 发布个人原创单曲《Abstractions Void》。
 - **3月30日：** 参演「KAMITSUBAKI FES '23」DAY1 。
-- **4月30日：** 参演 **「** Vtuber Fes Japan 2023」。
+- **4月30日：** 参演「VTuber Fes Japan 2023」。
 - **7月19日：** 发布与春猿火的合作原创曲《逆絶》。
 - **9月3日**：举办 2nd ONE-MAN LIVE「PLAYER II -神椿市肆番街-」（线上）。
 - **10月4日：** 发布与花谱的合作原创曲《歯車》。
@@ -196,9 +196,9 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 ### 2024年
 
-- **1月13日：** 参演V.W.P 2nd ONE-MAN LIVE「現象II -魔女拡成-」
-- **2月21日：** 发布与理芽的合作原创曲《素的》
-- **4月20日：** 参演「META=KNOT 2024 in AKASAKA BLITZ」
+- **1月13日：** 参演 V.W.P 2nd ONE-MAN LIVE「現象II -魔女拡成-」。
+- **2月21日：** 发布与理芽的合作原创曲《素的》。
+- **4月20日：** 参演「META=KNOT 2024 in AKASAKA BLITZ」。
 - **6月3日：** 幸祜久患的顽疾恶化，幸祜团队宣布幸祜接下来将花一年的时间调整身体状态。
 - **6月12日**：发布个人原创单曲《始まりの銃声》。
 - **8月8日：** 参演「KAMITSUBAKI FES '24 THE DAY THE EARTH STOOD STILL」。
@@ -219,7 +219,7 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 - **6月11日：** 与御莉姬的合作原创曲《暴力的イグノランス》随专辑《魔女ぷらす2》的发行公开。
 - **6月18日：** 发布个人原创单曲《在処》。
 - **6月28日：** 赴台湾参演 春魚創意 3D Live「NEXUS -虛實之側-」。
-- **7月3日：** 作为轮回此处的声优参演TV 动画《神椿市建设中。》
+- **7月3日：** 作为轮回此处的声优参演 TV 动画《神椿市建设中。》。
 - **7月16日：** 发布个人原创单曲《Kazura》。
 
 - **8月13日**：发布为 TV 动画《神椿市建设中。》演唱的第五话片尾曲《シャングリラ》。
@@ -243,7 +243,7 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 - **8月22日：** 参演「VSinger UTAMATSURI LIVE in ToyosuPIT」。
 
 - **9月5日**：参演「KAMITSUBAKI FES '26 FIELD OF RESONANCE」。
-- **9月27日：** 发布个人原创单曲《共回線》。
+- **9月23日：** 发布个人原创单曲《共回線》。
 - **11月25日：** 正式发行第三张个人专辑《Facets》。
 - **12月13日：** 举办第四场个人演唱会「PATHFINDER」。
 
@@ -269,13 +269,24 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 ## 配音作品
 
-<table style="min-width: 100px;"><colgroup><col style="min-width: 25px;"><col style="min-width: 25px;"><col style="min-width: 25px;"><col style="min-width: 25px;"></colgroup><tbody><tr><th align="left" style="text-align: left;"><p>年份</p></th><th align="left" style="text-align: left;"><p>作品</p></th><th align="left" style="text-align: left;"><p>角色</p></th><th align="left" style="text-align: left;"><p>类别</p></th></tr><tr><td align="left" style="text-align: left;"><p>2025</p></td><td align="left" style="text-align: left;"><p>《<a target="_blank" rel="noopener noreferrer nofollow" href="/zh/projects/arg/kamitsubaki-city">神椿市建设中。</a>》</p></td><td align="left" style="text-align: left;"><p><strong>輪廻此処</strong></p></td><td align="left" style="text-align: left;"><p>电视动画</p></td></tr><tr><td align="left" style="text-align: left;"><p>2025</p></td><td align="left" style="text-align: left;"><p>《<a target="_blank" rel="noopener noreferrer nofollow" href="/zh/database/projects/kamitsubaki-city-regenerate">神椿市建設中。REGENERATE</a>》</p></td><td align="left" style="text-align: left;"><p><strong>輪廻此処</strong></p></td><td align="left" style="text-align: left;"><p>游戏</p></td></tr><tr><td><p>2025</p></td><td><p>《神椿学园新闻部》</p></td><td><p><strong>輪廻此処</strong></p></td><td><p>游戏</p></td></tr></tbody></table>
+| 年份 | 作品 | 角色 | 类别 |
+| :--- | :--- | :--- | :--- |
+| 2025 | 《[神椿市建设中。](/zh/projects/arg/kamitsubaki-city)》 | **輪廻此処** | 电视动画 |
+| 2025 | 《[神椿市建設中。REGENERATE](/zh/database/projects/kamitsubaki-city-regenerate)》 | **輪廻此処** | 游戏 |
+| 2025 | 《神椿学园新闻部》 | **輪廻此処** | 游戏 |
 
 > **輪廻此処**（{{ruby::輪廻此処::りんねここ::rinne koko}}）是幸祜在《神椿市建设中。》世界观中的对应角色。
 
 ## 商业 Tie-up 与主题曲
 
-<table style="min-width: 75px;"><colgroup><col style="min-width: 25px;"><col style="min-width: 25px;"><col style="min-width: 25px;"></colgroup><tbody><tr><th align="left" style="text-align: left;"><p>曲目</p></th><th align="center" style="text-align: center;"><p>Tie-up</p></th><th align="left" style="text-align: left;"><p>时期</p></th></tr><tr><td align="left" style="text-align: left;"><p>《ASH》</p></td><td rowspan="3" align="center" style="text-align: center;"><p>新·学园 RPG《モナーク / Monark》插曲</p></td><td rowspan="3" align="left" style="text-align: left;"><p>2021 年</p></td></tr><tr><td><p>《强欲》</p></td></tr><tr><td><p>《Dear》</p></td></tr><tr><td align="left" style="text-align: left;"><p>《TIME》</p></td><td align="center" style="text-align: center;"><p>TV 动画《五亿年按钮》片头曲</p></td><td align="left" style="text-align: left;"><p>2022 年</p></td></tr><tr><td align="left" style="text-align: left;"><p>《私を纏う》</p></td><td align="center" style="text-align: center;"><p>游戏《制服女友》片头曲</p></td><td align="left" style="text-align: left;"><p>2023 年</p></td></tr><tr><td><p>《Lullaby》</p></td><td align="center" style="text-align: center;"><p>游戏《Project:COLDALTÆR CARNIVAL》片尾曲</p></td><td><p>2024年（正式上线于2025年）</p></td></tr></tbody></table>
+| 曲目 | Tie-up | 时期 |
+| :--- | :--- | :--- |
+| 《ASH》 | 新·学园 RPG《モナーク / Monark》插曲 | 2021 年 |
+| 《强欲》 | 新·学园 RPG《モナーク / Monark》插曲 | 2021 年 |
+| 《Dear》 | 新·学园 RPG《モナーク / Monark》插曲 | 2021 年 |
+| 《TIME》 | TV 动画《五亿年按钮》片头曲 | 2022 年 |
+| 《私を纏う》 | 游戏《制服女友》片头曲 | 2023 年 |
+| 《Lullaby》 | 游戏《Project:COLDALTÆR CARNIVAL》片尾曲 | 2024 年（正式上线于 2025 年） |
 
 > 幸祜的歌曲频繁被游戏与动画起用，其高穿透力的摇滚声线在"战斗／抗争"语境中具有极高的适配度。
 
@@ -292,7 +303,12 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 
 **专辑与 EP**
 
-<table style="min-width: 300px;"><colgroup><col style="width: 101px;"><col style="min-width: 25px;"><col style="width: 174px;"></colgroup><tbody><tr><th colwidth="101" width="101"><p>发行日期</p></th><th><p>类型</p></th><th colwidth="174" width="174"><p>标题</p></th></tr><tr><td colwidth="101" width="101"><p>2021-07-14</p></td><td><p>现场专辑</p></td><td colwidth="174" width="174"><p><a target="_blank" rel="noopener noreferrer nofollow" href="/zh/albums/koko/arare-live">ARARE LIVE</a></p></td></tr><tr><td colwidth="101" width="101"><p>2022-02-26</p></td><td><p>录音室专辑</p></td><td colwidth="174" width="174"><p><a target="_blank" rel="noopener noreferrer nofollow" href="/zh/albums/koko/prayer">prayer</a></p></td></tr><tr><td colwidth="101" width="101"><p>2024-11-13</p></td><td><p>录音室专辑</p></td><td colwidth="174" width="174"><p><a target="_blank" rel="noopener noreferrer nofollow" href="/zh/albums/koko/climbinge-the-remix">ClimBinge the Remix</a></p></td></tr><tr><td colwidth="101" width="101"><p>2025-04-23</p></td><td><p>录音室专辑</p></td><td colwidth="174" width="174"><p><a target="_blank" rel="noopener noreferrer nofollow" href="/zh/albums/koko/prayer-2">prayer2</a></p></td></tr></tbody></table>
+| 发行日期 | 类型 | 标题 |
+| --- | --- | --- |
+| 2021-07-14 | 现场专辑 | [ARARE LIVE](</zh/albums/koko/arare-live>) |
+| 2022-02-26 | 录音室专辑 | [prayer](</zh/albums/koko/prayer>) |
+| 2024-11-13 | 录音室专辑 | [ClimBinge the Remix](</zh/albums/koko/climbinge-the-remix>) |
+| 2025-04-23 | 录音室专辑 | [prayer2](</zh/albums/koko/prayer-2>) |
 
 {{/details}}
 
@@ -337,7 +353,7 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 | 2025-08-14 | [シャングリラ](/zh/songs/koko/originals/%E3%82%B7%E3%83%A3%E3%83%B3%E3%82%B0%E3%83%AA%E3%83%A9-shangri-la) |
 | 2025-09-17 | [僕は願うことをやめたんだ](/zh/songs/koko/originals/%E5%83%95%E3%81%AF%E9%A1%98%E3%81%86%E3%81%93%E3%81%A8%E3%82%92%E3%82%84%E3%82%81%E3%81%9F%E3%82%93%E3%81%A0-wishing) |
 | 2025-10-22 | [月時雨](/zh/songs/koko/originals/%E6%9C%88%E6%99%82%E9%9B%A8-moon-tears) |
-| 2025-12-07 | [切り咲く](/zh/songs/koko/originals/%E5%88%87%E3%82%8A%E5%92%B2%E3%81%8F-slashing-bloom) |
+| 2025-11-24 | [切り咲く](/zh/songs/koko/originals/%E5%88%87%E3%82%8A%E5%92%B2%E3%81%8F-slashing-bloom) |
 | 2025-12-07 | [Slashing Bloom (切り咲く English Ver.)](/zh/database/music/songs/koko-song-track-1857604520/) |
 | 2026-04-22 | [Phantom](/zh/songs/koko/originals/phantom) |
 
@@ -395,4 +411,4 @@ summary: "以摇滚式长音与正面冲击力为标识的虚拟摇滚歌手。"
 - [TikTok](https://www.tiktok.com/@koko_virtual)
 - [piapro](https://piapro.jp/virtual_koko)
 
-
+<!-- V3 RESEARCH SUPPLEMENT koko -->
