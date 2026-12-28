@@ -64,7 +64,7 @@ const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?
       <summary aria-label={labels.languages}>{currentLocale?.shortLabel}<span aria-hidden="true"><Icon name="chevron-down" /></span></summary>
       <nav class="wiki-article-locales" aria-label={labels.languages}>
         {localeLinks.map((item) => (
-          <a href={item.href} aria-current={item.current ? 'page' : undefined} class="wiki-chip">{item.label}</a>
+          <a href={item.href} hreflang={item.code} lang={item.code} data-locale-choice={item.code} aria-current={item.current ? 'page' : undefined} class="wiki-chip">{item.label}</a>
         ))}
       </nav>
     </details>

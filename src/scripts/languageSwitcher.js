@@ -1,4 +1,20 @@
+import { buildLocaleCookieHeader } from '../lib/localePreference.mjs';
+
 const languageFamilies = document.querySelectorAll('[data-language-family]');
+
+if (!document.documentElement.dataset.localePreferenceBound) {
+  document.documentElement.dataset.localePreferenceBound = 'true';
+  document.addEventListener('click', (event) => {
+    const target = event.target instanceof Element ? event.target.closest('a[data-locale-choice]') : null;
+    if (!(target instanceof HTMLAnchorElement)) return;
+    const header = buildLocaleCookieHeader(target.dataset.localeChoice, {
+      secure: window.location.protocol === 'https:',
+    });
+    if (header) {
+      document.cookie = header;
+    }
+  });
+}
 
 function setLanguageMenuOpen(family, open) {
   const trigger = family.querySelector('[data-language-menu-trigger]');

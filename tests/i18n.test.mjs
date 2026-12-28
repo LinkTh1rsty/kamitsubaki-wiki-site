@@ -40,7 +40,11 @@ test('site has five url-based locales with Simplified Chinese as default', async
   assert.equal(await fileExists('../src/pages/index.astro'), true);
 
   const rootPage = await readFile(new URL('../src/pages/index.astro', import.meta.url), 'utf8');
-  assert.match(rootPage, /\/zh\//);
+  assert.match(rootPage, /kwiki_locale/);
+  assert.match(rootPage, /navigator\.languages/);
+  for (const locale of locales) {
+    assert.match(rootPage, new RegExp(`['"]${locale}['"]`));
+  }
 
   for (const locale of locales) {
     const site = await readJson(`../src/content/site/${locale}.json`);

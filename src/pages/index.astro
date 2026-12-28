@@ -1,16 +1,89 @@
 ---
+import { productionOrigin } from '../lib/searchMetadata.mjs';
+
+const locales = [
+  { code: 'en', hreflang: 'en', label: 'English' },
+  { code: 'ja', hreflang: 'ja', label: '日本語' },
+  { code: 'zh', hreflang: 'zh-Hans', label: '简体中文' },
+  { code: 'zh-tw', hreflang: 'zh-Hant-TW', label: '繁體中文（台灣）' },
+  { code: 'zh-hk', hreflang: 'zh-Hant-HK', label: '繁體中文（香港）' },
+];
 ---
 
 <!doctype html>
-<html lang="zh">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta http-equiv="refresh" content="0; url=/zh/" />
-    <link rel="canonical" href="/zh/" />
+    <meta name="robots" content="noindex, follow" />
     <link rel="icon" type="image/svg+xml" href="/brand/kamitsubakiwiki-square.svg" />
-    <title>神椿观测站-KAMITSUBAKI Fan Wiki</title>
+    {locales.map((item) => (
+      <link rel="alternate" hreflang={item.hreflang} href={`${productionOrigin}/${item.code}/`} />
+    ))}
+    <link rel="alternate" hreflang="x-default" href={`${productionOrigin}/en/`} />
+    <title>KAMITSUBAKI Fan Wiki / 神椿观测站</title>
+    <script is:inline>
+      (function () {
+        var supported = { zh: 1, 'zh-tw': 1, 'zh-hk': 1, ja: 1, en: 1 };
+        function normalize(value) {
+          if (typeof value !== 'string') return null;
+          var normalized = value.trim().toLowerCase().replace(/_/g, '-');
+          if (!normalized) return null;
+          if (supported[normalized]) return normalized;
+          var parts = normalized.split('-');
+          var primary = parts[0];
+          if (primary === 'ja') return 'ja';
+          if (primary === 'en') return 'en';
+          if (primary === 'zh') {
+            var rest = parts.slice(1);
+            if (rest.indexOf('hans') !== -1) return 'zh';
+            if (rest.indexOf('hk') !== -1 || rest.indexOf('mo') !== -1) return 'zh-hk';
+            if (rest.indexOf('tw') !== -1 || rest.indexOf('hant') !== -1) return 'zh-tw';
+            return 'zh';
+          }
+          return null;
+        }
+        function readCookie() {
+          var parts = (document.cookie || '').split(';');
+          for (var i = 0; i < parts.length; i++) {
+            var item = parts[i].trim();
+            if (item.indexOf('kwiki_locale=') === 0) {
+              try {
+                var val = decodeURIComponent(item.slice(13)).trim().toLowerCase();
+                if (supported[val]) return val;
+              } catch (_) {}
+            }
+          }
+          return null;
+        }
+        var target = readCookie();
+        if (!target) {
+          var list = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language || ''];
+          for (var j = 0; j < list.length; j++) {
+            var matched = normalize(list[j]);
+            if (matched) {
+              target = matched;
+              break;
+            }
+          }
+        }
+        if (!target) target = 'en';
+        window.location.replace('/' + target + '/' + window.location.search + window.location.hash);
+      })();
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0; url=/en/" />
+    </noscript>
   </head>
   <body>
-    <a href="/zh/">进入中文界面</a>
+    <main>
+      <h1>KAMITSUBAKI Fan Wiki</h1>
+      <nav aria-label="Language">
+        <ul>
+          {locales.map((item) => (
+            <li><a href={`/${item.code}/`} hreflang={item.hreflang} lang={item.hreflang}>{item.label}</a></li>
+          ))}
+        </ul>
+      </nav>
+    </main>
   </body>
 </html>
