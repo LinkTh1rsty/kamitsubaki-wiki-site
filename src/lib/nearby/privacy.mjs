@@ -138,16 +138,17 @@ export function formatDistance(meters, locale = 'zh') {
       en: 'Very close · about a 100 m cell',
     })[locale] || '很近，约 100 米级';
   }
+  const about = ['zh-tw', 'zh-hk', 'ja'].includes(locale) ? '約' : '约';
   if (bucket === 'under-1km') {
     const rounded = Math.max(10, Math.round(meters / 10) * 10);
     const value = String(rounded);
     if (locale === 'en') return `About ${value} m`;
-    return locale === 'zh-tw' || locale === 'ja' ? `約 ${value}m` : `约 ${value}m`;
+    return `${about} ${value}m`;
   }
   const kilometers = Math.round(meters / 100) / 10;
   const value = kilometers >= 100 ? String(Math.round(kilometers)) : kilometers.toFixed(1);
   if (locale === 'en') return `About ${value} km`;
-  return locale === 'zh-tw' || locale === 'ja' ? `約 ${value}km` : `约 ${value}km`;
+  return `${about} ${value}km`;
 }
 
 export function isOnlineThreshold(now, lastSeenAt, timeoutSeconds) {

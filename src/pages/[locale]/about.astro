@@ -1,0 +1,340 @@
+---
+import Icon from '../../components/Icon.astro';
+import WorkspaceHeader from '../../components/WorkspaceHeader.astro';
+import WorkspaceShell from '../../components/WorkspaceShell.astro';
+import SiteNav from '../../components/SiteNav.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { getBuildCollection as getCollection } from '../../lib/contentAuditContext';
+import { getLocalizedSite } from '../../lib/homeData.mjs';
+import { pageLabels } from '../../lib/pageLabels.mjs';
+import { buildLocaleLinks, defaultLocale, resolveLocaleCopy, supportedLocales } from '../../lib/i18n.mjs';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const locale = (Astro.params.locale || defaultLocale) as 'zh' | 'zh-tw' | 'zh-hk' | 'ja' | 'en';
+const siteEntries = await getCollection('site');
+const homeContent = getLocalizedSite(siteEntries, locale, defaultLocale);
+const currentPath = '/about/';
+const localeLinks = buildLocaleLinks(homeContent, locale, currentPath);
+const alternates = supportedLocales.map((code) => ({ locale: code, href: `/${code}${currentPath}` }));
+const aboutSection = homeContent.sections.about;
+
+const ui = resolveLocaleCopy(
+  {
+    zh: {
+      eyebrow: 'ABOUT THE OBSERVATORY',
+      title: '关于神椿观测站',
+      intro: '一座由观测者共同维护的非官方 KAMITSUBAKI STUDIO 资料库、文章专栏与探索空间。',
+      noteKicker: 'FOUNDER NOTE / 建站缘起',
+      pillarsKicker: '01 / STRUCTURE',
+      pillarsTitle: '这座站点包含什么',
+      pillars: [
+        { title: '百科资料库', desc: '按人物、团体、企划、歌曲与专辑建立结构化档案与多语记录。', href: `/${locale}/database/` },
+        { title: '文章专栏', desc: '收纳场刊翻译、深度访谈、史料考据与观测笔记。', href: `/${locale}/articles/` },
+        { title: '探索与互动体验', desc: '纪元时间轴、图片档案、关联网络、世界观导览、观测地图与角色互动。', href: `/${locale}/explore/` },
+        { title: '参与共建与透明审核', desc: '全链路在线编辑、云端草稿、结构化审稿时间轴与公开共建者署名。', href: `/${locale}/contribute/` },
+      ],
+      linksKicker: '02 / SITE DIRECTORY',
+      linksTitle: '站点治理与常用信息',
+      links: [
+        { label: '联系我们与社群', desc: '官方联络邮箱、版权通道与同好交流群', href: `/${locale}/contact/` },
+        { label: '著作权与开源软件清单', desc: 'CC BY-NC-SA 4.0 分层授权与开源组件致谢', href: `/${locale}/license/` },
+        { label: '站点公告', desc: '版本更新记录与维护通告', href: `/${locale}/announcements/` },
+        { label: '文档中心', desc: '网站使用、投稿规范与开发架构手册', href: `/${locale}/docs/` },
+        { label: '共建者名录', desc: '致谢所有参与编辑、翻译与审校的观测者', href: `/${locale}/contributors/` },
+        { label: '支持观测站', desc: '基础设施账目透明公开与发电方式', href: `/${locale}/support/` },
+      ],
+      disclaimerTitle: '非官方声明',
+    },
+    ja: {
+      eyebrow: 'ABOUT THE OBSERVATORY',
+      title: '神椿観測站について',
+      intro: '観測者によって共同維持される非公式の KAMITSUBAKI STUDIO アーカイブ・記事・探索空間です。',
+      noteKicker: 'FOUNDER NOTE',
+      pillarsKicker: '01 / STRUCTURE',
+      pillarsTitle: 'サイトの構成',
+      pillars: [
+        { title: '百科データベース', desc: 'アーティスト・グループ・企画・楽曲・アルバムの構造化アーカイブ。', href: `/${locale}/database/` },
+        { title: '記事コラム', desc: 'パンフレット翻訳、インタビュー、考察と観測記録。', href: `/${locale}/articles/` },
+        { title: '探索・インタラクティブ', desc: '年代記、画像アーカイブ、関係図、世界観ガイド、観測マップと体験コンテンツ。', href: `/${locale}/explore/` },
+        { title: '共同編集と透明な審査', desc: 'オンライン編集、クラウド下書き、公開レビューと貢献者クレジット。', href: `/${locale}/contribute/` },
+      ],
+      linksKicker: '02 / SITE DIRECTORY',
+      linksTitle: 'サイト運営・関連情報',
+      links: [
+        { label: 'お問い合わせ・コミュニティ', desc: '運営メール・権利窓口・交流グループ', href: `/${locale}/contact/` },
+        { label: '著作権・OSS 一覧', desc: 'CC ライセンスとオープンソース謝辞', href: `/${locale}/license/` },
+        { label: 'サイトのお知らせ', desc: 'アップデート履歴とメンテナンス通知', href: `/${locale}/announcements/` },
+        { label: 'ドキュメント', desc: '利用ガイド・投稿規約・開発マニュアル', href: `/${locale}/docs/` },
+        { label: '貢献者名簿', desc: '編集・翻訳・査読に参加した観測者一覧', href: `/${locale}/contributors/` },
+        { label: 'プロジェクト支援', desc: '運営費用の公開と支援方法', href: `/${locale}/support/` },
+      ],
+      disclaimerTitle: '非公式プロジェクトについて',
+    },
+    en: {
+      eyebrow: 'ABOUT THE OBSERVATORY',
+      title: 'About Kamitsubaki Fan Wiki',
+      intro: 'An unofficial, community-maintained encyclopedia, editorial column, and interactive archive for KAMITSUBAKI STUDIO.',
+      noteKicker: 'FOUNDER NOTE',
+      pillarsKicker: '01 / STRUCTURE',
+      pillarsTitle: 'What lives here',
+      pillars: [
+        { title: 'Encyclopedia Database', desc: 'Structured multilingual entries for artists, groups, projects, songs, and albums.', href: `/${locale}/database/` },
+        { title: 'Articles & Research', desc: 'Pamphlet translations, interviews, archival research, and essays.', href: `/${locale}/articles/` },
+        { title: 'Explore & Interactive', desc: 'Chronicle timeline, image archive, relations graph, world guide, observer map, and interactive labs.', href: `/${locale}/explore/` },
+        { title: 'Open Contributions', desc: 'Online editing workbench, cloud drafts, transparent review timelines, and contributor credits.', href: `/${locale}/contribute/` },
+      ],
+      linksKicker: '02 / SITE DIRECTORY',
+      linksTitle: 'Governance & Reference Pages',
+      links: [
+        { label: 'Contact & Community', desc: 'Official email, copyright desk, and community groups', href: `/${locale}/contact/` },
+        { label: 'Copyright & Open Source', desc: 'CC BY-NC-SA 4.0 policy & open-source notices', href: `/${locale}/license/` },
+        { label: 'Site Announcements', desc: 'Release notes and maintenance updates', href: `/${locale}/announcements/` },
+        { label: 'Documents', desc: 'Site manuals, contribution guides, and architecture docs', href: `/${locale}/docs/` },
+        { label: 'Contributors', desc: 'Credits for editors, translators, and reviewers', href: `/${locale}/contributors/` },
+        { label: 'Support the Observatory', desc: 'Transparent operating costs and support channels', href: `/${locale}/support/` },
+      ],
+      disclaimerTitle: 'Unofficial Disclaimer',
+    },
+  },
+  locale,
+);
+
+const metadata = {
+  title: `${ui.title} - Kamitsubaki Studio Fan Wiki`,
+  description: ui.intro,
+  canonicalPath: `/${locale}${currentPath}`,
+};
+---
+
+<BaseLayout lang={locale} alternates={alternates} title={metadata.title} metadata={metadata}>
+  <SiteNav navItems={homeContent.navItems} localeLinks={localeLinks} brandLines={homeContent.hero.brandLines} compact homeHref={`/${locale}/`} />
+
+  <WorkspaceShell width="wide" class="about-workspace">
+    <WorkspaceHeader title={ui.title} intro={ui.intro} eyebrow={ui.eyebrow} backHref={`/${locale}/`} backLabel={pageLabels(locale).home} />
+
+    <section class="about-preface">
+      <div class="about-preface__lead">
+        {aboutSection.body.map((paragraph: string) => <p>{paragraph}</p>)}
+        <div class="about-disclaimer">
+          <strong>{ui.disclaimerTitle}</strong>
+          <p>{homeContent.footer.disclaimer.join(' ')}</p>
+        </div>
+      </div>
+
+      <article class="about-note-card">
+        <span class="about-note-card__kicker">{ui.noteKicker}</span>
+        {aboutSection.note.map((paragraph: string) => <p>{paragraph}</p>)}
+      </article>
+    </section>
+
+    <section class="about-block">
+      <header class="about-block__head">
+        <span>{ui.pillarsKicker}</span>
+        <h2>{ui.pillarsTitle}</h2>
+      </header>
+      <div class="about-pillars">
+        {ui.pillars.map((item: { href: string; title: string; desc: string }, idx: number) => (
+          <a class="about-pillar" href={item.href}>
+            <span class="about-pillar__num">{String(idx + 1).padStart(2, '0')}</span>
+            <h3>{item.title}</h3>
+            <p>{item.desc}</p>
+            <Icon name="arrow-right" size={14} class="about-pillar__arrow" />
+          </a>
+        ))}
+      </div>
+    </section>
+
+    <section class="about-block">
+      <header class="about-block__head">
+        <span>{ui.linksKicker}</span>
+        <h2>{ui.linksTitle}</h2>
+      </header>
+      <div class="about-directory">
+        {ui.links.map((item: { href: string; label: string; desc: string }) => (
+          <a class="about-dir-card" href={item.href}>
+            <div>
+              <strong>{item.label}</strong>
+              <p>{item.desc}</p>
+            </div>
+            <Icon name="arrow-right" size={14} class="about-dir-card__arrow" />
+          </a>
+        ))}
+      </div>
+    </section>
+  </WorkspaceShell>
+
+  <SiteFooter footer={homeContent.footer} />
+</BaseLayout>
+
+<style>
+  .about-preface {
+    margin-top: 28px;
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: 28px;
+    align-items: start;
+  }
+  .about-preface__lead p {
+    margin: 0 0 16px;
+    font: 15px/1.85 var(--font-sans);
+    color: var(--theme-fg);
+  }
+  .about-disclaimer {
+    margin-top: 20px;
+    padding: 16px 18px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: 10px;
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  }
+  .about-disclaimer strong {
+    display: block;
+    margin-bottom: 6px;
+    font: 600 12.5px/1.4 var(--font-sans);
+    color: var(--theme-fg);
+  }
+  .about-disclaimer p {
+    margin: 0;
+    font: 12.5px/1.7 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+
+  .about-note-card {
+    padding: 24px 26px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: var(--obs-radius-card, 12px);
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+  }
+  .about-note-card__kicker {
+    display: block;
+    margin-bottom: 14px;
+    font: 500 10.5px/1.5 var(--font-mono);
+    letter-spacing: 0.16em;
+    color: var(--ui-color-muted);
+  }
+  .about-note-card p {
+    margin: 0 0 14px;
+    font: 14px/1.85 var(--font-serif);
+    color: rgb(var(--theme-fg-rgb) / 0.86);
+  }
+  .about-note-card p:last-child {
+    margin-bottom: 0;
+  }
+
+  .about-block {
+    margin-top: 48px;
+    padding-top: 28px;
+    border-top: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+  }
+  .about-block__head {
+    margin-bottom: 20px;
+  }
+  .about-block__head span {
+    display: block;
+    margin-bottom: 6px;
+    font: 500 10.5px/1.5 var(--font-mono);
+    letter-spacing: 0.16em;
+    color: var(--ui-color-muted);
+  }
+  .about-block__head h2 {
+    margin: 0;
+    font: 600 20px/1.35 var(--font-sans);
+    color: var(--theme-fg);
+  }
+
+  .about-pillars {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .about-pillar {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 20px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: 12px;
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.025));
+    color: var(--theme-fg);
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .about-pillar:hover {
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+    border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
+  }
+  .about-pillar__num {
+    font: 500 11px/1.4 var(--font-mono);
+    color: var(--ui-color-muted);
+  }
+  .about-pillar h3 {
+    margin: 0;
+    font: 600 16px/1.35 var(--font-sans);
+  }
+  .about-pillar p {
+    margin: 0;
+    font: 13px/1.7 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  .about-pillar__arrow {
+    position: absolute;
+    right: 18px;
+    top: 20px;
+    color: var(--ui-color-muted);
+  }
+
+  .about-directory {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .about-dir-card {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 16px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.1));
+    border-radius: 10px;
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.02));
+    color: var(--theme-fg);
+    text-decoration: none;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .about-dir-card:hover {
+    background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.05));
+    border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
+  }
+  .about-dir-card strong {
+    display: block;
+    font: 600 13.5px/1.4 var(--font-sans);
+  }
+  .about-dir-card p {
+    margin: 3px 0 0;
+    font: 12px/1.55 var(--font-sans);
+    color: var(--ui-color-muted);
+  }
+  .about-dir-card__arrow {
+    flex: none;
+    color: var(--ui-color-muted);
+  }
+
+  @media (max-width: 960px) {
+    .about-preface {
+      grid-template-columns: 1fr;
+    }
+    .about-directory {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 640px) {
+    .about-pillars,
+    .about-directory {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

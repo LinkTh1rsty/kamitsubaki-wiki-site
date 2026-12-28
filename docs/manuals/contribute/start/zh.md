@@ -4,12 +4,12 @@ chapter: start
 locale: zh
 order: 1
 title: 选择投稿与开始准备
-summary: 四类投稿、站内与 GitHub 两条路线，以及保存、审核和公开的完整步骤。
+summary: 七大站内共建通道、站内与 GitHub 两条路线，以及保存、审核和公开的完整步骤。
 ---
 
 ## 先选择任务
 
-在[参与共建](/zh/contribute/)选择：修改或新建**百科词条**、撰写**文章**、[上传独立照片或设定组](/zh/gallery/manage/)，或[投稿时间轴事件](/zh/chronicle/submit/)。词条与时间轴由 GitHub PR 承载提案；文章可保存云端草稿；图库图片先私有暂存，再逐图提交审核。人物、图片类型和设定组可以暂不填写，公开后再提出分类建议。投稿需要登录，公开前由维护者审核；各自的保存状态与公开条件不同。
+在[参与共建](/zh/contribute/)可选择七项任务：从[观测补完录](/zh/contribute/radar/)领取缺项、修改或新建**百科词条**、撰写**文章**、[上传独立照片或设定组](/zh/gallery/manage/)、[投稿时间轴事件](/zh/chronicle/submit/)、[发起观测者企划](/zh/community/activities/apply/)，或[登记地区同好群](/zh/community/groups/apply/)。词条与时间轴由 GitHub PR 承载提案；文章支持云端草稿；图库图片先私有暂存，再逐图提交审核。投稿需要登录，公开前由维护者审核，全部进度均在统一审核时间轴中实时可见。
 
 ## 开始前核对
 

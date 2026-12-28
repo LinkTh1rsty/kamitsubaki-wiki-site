@@ -32,6 +32,6 @@ Across export and submission paths, the editing workbench also normalizes ambigu
 
 ## 04 · New tobia entry and community copy edits
 
-A new entry for singer-songwriter [tobia (跳亜)](/en/database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/) is now live and indexed in the [Gallery](/en/gallery/) entity directory, alongside community corrections to entry dates and prose.
+A new entry for singer-songwriter [tobia (跳亜)](/en/database/artists/solo/tobia/) is now live and indexed in the [Gallery](/en/gallery/) entity directory, alongside community corrections to entry dates and prose.
 
 Thank you to everyone translating interviews, writing articles, refining entries, and supporting the observatory.

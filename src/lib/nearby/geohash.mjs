@@ -122,11 +122,40 @@ export function prefixLengthForRadius(radiusMeters) {
   return 4;
 }
 
-/** Candidate geohash prefixes (same length) around a point for a radius. */
+// D1 allows 100 bound parameters per query; the candidate query needs about a dozen others.
+const MAX_CANDIDATE_PREFIXES = 80;
+
+/** Geohash prefixes (same length) covering every point within a radius. */
 export function candidatePrefixes(latitude, longitude, radiusMeters) {
   const length = prefixLengthForRadius(radiusMeters);
-  const center = encodeGeohash(latitude, longitude, length);
-  return geohashNeighbors(center);
+  const { latErr, lngErr } = decodeGeohashCenter(encodeGeohash(latitude, longitude, length));
+  const latitudeStep = latErr * 2;
+  const longitudeStep = lngErr * 2;
+  const rowCount = Math.round(180 / latitudeStep);
+  const columnCount = Math.round(360 / longitudeStep);
+  const latitudeDelta = latitudeDeltaForMeters(radiusMeters);
+  // Meridians converge towards the poles, so measure the width at the outer edge.
+  const longitudeDelta = longitudeDeltaForMeters(Math.abs(latitude) + latitudeDelta, radiusMeters);
+  const firstRow = Math.max(0, Math.floor((latitude - latitudeDelta + 90) / latitudeStep));
+  const lastRow = Math.min(rowCount - 1, Math.floor((latitude + latitudeDelta + 90) / latitudeStep));
+  const firstColumn = Math.floor((longitude - longitudeDelta + 180) / longitudeStep);
+  const lastColumn = Math.min(firstColumn + columnCount - 1, Math.floor((longitude + longitudeDelta + 180) / longitudeStep));
+  const cells = [];
+  for (let row = firstRow; row <= lastRow; row += 1) {
+    for (let column = firstColumn; column <= lastColumn; column += 1) {
+      const center = {
+        lat: -90 + (row + 0.5) * latitudeStep,
+        lng: -180 + ((column + columnCount) % columnCount + 0.5) * longitudeStep,
+      };
+      cells.push({
+        prefix: encodeGeohash(center.lat, center.lng, length),
+        distance: haversineMeters({ lat: latitude, lng: longitude }, center),
+      });
+    }
+  }
+  // Only reachable close to the poles, where the closest cells matter most.
+  cells.sort((left, right) => left.distance - right.distance);
+  return cells.slice(0, MAX_CANDIDATE_PREFIXES).map((cell) => cell.prefix);
 }
 
 export function haversineMeters(a, b) {

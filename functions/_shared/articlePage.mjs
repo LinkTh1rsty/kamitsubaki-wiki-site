@@ -8,6 +8,8 @@ const xml=escape;
 const apiBase=env=>String(env.ARTICLE_API_URL||env.PUBLIC_ARTICLE_API_URL||env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 const canonical=(locale,id)=>`${origin}/${locale}/articles/read/${encodeURIComponent(id)}/`;
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+const publicHtmlCache={'Cache-Control':'public, max-age=60, s-maxage=300, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff'};
+const edgeCache=()=>typeof caches!=='undefined'&&caches?.default?caches.default:null;
 const errorCopy=(locale,status)=>{
  const isJa=locale==='ja',isEn=locale==='en',isTw=locale==='zh-tw'||locale==='zh-hk';
  const notFound=status===404;
@@ -23,21 +25,29 @@ const renderErrorPage=(locale,status)=>{
  return new Response(html,{status,headers:{...noStore,'Content-Type':'text/html; charset=utf-8'}});
 };
 
-export async function renderArticlePage({request,env,params}){
+export async function renderArticlePage({request,env,params,waitUntil}){
  const locale=String(params.locale||''),id=String(params.id||'');
  if(!locales.has(locale)||!(/^[a-z0-9-]{1,120}$/).test(id))return renderErrorPage(locale,404);
- let article,fallback=false;
+ const cache=request.method==='GET'?edgeCache():null;
+ const cacheKey=cache?new Request(canonical(locale,id),{method:'GET'}):null;
+ if(cache&&cacheKey){
+  try{const cached=await cache.match(cacheKey);if(cached)return cached;}catch{}
+ }
+ let article,fallback=false,asset;
  try{
   const source=locale.startsWith('zh')?'zh':locale;
-  const response=await fetch(`${apiBase(env)}/api/articles/items/${encodeURIComponent(id)}?locale=${source}`,{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}});
+  const assetUrl=new URL(`/${locale}/articles/read/`,request.url);
+  const [response,assetResponse]=await Promise.all([
+   fetch(`${apiBase(env)}/api/articles/items/${encodeURIComponent(id)}?locale=${source}`,{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}}),
+   env.ASSETS.fetch(new Request(assetUrl)),
+  ]);
   if(response.status===404)return renderErrorPage(locale,404);
   if(!response.ok)throw Error('Article service unavailable');
   ({article,fallback}=await response.json());
   if(!article||!article.title||!article.body)throw Error('Invalid public article');
+  asset=assetResponse;
  }catch{return renderErrorPage(locale,503);}
- const assetUrl=new URL(`/${locale}/articles/read/`,request.url);
- const asset=await env.ASSETS.fetch(new Request(assetUrl));
- if(!asset.ok)return renderErrorPage(locale,503);
+ if(!asset||!asset.ok)return renderErrorPage(locale,503);
  const title=String(article.title),summary=String(article.summary||article.body.replace(/<[^>]*>|[#*`\[\]{}]/g,' ').replace(/\s+/g,' ').trim().slice(0,180));
  const displayTitle=`${title} · Kamitsubaki Wiki`,url=canonical(fallback?'zh':locale,id);
  const body=articleHTML(article.body,locale);
@@ -59,7 +69,12 @@ export async function renderArticlePage({request,env,params}){
  replace(/<(div|p) data-article-meta><\/(?:div|p)>/,`<div data-article-meta>${metadata}</div>`);
  replace(/<p data-article-summary><\/p>/,`<p data-article-summary>${escape(summary)}</p>`);
  html=html.replace(/(<article\b[^>]*\bdata-article-body\b[^>]*>)[\s\S]*?(<\/article>)/,(_match,open,close)=>open.replace(/>$/,' data-article-ssr="true">')+body+close);
- return new Response(html,{status:200,headers:{...noStore,'Content-Type':'text/html; charset=utf-8'}});
+ const response=new Response(html,{status:200,headers:{...publicHtmlCache,'Content-Type':'text/html; charset=utf-8'}});
+ if(cache&&cacheKey){
+  const put=cache.put(cacheKey,response.clone()).catch(()=>{});
+  if(typeof waitUntil==='function')waitUntil(put);
+ }
+ return response;
 }
 
 export async function articleSitemap({env}){

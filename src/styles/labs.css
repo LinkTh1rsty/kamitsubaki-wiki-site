@@ -175,8 +175,7 @@
 .labs-feature a { color: var(--b-accent); }
 
 .labs-banner {
-  border: 1px solid var(--b-line);
-  border-left: 3px solid var(--b-accent);
+  border: 1px solid var(--obs-border-strong, var(--b-line));
   border-radius: var(--obs-radius-card, 12px);
   padding: 22px 26px;
   background: var(--b-soft);

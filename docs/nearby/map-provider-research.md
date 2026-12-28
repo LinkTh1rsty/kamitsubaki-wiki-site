@@ -309,6 +309,6 @@ curl.exe -sS -L -A "<Chrome UA>" -o NUL -w "%{http_code} %{time_total}" --max-ti
 - `onMapError` 语义：只有**终态**（无法再切换、页面应降级）才会给出 `code:'map_unavailable'`；单个 provider 失败但还有回退候选时给 `code:'provider_failed'`（页面当前只对 `map_unavailable` 做降级展示，可忽略 `provider_failed`）。`createMapController` 在全部失败时**抛出** `map_unavailable`，同时 `error.providersTried / skippedProviders / cause` 可用。
 - `onProviderChange` 的 `reason`：初始化时因首选 provider 失败/跳过而用其它 provider 时为 `fallback`；运行中因鉴权失败等切换时为 `runtime_error`。
 - 失败记录：`sessionStorage` 的 `nearby-map-provider-failed:<id>:<本地 YYYY-MM-DD>`（本地日期，不用 UTC），页面重试时可清除这些 key。
-- 标记 DOM 钩子（可选样式用，不依赖 CSS 也能用）：`[data-map-marker]`、`[data-marker-kind="user"|"cluster"]`、`[data-nearby-user-id]`、`[data-online="true"|"false"]`、`[data-offline-label]`、`[data-self-label]`、`[data-cluster-cell]`；标记是真实 `<button>`，可 Tab 聚焦。地图容器上另有 `data-map-provider`、`data-map-attribution`、`data-map-theme`、`data-map-picking`。
+- 标记 DOM 钩子（可选样式用，不依赖 CSS 也能用）：`[data-map-marker]`、`[data-marker-kind="user"|"cluster"]`、`[data-nearby-user-id]`、`[data-online="true"|"false"]`、`[data-offline-label]`、`[data-self-label]`、`[data-cluster-cell]`；标记是真实 `<button>`，可 Tab 聚焦。地图容器上另有 `data-map-provider`、`data-map-theme`、`data-map-picking`。
 - 标记内联样式使用 `--nearby-marker-*` / `--nearby-cluster-*` CSS 变量并提供回退色，UI 样式表可以覆盖；离线徽标（`#4b5563` 底 + 白字，约 **7.56:1**）和自己徽标（`#7c3aed` 底 + 白字，约 **5.70:1**）均为不透明背景，深色主题下仍满足 WCAG AA 小字号对比度，且标记层不经过底图滤镜。
 - 聚合标记的 `aria-label` 由 `labels.cluster(count, onlineCount)` 提供；页面当前未传该键，默认是纯数字（语言中立）。建议后续在 `nearbyCopy` 增加聚合文案（如「N 位用户」/「N users」）后由页面传入。

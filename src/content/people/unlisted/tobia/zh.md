@@ -1,6 +1,6 @@
 ---
 schemaVersion: 2
-id: local-486b0763-fb4c-4598-a4b0-670297287b00
+id: tobia
 locale: zh
 entityType: person
 presentation: {}

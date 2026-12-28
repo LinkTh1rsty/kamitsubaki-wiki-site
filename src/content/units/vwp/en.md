@@ -97,12 +97,12 @@ The main publicly documented performances include the formation live on March 13
 
 - **March 13, 2021**: V.W.P was officially formed during KAF's 2nd ONE-MAN LIVE "Fukakai Ni Q2".
 - **2021**: V.W.P officially formed; lineage song series released.
-- **March 2023**: Held 1st ONE-MAN LIVE "Phenomenon".
-- **January 2024**: Held 2nd ONE-MAN LIVE "Phenomenon II" at Yoyogi National Gymnasium. Released 1st Album *Unmei* the same year.
+- **April 16, 2022**: Held 1st ONE-MAN LIVE "Phenomenon".
+- **January 13, 2024**: Held 2nd ONE-MAN LIVE "Phenomenon II" at Yoyogi National Gymnasium. Released 1st Album *Unmei* the same year.
 - **March 27 2024**: Released 2nd Album *Kakusei*.
-- **November 2024**: Held "KAMITSUBAKI Makuhari Sensen: V.W.P 2nd ONE-MAN LIVE Phenomenon II (Re) -Majo Kakusei-" as the culmination of KAMITSUBAKI WARS 2024.
-- **January 2025**: Held SINKA LIVE SERIES EP.VI V.W.P 3rd ONE-MAN LIVE "Phenomenon III -Kamitsubaki City Under Exploration-".
-- **January 2026**: Released 3rd Album *Hanten*.
+- **November 2, 2024**: Held "KAMITSUBAKI Makuhari Sensen: V.W.P 2nd ONE-MAN LIVE Phenomenon II (Re) -Majo Kakusei-" as the culmination of KAMITSUBAKI WARS 2024.
+- **March 27, 2025**: Held SINKA LIVE SERIES EP.VI V.W.P 3rd ONE-MAN LIVE "Phenomenon III -Kamitsubaki City Under Exploration-".
+- **January 21, 2026**: Released 3rd Album *Hanten*.
 - **February 28, 2026**: Held 4th ONE-MAN LIVE "Phenomenon IV -Hanten Unmei-" at Pia Arena MM. It marked the group's largest-scale performance in history, generating unprecedented excitement and expanding their reach as virtual artists.
 - **March 31, 2026**: All five members entered the "INTERVAL" charging period to sharpen their individual expressive skills. They are currently focusing on solo activities, aiming to reconvene for a "Witch Rebirth."
 

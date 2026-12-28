@@ -286,7 +286,8 @@ export async function createMapController(options = {}) {
 
   const root = makeElement(documentLike, 'div', 'nearby-map-root', 'position:relative;width:100%;height:100%;overflow:hidden;');
   root.setAttribute('data-nearby-map-root', '');
-  const canvas = makeElement(documentLike, 'div', 'nearby-map-canvas', 'position:absolute;inset:0;');
+  // z-index:0 contains the SDK's own layers (Tianditu uses up to 400) below the marker overlay.
+  const canvas = makeElement(documentLike, 'div', 'nearby-map-canvas', 'position:absolute;inset:0;z-index:0;');
   const overlay = makeElement(documentLike, 'div', 'nearby-map-overlay', 'position:absolute;inset:0;pointer-events:none;z-index:2;');
   overlay.setAttribute('data-nearby-map-overlay', '');
   root.appendChild(canvas);
@@ -663,8 +664,6 @@ export async function createMapController(options = {}) {
     adapter = nextAdapter;
     state.provider = config.id;
     container.setAttribute('data-map-provider', config.id);
-    if (adapter.attribution) container.setAttribute('data-map-attribution', adapter.attribution);
-    else container.removeAttribute('data-map-attribution');
     // mount() already received theme/view; manual pick and active cell are
     // app-level state that must be replayed on the fresh adapter.
     if (typeof adapter.setManualPickMode === 'function') adapter.setManualPickMode(Boolean(state.manualPick), state.manualPick);
@@ -684,7 +683,6 @@ export async function createMapController(options = {}) {
     }
     state.provider = null;
     container.removeAttribute('data-map-provider');
-    container.removeAttribute('data-map-attribution');
   };
 
   const tryProviders = async (candidates) => {
@@ -896,7 +894,6 @@ export async function createMapController(options = {}) {
       }
       container.removeAttribute('data-map-provider');
       container.removeAttribute('data-map-picking');
-      container.removeAttribute('data-map-attribution');
     },
   };
 

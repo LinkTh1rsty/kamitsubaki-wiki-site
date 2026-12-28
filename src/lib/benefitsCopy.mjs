@@ -55,7 +55,25 @@ const copies = {
       "五组观测",
       "联合观测",
       "长期支援"
-    ]
+    ],
+    "selfProfile": {
+      "title": "感谢墙展示资料",
+      "intro": "已绑定 Wiki 账号的支持者可直接修改公开昵称、头像与观测者寄语，无需重新申请爱发电私信链接。修改提交后需审核生效，期间保留现有展示。",
+      "name": "公开展示昵称",
+      "message": "观测者寄语（选填，最多 60 字）",
+      "messagePlaceholder": "写一句留给观测站或同好们的话…",
+      "avatar": "上传新头像（PNG / JPEG / WebP，≤ 2 MiB）",
+      "submit": "提交展示资料审核",
+      "submitting": "正在提交审核…",
+      "uploading": "正在上传头像…",
+      "avatarUploaded": "新头像已暂存，点击提交后进入审核。",
+      "avatarInvalid": "请使用 2 MiB 以内的 PNG、JPEG 或 WebP 图片。",
+      "submitted": "已提交展示资料修改，等待管理员审核（审核期间保留原公开展示）。",
+      "statusPending": "审核中",
+      "statusApproved": "已公开展示",
+      "statusRejected": "需修改后重提",
+      "rejectedReason": "退回原因："
+    }
   },
   "en": {
     "title": "My support & benefits",
@@ -113,7 +131,25 @@ const copies = {
       "Group observer",
       "Joint observer",
       "Long-term support"
-    ]
+    ],
+    "selfProfile": {
+      "title": "Supporter wall display profile",
+      "intro": "Linked supporters can update their public nickname, avatar, and short observer message right here. Changes take effect after review while keeping your current card visible.",
+      "name": "Public display name",
+      "message": "Observer message (optional, up to 60 chars)",
+      "messagePlaceholder": "Leave a short note for the observatory and fellow fans…",
+      "avatar": "Upload new avatar (PNG / JPEG / WebP, ≤ 2 MiB)",
+      "submit": "Submit profile for review",
+      "submitting": "Submitting…",
+      "uploading": "Uploading avatar…",
+      "avatarUploaded": "Avatar staged. Submit to send it for review.",
+      "avatarInvalid": "Please use a PNG, JPEG, or WebP image under 2 MiB.",
+      "submitted": "Update submitted for review. Your current public profile remains visible in the meantime.",
+      "statusPending": "Pending review",
+      "statusApproved": "Published",
+      "statusRejected": "Needs revision",
+      "rejectedReason": "Review note: "
+    }
   },
   "ja": {
     "title": "支援と特典",
@@ -171,7 +207,25 @@ const copies = {
       "グループ観測者",
       "共同観測",
       "長期支援"
-    ]
+    ],
+    "selfProfile": {
+      "title": "支援者一覧の表示プロフィール",
+      "intro": "Wiki アカウント連携済みの支援者は、ここから表示名・アイコン・ひとことを直接更新できます。審査通過後に反映され、審査中は現在の表示が維持されます。",
+      "name": "公開表示名",
+      "message": "観測者ひとこと（任意・60文字まで）",
+      "messagePlaceholder": "観測所や仲間へのメッセージを残せます…",
+      "avatar": "新しいアイコンをアップロード（PNG / JPEG / WebP・2 MiB 以内）",
+      "submit": "表示プロフィールを審査へ提出",
+      "submitting": "送信中…",
+      "uploading": "アイコンをアップロード中…",
+      "avatarUploaded": "アイコンを一時保存しました。提出後に審査へ進みます。",
+      "avatarInvalid": "2 MiB 以内の PNG / JPEG / WebP 画像を使用してください。",
+      "submitted": "更新を提出しました。審査完了まで現在の公開表示が維持されます。",
+      "statusPending": "審査中",
+      "statusApproved": "公開中",
+      "statusRejected": "修正が必要",
+      "rejectedReason": "差し戻し理由："
+    }
   },
   "zh-tw": {
     "title": "我的支持與權益",
@@ -229,7 +283,25 @@ const copies = {
       "五組觀測",
       "聯合觀測",
       "長期支援"
-    ]
+    ],
+    "selfProfile": {
+      "title": "感謝牆展示資料",
+      "intro": "已綁定 Wiki 帳號的支持者可直接修改公開暱稱、頭像與觀測者寄語，無需重新申請愛發電私訊連結。修改提交後需審核生效，期間保留現有展示。",
+      "name": "公開展示暱稱",
+      "message": "觀測者寄語（選填，最多 60 字）",
+      "messagePlaceholder": "寫一句留給觀測站或同好們的話…",
+      "avatar": "上傳新頭像（PNG / JPEG / WebP，≤ 2 MiB）",
+      "submit": "提交展示資料審核",
+      "submitting": "正在提交審核…",
+      "uploading": "正在上傳頭像…",
+      "avatarUploaded": "新頭像已暫存，點擊提交後進入審核。",
+      "avatarInvalid": "請使用 2 MiB 以內的 PNG、JPEG 或 WebP 圖片。",
+      "submitted": "已提交展示資料修改，等待管理員審核（審核期間保留原公開展示）。",
+      "statusPending": "審核中",
+      "statusApproved": "已公開展示",
+      "statusRejected": "需修改後重提",
+      "rejectedReason": "退回原因："
+    }
   },
   "zh-hk": {
     "title": "我的支持與權益",
@@ -287,7 +359,25 @@ const copies = {
       "五組觀測",
       "聯合觀測",
       "長期支援"
-    ]
+    ],
+    "selfProfile": {
+      "title": "感謝牆展示資料",
+      "intro": "已綁定 Wiki 帳號的支持者可直接修改公開暱稱、頭像與觀測者寄語，無需重新申請愛發電私訊連結。修改提交後需審核生效，期間保留現有展示。",
+      "name": "公開展示暱稱",
+      "message": "觀測者寄語（選填，最多 60 字）",
+      "messagePlaceholder": "寫一句留給觀測站或同好們的話…",
+      "avatar": "上傳新頭像（PNG / JPEG / WebP，≤ 2 MiB）",
+      "submit": "提交展示資料審核",
+      "submitting": "正在提交審核…",
+      "uploading": "正在上傳頭像…",
+      "avatarUploaded": "新頭像已暫存，點擊提交後進入審核。",
+      "avatarInvalid": "請使用 2 MiB 以內的 PNG、JPEG 或 WebP 圖片。",
+      "submitted": "已提交展示資料修改，等待管理員審核（審核期間保留原公開展示）。",
+      "statusPending": "審核中",
+      "statusApproved": "已公開展示",
+      "statusRejected": "需修改後重提",
+      "rejectedReason": "退回原因："
+    }
   }
 };
 export function benefitsCopy(locale) { return copies[locale] || copies.zh; }

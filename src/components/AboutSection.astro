@@ -1,4 +1,7 @@
 ---
+import Icon from './Icon.astro';
+import { resolveLocaleCopy } from '../lib/i18n.mjs';
+
 type AboutContent = {
   heading: string;
   subheading: string;
@@ -6,7 +9,8 @@ type AboutContent = {
   note: string[];
 };
 
-const { content } = Astro.props as { content: AboutContent };
+const { content, locale = 'zh' } = Astro.props as { content: AboutContent; locale?: string };
+const moreAbout = resolveLocaleCopy({ zh: '了解本站更多信息', ja: 'サイトについて詳しく', en: 'More about this wiki' }, locale);
 ---
 
 <section id="about" class="home-about relative mx-auto max-w-7xl border-b border-[rgb(var(--theme-fg-rgb)/0.1)] px-4 py-20 ui-crosshair bl br sm:px-6 sm:py-28">
@@ -15,6 +19,7 @@ const { content } = Astro.props as { content: AboutContent };
       <h3 class="home-about__kicker">{content.heading}</h3>
       <p class="home-about__subtitle">{content.subheading}</p>
       <div class="h-px w-8 bg-[rgb(var(--theme-fg-rgb)/0.26)]"></div>
+      <a class="home-about__more" href={`/${locale}/about/`}><span>{moreAbout}</span><Icon name="arrow-right" /></a>
       <slot name="explore" />
     </div>
     <div class="home-about__body reveal-up" style="transition-delay: 0.2s;">
@@ -77,6 +82,31 @@ const { content } = Astro.props as { content: AboutContent };
     font: 400 12px/1.7 var(--font-serif);
     letter-spacing: 0.16em;
     color: rgb(var(--theme-fg-rgb) / 0.56);
+  }
+  .home-about__more {
+    margin-top: 22px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid rgb(var(--theme-fg-rgb) / 0.2);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    color: rgb(var(--theme-fg-rgb) / 0.62);
+    text-decoration: none;
+    transition: color 180ms ease, border-color 180ms ease;
+  }
+  .home-about__more:hover {
+    color: var(--theme-fg);
+    border-color: rgb(var(--theme-fg-rgb) / 0.55);
+  }
+  .home-about__more :global(svg) {
+    width: 13px;
+    height: 13px;
+    transition: transform 180ms ease;
+  }
+  .home-about__more:hover :global(svg) {
+    transform: translateX(3px);
   }
   @media (max-width: 1023px) {
     .home-about__layout {

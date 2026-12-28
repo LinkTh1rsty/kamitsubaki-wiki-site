@@ -11,7 +11,7 @@ const dateString = z.string().regex(
   'Expected YYYY, YYYY-MM, or YYYY-MM-DD',
 );
 const durationString = z.string().regex(
-  /^\d{1,2}:\d{2}(?::\d{2})?$/,
+  /^\d{1,3}:\d{2}(?::\d{2})?$/,
   'Expected MM:SS or HH:MM:SS',
 );
 const siteRelativeOrHttpUrl = z.string().refine((value) => {

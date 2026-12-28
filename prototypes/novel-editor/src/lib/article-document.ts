@@ -2,14 +2,28 @@ import {normalizeYamlDates} from './yaml-compat';
 import {parseDocument} from 'yaml';
 import {importMarkdown,parseVisualBlocks} from '../../../../src/lib/visualEditor.mjs';
 import {reviewAttachments,type ReviewAttachment} from './review-attachments';
-export type ArticleImage = {assetId?:string;galleryId?:string;src?:string;alt:string;caption:string;author:string;sourceTitle:string;sourceUrl:string;rightsBasis:string;rightsEvidence:string};
+export type ArticleImage = {
+ assetId?:string;
+ galleryId?:string;
+ src?:string;
+ alt:string;
+ caption:string;
+ author:string;
+ sourceTitle:string;
+ sourceUrl:string;
+ rightsBasis:string;
+ rightsEvidence:string;
+ syncToGallery?:boolean;
+ width?:number;
+ height?:number;
+};
 export type ArticleContent = {title:string;summary:string;body:string;category:string;relatedEntities:string[];mediaRefs?:ArticleImage[]};
 export type ArticleBinding = {ownerId:string;articleId:string;revisionId:string;locale:string;baseVersion:number;fingerprint:string;draftVersion:number;status:string;updatedAt:string;withdrawnAt?:string|null};
 export type ArticleSnapshot = {key:string;source:string;locale:string;content:ArticleContent;attachments:ReviewAttachment[];binding?:ArticleBinding;base?:{articleId:string;version:number}};
-export const articleImageUrl=(image:ArticleImage)=>image.src||'/_private/article-assets/'+image.assetId;
+export const articleImageUrl=(image:ArticleImage)=>image.src||(image.assetId?'/_private/article-assets/'+image.assetId:'');
 export function articleLocalImages(body:string){return reviewAttachments(body,parseVisualBlocks(body));}
 export function sameArticleContent(a:ArticleContent,b:ArticleContent) {
- const canonical=(content:ArticleContent)=>({title:content.title.trim(),summary:content.summary.trim(),body:content.body,category:content.category,relatedEntities:[...new Set(content.relatedEntities)],mediaRefs:(content.mediaRefs||[]).map(ref=>({assetId:ref.assetId,galleryId:ref.galleryId,src:ref.src,...Object.fromEntries(['alt','caption','author','sourceTitle','sourceUrl','rightsBasis','rightsEvidence'].map(key=>[key,String((ref as any)[key]||'').trim()]))}))});
+ const canonical=(content:ArticleContent)=>({title:content.title.trim(),summary:content.summary.trim(),body:content.body,category:content.category,relatedEntities:[...new Set(content.relatedEntities)],mediaRefs:(content.mediaRefs||[]).map(ref=>({assetId:ref.assetId,galleryId:ref.galleryId,src:ref.src,...Object.fromEntries(['alt','caption','author','sourceTitle','sourceUrl','rightsBasis','rightsEvidence'].map(key=>[key,String((ref as any)[key]||'').trim()])),...(ref.syncToGallery?{syncToGallery:true}:{}),...(Number.isInteger(ref.width)&&ref.width!>0&&Number.isInteger(ref.height)&&ref.height!>0?{width:ref.width,height:ref.height}:{})}))});
  return JSON.stringify(canonical(a))===JSON.stringify(canonical(b));
 }
 export function articleSnapshot(key:string,source:string,ledger:ReviewAttachment[]=[],binding?:ArticleBinding,bodyImages:{src:string;alt?:string;caption?:string}[]=[],base?:{articleId:string;version:number}):ArticleSnapshot {
@@ -19,10 +33,29 @@ export function articleSnapshot(key:string,source:string,ledger:ReviewAttachment
  if(binding&&binding.locale!==meta.locale)throw Error('已有文章的语言需要保持不变。');
  const body=draft.originalBody as string;
  const currentImages=new Map<string,{alt:string;caption:string}>();
- const collect=(blocks:any[])=>{for(const block of blocks){if(block.type==='image')currentImages.set(block.url,{alt:block.text||'',caption:block.caption||''});if(block.type==='speech-roles')for(const role of block.roles||[])if(role.avatar)currentImages.set(role.avatar,{alt:role.name+'头像',caption:''});if(['details','speech'].includes(block.type))collect(parseVisualBlocks(block.text));}};collect(draft.blocks);
+ const collect=(blocks:any[])=>{for(const block of blocks){if(block.type==='image')currentImages.set(block.url,{alt:block.text||'',caption:block.caption||''});if(block.type==='image-grid')for(const item of block.items||[])if(item?.url)currentImages.set(item.url,{alt:item.text||'',caption:item.caption||''});if(block.type==='speech-roles')for(const role of block.roles||[])if(role.avatar)currentImages.set(role.avatar,{alt:role.name+'头像',caption:''});if(['details','speech'].includes(block.type))collect(parseVisualBlocks(block.text));}};collect(draft.blocks);
  for(const image of bodyImages)currentImages.set(image.src,{alt:image.alt||'',caption:image.caption||''});
- const registered = [...(meta.articleMediaRefs || []), ...ledger.filter(asset => asset.staged?.purpose === 'article' && asset.staged.image && body.includes(asset.url)).map(asset => ({ ...asset.staged!.image!, assetId: asset.staged!.id }))];
- const mediaRefs=[...new Map(registered.filter((ref:ArticleImage)=>body.includes(articleImageUrl(ref))).map((ref:ArticleImage)=>[articleImageUrl(ref), {...ref,...currentImages.get(articleImageUrl(ref))}])).values()];
+ const registered:ArticleImage[] = [
+  ...(meta.articleMediaRefs || []),
+  ...ledger
+   .filter(asset => asset.staged?.purpose === 'article' && asset.staged.image && body.includes(asset.url))
+   .map(asset => ({ ...asset.staged!.image!, assetId: asset.staged!.id, ...(asset.staged!.width && asset.staged!.height ? { width: asset.staged!.width, height: asset.staged!.height } : {}) })),
+  ...ledger
+   .filter(asset => asset.gallery?.galleryId && body.includes(asset.url))
+   .map(asset => ({
+    galleryId: asset.gallery!.galleryId,
+    src: asset.gallery!.src,
+    alt: asset.alt || '',
+    caption: '',
+    author: asset.gallery!.author || '',
+    sourceTitle: asset.gallery!.sourceTitle || '',
+    sourceUrl: asset.gallery!.sourceUrl || '',
+    rightsBasis: asset.gallery!.rightsBasis || 'official',
+    rightsEvidence: '',
+    ...(asset.gallery!.width && asset.gallery!.height ? { width: asset.gallery!.width, height: asset.gallery!.height } : {}),
+   })),
+ ];
+ const mediaRefs=[...new Map(registered.filter((ref:ArticleImage)=>Boolean(articleImageUrl(ref))&&body.includes(articleImageUrl(ref))).map((ref:ArticleImage)=>[articleImageUrl(ref), {...ref,...currentImages.get(articleImageUrl(ref))}])).values()];
  return {key,source,locale:meta.locale,binding,base,attachments:reviewAttachments(source,draft.blocks,ledger),content:{title:meta.title||'',summary:meta.summary||'',category:meta.articleCategory||'archival',relatedEntities:meta.relatedEntities||[],body,...(mediaRefs.length?{mediaRefs}:{})}};
 }
 export function articleSourceWithContent(source:string,content:ArticleContent) {

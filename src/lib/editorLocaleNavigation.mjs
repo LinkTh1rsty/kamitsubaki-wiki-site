@@ -22,12 +22,15 @@ export function editorUiLocaleDestination(currentUrl, nextLocale, { articleMode 
   return url;
 }
 
-/** Only a same-origin Creator Center page may replace the editor's back link. */
+/** Only a same-origin Creator Center page (unified or standalone) may replace the editor's back link. */
 export function editorCreatorReturn(origin, returnTo, uiLocale) {
   if (!returnTo || !Object.hasOwn(creatorCenterTitles, uiLocale)) return null;
   try {
     const target = new URL(returnTo, origin);
-    if (target.origin !== origin || !/^\/(zh|zh-tw|zh-hk|ja|en)\/account\/creator\/$/.test(target.pathname)) return null;
-    return { href: target.pathname + target.search, label: creatorCenterTitles[uiLocale] };
+    if (target.origin !== origin) return null;
+    const isLegacy = /^\/(zh|zh-tw|zh-hk|ja|en)\/account\/creator\/$/.test(target.pathname);
+    const isUnified = /^\/(zh|zh-tw|zh-hk|ja|en)\/account\/$/.test(target.pathname) && target.hash === '#creator';
+    if (!isLegacy && !isUnified) return null;
+    return { href: target.pathname + target.search + (isUnified ? target.hash : ''), label: creatorCenterTitles[uiLocale] };
   } catch { return null; }
 }

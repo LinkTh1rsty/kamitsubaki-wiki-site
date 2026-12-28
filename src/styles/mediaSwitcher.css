@@ -89,6 +89,74 @@
   display: none;
 }
 
+/* Click-to-load media embed facade: preserves exact iframe geometry (0 CLS) while avoiding 5–8s third-party iframe stalls. */
+.wiki-prose .wiki-embed__frame[data-embed-deferred] {
+  position: relative;
+  background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+}
+.wiki-prose .wiki-embed__frame[data-embed-deferred] > iframe {
+  opacity: 0;
+  pointer-events: none;
+}
+.wiki-prose .wiki-embed__facade {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  width: 100%;
+  height: 100%;
+  padding: 16px 20px;
+  border: 0;
+  background: linear-gradient(135deg, rgb(var(--theme-fg-rgb) / 0.045), rgb(var(--theme-fg-rgb) / 0.015));
+  color: var(--theme-fg);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.wiki-prose .wiki-embed__facade:hover,
+.wiki-prose .wiki-embed__facade:focus-visible {
+  background: linear-gradient(135deg, rgb(var(--theme-fg-rgb) / 0.09), rgb(var(--theme-fg-rgb) / 0.03));
+  outline: 2px solid var(--theme-accent-color);
+  outline-offset: -2px;
+}
+.wiki-prose .wiki-embed__facade-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 999px;
+  border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.22));
+  background: var(--obs-surface-2, rgb(var(--theme-fg-rgb) / 0.08));
+  color: var(--theme-accent-color);
+  font-size: 13px;
+  padding-left: 2px;
+  transition: transform 180ms cubic-bezier(.22, 1, .36, 1), border-color 160ms ease;
+}
+.wiki-prose .wiki-embed__facade:hover .wiki-embed__facade-play {
+  transform: scale(1.06);
+  border-color: var(--theme-accent-color);
+}
+.wiki-prose .wiki-embed__facade-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.wiki-prose .wiki-embed__facade-copy strong {
+  font: 600 13.5px/1.35 var(--font-sans);
+  color: var(--theme-fg);
+}
+.wiki-prose .wiki-embed__facade-copy small {
+  font: 400 12px/1.4 var(--font-sans);
+  color: var(--reader-muted, rgb(var(--theme-fg-rgb) / 0.62));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .wiki-prose .wiki-media-switcher__panel > .wiki-embed {
   margin: 0;
   border-radius: var(--obs-radius-control);

@@ -5,8 +5,9 @@ import WorkspaceButton from '../../components/WorkspaceButton.astro';
 import Icon from '../../components/Icon.astro';
 import { nearbyCopy } from '../../lib/nearbyCopy.mjs';
 import { communityGroupsCopy } from '../../lib/communityGroupsCopy.mjs';
-import { GROUP_PLATFORMS, groupPlatformLabel, GROUP_REPORT_REASONS } from '../../lib/communityGroupsSchema.mjs';
+import { GROUP_PLATFORMS, groupPlatformLabel, GROUP_REPORT_REASONS, GROUP_SIZE_TIERS } from '../../lib/communityGroupsSchema.mjs';
 import { supportedLocales } from '../../lib/i18n.mjs';
+import { isPreviewBuild } from '../../lib/previewMode.mjs';
 import '../../styles/nearby.css';
 import '../../styles/activityCenter.css';
 
@@ -20,9 +21,10 @@ const g = communityGroupsCopy(locale);
 const applyHref = `/${locale}/community/groups/apply/`;
 const activityApi = import.meta.env.PUBLIC_COMMUNITY_API_URL || import.meta.env.PUBLIC_GALLERY_API_URL || 'https://api.kamitsubaki.wiki';
 const apiBase = import.meta.env.PUBLIC_NEARBY_API_BASE || (import.meta.env.DEV ? '' : 'https://api.kamitsubaki.wiki');
-const tiandituKey = import.meta.env.PUBLIC_TIANDITU_KEY || '';
-const googleKey = import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '';
-const amapKey = import.meta.env.PUBLIC_AMAP_KEY || '';
+const previewOnly = isPreviewBuild();
+const tiandituKey = previewOnly ? '' : (import.meta.env.PUBLIC_TIANDITU_KEY || '');
+const googleKey = previewOnly ? '' : (import.meta.env.PUBLIC_GOOGLE_MAPS_KEY || '');
+const amapKey = previewOnly ? '' : (import.meta.env.PUBLIC_AMAP_KEY || '');
 const radii = [100, 500, 1000, 10000];
 const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius500, 1000: c.radius1km, 10000: c.radius10km };
 ---
@@ -35,8 +37,8 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
   eyebrow={c.eyebrow}
   width="wide"
   noindex
-  backHref={`/${locale}/labs/`}
-  backLabel="LABs"
+  backHref={`/${locale}/explore/#interactive`}
+  backLabel={locale === 'en' ? 'Explore' : '探索'}
 >
   <div
     class="nearby-page"
@@ -59,24 +61,49 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
     <div class="nearby-groups-workspace" id="nearby-groups" data-groups-workspace>
       <div class="nearby-groups-toolbar">
         <div class="nearby-groups-controls" role="group" aria-label={g.regions}>
+          <WorkspaceButton data-group-region="all" aria-pressed="false">{g.viewAll}</WorkspaceButton>
           <WorkspaceButton data-group-region="CN" aria-pressed="true">{g.cn}</WorkspaceButton>
           <WorkspaceButton data-group-region="JP" aria-pressed="false">{g.jp}</WorkspaceButton>
           <WorkspaceButton data-group-region="overseas" aria-pressed="false">{g.overseas}</WorkspaceButton>
-          <WorkspaceButton data-group-region="online" aria-pressed="false">{g.online}</WorkspaceButton>
         </div>
         <div class="nearby-groups-controls">
           <WorkspaceControl type="search" data-group-search placeholder={g.search} aria-label={g.search} maxlength="140" />
-          <WorkspaceButton href={applyHref} tone="primary">{g.register}</WorkspaceButton>
+          <WorkspaceButton href={applyHref} tone="primary" data-group-register>{g.register}</WorkspaceButton>
         </div>
-        <div class="nearby-groups-controls" role="group" aria-label={g.platforms}>
+        <div class="nearby-groups-controls nearby-groups-platforms" role="group" aria-label={g.platforms}>
           <WorkspaceButton data-group-platform="" aria-pressed="true">{g.all}</WorkspaceButton>
           {GROUP_PLATFORMS.map(platform => <WorkspaceButton data-group-platform={platform} aria-pressed="false">
             {groupPlatformLabel(platform, g.other)}
           </WorkspaceButton>)}
         </div>
+        <div class="nearby-groups-all-filters" data-group-all-filters hidden>
+          <div class="nearby-groups-filter-row">
+            <label class="nearby-groups-inline-filter">
+              <span>{g.regionFilter}</span>
+              <WorkspaceControl as="select" data-group-region-group aria-label={g.regionFilter}>
+                <option value="">{g.allRegionsOption}</option>
+                <option value="cn">{g.cn}</option>
+                <option value="jp">{g.jp}</option>
+                <option value="overseas">{g.overseasShort}</option>
+                <option value="cross_region">{g.crossRegion}</option>
+              </WorkspaceControl>
+            </label>
+            <label class="nearby-groups-inline-filter">
+              <span>{g.sizeFilter}</span>
+              <WorkspaceControl as="select" data-group-size-tier aria-label={g.sizeFilter}>
+                <option value="">{g.all}</option>
+                {GROUP_SIZE_TIERS.map(size => (
+                  <option value={size}>{size === 's' ? g.sizeS : size === 'm' ? g.sizeM : g.sizeL}</option>
+                ))}
+              </WorkspaceControl>
+            </label>
+            <WorkspaceButton data-group-reset-filters hidden>{g.clearFilters}</WorkspaceButton>
+          </div>
+          <div class="nearby-groups-tag-strip" data-group-tag-filters role="group" aria-label={g.tagFilter} hidden></div>
+        </div>
       </div>
-      <div class="nearby-groups-layout">
-        <section class="nearby-group-panel nearby-group-map" aria-label={g.regions}>
+      <div class="nearby-groups-layout" data-groups-layout data-layout="map">
+        <section class="nearby-group-panel nearby-group-map" data-group-map-panel aria-label={g.regions}>
           <div class="nearby-groups-controls">
             <label data-group-country-wrap hidden>{g.country} <WorkspaceControl as="select" data-group-country /></label>
             <WorkspaceButton data-group-zoom aria-pressed="false">{g.unlock}</WorkspaceButton>
@@ -93,19 +120,63 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
             {['0','1','2–4','5+'].map((label, level) => <span data-level={level}><i aria-hidden="true"></i>{label}</span>)}
             <span data-event-legend><i aria-hidden="true"></i>{g.eventLegend}</span>
           </div>
-          <a data-group-map-source class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.source}</a>
-          <a data-group-map-reference class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.standardReference}</a>
+          <div class="nearby-group-map-foot" data-group-map-foot>
+            <a data-group-map-source class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.source}</a>
+            <a data-group-map-reference class="nearby-group-source" target="_blank" rel="noopener noreferrer" hidden>{g.standardReference}</a>
+          </div>
         </section>
         <aside class="nearby-group-panel nearby-group-sidebar">
-          <section aria-labelledby="nearby-group-results">
-            <h2 id="nearby-group-results">{g.groupTypes}</h2>
-            <p data-group-status role="status">{g.loading}</p>
+          <section class="nearby-sidebar-section" data-group-results-section data-loading="true" aria-labelledby="nearby-group-results">
+            <header class="nearby-sidebar-head">
+              <div class="nearby-sidebar-title-row">
+                <h2 id="nearby-group-results">{g.groupTypes}</h2>
+                <span class="nearby-sidebar-spinner" aria-hidden="true"></span>
+              </div>
+              <p class="nearby-sidebar-status" data-group-status data-state="loading" role="status">{g.loading}</p>
+            </header>
+            <div class="nearby-group-skeletons" data-group-skeleton aria-hidden="true">
+              {[0, 1, 2].map(() => (
+                <div class="nearby-group-skeleton-card">
+                  <div class="nearby-skel-head">
+                    <span class="nearby-skel-box nearby-skel-avatar"></span>
+                    <div class="nearby-skel-lines">
+                      <span class="nearby-skel-box nearby-skel-line-xs"></span>
+                      <span class="nearby-skel-box nearby-skel-line-md"></span>
+                      <span class="nearby-skel-box nearby-skel-line-sm"></span>
+                    </div>
+                  </div>
+                  <span class="nearby-skel-box nearby-skel-line-full"></span>
+                  <div class="nearby-skel-actions">
+                    <span class="nearby-skel-box nearby-skel-btn"></span>
+                    <span class="nearby-skel-box nearby-skel-btn"></span>
+                  </div>
+                </div>
+              ))}
+            </div>
             <div data-group-list></div>
+            <div class="nearby-group-empty-cta" data-group-empty-cta hidden>
+              <p>{g.emptyRegionHint}</p>
+              <WorkspaceButton href={applyHref} data-group-empty-register>{g.registerForRegion}</WorkspaceButton>
+            </div>
             <WorkspaceButton data-group-more hidden>{g.next}</WorkspaceButton>
           </section>
-          <section data-group-activities aria-labelledby="nearby-group-events">
-            <h2 id="nearby-group-events">{g.events}</h2>
-            <p data-group-events-status role="status"></p>
+          <section class="nearby-sidebar-section" data-group-activities aria-labelledby="nearby-group-events">
+            <header class="nearby-sidebar-head">
+              <div class="nearby-sidebar-title-row">
+                <h2 id="nearby-group-events">{g.events}</h2>
+                <span class="nearby-sidebar-spinner" aria-hidden="true"></span>
+              </div>
+              <p class="nearby-sidebar-status" data-group-events-status role="status"></p>
+            </header>
+            <div class="nearby-event-skeletons" data-group-events-skeleton aria-hidden="true" hidden>
+              {[0, 1].map(() => (
+                <div class="nearby-event-skeleton-card">
+                  <span class="nearby-skel-box nearby-skel-line-xs"></span>
+                  <span class="nearby-skel-box nearby-skel-line-md"></span>
+                  <span class="nearby-skel-box nearby-skel-line-sm"></span>
+                </div>
+              ))}
+            </div>
             <div id="nearby-group-event-list" data-group-event-list></div>
             <WorkspaceButton data-group-more-events aria-controls="nearby-group-event-list" aria-expanded="false" hidden>{g.moreEvents}</WorkspaceButton>
           </section>
@@ -204,7 +275,10 @@ const radiusLabels: Record<number, string> = { 100: c.radius100, 500: c.radius50
           <p class="nearby-scope-note">{c.scopeNote}</p>
 
           <div data-nearest-result hidden></div>
-          <div data-status-loading hidden><strong>{c.loadingUsers}</strong></div>
+          <div data-status-loading hidden>
+            <span class="nearby-sidebar-spinner" aria-hidden="true"></span>
+            <strong>{c.loadingUsers}</strong>
+          </div>
           <div data-status-location hidden></div>
           <div data-status-empty hidden></div>
           <div data-status-error hidden></div>

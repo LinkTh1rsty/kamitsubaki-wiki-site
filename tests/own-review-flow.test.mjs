@@ -73,3 +73,149 @@ test('an author can start a discussion when feedback contains only a review deci
  const q=setup(({data})=>{data.threads=[];return null;});
  try{q.start();await until(()=>q.w.document.querySelector('textarea'));assert.equal(q.w.document.querySelector('label').textContent,q.copy.newDiscussion);q.type(0,'Clarification for the reviewer');q.send(0);await until(()=>!q.w.document.querySelector('[data-review-reload]').disabled);const write=q.calls.find(c=>c.path.endsWith('/messages'));assert.equal(write.body.body,'Clarification for the reviewer');assert.equal(write.body.threadId,undefined);assert.ok(write.body.operationId);}finally{q.close();}
 });
+
+test('GitHub PR review renders checks, sync diagnostics, unified timeline with inline diff hunk, and manual refresh',async()=>{
+ let refreshed=false;
+ const q=setup(({path})=>{
+  if(path==='/api/editor/submissions/sub-42/refresh'){refreshed=true;return Response.json({ok:true});}
+  if(decodeURIComponent(path)==='/api/reviews/entries:sub-42'){
+   return Response.json({
+    data:{
+     request:{id:'entries:sub-42',kind:'entries',owner_id:'alice',title:'Tobia 词条新建',status:'changes',updated_at:'2026-12-20T10:00:00Z'},
+     editor:{resourceId:'sub-42',locale:'zh'},
+     revisions:[{id:'rev-1',round:1,snapshot:{title:'Tobia',sourceCreatedAt:'2026-12-20T08:00:00Z',content:{body:'词条正文内容'}}}],
+     events:[{id:'ev-1',action:'changes',actor_name:'站长',created_at:'2026-12-20T09:00:00Z',data:{note:'请补充官方来源'}}],
+     threads:[{id:'t1',actor_id:'mod-1',actor_name:'审核员甲',created_at:'2026-12-20T09:30:00Z',messages:[{actor_id:'mod-1',actor_name:'审核员甲',created_at:'2026-12-20T09:30:00Z',body:'来源链接需要官方出处'}]}],
+     github:{
+      url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/pull/42',
+      previewUrl:'https://pr-42.kamitsubaki-wiki-site.pages.dev/zh/database/artists/tobia/',
+      number:42,branch:'wiki/entry/tobia',path:'src/content/people/unlisted/tobia/zh.md',
+      sync:refreshed?'synced':'paused',checks:refreshed?'passed':'failed',
+      syncError:refreshed?null:'GitHub 返回 422',
+      syncErrorDetail:refreshed?null:{status:422,code:'validation_failed',requestId:'req-99',detail:'Branch protection check'},
+      changedFields:['title','sources'],lastSyncedAt:'2026-12-20T10:00:00Z',
+      checkRuns:[
+       {name:'Validate Content',status:'completed',conclusion:'success',summary:'0 errors',detailsUrl:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/runs/1'},
+       {name:'Site Build',status:'completed',conclusion:refreshed?'success':'failure',summary:refreshed?'Build passed':'Schema error',detailsUrl:'javascript:alert(1)'}
+      ]
+     },
+     githubComments:[
+      {author:'maintainer',avatar:'https://avatars.githubusercontent.com/u/1',reviewState:'CHANGES_REQUESTED',kind:'inline',path:'src/content/people/unlisted/tobia/zh.md',line:12,diffHunk:'@@ -10,3 +10,4 @@\n-old line\n+new line',body:'请补充出处链接',createdAt:'2026-12-20T09:15:00Z',url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/pull/42#discussion_r1'}
+     ]
+    }
+   });
+  }
+  return null;
+ },'?id=entries:sub-42');
+ try{
+  q.start();
+  await until(()=>q.w.document.querySelector('.gh-pr-panel'));
+  const doc=q.w.document;
+  assert.ok(doc.querySelector('.gh-pr-number-link')?.href.endsWith('/pull/42'));
+  assert.ok([...doc.querySelectorAll('.gh-pr-panel-actions a')].some(a=>a.href==='https://pr-42.kamitsubaki-wiki-site.pages.dev/zh/database/artists/tobia/'));
+  assert.equal(doc.querySelectorAll('.gh-checks-list li').length,2);
+  // Safe URL filtering drops javascript: detailsUrl while keeping https:// link
+  assert.equal(doc.querySelectorAll('.gh-check-log').length,1);
+  assert.ok(doc.querySelector('.gh-diag-alert')?.textContent.includes('req-99'));
+  assert.ok(doc.querySelector('.gh-comment-card[data-source="github"]'));
+  assert.equal(doc.querySelectorAll('.gh-diff-line[data-diff="add"]').length,1);
+  assert.equal(doc.querySelectorAll('.gh-diff-line[data-diff="del"]').length,1);
+  assert.equal(doc.querySelectorAll('.gh-timeline .gh-tl-item').length,4);
+  const syncBtn=[...doc.querySelectorAll('.gh-pr-panel-actions button')].find(b=>b.textContent===q.copy.github.syncNow);
+  assert.ok(syncBtn);
+  syncBtn.click();
+  await until(()=>refreshed&&!doc.querySelector('.gh-diag-alert'));
+  assert.ok(q.calls.some(c=>c.path==='/api/editor/submissions/sub-42/refresh'));
+ }finally{q.close();}
+});
+
+test('non-PR submissions render structured snapshot cards and safe inline code/links without innerHTML',async()=>{
+ const q=setup(({path})=>{
+  if(decodeURIComponent(path)==='/api/reviews/gallery:g-1'){
+   return Response.json({
+    data:{
+     request:{id:'gallery:g-1',kind:'gallery',owner_id:'alice',title:'花谱视觉图',status:'rejected',updated_at:'2026-12-20T10:00:00Z'},
+     editor:{resourceId:'g-1',batchId:'batch-1'},
+     revisions:[{
+      id:'rev-1',round:1,
+      snapshot:{
+       title:'花谱视觉图',sourceCreatedAt:'2026-12-20T08:00:00Z',
+       content:{
+        character:'kaf',form:'LIVE 2026',author:'PALOW.',sourceTitle:'官方公告',
+        sourceUrl:'https://kamitsubaki.jp/news/123',rightsBasis:'official',
+        tags:['live','key-visual'],notes:'高分辨率主视觉'
+       }
+      }
+     }],
+     events:[{
+      id:'ev-1',action:'rejected',actor_name:'审核员',created_at:'2026-12-20T09:00:00Z',
+      data:{note:'请核对 `sourceUrl` 并参考 https://kamitsubaki.jp/news/123，同时补齐年份。拒绝 javascript:alert(1) 链接'}
+     }],
+     threads:[{
+      id:'t-1',actor_id:'mod-1',actor_name:'审核员',created_at:'2026-12-20T09:10:00Z',
+      messages:[{actor_id:'mod-1',actor_name:'审核员',created_at:'2026-12-20T09:10:00Z',body:'请补充 `rightsEvidence` 或贴上 https://example.com/proof'}]
+     }]
+    }
+   });
+  }
+  return null;
+ },'?id=gallery:g-1');
+ try{
+  q.start();
+  await until(()=>q.w.document.querySelector('.gh-snapshot-meta'));
+  const doc=q.w.document;
+  assert.ok(doc.querySelector('.gh-snapshot-meta')?.textContent.includes('PALOW.'));
+  assert.ok(doc.querySelector('.gh-snapshot-meta')?.textContent.includes('官方公开素材'));
+  assert.ok([...doc.querySelectorAll('.gh-snapshot-meta a')].some(a=>a.href==='https://kamitsubaki.jp/news/123'));
+  assert.ok(doc.querySelector('.gh-snapshot-raw'));
+  assert.ok([...doc.querySelectorAll('.own-review-inline-code')].some(el=>el.textContent==='sourceUrl'));
+  assert.ok([...doc.querySelectorAll('.own-review-inline-code')].some(el=>el.textContent==='rightsEvidence'));
+  const links=[...doc.querySelectorAll('.own-review-inline-link')].map(a=>a.href);
+  assert.ok(links.includes('https://kamitsubaki.jp/news/123'));
+  assert.ok(links.includes('https://example.com/proof'));
+  assert.ok(!links.some(href=>href.startsWith('javascript:')));
+ }finally{q.close();}
+});
+
+test('empty review list renders helpful guidance with creator center and contribute links',async()=>{
+ const q=setup(()=>Response.json({data:{items:[],nextOffset:null}}),'');
+ try{
+  q.start();
+  await until(()=>q.w.document.querySelector('.own-review-empty-card'));
+  const doc=q.w.document;
+  assert.ok(doc.querySelector('.own-review-empty-title')?.textContent.includes(q.copy.empty));
+  assert.ok([...doc.querySelectorAll('.own-review-empty-actions a')].some(a=>a.href.endsWith('/zh/account/#creator')));
+ }finally{q.close();}
+});
+
+test('timeline hides cloudflare-workers-and-pages bot comments and strips dash.cloudflare.com check URLs',async()=>{
+ const q=setup(({data})=>Response.json({data:{
+  ...data,
+  request:{...data.request,kind:'entries',status:'open',title:'理芽'},
+  github:{
+   url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/pull/129',
+   previewUrl:'https://f7312af2.kamitsubaki-wiki-site.pages.dev/',
+   number:129,branch:'wiki-editor/test',sync:'synced',checks:'passed',
+   checkRuns:[
+    {name:'Cloudflare Pages',status:'completed',conclusion:'success',url:'https://dash.cloudflare.com/?to=/7783e8de/pages/view/site/123',summary:'静态预览已部署'},
+    {name:'Verify wiki',status:'completed',conclusion:'success',url:'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site/runs/1',summary:'ok'}
+   ]
+  },
+  githubComments:[
+   {id:'bot-1',author:'cloudflare-workers-and-pages[bot]',body:'## Deploying kamitsubaki-wiki-site\n[View logs](https://dash.cloudflare.com/?to=/7783e8de/pages/view/site/123)',createdAt:'2026-12-22T07:58:00Z'},
+   {id:'human-1',author:'reviewer',body:'请核对 `releaseDate` 字段',createdAt:'2026-12-22T08:00:00Z'}
+  ]
+ }}));
+ try{
+  q.start();
+  await until(()=>q.w.document.querySelector('.gh-pr-panel'));
+  const doc=q.w.document;
+  const text=doc.body.textContent||'';
+  assert.ok(!text.includes('cloudflare-workers-and-pages'));
+  assert.ok(!text.includes('7783e8de'));
+  assert.ok(text.includes('reviewer'));
+  const hrefs=[...doc.querySelectorAll('a')].map(a=>a.href);
+  assert.ok(!hrefs.some(h=>h.includes('dash.cloudflare.com')));
+  assert.ok(hrefs.includes('https://f7312af2.kamitsubaki-wiki-site.pages.dev/'));
+ }finally{q.close();}
+});

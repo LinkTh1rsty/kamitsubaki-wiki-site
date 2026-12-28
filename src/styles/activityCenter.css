@@ -283,8 +283,8 @@
 .activity-share-dialog__header h2 { margin: 0; font: 500 16px/1.4 var(--font-serif); letter-spacing: .02em; color: var(--theme-fg); }
 .activity-share-dialog__close { min-width: 34px; min-height: 34px; padding: 0; border-radius: var(--obs-radius-control, 8px); }
 .activity-share-dialog__controls { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; padding: 12px 20px; border-bottom: 1px solid var(--obs-border); background: var(--obs-surface-1); }
-.activity-share-segmented { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--obs-border); border-radius: 999px; background: var(--obs-surface-1); }
-.activity-share-segmented .workspace-button.dui-btn { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 999px; font-size: 12px; color: var(--ui-color-muted); }
+.activity-share-segmented { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--obs-border); border-radius: 10px; background: var(--obs-surface-2); }
+.activity-share-segmented .workspace-button.dui-btn { min-height: 30px; padding: 4px 12px; border: 0; border-radius: 7px; font-size: 12px; color: var(--ui-color-muted); }
 .activity-share-segmented .workspace-button.dui-btn[aria-pressed='true'] { background: var(--obs-indicator-bg); color: var(--theme-fg); box-shadow: var(--obs-indicator-shadow); }
 .activity-share-dialog__stage { position: relative; display: grid; place-items: center; min-height: 240px; padding: 20px; overflow: auto; overscroll-behavior: contain; background: var(--obs-surface-1); }
 .activity-share-dialog__stage[data-loading='true'] .activity-share-dialog__preview { opacity: .38; }
@@ -318,7 +318,7 @@
 
 /* Activity cards, featured grid, master-detail & agenda */
 .activity-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: stretch; }
-.activity-card { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+.activity-card { container-type: inline-size; display: flex; flex-direction: column; min-width: 0; }
 .activity-card__link { display: block; color: inherit; text-decoration: none; }
 .activity-card__art { position: relative; min-width: 0; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--obs-radius-control, 8px); background-color: var(--obs-surface-2); }
 .activity-card__art img { display: block; width: 100%; height: 100%; object-fit: contain; object-position: center; opacity: 0; transition: opacity 180ms ease-out; }

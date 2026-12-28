@@ -154,6 +154,18 @@ export async function hydrateDirectoryContainer(container, fetchImpl = globalThi
     });
     container.replaceChildren(fragment);
     container.dataset.hydrated = 'true';
+    const win = container.ownerDocument?.defaultView;
+    if (typeof win?.__kfwObserveReveals === 'function') {
+      win.__kfwObserveReveals(container);
+    } else if (typeof win?.requestAnimationFrame === 'function') {
+      win.requestAnimationFrame(() => {
+        win.requestAnimationFrame(() => {
+          container.querySelectorAll('.reveal-up:not(.active)').forEach((el) => el.classList.add('active'));
+        });
+      });
+    } else {
+      container.querySelectorAll('.reveal-up:not(.active)').forEach((el) => el.classList.add('active'));
+    }
   } finally {
     delete container.dataset.hydrating;
     container.removeAttribute('aria-busy');

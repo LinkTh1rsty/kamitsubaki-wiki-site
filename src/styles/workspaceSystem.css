@@ -18,7 +18,7 @@ main.workspace-page[data-workspace-page] {
   width: 100%;
   max-width: var(--workspace-max);
   margin: 0 auto;
-  padding: var(--workspace-top) var(--workspace-gutter) 80px;
+  padding: var(--workspace-top) var(--workspace-gutter) calc(96px + var(--floating-action-size, 48px));
   box-sizing: border-box;
   min-width: 0;
   color: var(--theme-fg);
@@ -171,6 +171,19 @@ main.workspace-page[data-workspace-width='reading'] { --workspace-max: 1120px; }
   gap: 14px;
   align-items: stretch;
 }
+.workspace-card-grid,
+.feature-directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+.workspace-card-grid--three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.workspace-card-grid--stack {
+  grid-template-columns: minmax(0, 1fr);
+}
 .workspace-filter-actions { display: flex; gap: 6px; flex: 0 0 auto; align-items: center; }
 .workspace-filter-more { position: relative; flex: 0 0 auto; }
 .workspace-filter-more > summary {
@@ -251,6 +264,7 @@ main.workspace-page[data-workspace-page] + .site-footer { margin-top: 0; }
 @media (max-width: 1100px) {
   main.workspace-page[data-workspace-page] { --workspace-gutter: 32px; }
   .workspace-group-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workspace-card-grid--three { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 760px) {
   main.workspace-page[data-workspace-page] {
@@ -260,7 +274,7 @@ main.workspace-page[data-workspace-page] + .site-footer { margin-top: 0; }
     --workspace-title: 26px;
     --workspace-control-height: 44px;
     --tool-height: 44px;
-    padding-bottom: 64px;
+    padding-bottom: calc(92px + var(--floating-action-size, 44px) + env(safe-area-inset-bottom));
   }
   .workspace-page .workspace-header { gap: 16px; padding-bottom: 24px; }
   .workspace-page .workspace-heading { flex-basis: 100%; }
@@ -269,7 +283,10 @@ main.workspace-page[data-workspace-page] + .site-footer { margin-top: 0; }
   .workspace-page .workspace-back-row { margin-bottom: -10px; }
   .workspace-page .workspace-section-heading { flex-wrap: wrap; }
   .workspace-page .workspace-section-heading h2 { font-size: 21px; }
-  .workspace-group-grid { grid-template-columns: 1fr; }
+  .workspace-group-grid,
+  .workspace-card-grid,
+  .workspace-card-grid--three,
+  .feature-directory { grid-template-columns: 1fr; }
   .workspace-filter-more > div { left: 0; right: auto; max-width: calc(100vw - 32px); }
 }
 @media (pointer: coarse) {

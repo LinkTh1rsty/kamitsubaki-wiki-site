@@ -18,7 +18,7 @@
 }
 .feature-filters label { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .feature-filters label > span { font: 500 11px/1.4 var(--font-sans); letter-spacing: .04em; color: var(--ui-color-muted); }
-.feature-workspace .feature-filters :is(input, select) {
+.feature-workspace .feature-filters :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select) {
   width: 100%;
   min-width: 0;
   border: 1px solid var(--obs-border-strong);
@@ -61,5 +61,5 @@
 @media (max-width: 760px) {
   .feature-workspace { padding: 96px 16px 56px; }
   .feature-workspace .toolbar.feature-filters { padding: 14px; }
-  .feature-workspace .feature-filters :is(input, select) { min-height: 44px; font-size: 16px; }
+  .feature-workspace .feature-filters :is(input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']), select) { min-height: 44px; font-size: 16px; }
 }

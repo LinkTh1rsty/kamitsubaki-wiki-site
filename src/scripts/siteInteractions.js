@@ -80,8 +80,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const siteIntro = document.querySelector('[data-site-intro]');
   const pageTransition = document.querySelector('[data-page-transition]');
   const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const revealElements = document.querySelectorAll('.reveal-up');
   let revealsStarted = false;
+  let revealObserver = null;
+
+  const observeRevealScope = (scope = document) => {
+    const targets = scope.querySelectorAll('.reveal-up:not(.active)');
+    if (!targets.length) return;
+    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
+      targets.forEach((element) => element.classList.add('active'));
+      return;
+    }
+    if (!revealObserver) {
+      revealObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+              entry.target.classList.add('active');
+              revealObserver.unobserve(entry.target);
+            }
+          });
+        },
+        {
+          root: null,
+          rootMargin: '0px 0px -10% 0px',
+          threshold: 0.01,
+        },
+      );
+    }
+    targets.forEach((element) => {
+      revealObserver.observe(element);
+    });
+  };
+
+  window.__kfwObserveReveals = (scope = document) => {
+    if (!revealsStarted) return;
+    observeRevealScope(scope);
+  };
 
   const startReveals = () => {
     if (revealsStarted) {
@@ -89,31 +123,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     revealsStarted = true;
-
-    if (prefersReducedMotion || !('IntersectionObserver' in window)) {
-      revealElements.forEach((element) => element.classList.add('active'));
-      return;
-    }
-
-    const revealObserver = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add('active');
-            revealObserver.unobserve(entry.target);
-          }
-        });
-      },
-      {
-        root: null,
-        rootMargin: '0px 0px -10% 0px',
-        threshold: 0.01,
-      },
-    );
-
-    revealElements.forEach((element) => {
-      revealObserver.observe(element);
-    });
+    observeRevealScope(document);
   };
 
   if (siteIntro && document.documentElement.classList.contains('site-intro-enabled')) {
@@ -143,6 +153,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       window.requestAnimationFrame(() => {
         siteIntro.classList.add('is-leaving');
+        startReveals();
       });
 
       window.setTimeout(() => {
@@ -178,19 +189,80 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('keydown',skipByKey);
 
     if (introVideo instanceof HTMLVideoElement && !prefersReducedMotion) {
+      let playbackStarted = false;
+      let bufferGuardTimer = null;
+      let finishGuardTimer = null;
+
+      const clearVideoTimers = () => {
+        if (bufferGuardTimer !== null) {
+          window.clearTimeout(bufferGuardTimer);
+          bufferGuardTimer = null;
+        }
+        if (finishGuardTimer !== null) {
+          window.clearTimeout(finishGuardTimer);
+          finishGuardTimer = null;
+        }
+      };
+
       const handleVideoError = () => {
+        if (playbackStarted || animationComplete || leaving) return;
+        clearVideoTimers();
         siteIntro.classList.add('is-video-unavailable');
         window.setTimeout(finishAnimation, 900);
       };
 
-      if (introVideo.ended) {
+      const markPlaying = () => {
+        if (playbackStarted || animationComplete || leaving) return;
+        playbackStarted = true;
+        if (bufferGuardTimer !== null) {
+          window.clearTimeout(bufferGuardTimer);
+          bufferGuardTimer = null;
+        }
+        siteIntro.classList.add('is-playing');
+        finishGuardTimer = window.setTimeout(finishAnimation, animationDuration + 1500);
+      };
+
+      const startVideoPlayback = () => {
+        if (playbackStarted || animationComplete || leaving) return;
+        if (introVideo.ended) {
+          clearVideoTimers();
+          finishAnimation();
+          return;
+        }
+        introVideo.play().then(() => {
+          if (introVideo.readyState >= 2 && !introVideo.paused) markPlaying();
+        }).catch(handleVideoError);
+      };
+
+      introVideo.addEventListener('playing', markPlaying, { once: true });
+      introVideo.addEventListener('ended', () => {
+        clearVideoTimers();
         finishAnimation();
-      } else {
-        introVideo.addEventListener('ended', finishAnimation, { once: true });
-        introVideo.addEventListener('error', handleVideoError, { once: true });
-        introVideo.play().catch(handleVideoError);
-        window.setTimeout(finishAnimation, animationDuration + 1500);
+      }, { once: true });
+      introVideo.addEventListener('error', handleVideoError, { once: true });
+
+      if (introVideo.preload !== 'auto') {
+        introVideo.preload = 'auto';
+        if (introVideo.readyState === 0) introVideo.load();
       }
+
+      if (introVideo.readyState >= 3) {
+        startVideoPlayback();
+      } else {
+        introVideo.addEventListener('canplaythrough', startVideoPlayback, { once: true });
+        introVideo.addEventListener('canplay', startVideoPlayback, { once: true });
+      }
+
+      // If buffering takes too long on slow links, fall back cleanly to the static vector intro instead of stalling on a solid screen.
+      bufferGuardTimer = window.setTimeout(() => {
+        if (!playbackStarted) {
+          if (introVideo.readyState >= 2) {
+            startVideoPlayback();
+          } else {
+            handleVideoError();
+          }
+        }
+      }, 1100);
     } else {
       if (introVideo instanceof HTMLVideoElement) introVideo.pause();
       window.setTimeout(finishAnimation, animationDuration);
@@ -289,24 +361,40 @@ document.addEventListener('DOMContentLoaded', () => {
   if (heroParallaxElements.length > 0 && !prefersReducedMotion) {
     let heroFrame = 0;
 
-    const updateHeroParallax = () => {
+    const updateHeroParallax = (instant = false) => {
       heroFrame = 0;
       const offset = Math.min(window.scrollY, 760) * -0.035;
 
       heroParallaxElements.forEach((element) => {
+        if (instant && element instanceof HTMLElement) {
+          element.style.transition = 'none';
+          element.style.setProperty('--hero-parallax-y', `${offset.toFixed(2)}px`);
+          void element.offsetWidth;
+          element.style.transition = '';
+          return;
+        }
         element.style.setProperty('--hero-parallax-y', `${offset.toFixed(2)}px`);
       });
     };
 
     const requestHeroParallax = () => {
       if (!heroFrame) {
-        heroFrame = window.requestAnimationFrame(updateHeroParallax);
+        heroFrame = window.requestAnimationFrame(() => updateHeroParallax(false));
       }
     };
 
-    updateHeroParallax();
+    updateHeroParallax(true);
     window.addEventListener('scroll', requestHeroParallax, { passive: true });
   }
+
+  // Enable smooth anchor scrolling only after initial scroll restoration finishes so reload never glides/jumps.
+  const enableSmoothScroll = () => {
+    window.requestAnimationFrame(() => {
+      if (!prefersReducedMotion) document.documentElement.classList.add('scroll-smooth');
+    });
+  };
+  if (document.readyState === 'complete') enableSmoothScroll();
+  else window.addEventListener('load', enableSmoothScroll, { once: true });
 
   const readingProgressBars = document.querySelectorAll('[data-reading-progress]');
 

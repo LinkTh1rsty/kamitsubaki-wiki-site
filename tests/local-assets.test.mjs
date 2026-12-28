@@ -22,14 +22,16 @@ test('localized typography is bundled locally for every language', async () => {
   for (const sheet of ['fonts-zh.css', 'fonts-zh-hant.css', 'fonts-ja.css']) {
     assert.ok(layout.includes(sheet), `BaseLayout loads ${sheet}`);
   }
-  for (const family of ['montserrat', 'noto-sans-sc', 'noto-serif-sc', 'noto-sans-tc', 'noto-serif-tc', 'noto-sans-jp', 'noto-serif-jp']) {
+  // Body copy uses fast native CJK sans stacks paired with local Montserrat; display serif remains locally bundled and non-blocking.
+  for (const family of ['montserrat', 'noto-serif-sc', 'noto-serif-tc', 'noto-serif-jp']) {
     assert.match(fontBundle, new RegExp(`@import "@fontsource-variable/${family}"`));
   }
   assert.doesNotMatch(layout, /fonts\.googleapis\.com|fonts\.gstatic\.com/);
-  assert.match(stylesheet, /:lang\(zh\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Noto Sans SC Variable"/);
-  assert.match(stylesheet, /:lang\(zh-Hant\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Noto Sans TC Variable"/);
+  assert.match(layout, /href=\{fontZhUrl\}\s+media="print"/);
+  assert.match(stylesheet, /:lang\(zh\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"PingFang SC"/);
+  assert.match(stylesheet, /:lang\(zh-Hant\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"PingFang TC"/);
   assert.match(stylesheet, /html:lang\(zh-Hant-TW\),\s*\nhtml:lang\(zh-Hant-HK\)/);
-  assert.match(stylesheet, /:lang\(ja\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Noto Sans JP Variable"/);
+  assert.match(stylesheet, /:lang\(ja\)\s*\{\s*--font-sans:\s*"Montserrat Variable",\s*"Hiragino Kaku Gothic ProN"/);
   assert.match(stylesheet, /font-synthesis:\s*none/);
   assert.match(stylesheet, /b,\s*\nstrong\s*\{\s*\n\s*font-weight:\s*600/);
 });

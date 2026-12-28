@@ -20,11 +20,34 @@ test('support hero offers three recommended plans plus a custom amount for every
  assert.match(hero,/support-plan--custom/);
 });
 
-test('support profile page follows site tokens instead of a private palette',()=>{
- const page=read('src/pages/support/profile.astro'),style=page.slice(page.indexOf('<style>'));
- assert.doesNotMatch(style,/#(?!d9534f)[0-9a-f]{3,8}\b/i);
- assert.doesNotMatch(style,/system-ui/);
+test('support profile page follows Observatory design system tokens and privacy guardrails',()=>{
+ const page=read('src/pages/support/profile.astro');
+ const style=read('src/styles/supporterProfile.css');
+ const script=read('src/scripts/supporterProfile.ts');
+ assert.match(page,/meta name="robots" content="noindex,nofollow"/,'keeps private link out of search indexes');
+ assert.match(page,/meta name="referrer" content="no-referrer"/,'prevents token leakage via Referer');
+ assert.match(page,/fonts-zh\.css\?url/,'loads Chinese webfont family');
+ assert.match(page,/main-logo-dark\.svg/,'uses official Observatory brand mark');
+ assert.match(page,/data-ui-kit/,'mounts shared UI kit scope');
  assert.match(page,/kamitsubaki-theme/,'respects the saved site theme');
+ assert.match(page,/kamitsubaki-interface-accent/,'respects the saved site accent');
+ assert.match(style,/--obs-border/,'uses Observatory border token');
+ assert.match(style,/--obs-card-shadow/,'uses Observatory elevation token');
+ assert.match(style,/prefers-reduced-motion:\s*reduce/,'honors reduced motion preference');
+ assert.doesNotMatch(style,/#(?!030303\b)[0-9a-f]{3,8}\b/i,'avoids hardcoded private hex palette');
+ assert.doesNotMatch(style,/system-ui/);
+ assert.doesNotMatch(script,/window\.(?:confirm|alert|prompt)\(/,'avoids native blocking browser dialogs');
+});
+
+test('notification & unsubscribe styles use Observatory tokens instead of undefined legacy variables',()=>{
+ const notifCss=read('src/styles/siteNotifications.css');
+ const qrCss=read('src/styles/supportQr.css');
+ assert.match(notifCss,/--obs-shell-bg/,'notification popover uses Observatory shell surface');
+ assert.match(notifCss,/--obs-border/,'notification components use Observatory borders');
+ assert.doesNotMatch(notifCss,/var\(--(?:surface|bg|ink|line|accent|muted)\b/,'no undefined legacy variables');
+ assert.doesNotMatch(notifCss,/#2563eb|#111827|#6b7280/i,'no hardcoded legacy blue/slate fallbacks');
+ assert.match(qrCss,/--obs-border-strong/,'QR frame aligns with Observatory border token');
+ assert.doesNotMatch(qrCss,/#e2e5ea/i,'no hardcoded legacy gray border on QR frame');
 });
 
 test('support page hides the redundant floating support button',()=>{

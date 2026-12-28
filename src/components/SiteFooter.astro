@@ -24,14 +24,19 @@ type FooterContent = {
 const { footer } = Astro.props as { footer: FooterContent };
 const footerLogoAlt = getLocalizedSiteName(Astro.params.locale);
 const locale = Astro.params.locale ?? defaultLocale;
-const supportHref = `/${locale}/support/`;
-const docsHref = `/${locale}/docs/`;
-const docsLabel = 'DOCUMENTS';
-const footerLinks = [
-  ...footer.links.filter((link) => ![supportHref,docsHref].map(value=>value.replace(/\/$/,'')).includes(link.href.replace(/\/$/,''))),
-  { label: docsLabel, href: docsHref },
-  { label: 'SUPPORT', href: supportHref },
+const repoLink = footer.links.find((link) => /^https?:\/\//i.test(link.href)) ?? {
+  label: 'REPOSITORY',
+  href: 'https://github.com/LinkTh1rsty/kamitsubaki-wiki-site',
+};
+const footerLinks: FooterLink[] = [
+  { label: 'ABOUT', href: `/${locale}/about/` },
+  { label: 'CONTRIBUTE', href: `/${locale}/contribute/` },
+  { label: 'CONTACT', href: `/${locale}/contact/` },
+  { label: 'DOCUMENTS', href: `/${locale}/docs/` },
+  { label: 'SUPPORT', href: `/${locale}/support/` },
+  { label: repoLink.label || 'REPOSITORY', href: repoLink.href },
 ];
+const licenseDetailsHref = `/${locale}/license/`;
 ---
 
 <footer class="site-footer relative mt-14 overflow-hidden border-t border-[rgb(var(--theme-fg-rgb)/0.1)] py-14 text-center ui-crosshair tl tr sm:mt-20 sm:py-20">
@@ -41,11 +46,19 @@ const footerLinks = [
     </p>
 
     <div class="site-footer__nav mb-10 flex flex-wrap justify-center gap-x-7 gap-y-4 text-[11px] font-light tracking-kamidest text-[rgb(var(--theme-fg-rgb)/0.56)] sm:mb-14 sm:gap-12">
-      {footerLinks.map((link) => (
-        <a href={link.href} class="relative transition-colors hover:text-[var(--theme-fg)] after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-[var(--theme-fg)] after:transition-transform hover:after:scale-x-100">
-          {link.label}
-        </a>
-      ))}
+      {footerLinks.map((link) => {
+        const isExt = /^https?:\/\//i.test(link.href);
+        return (
+          <a
+            href={link.href}
+            target={isExt ? '_blank' : undefined}
+            rel={isExt ? 'noopener noreferrer' : undefined}
+            class="relative transition-colors hover:text-[var(--theme-fg)] after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-[var(--theme-fg)] after:transition-transform hover:after:scale-x-100"
+          >
+            {link.label}
+          </a>
+        );
+      })}
     </div>
 
     <div class="mb-8 h-10 w-px bg-[rgb(var(--theme-fg-rgb)/0.14)] sm:mb-12 sm:h-12"></div>
@@ -61,7 +74,7 @@ const footerLinks = [
       <p>{footer.license.notice}</p>
       <p class="mt-1 text-[rgb(var(--theme-fg-rgb)/0.46)]">{footer.license.mediaNotice}</p>
       <p class="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-mono text-[11px] uppercase tracking-[0.14em]">
-        <a href={footer.license.detailsHref} class="transition-colors hover:text-[var(--theme-fg)]">
+        <a href={licenseDetailsHref} class="transition-colors hover:text-[var(--theme-fg)]">
           {footer.license.detailsLabel}
         </a>
         <span aria-hidden="true" class="text-[rgb(var(--theme-fg-rgb)/0.22)]">/</span>

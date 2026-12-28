@@ -279,9 +279,10 @@ export async function mount(options = {}) {
     throw new MapControllerError(MAP_ERROR_CODES.MAP_UNAVAILABLE, 'AMap map instance was not created.', { provider: id, reason: 'mount_failed' });
   }
 
-  on('move', notifyView);
-  on('drag', notifyView);
-  on('zoom', notifyView);
+  // AMap 2.0 has no move/drag/zoom events; these are its continuous ones.
+  on('mapmove', notifyView);
+  on('dragging', notifyView);
+  on('zoomchange', notifyView);
   on('moveend', notifyView);
   on('zoomend', notifyView);
   on('resize', notifyView);
