@@ -46,6 +46,21 @@ test('requests for the supported SDK endpoints use the matching server binding',
   }
 });
 
+test('JSONP replies stay executable under nosniff whatever type the provider sends', async () => {
+  const reply = async (query, type) => {
+    const request = new Request(`${origin}/_AMapService/v3/log/init?key=public-map-key${query}`, {
+      headers: { 'sec-fetch-site': 'same-origin' },
+    });
+    const response = await handleAmapService(request, env, async () => new Response('body', { headers: { 'content-type': type } }));
+    assert.equal(response.headers.get('x-content-type-options'), 'nosniff');
+    return response.headers.get('content-type');
+  };
+  assert.match(await reply('&callback=jsonp_1_', 'application/octet-stream'), /^application\/javascript/);
+  assert.match(await reply('&callback=jsonp_1_', 'application/json'), /^application\/javascript/);
+  assert.equal(await reply('', 'application/json'), 'application/json');
+  assert.equal(await reply('&callback=alert(1)//', 'application/json'), 'application/json');
+});
+
 test('a map provider redirect is rejected without returning the location', async () => {
   const request = new Request(`${origin}/_AMapService/v3/log/init?key=public-map-key`, {
     headers: { 'sec-fetch-site': 'same-origin' },

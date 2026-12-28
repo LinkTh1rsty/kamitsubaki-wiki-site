@@ -19,6 +19,9 @@ import { seedInitialCommunityGroups } from '../src/lib/communityGroups/initialGr
 import { decodeGeohashCenter, encodeGeohash } from '../src/lib/nearby/geohash.mjs';
 
 const root = resolve(import.meta.dirname, '..');
+// Map proxy bindings (AMAP_*) live in the untracked .env.local; variables already set in the shell win.
+const localEnv = join(root, '.env.local');
+if (existsSync(localEnv)) process.loadEnvFile(localEnv);
 const args = new Set(process.argv.slice(2));
 const port = Number(process.env.NEARBY_DEV_PORT || 8788);
 const host = process.env.NEARBY_DEV_HOST || '127.0.0.1';

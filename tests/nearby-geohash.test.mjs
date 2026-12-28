@@ -71,6 +71,28 @@ test('radius candidate prefixes use bounded geohash precision', () => {
   for (const prefix of prefixes) assert.ok(isGeohash(prefix, 5));
 });
 
+test('candidate prefixes cover the whole radius and stay within the query parameter limit', () => {
+  for (const latitude of [0, 31.2304, -45, 65, 78.2]) {
+    for (const longitude of [121.4737, 179.99, -179.99]) {
+      for (const radius of [100, 500, 1000, 10000, 40000]) {
+        const prefixes = candidatePrefixes(latitude, longitude, radius);
+        assert.equal(new Set(prefixes).size, prefixes.length);
+        assert.ok(prefixes.length <= 80);
+        for (let step = 0; step < 72; step += 1) {
+          const angle = (step / 72) * 2 * Math.PI;
+          const lat = latitude + latitudeDeltaForMeters(radius * 0.98) * Math.cos(angle);
+          const lng = longitude + longitudeDeltaForMeters(latitude, radius * 0.98) * Math.sin(angle);
+          const point = { lat, lng: lng > 180 ? lng - 360 : lng < -180 ? lng + 360 : lng };
+          if (haversineMeters({ lat: latitude, lng: longitude }, point) > radius) continue;
+          const prefix = encodeGeohash(point.lat, point.lng, prefixLengthForRadius(radius));
+          assert.ok(prefixes.includes(prefix), `${latitude},${longitude} radius ${radius} step ${step}`);
+        }
+      }
+    }
+  }
+  assert.ok(candidatePrefixes(89.9, 0, 40000).length <= 80);
+});
+
 test('haversine is symmetric and zero at the same point', () => {
   const a = { lat: 31.2304, lng: 121.4737 };
   const b = { lat: 31.2314, lng: 121.4747 };
@@ -97,6 +119,10 @@ test('distance labels never imply sub-cell precision', () => {
     assert.doesNotMatch(zero, /\b(?:0|3)\s*(?:m|米|メートル)\b/);
     assert.match(formatDistance(320, locale), /(?:320|300|340|350)/);
     assert.match(formatDistance(1234, locale), /1[.,]2|1200/);
+  }
+  for (const locale of ['zh-tw', 'zh-hk', 'ja']) {
+    assert.match(formatDistance(320, locale), /^約/);
+    assert.match(formatDistance(1234, locale), /^約/);
   }
 });
 

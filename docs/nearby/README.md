@@ -254,7 +254,7 @@ NEARBY_DEV_SERVER=1 pnpm dev --host 127.0.0.1 --port 4321
 
 Windows PowerShell 用 `$env:NEARBY_DEV_SERVER='1'; pnpm dev --host 127.0.0.1 --port 4321`。浏览器打开 `http://127.0.0.1:4321/zh/nearby/`。本地开发服务默认把地区提示设为 `CN`（`NEARBY_DEV_REGION` 可改为 `US` 等），用于在无 Cloudflare 边缘信息时验证高德/Google 顺序；生产地区来自 `request.cf.country`。
 
-- `NEARBY_DEV_SERVER=1` 让 Astro dev 把 `/api/nearby/*` 和 `/_AMapService/*` 代理到本地接口（默认 `http://127.0.0.1:8788`，`NEARBY_DEV_API` 可覆盖）。本地测试高德时，在启动 `nearby:dev` 的进程中提供 `AMAP_JS_KEY` 与 `AMAP_SECURITY_CODE`。Astro 构建只需要浏览器端 `PUBLIC_AMAP_KEY`。
+- `NEARBY_DEV_SERVER=1` 让 Astro dev 把 `/api/nearby/*` 和 `/_AMapService/*` 代理到本地接口（默认 `http://127.0.0.1:8788`，`NEARBY_DEV_API` 可覆盖）。本地测试高德时，把 `AMAP_JS_KEY` 与 `AMAP_SECURITY_CODE` 写进 `.env.local`，`nearby:dev` 启动时会读取；终端里已设置的同名变量优先。Astro 构建只需要浏览器端 `PUBLIC_AMAP_KEY`。
 - 本地开发服务使用 Node 内置 `node:sqlite`（需要 Node 22+），默认数据库为 `.local/nearby-dev.sqlite`（`NEARBY_DEV_DATABASE` 可覆盖），服务默认监听 `127.0.0.1:8788`（`NEARBY_DEV_HOST`/`NEARBY_DEV_PORT` 可覆盖）；接口响应带 `development: true`，页面显示 **DEV** 徽标。
 - 演示数据：`--seed` 写入 `dev-self`、`dev-a`…`dev-f` 共 7 个带 `dev-` 前缀的演示用户（默认围绕上海坐标 31.2304,121.4737，可用 `NEARBY_SEED_LAT`/`NEARBY_SEED_LNG` 覆盖），覆盖在线/离线、同单元聚合、范围外等场景；只用于本机验收，**不能作为生产数据来源**，也不要把本地 SQLite 文件或种子数据提交到仓库。
 - 本地演示身份：dev server 启动时设置 `NEARBY_DEV_AUTH=true` 与 `NEARBY_DEV_ORIGINS`（4321/4322 回环地址），默认身份为 `dev-self`，可用 `NEARBY_DEV_USER` 或 `nearby_dev_user` cookie 切换演示账号（仅回环地址生效）；生产环境必须不设置 `NEARBY_DEV_AUTH`，生产代码路径不 seed、不返回演示数据。
