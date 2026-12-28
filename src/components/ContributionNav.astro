@@ -6,7 +6,7 @@ const copy=editorCopy(locale);
 const items=[['',resolveLocaleCopy({zh:'贡献中心',en:'Contribution hub',ja:'貢献センター'},locale)],['edit',copy.guide],['editor',copy.title],['syntax',copy.syntax],['format',copy.format],['files',resolveLocaleCopy({zh:'图片与文件',en:'Images and files',ja:'画像とファイル'},locale)]];
 ---
 <nav class="contribution-nav" aria-label={copy.guide}>
-  {items.map(([path,label])=><a href={path==='editor' ? `/${locale}/contribute/editor/` : path==='edit' ? `/${locale}/contribute/edit/` : path==='syntax'||path==='format' ? `/${locale}/docs/contribute/${path}/` : `/${locale}/contribute/${path ? '#'+path : ''}`} aria-current={current===path?'page':undefined}>{label}</a>)}
+  {items.map(([path,label])=><a href={path==='editor' ? `/${locale}/contribute/editor/` : path==='edit' ? `/${locale}/contribute/edit/` : path==='files' ? `/${locale}/docs/contribute/gallery/` : path==='syntax'||path==='format' ? `/${locale}/docs/contribute/${path}/` : `/${locale}/contribute/`} aria-current={current===path?'page':undefined}>{label}</a>)}
 </nav>
 <style>
  .contribution-nav { display:flex; flex-wrap:wrap; gap:8px 24px; padding:0 0 16px; margin-bottom:12px; border-bottom:1px solid var(--ui-line); }

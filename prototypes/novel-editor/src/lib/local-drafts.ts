@@ -21,8 +21,39 @@ export function listLocalDrafts(): LocalDraft[] {
   }
   return drafts.sort((a, b) => b.savedAt - a.savedAt);
 }
+export function isDraftModified(draft: Partial<LocalDraft> | null | undefined): boolean {
+  if (!draft || typeof draft.source !== 'string') return false;
+  if (draft.pendingSource || draft.pendingNode || draft.create || draft.article || draft.resolution) return true;
+  if (Array.isArray(draft.attachments) && draft.attachments.length > 0) return true;
+  if (typeof draft.baseSource === 'string') return draft.source !== draft.baseSource;
+  return true;
+}
+function evictUnmodifiedDrafts(excludeKey: string): boolean {
+  const candidates = listLocalDrafts()
+    .filter(item => item.key !== excludeKey && !isDraftModified(item))
+    .sort((a, b) => a.savedAt - b.savedAt);
+  if (!candidates.length) return false;
+  for (const item of candidates) {
+    try { localStorage.removeItem(prefix + encodeURIComponent(item.key)); } catch { return false; }
+  }
+  return true;
+}
 export function saveLocalDraft(draft: LocalDraft) {
-  localStorage.setItem(prefix + encodeURIComponent(draft.key), JSON.stringify(draft));
+  // Avoid storing duplicate baseSource copies when the local source still matches original.
+  const payload = draft.baseSource !== undefined && draft.source === draft.baseSource
+    ? { ...draft, baseSource: undefined }
+    : draft;
+  const serialized = JSON.stringify(payload);
+  const storageKey = prefix + encodeURIComponent(draft.key);
+  try {
+    localStorage.setItem(storageKey, serialized);
+  } catch (error: any) {
+    if (evictUnmodifiedDrafts(draft.key)) {
+      localStorage.setItem(storageKey, serialized);
+    } else {
+      throw error;
+    }
+  }
   localStorage.setItem(activeKey, JSON.stringify(draft.key));
 }
 

@@ -9,9 +9,16 @@ const localizedDocs = [
   'docs/manuals/contribute/format/zh.md',
   'docs/manuals/contribute/format/en.md',
   'docs/manuals/contribute/format/ja.md',
-  'docs/architecture.md',
-  'docs/architecture.en.md',
-  'docs/architecture.ja.md',
+  'docs/manuals/develop/architecture/zh.md',
+  'docs/manuals/develop/architecture/en.md',
+  'docs/manuals/develop/architecture/ja.md',
+];
+
+const repowikiChapters = [
+  'architecture-overview',
+  'content-model-and-registry',
+  'search-and-index-shards',
+  'build-and-quality-toolchain',
 ];
 
 async function fileExists(path) {
@@ -29,15 +36,24 @@ test('documentation exists in Chinese, English, and Japanese', async () => {
   }
 });
 
+test('repowiki chapters exist in Chinese, English, and Japanese', async () => {
+  for (const chapter of repowikiChapters) {
+    for (const locale of ['zh', 'en', 'ja']) {
+      const docPath = `docs/manuals/repowiki/${chapter}/${locale}.md`;
+      assert.equal(await fileExists(docPath), true, `${docPath} should exist`);
+    }
+  }
+});
+
 test('readme files link to documentation in their own language', async () => {
   const zh = await readFile(new URL('../README.md', import.meta.url), 'utf8');
   const en = await readFile(new URL('../README.en.md', import.meta.url), 'utf8');
   const ja = await readFile(new URL('../README.ja.md', import.meta.url), 'utf8');
 
   assert.match(zh, /\(docs\/manuals\/contribute\/start\/zh\.md\)/);
-  assert.match(zh, /\(docs\/architecture\.md\)/);
+  assert.match(zh, /\(docs\/manuals\/develop\/architecture\/zh\.md\)/);
   assert.match(en, /\(docs\/manuals\/contribute\/start\/en\.md\)/);
-  assert.match(en, /\(docs\/architecture\.en\.md\)/);
+  assert.match(en, /\(docs\/manuals\/develop\/architecture\/en\.md\)/);
   assert.match(ja, /\(docs\/manuals\/contribute\/start\/ja\.md\)/);
-  assert.match(ja, /\(docs\/architecture\.ja\.md\)/);
+  assert.match(ja, /\(docs\/manuals\/develop\/architecture\/ja\.md\)/);
 });

@@ -13,7 +13,7 @@ const copy=resolveLocaleCopy({
   en:{title:'Page not found',intro:'The address may be incorrect or the record may have moved. Search for it or browse the archive.',search:'Search the site',home:'Go home',explore:'Browse the archive',docs:'Read the guides',game:'Open Memory Corridor',gameHint:'The game is here when you want a break.'}
 },locale);
 ---
-<WorkspaceLayout locale={locale} title={`404 / ${copy.title}`} intro={copy.intro} path="/404/" eyebrow="PAGE NOT FOUND" backHref={`/${locale}/`} backLabel={copy.home} noindex>
+<WorkspaceLayout locale={locale} title={`404 / ${copy.title}`} intro={copy.intro} path="/404/" eyebrow="PAGE NOT FOUND" backHref={`/${locale}/`} backLabel={copy.home} width="wide" noindex>
   <section class="not-found-recovery" aria-label={copy.title}>
     <WorkspaceButton type="button" class="not-found-search" data-search-open>{copy.search} <span aria-hidden="true"><Icon name="arrow-up-right" /></span></WorkspaceButton>
     <div class="not-found-destinations">
@@ -26,7 +26,8 @@ const copy=resolveLocaleCopy({
 </WorkspaceLayout>
 <style>
 .not-found-recovery{max-width:760px;padding-block:clamp(1rem,4vw,3rem)}
-.not-found-search{--workspace-control-height:64px;--workspace-control-background:var(--theme-panel-solid);--workspace-control-padding:0 20px;--workspace-control-font:500 17px/1.4 var(--font-sans);display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid var(--ui-line);cursor:pointer}
+.not-found-search{--workspace-control-height:56px;--workspace-control-background:var(--obs-surface-1,var(--theme-panel-solid));--workspace-control-padding:0 20px;--workspace-control-font:500 16px/1.4 var(--font-sans);display:flex;align-items:center;justify-content:space-between;width:100%;border:1px solid var(--obs-border-strong,var(--ui-line));border-radius:var(--obs-radius-card,12px);cursor:pointer}
 .not-found-search:hover{border-color:var(--theme-accent-color)}.not-found-search:focus-visible{outline:2px solid var(--ui-accent-color);outline-offset:3px}
-.not-found-extra{margin:34px 0 0;color:rgb(var(--theme-fg-rgb)/.6);font-size:13px;line-height:1.8}.not-found-extra a{color:var(--theme-fg);margin-left:.4em;text-underline-offset:4px}
+.not-found-destinations{display:grid;gap:10px;margin-top:16px}
+.not-found-extra{margin:28px 0 0;color:rgb(var(--theme-fg-rgb)/.6);font-size:13px;line-height:1.8}.not-found-extra a{color:var(--theme-fg);margin-left:.4em;text-underline-offset:4px}
 </style>

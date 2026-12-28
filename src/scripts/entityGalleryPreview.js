@@ -13,6 +13,16 @@ export function initEntityGalleryPreviews(){
     for(const [index,item] of items.entries()){const button=document.createElement('button'),image=new Image();button.type='button';button.setAttribute('aria-label',item.title||copy.title);applyGalleryPreview(image,item,{api:root.dataset.api,imageOrigin:root.dataset.imageOrigin,sizes:'(max-width:750px) 28vw, 110px'});image.alt=item.title||copy.title;image.loading='lazy';button.append(image);button.onclick=()=>imageViewer().open(view,index,button,{photoFirst:true});images.append(button);}root.hidden=false;
    }catch{/* The article remains fully readable when the gallery API is unavailable. */}
   };
-  void load();
+  if ('IntersectionObserver' in window) {
+   const io = new IntersectionObserver((entries) => {
+    if (entries.some((e) => e.isIntersecting)) {
+     io.disconnect();
+     void load();
+    }
+   }, { rootMargin: '320px' });
+   io.observe(root);
+  } else {
+   void load();
+  }
  }
 }

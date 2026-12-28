@@ -288,3 +288,27 @@ test('pending deletion detail never offers synchronization retry',async()=>{
  const q=await setup(async({path,invoke})=>path.startsWith('/api/account/contributions?')?Response.json({items:[{id:'deleting',type:'entry',kind:'entry',title:'Deleting',state:'review',phase:'deleting'}],nextOffset:null}):path.startsWith('/api/editor/submissions/deleting')?Response.json({id:'deleting',title:'Deleting',status:'open',sync:'pending',deleteAfterClose:true,version:1}):invoke());
  try{q.w.history.replaceState(null,'','?record=deleting&recordType=entry');q.start();await until(()=>q.w.document.querySelector('#creator-detail-title')?.textContent==='Deleting');assert.ok(!q.w.document.querySelector('[data-detail-footer]').textContent.includes(q.copy.retrySync));}finally{await q.close();}
 });
+
+test('Novel Editor local drafts appear in Creator Center and community_group rows link cleanly without delete buttons',async()=>{
+ const q=await setup(async({path,invoke})=>path.startsWith('/api/account/contributions?')?Response.json({items:[{id:'grp-1',type:'community_group',kind:'community_group',title:'上海神椿同好群',state:'review',phase:'pending_review',updated_at:'2026-12-20'}],nextOffset:null}):invoke());
+ try{
+  const prefix='kamitsubaki-wiki-novel:v1:bob:entry:';
+  q.w.localStorage.setItem(prefix+'tobia',JSON.stringify({key:'tobia',path:'src/content/people/unlisted/tobia/zh.md',source:'# Tobia',title:'Tobia 词条草稿',locale:'zh',savedAt:Date.now()}));
+  q.w.localStorage.setItem(prefix+'active-document',JSON.stringify('tobia'));
+  q.start();
+  await until(()=>q.w.document.querySelector('.creator-local-row')&&q.w.document.querySelector('.creator-record'));
+  // Novel Editor local draft is shown and deleting it also clears active-document
+  const localRow=q.w.document.querySelector('.creator-local-row');
+  assert.ok(localRow.textContent.includes('Tobia 词条草稿'));
+  localRow.querySelector('.creator-delete-draft').click();
+  await until(()=>q.w.document.querySelector('[data-confirm-dialog]'));
+  q.w.document.querySelector('.creator-delete-confirm').click();
+  await until(()=>!q.w.document.querySelector('.creator-local-row'));
+  assert.equal(q.w.localStorage.getItem(prefix+'tobia'),null);
+  assert.equal(q.w.localStorage.getItem(prefix+'active-document'),null);
+  // community_group card never renders broken gallery-batch delete button and links to ?kind=groups&id=
+  const card=q.w.document.querySelector('.creator-record');
+  assert.equal(card.querySelector('.creator-delete-draft'),null);
+  assert.ok([...card.querySelectorAll('a')].some(a=>a.href.includes('/contribute/review/?kind=groups&id=grp-1')));
+ }finally{await q.close();}
+});

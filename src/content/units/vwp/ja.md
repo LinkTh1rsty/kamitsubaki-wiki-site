@@ -51,6 +51,12 @@ lifecycle:
   activity: "active"
   startedAt: "2021-03-13"
 summary: "五人の「デジタル魔女」で構成されたバーチャルアーティストグループ。力強いボーカル駆動の音楽と跨メディア叙事で神椿の中心に位置する。"
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "萌娘百科「V.W.P」記事の執筆・編集者"
+  sourceTitle: "V.W.P"
+  sourceUrl: "https://mzh.moegirl.org.cn/V.W.P"
+  modifications: "V.G.P. の2回の配信記録を日本語に翻訳・翻案しました。"
 ---
 ## 概要
 
@@ -99,11 +105,11 @@ V.W.P は五人合唱の形で複数のアニメ主題歌を担い、主流の�
 
 - **2021年3月13日**：花譜 2nd ONE-MAN LIVE「不可解弐Q2」にて電撃結成。
 - **2021年**：V.W.P 正式結成、系譜曲シリーズを発表。
-- **2023年3月**：1st ONE-MAN LIVE「現象」開催。
-- **2024年1月**：2nd ONE-MAN LIVE「現象Ⅱ」を代々木第一体育館で開催（神椿代々木決戦二〇二四）。同年、1st Album『[運命](/ja/albums/vwp/fate)』をリリース。
+- **2022年4月16日**：1st ONE-MAN LIVE「現象」開催。
+- **2024年1月13日**：2nd ONE-MAN LIVE「現象Ⅱ」を代々木第一体育館で開催（神椿代々木決戦二〇二四）。同年、1st Album『[運命](/ja/albums/vwp/fate)』をリリース。
 - **2024年3月27日**：2nd Album『[覚醒](/ja/albums/vwp/awakening)』をリリース。
-- **2024年11月**：KAMITSUBAKI WARS 2024の集大成として「神椿幕張戦線：V.W.P 2nd ONE-MAN LIVE 現象II（再）-魔女拡成-」を開催。
-- **2025年1月**：SINKA LIVE SERIES EP.Ⅵ V.W.P 3rd ONE-MAN LIVE「現象III-神椿市探訪中-」を開催。
+- **2024年11月2日**：KAMITSUBAKI WARS 2024の集大成として「神椿幕張戦線：V.W.P 2nd ONE-MAN LIVE 現象II（再）-魔女拡成-」を開催。
+- **2025年3月27日**：SINKA LIVE SERIES EP.Ⅵ V.W.P 3rd ONE-MAN LIVE「現象III-神椿市探訪中-」を開催。
 - **2026年1月**：3rd Album『[反転](/ja/albums/vwp/inversion)』をリリース。
 - **2026年2月28日**：4th ONE-MAN LIVE「現象IV-反転運命-」をぴあアリーナMMで開催。グループ史上最大規模の熱狂を生み出し、バーチャルアーティストとしての活躍の幅を広げる。
 - **2026年3月31日**：メンバー全員が表現の地力を高めるための「INTERVAL」充電期間に突入。各自活動を研ぎ澄ませ、「魔女再誕」の時を目指して再集結予定。
@@ -315,6 +321,8 @@ V.W.P の公式企画には、広く語り継がれる「騙し」の歴史が�
 
 - **2021 年 4 月 1 日**：公式が V.W.P. を **V.G.P.** に改名すると発表し、その夜メンバーが『スプラトゥーン』の合同配信を実施。配信後に V.G.P. の解散が告げられ、V.W.P. に戻った；
 - **2022 年 5 月 2 日**：V.G.P. が「復讐」に現れ、メンバーが『PICO PARK』を一緒に遊び、配信後に再び解散した。
+
+V.G.P. の2回の配信については、こちらの記事を翻訳・翻案しました。 [萌娘百科「V.W.P」記事の執筆・編集者](https://mzh.moegirl.org.cn/V.W.P) ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/))。
 
 > **文化的意味**：この一連の企画は、「魔女集会」の厳かな叙事と、軽妙なメンバー同士のやり取りを並置するもので、神椿のファン文化でもっとも好まれる定番のネタの一つとなった。組合の像に「聖なる合唱体」以外の、日常的な人間味の層を加えている。
 

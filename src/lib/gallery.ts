@@ -66,7 +66,7 @@ export async function initGallery(){
      const heading=$<HTMLElement>('[data-gallery-section-title]');heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});
     });
    };
-   const all=newButton('',()=>choose(null),'gallery-role-card gallery-role-card--all');all.dataset.role='';all.append(text('strong',copy.allRoles),text('small',view==='sets'?copy.viewSets:copy.photos));target.append(all);
+   const all=newButton('',()=>choose(null),'gallery-role-card gallery-role-card--all');all.dataset.role='';const allInner=document.createElement('div');allInner.append(text('span','ALL ARCHIVE','gallery-role-kicker'),text('strong',copy.allRoles),text('small',view==='sets'?copy.viewSets:copy.photos));all.append(allInner);target.append(all);
    const available=ready?galleryRoleRows(view,archiveFacets.entityCounts||[],facets):characters.map(role=>({id:role.id,count:0,coverUrl:role.image||undefined}));
    for(const [index,row] of sortGalleryRoles(available,characterName,locale).entries()){
     const role=characters.find(value=>value.id===row.id),name=characterName(row.id);
@@ -156,9 +156,13 @@ export async function initGallery(){
  function photoCard(photo:GalleryImage){
   const card=newButton('',()=>{if(selecting&&mode()==='photos'){selected.has(photo.id)?selected.delete(photo.id):selected.add(photo.id);card.setAttribute('aria-pressed',String(selected.has(photo.id)));updateSelection();return;}overviewScroll=window.scrollY;setUrl({photo:photo.id,set:null});void showPhoto(photo.id,card);},'gallery-photo-card');
   card.dataset.photoId=photo.id;card.setAttribute('aria-pressed',String(selected.has(photo.id)));const image=document.createElement('img');preview(image,photo);image.alt='';image.loading='lazy';image.decoding='async';
-  const caption=text('span','','gallery-photo-caption'),info=presentation(photo),meta=text('span','','gallery-photo-meta');
-  meta.append(text('span',info.subject),text('span',info.type));caption.append(meta,text('strong',info.title||copy.unknownPhoto));
-  if(photo.author&&!/未署名|未明确|unknown/i.test(photo.author))caption.append(text('small',photo.author,'gallery-photo-author'));
+  const caption=text('span','','gallery-photo-caption'),info=presentation(photo);
+  const head=text('span','','gallery-photo-head');
+  head.append(text('strong',info.title||copy.unknownPhoto),text('span',info.type,'gallery-photo-type'));
+  const subParts=[info.subject];
+  if(photo.author&&!/未署名|未明确|unknown/i.test(photo.author))subParts.push(photo.author);
+  const sub=text('span',subParts.filter(Boolean).join(' · '),'gallery-photo-sub');
+  caption.append(head,sub);
   const frame=text('span','','gallery-photo-frame');frame.append(image);card.setAttribute('aria-label',info.fullTitle||copy.unknownPhoto);card.append(frame,caption);return card;
  }
  function renderPhotos(appendFrom=0){
@@ -329,7 +333,7 @@ export async function initGallery(){
   const firstPage=route();
   const current=()=>generation===initialization;
   const refresh=()=>{catalogVersion++;renderRoles();renderForms();$('[data-gallery-types]').removeAttribute('data-rendered');renderTypes();updateFilterLabel();
-   for(const card of root!.querySelectorAll<HTMLElement>('.gallery-photo-card')){const photo=photos.find(photo=>photo.id===card.dataset.photoId);if(!photo)continue;const info=presentation(photo);card.setAttribute('aria-label',info.fullTitle||copy.unknownPhoto);card.querySelector('.gallery-photo-caption strong')!.textContent=info.title||copy.unknownPhoto;const meta=card.querySelector('.gallery-photo-meta')!;meta.firstElementChild!.textContent=info.subject;meta.lastElementChild!.textContent=info.type;}
+   for(const card of root!.querySelectorAll<HTMLElement>('.gallery-photo-card')){const photo=photos.find(photo=>photo.id===card.dataset.photoId);if(!photo)continue;const info=presentation(photo);card.setAttribute('aria-label',info.fullTitle||copy.unknownPhoto);const titleNode=card.querySelector('.gallery-photo-caption strong');if(titleNode)titleNode.textContent=info.title||copy.unknownPhoto;const typeNode=card.querySelector('.gallery-photo-type');if(typeNode)typeNode.textContent=info.type;const subNode=card.querySelector('.gallery-photo-sub');if(subNode){const parts=[info.subject];if(photo.author&&!/未署名|未明确|unknown/i.test(photo.author))parts.push(photo.author);subNode.textContent=parts.filter(Boolean).join(' · ');}}
   };
   const jobs=[
    request('/entities').catch(()=>request('/characters')).then(data=>{if(!current())return;characters=data.entities||data.characters||galleryEntities;refresh();}),
@@ -343,7 +347,7 @@ export async function initGallery(){
   await firstPage;
  }
 
- const backToRecord=params().get('returnTo');const safeReturn=backToRecord?.startsWith(`/${locale}/account/creator/`)&&!backToRecord.startsWith('//')?backToRecord:null;if(safeReturn)setIconLabel($('[data-gallery-back]'),`← ${copy.backToRecord}`);
+ const backToRecord=params().get('returnTo');const safeReturn=backToRecord&&(backToRecord.startsWith(`/${locale}/account/creator/`)||backToRecord.startsWith(`/${locale}/account/`))&&!backToRecord.startsWith('//')?backToRecord:null;if(safeReturn)setIconLabel($('[data-gallery-back]'),`← ${copy.backToRecord}`);
  for(const view of ['photos','sets'])$<HTMLButtonElement>(`[data-gallery-view="${view}"]`).onclick=()=>{if(mode()===view)return;const selectedRole=params().get(view==='sets'?'entity':'character'),role=selectedRole&&(!(view==='sets'?setFacetsReady:archiveReady)||galleryRoleRows(view,archiveFacets.entityCounts||[],facets).some(row=>row.id===selectedRole))?selectedRole:null;selecting=false;selected.clear();setUrl({view:view==='photos'?null:view,page:null,set:null,photo:null,filterSet:null,type:null,unclassified:null,entity:view==='photos'?role:null,character:view==='sets'?role:null});void route().then(()=>restoreFocus(`[data-gallery-view="${view}"]`));};
  const filterToggle=$<HTMLButtonElement>('[data-gallery-filter-toggle]'),filterPanel=$<HTMLElement>('#gallery-filter-panel'),filterMotion=createDisclosureMotion(filterPanel);filterToggle.onclick=()=>{const open=filterToggle.getAttribute('aria-expanded')!=='true';root!.dataset.mobileFilters=open?'open':'closed';filterToggle.setAttribute('aria-expanded',String(open));void filterMotion.setOpen(open);};
  $<HTMLButtonElement>('[data-gallery-retry]').onclick=()=>void initialize();$<HTMLButtonElement>('[data-gallery-more]').onclick=()=>void loadMore();$<HTMLButtonElement>('[data-gallery-clear]').onclick=()=>{setUrl({character:null,entity:null,type:null,unclassified:null,form:null,q:null,page:null,set:null,photo:null,filterSet:null,year:null,publisher:null,tag:null});void route();};$<HTMLButtonElement>('[data-gallery-select]').onclick=()=>{selecting=!selecting;if(!selecting)selected.clear();renderPhotos();};$<HTMLSelectElement>('[data-gallery-tag]').onchange=event=>{setUrl({tag:(event.target as HTMLSelectElement).value||null,page:null,photo:null});void route();};$<HTMLButtonElement>('[data-gallery-set-filter-clear]').onclick=()=>{setUrl({filterSet:null,form:null,page:null,photo:null});void route();};$<HTMLButtonElement>('[data-gallery-back]').onclick=()=>{if(safeReturn){location.assign(safeReturn);return;}const setId=params().get('set');setUrl({set:null});const returning=route();window.scrollTo({top:overviewScroll,behavior:'instant'});void returning.then(()=>{const card=[...root!.querySelectorAll<HTMLButtonElement>('.gallery-set-card')].find(item=>item.dataset.setId===setId);card?.focus({preventScroll:true});});};$<HTMLFormElement>('[data-gallery-search]').onsubmit=event=>event.preventDefault();$<HTMLInputElement>('[data-gallery-search] input').oninput=event=>{window.clearTimeout(searchTimer);const value=(event.target as HTMLInputElement).value;searchTimer=window.setTimeout(()=>{setUrl({q:value||null,page:null,set:null,photo:null},true);void route();},260);};window.addEventListener('popstate',()=>void route());window.addEventListener('hashchange',()=>{if(!params().get('set')&&!params().get('photo'))void route();});void initialize();

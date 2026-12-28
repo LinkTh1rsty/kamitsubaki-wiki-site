@@ -338,11 +338,11 @@
   {
     "id": "kanzaki-iori",
     "type": "person",
-    "name": "神崎一织",
+    "name": "神绮一织",
     "url": "/zh/database/creators/kanzaki-iori/",
     "image": "https://placehold.co/1200x800/0a0a12/a0a0b0?text=KANZAKI-IORI",
     "labels": {
-      "zh": "神崎一织",
+      "zh": "神绮一织",
       "ja": "カンザキイオリ",
       "en": "Kanzaki Iori"
     }
@@ -388,7 +388,7 @@
     "type": "virtual-avatar",
     "name": "幸祜",
     "url": "/zh/database/artists/solo/koko/",
-    "image": "/images/artists/koko.png",
+    "image": "https://images.kamitsubaki.wiki/gallery/entry-assets/9c52a52ef3c08fc876c82af599a87d2edfa040a6686a4ce0d25f385f082a4108.jpg",
     "labels": {
       "zh": "幸祜",
       "ja": "幸祜",
@@ -405,18 +405,6 @@
       "zh": "KUUSOU",
       "ja": "KUUSOU",
       "en": "KUUSOU"
-    }
-  },
-  {
-    "id": "local-486b0763-fb4c-4598-a4b0-670297287b00",
-    "type": "person",
-    "name": "tobia（跳亜）",
-    "url": "/zh/database/artists/solo/local-486b0763-fb4c-4598-a4b0-670297287b00/",
-    "image": null,
-    "labels": {
-      "zh": "tobia（跳亜）",
-      "ja": "tobia（跳亜）",
-      "en": "tobia（跳亜）"
     }
   },
   {
@@ -681,6 +669,18 @@
       "zh": "Toa",
       "ja": "Toa",
       "en": "Toa"
+    }
+  },
+  {
+    "id": "tobia",
+    "type": "person",
+    "name": "tobia（跳亜）",
+    "url": "/zh/database/artists/solo/tobia/",
+    "image": null,
+    "labels": {
+      "zh": "tobia（跳亜）",
+      "ja": "tobia（跳亜）",
+      "en": "tobia（跳亜）"
     }
   },
   {

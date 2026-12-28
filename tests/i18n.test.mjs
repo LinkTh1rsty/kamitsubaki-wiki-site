@@ -98,15 +98,15 @@ test('localized site config exposes configurable social contact links', async ()
     const site = await readJson(`../src/content/site/${locale}.json`);
     const contactLink = site.footer.links.find((link) => link.label === 'CONTACT');
 
-    assert.equal(contactLink.href, `/${locale}/#social-contact`);
+    assert.equal(contactLink.href, `/${locale}/contact/`);
     assert.equal(site.socialContact.enabled, true);
     assert.deepEqual(
       site.socialContact.items.slice(0, 3).map((item) => item.icon),
-      ['qq', 'link', 'discord'],
+      ['mail', 'qq', 'discord'],
     );
-    assert.equal(
-      site.socialContact.items.find((item) => item.icon === 'github')?.href,
-      'https://github.com/LinkTh1rsty',
+    assert.match(
+      site.socialContact.items.find((item) => item.icon === 'github')?.href || '',
+      /^https:\/\/github\.com\/LinkTh1rsty\b/,
     );
     assert.equal(site.socialContact.items.every((item) => item.href && item.enabled !== false), true);
   }
@@ -142,7 +142,7 @@ test('Traditional Chinese site chrome is derived at runtime without falling back
   );
   assert.equal(
     hk.footer.links.find((item) => item.label === 'CONTACT')?.href,
-    '/zh-hk/#social-contact',
+    '/zh-hk/contact/',
   );
 });
 

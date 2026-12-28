@@ -3,6 +3,21 @@ const getSwitcherParts = (switcher) => ({
   panels: Array.from(switcher.querySelectorAll('[data-media-switcher-panel]')),
 });
 
+export const activateDeferredEmbed = (frame) => {
+  if (!(frame instanceof HTMLElement)) return false;
+  const iframe = frame.querySelector('iframe[data-embed-src]');
+  if (!(iframe instanceof HTMLIFrameElement)) return false;
+  const src = iframe.dataset.embedSrc;
+  if (!src) return false;
+  if (!iframe.getAttribute('src')) {
+    iframe.src = src;
+  }
+  iframe.removeAttribute('data-embed-src');
+  delete frame.dataset.embedDeferred;
+  frame.querySelector('[data-embed-activate]')?.remove();
+  return true;
+};
+
 export const activateMediaSwitcherTab = (tab, { focus = true } = {}) => {
   if (!(tab instanceof HTMLButtonElement)) return false;
   const switcher = tab.closest('[data-media-switcher]');
@@ -22,6 +37,11 @@ export const activateMediaSwitcherTab = (tab, { focus = true } = {}) => {
     const active = panel.id === targetId;
     panel.classList.toggle('is-active', active);
     panel.hidden = !active;
+    if (active && switcher.dataset.mediaEmbedUnlocked === 'true') {
+      panel.querySelectorAll('.wiki-embed__frame[data-embed-deferred]').forEach((frame) => {
+        activateDeferredEmbed(frame);
+      });
+    }
   });
 
   if (focus) tab.focus();
@@ -40,6 +60,14 @@ export const initializeMediaSwitchers = (root = document) => {
 };
 
 const handleMediaSwitcherClick = (event) => {
+  const facade = event.target instanceof Element && event.target.closest('[data-embed-activate]');
+  if (facade instanceof HTMLElement) {
+    const frame = facade.closest('.wiki-embed__frame');
+    const switcher = facade.closest('[data-media-switcher]');
+    if (switcher instanceof HTMLElement) switcher.dataset.mediaEmbedUnlocked = 'true';
+    activateDeferredEmbed(frame);
+    return;
+  }
   const tab = event.target instanceof Element && event.target.closest('[data-media-switcher-tab]');
   if (tab instanceof HTMLButtonElement) activateMediaSwitcherTab(tab);
 };

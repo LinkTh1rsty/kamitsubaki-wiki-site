@@ -4,6 +4,14 @@ import { metadataChoices } from '../../../../src/lib/editorMetadata.mjs';
 type Change = { key: string; label: string; before: string; after: string };
 const technical = new Set(['schemaVersion', 'id', 'locale', 'generated', 'generatedFrom', 'generatedFromHash', 'researchImport', 'translationKey']);
 const referenceKeys = new Set(['entity', 'target', 'organization', 'primaryArtist', 'parentOrg', 'organizer', 'songId']);
+const supplementalEnumChoices: Record<string, string[]> = {
+  'sources.type': ['official-site', 'official-account', 'press-release', 'interview', 'article', 'book', 'video', 'other'],
+  'officialLinks.platform': ['official-site', 'youtube', 'bilibili', 'x', 'instagram', 'spotify', 'apple-music', 'netease', 'qq-music'],
+  'media.platform': ['youtube', 'bilibili', 'spotify', 'apple-music', 'netease', 'qq-music'],
+  'media.type': ['music-video', 'live', 'audio', 'other'],
+  'performers.role': ['lead-vocal', 'guest-vocal', 'chorus'],
+  'credits.role': ['lyricist', 'composer', 'arranger', 'producer', 'mixer', 'illustrator', 'visual-director', 'scenario-writer'],
+};
 export function metadataChanges(before: Record<string, any>, after: Record<string, any>, resolveName: (id: string) => string | undefined = () => undefined): Change[] {
   const changes: Change[] = [];
   const value = (entry: unknown, path: string) => {
@@ -13,7 +21,7 @@ export function metadataChanges(before: Record<string, any>, after: Record<strin
     if (referenceKeys.has(key) || key === 'label' && path === 'label' || /^\d+$/.test(key) && ['relatedEntities', 'headliners', 'guestPerformers', 'artistIds'].includes(path.split('.')[0])) return resolveName(String(entry)) || String(entry);
     if (key === 'status') return ({ active: '进行中', planned: '筹备中', hiatus: '暂停', completed: '已完成', ended: '已结束', canceled: '已取消' } as Record<string, string>)[String(entry)] || String(entry);
     const normalized = path.split('.').filter(part => !/^\d+$/.test(part)).join('.');
-    const choices = (metadataChoices as Record<string, string[]>)[normalized] || (metadataChoices as Record<string, string[]>)[key];
+    const choices = supplementalEnumChoices[normalized] || (metadataChoices as Record<string, string[]>)[normalized] || (metadataChoices as Record<string, string[]>)[key];
     return (key === 'entityType' || choices?.includes(String(entry))) ? metadataChoiceLabel(String(entry)) : String(entry);
   };
   const walk = (a: any, b: any, path: string, label: string) => {

@@ -2,11 +2,13 @@ import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {serviceAvailabilityCopy} from '../lib/serviceAvailabilityCopy.mjs';
 import {lockModalScroll} from '../lib/modalScroll.mjs';
 import {isLocalEditorMode} from '../lib/localEditorMode.mjs';
+import {isPreviewRuntime} from '../lib/previewMode.mjs';
 import {confirmAccount} from './accountConfirm.js';
 import { LIBRARY_KEY, libraryOwner, setLibraryOwner, readLibrary, readLibraryRecord, saveLibraryRecord, writeLibrary, mergeLibraries, validateLibrary } from '../lib/personalLibrary.mjs';
 import { libraryChanges, applyLibraryChanges } from '../lib/accountLibrary.mjs';
 import {safeAccountReturnTo} from '../lib/accountReturn.mjs';
 import {centralAccountUIOrigin,centralAccountReturnOrigins,centralAccountReturnTo} from '../lib/centralAccountOrigins.mjs';
+import {createIcon} from '../lib/icons.mjs';
 
 const config = document.querySelector('[data-account-config]');
 export const locale = config?.dataset.locale || 'zh';
@@ -16,7 +18,7 @@ export const state = {viewer:null,auth:'checking',sync:'guest',account:null,acco
 let authPromise, lastChecked=0, syncPromise, timer, generation=0,lastLibraryRead=0;
 // Shared module has a real-link fallback when the central host is unavailable.
 let canonicalClient=null;
-const centralClient=import(/* @vite-ignore */ `${apiBase}/auth/client/v1.mjs?ui=modal-1`).then(module=>{canonicalClient=module.createAccountAuthClient({apiBase,locale});queueMicrotask(renderChrome);return canonicalClient;}).catch(()=>null);
+const centralClient=isPreviewRuntime()?Promise.resolve(null):import(/* @vite-ignore */ `${apiBase}/auth/client/v1.mjs?ui=modal-1`).then(module=>{canonicalClient=module.createAccountAuthClient({apiBase,locale});queueMicrotask(renderChrome);return canonicalClient;}).catch(()=>null);
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('kamitsubaki-account') : null;
 const notify = () => window.dispatchEvent(new CustomEvent('kamitsubaki-account-state',{detail:state}));
 export async function api(path, {method='GET',body,owner=state.viewer?.userId}={}) {
@@ -31,19 +33,64 @@ export async function api(path, {method='GET',body,owner=state.viewer?.userId}={
   if(!response.ok) throw Object.assign(new Error(data.error?.code || 'request_failed'),{status:response.status,data});
   return data;
 }
+const ACCOUNT_HINT_KEY = 'kamitsubaki-account-hint:v1';
+const ACCOUNT_HINT_TTL_MS = 7 * 86400 * 1000;
+
+function readAccountHint() {
+  if (typeof window !== 'undefined' && window.__KAMITSUBAKI_ACCOUNT_HINT__?.signedIn) {
+    return window.__KAMITSUBAKI_ACCOUNT_HINT__;
+  }
+  try {
+    const raw = localStorage.getItem(ACCOUNT_HINT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.signedIn === true && Date.now() - Number(parsed.ts || 0) < ACCOUNT_HINT_TTL_MS) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function writeAccountHint(viewer, profile) {
+  try {
+    if (!viewer) {
+      localStorage.removeItem(ACCOUNT_HINT_KEY);
+      sessionStorage.removeItem('kamitsubaki-account-nav-label');
+      delete window.__KAMITSUBAKI_ACCOUNT_HINT__;
+      return;
+    }
+    const hint = {
+      signedIn: true,
+      displayName: profile?.display_name || viewer.displayName || '',
+      avatarUrl: profile?.avatar_url || viewer.avatarUrl || '',
+      ts: Date.now(),
+    };
+    window.__KAMITSUBAKI_ACCOUNT_HINT__ = hint;
+    localStorage.setItem(ACCOUNT_HINT_KEY, JSON.stringify(hint));
+    sessionStorage.setItem('kamitsubaki-account-nav-label', hint.displayName);
+  } catch {}
+}
+
 export async function refreshAuth(force=false) {
-  if(isLocalEditorMode()){state.auth='guest';return null;}
+  if(isLocalEditorMode()||isPreviewRuntime()){state.auth='guest';state.viewer=null;state.sync='guest';state.unavailableReason='';writeAccountHint(null);notify();return null;}
   if(authPromise) return authPromise;
   if(!force && Date.now()-lastChecked<30000) return state.viewer;
   const authEpoch=generation;
   authPromise=(async()=>{
     try {
-      const client=await centralClient;
-      const data=client?{viewer:await client.refresh()}:await api('/api/account-auth/me',{owner:null});
+      // Prefer central auth client when ready quickly; fall back to direct `/me` on slow cross-origin load.
+      const client = canonicalClient || await Promise.race([
+        centralClient,
+        new Promise((resolve) => setTimeout(() => resolve(null), 120)),
+      ]);
+      const data = client
+        ? { viewer: await client.refresh() }
+        : await api('/api/account-auth/me', { owner: null });
       if(authEpoch!==generation)return state.viewer;
       const viewer=data.viewer?.kind==='user'?data.viewer:null;
       const changed=viewer?.userId!==state.viewer?.userId;
       state.viewer=viewer;state.unavailableReason='';state.auth=viewer?'user':'guest';lastChecked=Date.now();
+      writeAccountHint(viewer, state.account?.profile || null);
       if(changed || libraryOwner()!==(viewer?.userId||null)) {
         generation++;state.account=null;state.accountLoad='idle';state.sync=viewer?'saving':'guest';
         setLibraryOwner(viewer?.userId);
@@ -109,8 +156,13 @@ export async function logout() {
   const client=await centralClient;
   if(client)await client.logout();else await api('/api/account-auth/sign-out',{method:'POST',body:{locale},owner:null});
   generation++;state.viewer=null;state.account=null;state.accountLoad='idle';state.auth='guest';state.sync='guest';
-  setLibraryOwner(null);notify();channel?.postMessage('auth-changed');
-  window.dispatchEvent(new Event('kamitsubaki-auth-changed'));
+  writeAccountHint(null);
+  setLibraryOwner(null);notify();
+  // centralClient.logout() already broadcasts on the shared BroadcastChannel and dispatches kamitsubaki-auth-changed.
+  if(!client){
+    channel?.postMessage('auth-changed');
+    window.dispatchEvent(new Event('kamitsubaki-auth-changed'));
+  }
 }
 export function loginUrl(provider,link=false) {
   const url=new URL(`${centralAccountUIOrigin(apiBase)}/auth/${link?'security':'sign-in'}`);
@@ -146,17 +198,80 @@ window.addEventListener('kamitsubaki-auth-changed',()=>void refreshAuth(true));
 window.addEventListener('pageshow',()=>void refreshAuth(true));
 void centralClient.then(client=>client?.subscribe(()=>void refreshAuth(true)));
 
+function renderIdentityFromValues(container, displayName, rawAvatarUrl) {
+  const name = displayName || copy.title;
+  const avatar = document.createElement('span');
+  avatar.className = 'account-identity-avatar';
+  avatar.textContent = Array.from(name)[0] || '·';
+  avatar.setAttribute('aria-hidden', 'true');
+  try {
+    const url = new URL(rawAvatarUrl, apiBase);
+    if (rawAvatarUrl && ['https:', ...(location.protocol === 'http:' ? ['http:'] : [])].includes(url.protocol)) {
+      const img = document.createElement('img');
+      img.className = avatar.className;
+      img.src = url.href;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('error', () => img.replaceWith(avatar), { once: true });
+      container.replaceChildren(img);
+    } else {
+      container.replaceChildren(avatar);
+    }
+  } catch {
+    container.replaceChildren(avatar);
+  }
+  const label = document.createElement('span');
+  label.className = 'account-identity-name';
+  label.textContent = name;
+  container.append(label);
+}
+
 export function renderAccountIdentity(container){
   const name=state.account?.profile?.display_name||state.viewer?.displayName||copy.title;
   const raw=state.account?.profile?.avatar_url||state.viewer?.avatarUrl;
-  const avatar=document.createElement('span');avatar.className='account-identity-avatar';avatar.textContent=Array.from(name)[0]||'·';avatar.setAttribute('aria-hidden','true');
-  try{const url=new URL(raw,apiBase);if(raw&&['https:',...(location.protocol==='http:'?['http:']:[])].includes(url.protocol)){const img=document.createElement('img');img.className=avatar.className;img.src=url.href;img.alt='';img.referrerPolicy='no-referrer';img.addEventListener('error',()=>img.replaceWith(avatar),{once:true});container.replaceChildren(img);}else container.replaceChildren(avatar);}catch{container.replaceChildren(avatar);}
-  const label=document.createElement('span');label.className='account-identity-name';label.textContent=name;container.append(label);
+  renderIdentityFromValues(container, name, raw);
 }
 function renderChrome() {
-  document.querySelectorAll('[data-account-guest-menu]').forEach(el=>{el.hidden=!!state.viewer;});
+  const hint = state.auth === 'checking' ? readAccountHint() : null;
+  const effectiveSignedIn = Boolean(state.viewer || hint?.signedIn);
+  document.querySelectorAll('[data-account-guest-menu]').forEach(el=>{el.hidden=effectiveSignedIn;});
+  document.documentElement.dataset.accountSignedIn = effectiveSignedIn ? 'true' : 'false';
+  document.documentElement.dataset.accountAuthHint = state.viewer ? 'user' : state.auth === 'checking' ? (hint?.signedIn ? 'user' : 'checking') : 'guest';
   document.querySelectorAll('[data-account-nav]').forEach(a=>{
-    if(state.viewer){renderAccountIdentity(a);a.setAttribute('aria-label',(state.viewer.displayName||copy.title)+' · '+copy.title);a.setAttribute('aria-haspopup','dialog');}else{if(state.auth==='checking'){setLoadingStatus(a,copy.checking);a.setAttribute('aria-label',copy.checking);}else{a.textContent=copy.login;a.removeAttribute('aria-label');}a.removeAttribute('aria-haspopup');}
+    if(state.viewer){
+      const displayName = state.account?.profile?.display_name||state.viewer.displayName||'';
+      writeAccountHint(state.viewer, state.account?.profile || null);
+      renderAccountIdentity(a);
+      const fullLabel = (displayName||copy.title)+' · '+copy.title;
+      a.setAttribute('aria-label',fullLabel);
+      a.setAttribute('title',displayName||copy.title);
+      a.setAttribute('aria-haspopup','dialog');
+      a.removeAttribute('data-auth-checking');
+    }else if(state.auth==='checking' && hint?.signedIn){
+      renderIdentityFromValues(a, hint.displayName, hint.avatarUrl);
+      a.setAttribute('aria-label', hint.displayName || copy.checking);
+      a.setAttribute('data-auth-checking', 'true');
+      a.removeAttribute('aria-haspopup');
+    }else if(state.auth==='checking'){
+      const pulse = document.createElement('span');
+      pulse.className = 'account-nav-skeleton';
+      pulse.setAttribute('aria-hidden', 'true');
+      a.replaceChildren(pulse);
+      a.setAttribute('aria-label', copy.checking);
+      a.setAttribute('data-auth-checking', 'true');
+      a.removeAttribute('title');
+      a.removeAttribute('aria-haspopup');
+    }else{
+      writeAccountHint(null);
+      const icon = createIcon('user-round', { width: 15, height: 15, class: 'account-login-icon' });
+      const label = document.createElement('span');
+      label.textContent = copy.login;
+      a.replaceChildren(icon, label);
+      a.removeAttribute('data-auth-checking');
+      a.removeAttribute('aria-label');
+      a.removeAttribute('title');
+      a.removeAttribute('aria-haspopup');
+    }
   });
   document.querySelectorAll('[data-account-status]').forEach(el=>{
     if(state.auth==='checking'||state.sync==='saving')setLoadingStatus(el,state.auth==='checking'?copy.checking:copy.saving);else el.textContent=state.auth==='unavailable'?(state.unavailableReason||copy.unavailable):copy[state.sync]||copy.guest;
@@ -229,6 +344,29 @@ document.addEventListener('click',async event=>{
     if(trigger.matches('[data-account-cloud]') && await confirmAccount(copy.confirmCloud,copy) && state.viewer?.userId===actionOwner)await syncLibrary({discard:true});
     if(trigger.matches('[data-account-backup]'))backupLibrary();
     if(trigger.matches('[data-account-logout]'))await logout();
-  } catch {document.querySelector('[data-account-action-status]')?.replaceChildren(document.createTextNode(copy.error));}
+  } catch {
+    const statusNode = document.querySelector('[data-account-action-status]');
+    if (statusNode) {
+      statusNode.replaceChildren(document.createTextNode(copy.error));
+    } else {
+      let toast = document.querySelector('[data-account-toast]');
+      if (!(toast instanceof HTMLElement)) {
+        toast = document.createElement('div');
+        toast.dataset.accountToast = '';
+        toast.setAttribute('role', 'alert');
+        Object.assign(toast.style, {
+          position: 'fixed', left: '50%', bottom: '24px', transform: 'translateX(-50%)',
+          zIndex: '10060', padding: '10px 16px', borderRadius: '8px',
+          background: 'var(--theme-panel-solid, #141518)', color: 'var(--theme-fg, #fff)',
+          border: '1px solid rgb(var(--theme-fg-rgb, 255 255 255) / 0.2)',
+          boxShadow: '0 12px 32px rgb(0 0 0 / 0.28)', font: '13px/1.5 var(--font-sans, sans-serif)',
+        });
+        document.body.append(toast);
+      }
+      toast.textContent = copy.error;
+      window.clearTimeout(Number(toast.dataset.timer || 0));
+      toast.dataset.timer = String(window.setTimeout(() => toast?.remove(), 4000));
+    }
+  }
 });
 renderChrome();void refreshAuth();

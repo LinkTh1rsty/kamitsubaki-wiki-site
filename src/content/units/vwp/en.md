@@ -51,6 +51,12 @@ lifecycle:
   activity: "active"
   startedAt: "2021-03-13"
 summary: "A virtual artist group of five digital witches, central to KAMITSUBAKI STUDIO's vocal-driven music and cross-media storytelling."
+license:
+  code: "CC-BY-NC-SA-4.0"
+  attribution: "Contributors to “V.W.P” on Moegirlpedia"
+  sourceTitle: "V.W.P"
+  sourceUrl: "https://mzh.moegirl.org.cn/V.W.P"
+  modifications: "Translated and adapted the account of the two V.G.P. livestreams."
 ---
 ## Overview
 
@@ -91,12 +97,12 @@ The main publicly documented performances include the formation live on March 13
 
 - **March 13, 2021**: V.W.P was officially formed during KAF's 2nd ONE-MAN LIVE "Fukakai Ni Q2".
 - **2021**: V.W.P officially formed; lineage song series released.
-- **March 2023**: Held 1st ONE-MAN LIVE "Phenomenon".
-- **January 2024**: Held 2nd ONE-MAN LIVE "Phenomenon II" at Yoyogi National Gymnasium. Released 1st Album *Unmei* the same year.
+- **April 16, 2022**: Held 1st ONE-MAN LIVE "Phenomenon".
+- **January 13, 2024**: Held 2nd ONE-MAN LIVE "Phenomenon II" at Yoyogi National Gymnasium. Released 1st Album *Unmei* the same year.
 - **March 27 2024**: Released 2nd Album *Kakusei*.
-- **November 2024**: Held "KAMITSUBAKI Makuhari Sensen: V.W.P 2nd ONE-MAN LIVE Phenomenon II (Re) -Majo Kakusei-" as the culmination of KAMITSUBAKI WARS 2024.
-- **January 2025**: Held SINKA LIVE SERIES EP.VI V.W.P 3rd ONE-MAN LIVE "Phenomenon III -Kamitsubaki City Under Exploration-".
-- **January 2026**: Released 3rd Album *Hanten*.
+- **November 2, 2024**: Held "KAMITSUBAKI Makuhari Sensen: V.W.P 2nd ONE-MAN LIVE Phenomenon II (Re) -Majo Kakusei-" as the culmination of KAMITSUBAKI WARS 2024.
+- **March 27, 2025**: Held SINKA LIVE SERIES EP.VI V.W.P 3rd ONE-MAN LIVE "Phenomenon III -Kamitsubaki City Under Exploration-".
+- **January 21, 2026**: Released 3rd Album *Hanten*.
 - **February 28, 2026**: Held 4th ONE-MAN LIVE "Phenomenon IV -Hanten Unmei-" at Pia Arena MM. It marked the group's largest-scale performance in history, generating unprecedented excitement and expanding their reach as virtual artists.
 - **March 31, 2026**: All five members entered the "INTERVAL" charging period to sharpen their individual expressive skills. They are currently focusing on solo activities, aiming to reconvene for a "Witch Rebirth."
 
@@ -315,6 +321,8 @@ V.W.P's official history includes a widely retold "hoax" episode.
 
 - **1 April 2021**: the studio announced that V.W.P. would be renamed **V.G.P.**, and that evening the members streamed *Splatoon* together; after the stream V.G.P. was disbanded and the name reverted to V.W.P.
 - **2 May 2022**: V.G.P. returned "for revenge", the members played *PICO PARK* together, and V.G.P. was disbanded again afterwards.
+
+The account of the two V.G.P. livestreams is adapted from [Contributors to “V.W.P” on Moegirlpedia](https://mzh.moegirl.org.cn/V.W.P) ([CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)).
 
 > **Cultural meaning**: this sequence sets the solemn narrative of the "witch assembly" beside light-hearted member interaction, becoming one of the most beloved running jokes in the fandom and adding an everyday, human layer to the group's image beyond that of a sacred chorus.
 
