@@ -1,0 +1,351 @@
+---
+import Icon from './Icon.astro';
+import WorkspaceButton from './WorkspaceButton.astro';
+import { pwaInstallCopy } from '../lib/pwaInstall.mjs';
+
+const { locale = 'zh' } = Astro.props as { locale?: string };
+const copy = pwaInstallCopy(locale);
+---
+
+<dialog
+  class="site-pwa-dialog"
+  data-pwa-dialog
+  data-steps-map={JSON.stringify(copy.stepsByPlatform)}
+  data-installed-notice={copy.installedNotice}
+  data-dismissed-notice={copy.dismissedNotice}
+  aria-labelledby="site-pwa-dialog-title"
+  aria-describedby="site-pwa-dialog-desc"
+>
+  <WorkspaceButton class="site-pwa-dialog__close" type="button" data-pwa-close aria-label={copy.closeAria}>
+    <Icon name="x" size={18} />
+  </WorkspaceButton>
+
+  <p class="site-pwa-dialog__eyebrow">{copy.eyebrow}</p>
+  <h2 id="site-pwa-dialog-title" class="site-pwa-dialog__title">{copy.title}</h2>
+
+  <div class="site-pwa-dialog__hero">
+    <img
+      class="site-pwa-dialog__icon"
+      src="/pwa/app-192.png"
+      alt={copy.appName}
+      width="54"
+      height="54"
+      decoding="async"
+    />
+    <div class="site-pwa-dialog__meta">
+      <strong>{copy.appName}</strong>
+      <p id="site-pwa-dialog-desc">{copy.appDesc}</p>
+    </div>
+  </div>
+
+  <ul class="site-pwa-dialog__benefits">
+    {copy.benefits.map((item: string) => (
+      <li>
+        <span class="site-pwa-dialog__check" aria-hidden="true"><Icon name="check" size={14} /></span>
+        <span>{item}</span>
+      </li>
+    ))}
+  </ul>
+
+  <div class="site-pwa-dialog__steps-box">
+    <div class="site-pwa-dialog__steps-head">
+      <Icon name="monitor" size={14} />
+      <span>{copy.stepsHeading}</span>
+    </div>
+    <ol class="site-pwa-dialog__steps" data-pwa-steps>
+      {copy.stepsByPlatform['chrome-desktop'].map((step: string) => (
+        <li>{step}</li>
+      ))}
+    </ol>
+  </div>
+
+  <p class="site-pwa-dialog__note">{copy.note}</p>
+
+  <div class="site-pwa-dialog__actions">
+    <WorkspaceButton tone="primary" type="button" class="site-pwa-dialog__primary" data-pwa-native-install hidden>
+      <Icon name="download" size={15} />
+      <span>{copy.installNow}</span>
+    </WorkspaceButton>
+    <WorkspaceButton tone="quiet" type="button" class="site-pwa-dialog__secondary" data-pwa-close>
+      <span>{copy.close}</span>
+    </WorkspaceButton>
+  </div>
+</dialog>
+
+<div class="site-pwa-toast" data-pwa-toast role="status" aria-live="polite" hidden></div>
+
+<style is:global>
+  html.pwa-modal-open { overflow: hidden; overscroll-behavior: none; }
+
+  .site-pwa-dialog {
+    position: fixed;
+    margin: auto;
+    width: min(468px, calc(100vw - 24px));
+    max-height: calc(100dvh - 32px);
+    padding: 26px 26px 22px;
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.16));
+    border-radius: var(--obs-radius-shell, 16px);
+    background: var(--obs-shell-bg, var(--theme-panel-solid));
+    color: var(--theme-fg);
+    box-shadow: var(--obs-shell-shadow, 0 24px 72px rgb(0 0 0 / 0.42));
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    scrollbar-width: thin;
+  }
+
+  .site-pwa-dialog::backdrop {
+    background: var(--obs-backdrop, rgb(4 6 10 / 0.58));
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+  }
+
+  .site-pwa-dialog__close {
+    position: absolute;
+    right: 12px;
+    top: 12px;
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--obs-radius-control, 8px);
+    background: transparent;
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.58));
+  }
+
+  .site-pwa-dialog__close:hover {
+    background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.08));
+    color: var(--theme-fg);
+  }
+
+  .site-pwa-dialog__eyebrow {
+    margin: 0;
+    padding-right: 38px;
+    font: 500 10px/1.5 var(--ui-font-terminal, var(--font-mono));
+    letter-spacing: 0.16em;
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.54));
+  }
+
+  .site-pwa-dialog__title {
+    margin: 10px 0 16px;
+    font: 600 20px/1.3 var(--font-sans);
+    letter-spacing: -0.02em;
+    color: var(--theme-fg);
+  }
+
+  .site-pwa-dialog__hero {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 14px;
+    border-radius: var(--obs-radius-card, 12px);
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.04));
+  }
+
+  .site-pwa-dialog__icon {
+    width: 54px;
+    height: 54px;
+    border-radius: 13px;
+    flex-shrink: 0;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
+  }
+
+  .site-pwa-dialog__meta {
+    min-width: 0;
+  }
+
+  .site-pwa-dialog__meta strong {
+    display: block;
+    font: 600 14px/1.35 var(--font-sans);
+    color: var(--theme-fg);
+    margin-bottom: 3px;
+  }
+
+  .site-pwa-dialog__meta p {
+    margin: 0;
+    font: 400 12.5px/1.55 var(--font-sans);
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.68));
+  }
+
+  .site-pwa-dialog__benefits {
+    margin: 15px 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+  }
+
+  .site-pwa-dialog__benefits li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font: 400 12.5px/1.55 var(--font-sans);
+    color: rgb(var(--theme-fg-rgb) / 0.86);
+  }
+
+  .site-pwa-dialog__check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 18px;
+    height: 18px;
+    margin-top: 1px;
+    border-radius: 999px;
+    background: rgb(var(--theme-fg-rgb) / 0.08);
+    color: var(--theme-fg);
+    flex-shrink: 0;
+  }
+
+  .site-pwa-dialog__steps-box {
+    padding: 13px 15px;
+    border-radius: var(--obs-radius-card, 12px);
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.03));
+  }
+
+  .site-pwa-dialog__steps-head {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font: 600 12.5px/1.4 var(--font-sans);
+    color: var(--theme-fg);
+    margin-bottom: 8px;
+  }
+
+  .site-pwa-dialog__steps {
+    margin: 0;
+    padding-left: 18px;
+    display: grid;
+    gap: 6px;
+    font: 400 12.5px/1.6 var(--font-sans);
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.72));
+  }
+
+  .site-pwa-dialog__note {
+    margin: 12px 0 0;
+    font: 400 11.5px/1.55 var(--font-sans);
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+  }
+
+  .site-pwa-dialog__actions {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 10px;
+  }
+
+  .site-pwa-dialog__actions [hidden] {
+    display: none !important;
+  }
+
+  .site-pwa-toast {
+    position: fixed;
+    left: 50%;
+    bottom: max(22px, env(safe-area-inset-bottom, 0px) + 16px);
+    z-index: 10080;
+    transform: translate(-50%, 10px);
+    opacity: 0;
+    padding: 10px 16px;
+    border-radius: 999px;
+    border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.18));
+    background: var(--obs-shell-bg, var(--theme-panel-solid));
+    color: var(--theme-fg);
+    font: 500 13px/1.4 var(--font-sans);
+    box-shadow: 0 12px 32px rgb(0 0 0 / 0.28);
+    pointer-events: none;
+    transition: opacity 180ms ease, transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-pwa-toast[data-open='true'] {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  /* Menu & Footer PWA Install Trigger */
+  .home-chrome__pwa-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 38px;
+    padding: 7px 11px;
+    border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.12));
+    border-radius: var(--obs-radius-control, 9px);
+    background: var(--obs-surface-1, rgb(var(--theme-fg-rgb) / 0.035));
+    color: var(--theme-fg);
+    font: 500 12.5px/1.3 var(--font-sans);
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+  }
+
+  .home-chrome__pwa-trigger[hidden],
+  .site-footer__pwa-btn[hidden] {
+    display: none !important;
+  }
+
+  .home-chrome__pwa-trigger:hover {
+    background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / 0.08));
+    border-color: var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.24));
+  }
+
+  .home-chrome__pwa-trigger:active {
+    transform: scale(0.985);
+  }
+
+  .home-chrome__pwa-lead {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .home-chrome__pwa-tail {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
+    white-space: nowrap;
+  }
+
+  .home-chrome__pwa-dot {
+    display: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: #10b981;
+    box-shadow: 0 0 0 2px rgb(16 185 129 / 0.24);
+  }
+
+  .home-chrome__pwa-trigger[data-pwa-ready='true'] .home-chrome__pwa-dot {
+    display: inline-block;
+  }
+
+  .site-footer__pwa-btn {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  @media (max-width: 480px) {
+    .site-pwa-dialog {
+      padding: 22px 18px 18px;
+      border-radius: 14px;
+    }
+    .site-pwa-dialog__title {
+      font-size: 18px;
+    }
+  }
+</style>

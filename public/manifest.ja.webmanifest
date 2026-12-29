@@ -1,0 +1,66 @@
+{
+  "id": "/",
+  "name": "神椿ウィキ · KAMITSUBAKI Wiki",
+  "short_name": "神椿ウィキ",
+  "description": "KAMITSUBAKI STUDIO 非公式ファン百科・音楽アーカイブ・観測者コミュニティ。",
+  "lang": "ja",
+  "dir": "ltr",
+  "start_url": "/ja/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "categories": ["entertainment", "music", "books", "reference"],
+  "icons": [
+    {
+      "src": "/pwa/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "百科データベース",
+      "short_name": "百科",
+      "description": "アーティスト・楽曲・アルバム・企画アーカイブを検索",
+      "url": "/ja/database/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI 観測スタジオ",
+      "short_name": "観測台",
+      "description": "全画面アーカイブ研究・出典対照ワークスペースを開く",
+      "url": "/ja/observer/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "記事・考察",
+      "short_name": "記事",
+      "description": "世界観考察やライブ観測記録を読む",
+      "url": "/ja/articles/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "マイスペース",
+      "short_name": "アカウント",
+      "description": "観測者プロフィール・お気に入り・通知を開く",
+      "url": "/ja/account/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

@@ -1,0 +1,66 @@
+{
+  "id": "/",
+  "name": "神椿维基 · KAMITSUBAKI Wiki",
+  "short_name": "神椿维基",
+  "description": "KAMITSUBAKI STUDIO 非官方粉丝百科、音乐档案与观测者社区。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/zh/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "categories": ["entertainment", "music", "books", "reference"],
+  "icons": [
+    {
+      "src": "/pwa/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "百科资料库",
+      "short_name": "百科",
+      "description": "检索艺人、组合、歌曲、专辑与企划档案",
+      "url": "/zh/database/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI 观测台",
+      "short_name": "观测台",
+      "description": "打开全屏档案检索与 AI 观测研究工作台",
+      "url": "/zh/observer/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "文章专栏",
+      "short_name": "文章",
+      "description": "阅读世界观考据、乐评与现场观测笔记",
+      "url": "/zh/articles/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "我的空间",
+      "short_name": "空间",
+      "description": "进入观测者主页、收藏书库与站内通知",
+      "url": "/zh/account/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

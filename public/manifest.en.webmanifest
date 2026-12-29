@@ -1,0 +1,66 @@
+{
+  "id": "/",
+  "name": "KAMITSUBAKI Wiki",
+  "short_name": "Kamitsubaki Wiki",
+  "description": "An unofficial KAMITSUBAKI STUDIO fan encyclopedia, discography archive & observer community.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/en/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "categories": ["entertainment", "music", "books", "reference"],
+  "icons": [
+    {
+      "src": "/pwa/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Encyclopedia",
+      "short_name": "Encyclopedia",
+      "description": "Browse artists, units, songs, albums and projects",
+      "url": "/en/database/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Observer Studio",
+      "short_name": "Observer",
+      "description": "Open the full-screen archive & AI research workspace",
+      "url": "/en/observer/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Articles",
+      "short_name": "Articles",
+      "description": "Read lore essays, reviews and observer logs",
+      "url": "/en/articles/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "My Space",
+      "short_name": "Account",
+      "description": "Open your observer profile, collections and alerts",
+      "url": "/en/account/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

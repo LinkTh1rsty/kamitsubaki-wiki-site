@@ -4,6 +4,7 @@ import Icon from './Icon.astro';
 import AppearanceControls from './AppearanceControls.astro';
 import {featuresFor} from '../lib/siteFeatures.mjs';
 import {accountCopy} from '../lib/accountCopy.mjs';
+import {pwaInstallCopy} from '../lib/pwaInstall.mjs';
 import CompactLanguageSwitcher from './CompactLanguageSwitcher.astro';
 import { resolveLocaleCopy } from '../lib/i18n.mjs';
 import '../styles/siteNotifications.css';
@@ -36,6 +37,7 @@ const currentLocale = localeLinks.find((item) => item.current)?.code ?? 'en';
 const primaryFeatures=featuresFor(currentLocale,'main');
 const desktopPrimaryIds = new Set(['database', 'articles', 'community', 'explore', 'contribute']);
 const desktopPrimaryLinks = primaryFeatures.filter((item) => desktopPrimaryIds.has(item.id));
+const pwaCopy = pwaInstallCopy(currentLocale);
 const currentPath = Astro.url.pathname;
 const preferencesCopy = resolveLocaleCopy({
   zh: {language: '语言', theme: '主题'},
@@ -183,6 +185,23 @@ const themeCopy = resolveLocaleCopy({
               </div>
               </div>
               <AppearanceControls locale={currentLocale} compact accentOnly/>
+              <button
+                type="button"
+                class="home-chrome__pwa-trigger"
+                data-pwa-install-trigger
+                aria-label={pwaCopy.menuLabel}
+              >
+                <span class="home-chrome__pwa-lead">
+                  <Icon name="monitor" size={15} />
+                  <span>{pwaCopy.menuLabel}</span>
+                </span>
+                <span class="home-chrome__pwa-tail">
+                  <span class="home-chrome__pwa-dot" aria-hidden="true"></span>
+                  <span data-pwa-hint data-ready-text={pwaCopy.menuReadyHint} data-guide-text={pwaCopy.menuGuideHint}>
+                    {pwaCopy.menuGuideHint}
+                  </span>
+                </span>
+              </button>
             </div>
           </div>
         </div>

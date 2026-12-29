@@ -1,0 +1,66 @@
+{
+  "id": "/",
+  "name": "神椿維基 · KAMITSUBAKI Wiki",
+  "short_name": "神椿維基",
+  "description": "KAMITSUBAKI STUDIO 非官方粉絲百科、音樂檔案與觀測者社群。",
+  "lang": "zh-HK",
+  "dir": "ltr",
+  "start_url": "/zh-hk/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#030303",
+  "theme_color": "#030303",
+  "categories": ["entertainment", "music", "books", "reference"],
+  "icons": [
+    {
+      "src": "/pwa/app-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa/app-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "百科資料庫",
+      "short_name": "百科",
+      "description": "檢索藝人、團體、歌曲、專輯與企劃檔案",
+      "url": "/zh-hk/database/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "AI 觀測台",
+      "short_name": "觀測台",
+      "description": "開啟全螢幕檔案檢索與 AI 觀測研究工作台",
+      "url": "/zh-hk/observer/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "文章專欄",
+      "short_name": "文章",
+      "description": "閱讀世界觀考據、樂評與現場觀測筆記",
+      "url": "/zh-hk/articles/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "我的空間",
+      "short_name": "空間",
+      "description": "進入觀測者主頁、收藏書庫與站內通知",
+      "url": "/zh-hk/account/",
+      "icons": [{ "src": "/pwa/app-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

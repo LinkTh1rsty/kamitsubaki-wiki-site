@@ -6,6 +6,7 @@ import SupportFloat from '../components/SupportFloat.astro';
 import SupportDialog from '../components/SupportDialog.astro';
 import AccountChrome from '../components/AccountChrome.astro';
 import NearbyPresence from '../components/NearbyPresence.astro';
+import PwaInstallDialog from '../components/PwaInstallDialog.astro';
 
 import SiteSearch from '../components/SiteSearch.astro';
 import ObserverSidebar from '../components/ObserverSidebar.astro';
@@ -20,6 +21,7 @@ import {
   getLocalizedSiteName,
   resolveLocaleCopy,
 } from '../lib/i18n.mjs';
+import { manifestHrefForLocale } from '../lib/pwaInstall.mjs';
 import { absoluteUrl, buildSearchAlternates, buildPageStructuredData, serializeStructuredData } from '../lib/searchMetadata.mjs';
 import { isPreviewBuild, previewBannerCopy } from '../lib/previewMode.mjs';
 import { getLocalizedSite } from '../lib/homeData.mjs';
@@ -73,6 +75,12 @@ const {
 
 const localizedSiteName = getLocalizedSiteName(lang);
 const languageTag = getLanguageTag(lang);
+const manifestHref = manifestHrefForLocale(lang);
+const appShortName = resolveLocaleCopy({
+  zh: '神椿维基',
+  ja: '神椿ウィキ',
+  en: 'Kamitsubaki Wiki',
+}, lang);
 const siteOrigin = (import.meta.env.PUBLIC_SITE_URL || Astro.site?.origin || 'https://kamitsubaki.wiki').replace(/\/$/, '');
 const requestedPageTitle = metadata.title || title;
 const isLocalizedHome = new RegExp(`^/${lang}/?$`).test(Astro.url.pathname);
@@ -200,6 +208,7 @@ const publicApiOrigin = (
         document.documentElement.dataset.interfaceAccent = interfaceAccent;
         document.documentElement.dataset.occasionPreference = occasionPreference;
         document.documentElement.classList.toggle('dark', theme === 'dark');
+        document.documentElement.dataset.themeColor = theme === 'light' ? '#ffffff' : '#030303';
 
         try {
           const hintRaw = window.localStorage.getItem('kamitsubaki-account-hint:v1');
@@ -236,9 +245,29 @@ const publicApiOrigin = (
     </script>
     <link rel="preload" href={montserratLatinFontUrl} as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href={`/ui-tokens.css?v=${uiTokensVersion}`} />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#030303" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#030303" data-site-theme-color />
+    <meta name="application-name" content={appShortName} />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content={appShortName} />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <script is:inline>
+      (() => {
+        const color = document.documentElement.dataset.themeColor || '#030303';
+        for (const meta of document.head.querySelectorAll('meta[name="theme-color"]')) {
+          meta.setAttribute('content', color);
+        }
+      })();
+    </script>
     <title>{pageTitle}</title>
     <link rel="icon" type="image/svg+xml" href="/brand/kamitsubakiwiki-square.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/pwa/app-192.png" />
+    <link rel="shortcut icon" href="/favicon.ico" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/pwa/apple-touch-icon.png" />
+    <link rel="manifest" href={manifestHref} />
     <meta name="description" content={pageDescription} />
     <meta name="robots" content={robots} />
     {metadata.keywords?.length && <meta name="keywords" content={metadata.keywords.join(', ')} />}
@@ -322,6 +351,7 @@ const publicApiOrigin = (
     )}
     <slot />
     <AccountChrome locale={lang} />
+    <PwaInstallDialog locale={lang} />
     {!isPreview && <NearbyPresence />}
     <SiteSearch lang={lang} />
     <ObserverSidebar lang={lang} />
@@ -340,6 +370,7 @@ const publicApiOrigin = (
       import '../scripts/occasionBootstrap.js';
       import '../scripts/siteDisplayRuntime.js';
       import '../scripts/siteAnalytics.js';
+      import '../scripts/pwaRuntime.js';
     </script>
   </body>
 </html>

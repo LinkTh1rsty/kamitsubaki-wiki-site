@@ -1,5 +1,6 @@
 ---
 import { defaultLocale, getLocalizedSiteName } from '../lib/i18n.mjs';
+import { pwaInstallCopy } from '../lib/pwaInstall.mjs';
 
 type FooterLink = {
   label: string;
@@ -37,6 +38,7 @@ const footerLinks: FooterLink[] = [
   { label: repoLink.label || 'REPOSITORY', href: repoLink.href },
 ];
 const licenseDetailsHref = `/${locale}/license/`;
+const pwaCopy = pwaInstallCopy(locale);
 ---
 
 <footer class="site-footer relative mt-14 overflow-hidden border-t border-[rgb(var(--theme-fg-rgb)/0.1)] py-14 text-center ui-crosshair tl tr sm:mt-20 sm:py-20">
@@ -59,6 +61,13 @@ const licenseDetailsHref = `/${locale}/license/`;
           </a>
         );
       })}
+      <button
+        type="button"
+        data-pwa-install-trigger
+        class="site-footer__pwa-btn relative transition-colors hover:text-[var(--theme-fg)] after:absolute after:-bottom-1 after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-[var(--theme-fg)] after:transition-transform hover:after:scale-x-100"
+      >
+        {pwaCopy.footerLabel}
+      </button>
     </div>
 
     <div class="mb-8 h-10 w-px bg-[rgb(var(--theme-fg-rgb)/0.14)] sm:mb-12 sm:h-12"></div>
