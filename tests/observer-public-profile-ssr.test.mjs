@@ -105,3 +105,34 @@ test('mobile live studio CSS only hides device switcher, never banner/gallery .o
   assert.doesNotMatch(mobileBlock, /\.obs-studio-seg\s*\{[^}]*display\s*:\s*none/);
   assert.match(mobileBlock, /--obs-studio-bar-h/);
 });
+
+test('reaction picker is portaled outside frosted .obs-hero and immune to sibling backdrop-filter stacking', async () => {
+  const [astro, css] = await Promise.all([
+    readFile(new URL('../src/pages/[locale]/u/index.astro', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/observerPublicProfile.css', import.meta.url), 'utf8'),
+  ]);
+  const heroStart = astro.indexOf('<section class="obs-hero"');
+  const heroEnd = astro.indexOf('</section>', heroStart);
+  assert.ok(heroStart > 0 && heroEnd > heroStart);
+  const heroMarkup = astro.slice(heroStart, heroEnd);
+  assert.doesNotMatch(heroMarkup, /class="obs-reaction-picker"/);
+  assert.match(astro.slice(heroEnd), /class="obs-reaction-picker"[^>]*data-reaction-picker(?![-\w])/);
+  assert.match(
+    css,
+    /\.obs-public-page\s*>\s*\*:not\(\.obs-page-bg\):not\(\.obs-reaction-picker\):not\(\.obs-social-modal\):not\(\.obs-toast\)/,
+  );
+  assert.match(css, /\.obs-reaction-picker\s*\{[^}]*position:\s*fixed;[^}]*z-index:\s*150;/s);
+  assert.match(css, /\.obs-hero\s*\{[^}]*z-index:\s*8;/s);
+});
+
+test('observerPublicProfile.css shares zero colliding .obs-* class names with global observerSidebar.css', async () => {
+  const [pubCss, sideCss] = await Promise.all([
+    readFile(new URL('../src/styles/observerPublicProfile.css', import.meta.url), 'utf8'),
+    readFile(new URL('../src/styles/observerSidebar.css', import.meta.url), 'utf8'),
+  ]);
+  const extract = (text) => new Set([...text.matchAll(/\.obs-[a-zA-Z0-9_-]+/g)].map((m) => m[0]));
+  const pubClasses = extract(pubCss);
+  const sideClasses = extract(sideCss);
+  const collisions = [...pubClasses].filter((cls) => sideClasses.has(cls)).sort();
+  assert.deepEqual(collisions, []);
+});

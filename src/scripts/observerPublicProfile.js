@@ -881,7 +881,7 @@ export function initObserverPublicProfile(root) {
       if (!isEditing) head.append(el('span', 'obs-section-stat', `${String(items.length).padStart(2, '0')} ENTRIES`));
       const grid = el('div', 'obs-entities-grid');
       for (const item of items.slice(0, 6)) {
-        const card = el('a', 'obs-entity-card');
+        const card = el('a', 'obs-profile-entity-card');
         card.href = safeLocalePath(item.path, locale);
         const thumb = el('div', 'obs-entity-thumb');
         const resolvedCover =

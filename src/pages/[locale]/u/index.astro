@@ -15,6 +15,8 @@ import {
   SHOWCASE_TYPE_META,
   observerProfileCopy,
 } from '../../../lib/observerProfileCopy.mjs';
+import { passport3dFeatureTitle } from '../../../lib/observerPassport3dCopy.mjs';
+import { resolveLocaleCopy } from '../../../lib/i18n.mjs';
 import '../../../styles/observerPublicProfile.css';
 
 export function getStaticPaths() {
@@ -153,7 +155,7 @@ const clientBundle = {
         <div class="obs-hero-body">
           <div class="obs-hero-top-grid">
             <div class="obs-avatar-wrap">
-              <div class="obs-avatar" data-profile-avatar></div>
+              <div class="obs-profile-avatar" data-profile-avatar></div>
             </div>
 
             <div class="obs-identity">
@@ -210,6 +212,14 @@ const clientBundle = {
                     <Icon name="link" size={13} />
                     <span>{copy.copyLink}</span>
                   </button>
+                  <a
+                    class="obs-action-btn"
+                    href={`/${locale}/passport/`}
+                    data-owner-passport-link
+                  >
+                    <Icon name="sparkles" size={13} />
+                    <span>{resolveLocaleCopy(passport3dFeatureTitle, locale)}</span>
+                  </a>
                   <button type="button" class="obs-action-btn" data-export-profile-card>
                     <Icon name="download" size={13} />
                     <span>{copy.exportCard}</span>
@@ -235,15 +245,6 @@ const clientBundle = {
                         <Icon name="smile-plus" size={13} />
                         <span>{copy.social?.reactAdd}</span>
                       </button>
-                      <div class="obs-reaction-picker" data-reaction-picker role="dialog" hidden>
-                        <div class="obs-reaction-picker__head">
-                          <span>{copy.social?.reactPickerTitle}</span>
-                          <button type="button" class="obs-reaction-picker__close" data-reaction-picker-close aria-label={locale === 'en' ? 'Close' : locale === 'ja' ? '閉じる' : '关闭'}>
-                            <Icon name="x" size={13} />
-                          </button>
-                        </div>
-                        <div class="obs-reaction-picker__grid" data-reaction-picker-grid></div>
-                      </div>
                     </div>
                     <span class="obs-social-hint" data-profile-social-hint hidden></span>
                   </div>
@@ -372,6 +373,16 @@ const clientBundle = {
           </section>
         </aside>
       </div>
+    </div>
+
+    <div class="obs-reaction-picker" data-reaction-picker role="dialog" hidden>
+      <div class="obs-reaction-picker__head">
+        <span>{copy.social?.reactPickerTitle}</span>
+        <button type="button" class="obs-reaction-picker__close" data-reaction-picker-close aria-label={locale === 'en' ? 'Close' : locale === 'ja' ? '閉じる' : '关闭'}>
+          <Icon name="x" size={13} />
+        </button>
+      </div>
+      <div class="obs-reaction-picker__grid" data-reaction-picker-grid></div>
     </div>
 
     <div class="obs-social-modal" data-likers-dialog role="dialog" aria-modal="true" hidden>

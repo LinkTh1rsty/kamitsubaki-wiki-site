@@ -85,6 +85,52 @@ export function createObserverProfileSocial({ root, apiBase, locale, config, sho
 
   let pickerCloseTimer = null;
 
+  const positionPicker = () => {
+    if (!pickerPanel || !pickerTrigger || pickerPanel.hidden) return;
+    if (window.innerWidth <= 640) {
+      pickerPanel.style.left = '';
+      pickerPanel.style.top = '';
+      pickerPanel.style.removeProperty('--picker-origin-x');
+      pickerPanel.style.removeProperty('--picker-origin-y');
+      pickerPanel.dataset.placement = 'bottom';
+      return;
+    }
+
+    const triggerRect = pickerTrigger.getBoundingClientRect();
+    if (triggerRect.bottom < 0 || triggerRect.top > window.innerHeight) {
+      closePicker();
+      return;
+    }
+
+    const margin = 12;
+    const gap = 10;
+    const panelWidth = pickerPanel.offsetWidth || 272;
+    const panelHeight = pickerPanel.offsetHeight || 196;
+
+    const spaceBelow = window.innerHeight - triggerRect.bottom;
+    const spaceAbove = triggerRect.top;
+    const placeTop = spaceBelow < panelHeight + gap + margin && spaceAbove > spaceBelow;
+
+    let left = triggerRect.left;
+    if (left + panelWidth > window.innerWidth - margin) {
+      left = triggerRect.right - panelWidth;
+    }
+    left = Math.max(margin, Math.min(left, window.innerWidth - panelWidth - margin));
+
+    const top = placeTop
+      ? Math.max(margin, triggerRect.top - panelHeight - gap)
+      : Math.min(window.innerHeight - panelHeight - margin, triggerRect.bottom + gap);
+
+    const anchorCenterX = triggerRect.left + triggerRect.width / 2;
+    const originX = Math.max(16, Math.min(panelWidth - 16, Math.round(anchorCenterX - left)));
+
+    pickerPanel.style.left = `${Math.round(left)}px`;
+    pickerPanel.style.top = `${Math.round(top)}px`;
+    pickerPanel.style.setProperty('--picker-origin-x', `${originX}px`);
+    pickerPanel.style.setProperty('--picker-origin-y', placeTop ? 'bottom' : 'top');
+    pickerPanel.dataset.placement = placeTop ? 'top' : 'bottom';
+  };
+
   const closePicker = () => {
     if (!pickerPanel || !pickerTrigger) return;
     pickerTrigger.setAttribute('aria-expanded', 'false');
@@ -100,13 +146,12 @@ export function createObserverProfileSocial({ root, apiBase, locale, config, sho
     if (!pickerPanel || !pickerTrigger) return;
     window.clearTimeout(pickerCloseTimer);
     renderPickerGrid();
-    const triggerRect = pickerTrigger.getBoundingClientRect();
-    const spaceRight = window.innerWidth - triggerRect.left;
-    pickerPanel.dataset.align = spaceRight < 284 && triggerRect.right > 280 ? 'end' : 'start';
     pickerPanel.hidden = false;
     pickerPanel.dataset.open = 'false';
+    positionPicker();
     void pickerPanel.offsetWidth;
     requestAnimationFrame(() => {
+      positionPicker();
       pickerPanel.dataset.open = 'true';
     });
     pickerTrigger.setAttribute('aria-expanded', 'true');
@@ -678,10 +723,22 @@ export function createObserverProfileSocial({ root, apiBase, locale, config, sho
   });
 
   document.addEventListener('click', (e) => {
-    if (pickerPanel && !pickerPanel.hidden && pickerWrap && !pickerWrap.contains(e.target)) {
+    if (
+      pickerPanel &&
+      !pickerPanel.hidden &&
+      !pickerWrap?.contains(e.target) &&
+      !pickerPanel.contains(e.target)
+    ) {
       closePicker();
     }
   });
+  window.addEventListener(
+    'scroll',
+    () => {
+      if (pickerPanel && !pickerPanel.hidden) positionPicker();
+    },
+    { passive: true, capture: true },
+  );
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
       closePicker();
@@ -700,6 +757,7 @@ export function createObserverProfileSocial({ root, apiBase, locale, config, sho
   window.addEventListener(
     'resize',
     () => {
+      if (pickerPanel && !pickerPanel.hidden) positionPicker();
       window.clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(() => {
         if (socialState) renderReactions();
