@@ -30,6 +30,7 @@ const site=getLocalizedSite(await getCollection('site'),locale),path='/community
  import {activityDetailMarkup,annotateActivityDeadlines} from '../../../../lib/activityPresentation.mjs';
  import {renderCommunityMarkdownHtml} from '../../../../lib/communityClient.js';
  import {openActivityPoster} from '../../../../lib/activityPoster.mjs';
+ import {getLocalizedSiteName} from '../../../../lib/localeMeta.mjs';
  import {mountActivityShareTools} from '../../../../lib/activityShare.js';
  const root=document.querySelector<HTMLElement>('[data-community-document]');
  const params=new URLSearchParams(location.search);
@@ -59,7 +60,7 @@ const site=getLocalizedSite(await getCollection('site'),locale),path='/community
   if(!root.querySelector('.reader-artwork')){const bg=document.createElement('div'),bgImg=document.createElement('img');bg.className='reader-artwork';bg.setAttribute('aria-hidden','true');bg.style.cssText='position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none';bgImg.src=poster;bgImg.alt='';bgImg.style.cssText='width:100%;height:100%;object-fit:cover;object-position:center 30%;filter:blur(40px) saturate(.85);transform:scale(1.14)';bg.append(bgImg);root.prepend(bg);}
   const target=root.querySelector<HTMLElement>('[data-community-content]')!;
   target.innerHTML=activityDetailMarkup(demoItem,{locale,copy:c,api:root.dataset.api,bodyHtml:demoBody,factsHtml,creditHtml});
-  document.title=demoItem.title+' · Kamitsubaki Wiki';
+  document.title=`${demoItem.title} · ${getLocalizedSiteName(locale)}`;
   for(const n of target.querySelectorAll<HTMLElement>('[data-community-local-time]')){try{n.textContent=(n.matches('small')?c.localTime+' · ':'')+new Intl.DateTimeFormat(locale,{dateStyle:'medium',timeStyle:'short'}).format(new Date(n.dataset.communityLocalTime!));}catch{}}
   annotateActivityDeadlines(target,c);
   mountActivityShareTools(target.querySelector('[data-activity-detail-tools]'),demoItem,{locale,copy:c,base:root.dataset.api||'',placement:'detail',statusElement:target.querySelector('[data-activity-share-status]')});

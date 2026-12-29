@@ -49,18 +49,17 @@
   ],
   "hero": {
     "brandLines": [
-      "Kamitsubaki",
-      "Studio",
-      "Fan Wiki"
+      "神椿观测站",
+      "WIKI"
     ],
     "systemVersion": "SYS.VER_3.6.2",
     "coordinates": "COORD: 35.6620° N, 139.7038° E",
     "status": "STATUS: OBSERVING",
     "leftVertical": "以音乐与故事，让世界稍稍改变。",
-    "rightVertical": "神椿非公式观测所",
+    "rightVertical": "神椿观测站",
     "eyebrow": "UNOFFICIAL OBSERVATION DATABASE",
     "title": "Observer",
-    "marquee": "KAMITSUBAKI STUDIO FAN WIKI KAMITSUBAKI STUDIO FAN WIKI"
+    "marquee": "KAMITSUBAKI OBSERVATORY WIKI KAMITSUBAKI OBSERVATORY WIKI"
   },
   "sections": {
     "about": {
@@ -120,7 +119,7 @@
       }
     ],
     "disclaimer": [
-      "这是一个非官方的粉丝观测数据库。",
+      "由粉丝社团「神椿观测站」维护的非官方百科数据库。",
       "与 KAMITSUBAKI STUDIO 及 THINKR 无关联。",
       "所有官方权利归其各自所有者所有。"
     ],
@@ -132,7 +131,7 @@
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
     },
-    "copyright": "© 2026 LinkTh1rsty · 部分权利保留"
+    "copyright": "© 2026 神椿观测站 · 部分权利保留"
   },
   "socialContact": {
     "enabled": true,
@@ -256,7 +255,7 @@
       "搜索公开网页",
       "校验信息层级"
     ],
-    "greeting": "晚上好，观测者。你可以把我当作神椿 Wiki 的向导：当前页面我能帮你总结，陌生名词我能带你入门，关系和世界观也可以一起梳理。",
+    "greeting": "晚上好，观测者。你可以把我当作神椿观测站 Wiki 的向导：当前页面我能帮你总结，陌生名词我能带你入门，关系和世界观也可以一起梳理。",
     "fallbackOffline": "观测回线暂时不稳定，稍后再试。",
     "emptyResponse": "观测完成，但没有可展示的回答。",
     "challengeFallback": "观测频率过高，请稍后再试。",

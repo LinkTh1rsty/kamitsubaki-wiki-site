@@ -54,11 +54,11 @@ export const supportedLocales = Object.freeze(Object.keys(localeProfiles));
 export const defaultLocale = 'zh';
 
 export const localizedSiteNames = Object.freeze({
-  zh: '神椿观测站-KAMITSUBAKI Fan Wiki',
-  'zh-tw': '神椿觀測站-KAMITSUBAKI Fan Wiki',
-  'zh-hk': '神椿觀測站-KAMITSUBAKI Fan Wiki',
-  ja: '神椿観測所-KAMITSUBAKI Fan Wiki',
-  en: 'KAMITSUBAKI Observatory-KAMITSUBAKI Fan Wiki',
+  zh: '神椿观测站 Wiki',
+  'zh-tw': '神椿觀測站 Wiki',
+  'zh-hk': '神椿觀測站 Wiki',
+  ja: '神椿観測所 Wiki',
+  en: 'Kamitsubaki Observatory Wiki',
 });
 
 export function isTraditionalChineseLocale(locale) {

@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "KAMITSUBAKI Wiki",
-  "short_name": "Kamitsubaki Wiki",
-  "description": "An unofficial KAMITSUBAKI STUDIO fan encyclopedia, discography archive & observer community.",
+  "name": "Kamitsubaki Observatory Wiki",
+  "short_name": "Observatory Wiki",
+  "description": "An unofficial KAMITSUBAKI STUDIO fan encyclopedia, discography archive & community maintained by Kamitsubaki Observatory.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "/en/?source=pwa",

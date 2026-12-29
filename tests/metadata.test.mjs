@@ -81,7 +81,7 @@ test('article metadata supports title-based works and noindexes stub entries', (
     },
   });
 
-  assert.equal(metadata.title, 'FATE - KAMITSUBAKI Observatory-KAMITSUBAKI Fan Wiki');
+  assert.equal(metadata.title, 'FATE - Kamitsubaki Observatory Wiki');
   assert.equal(metadata.description, 'FATE / V.W.P first album');
   assert.equal(metadata.noindex, true);
 });
@@ -89,9 +89,9 @@ test('article metadata supports title-based works and noindexes stub entries', (
 test('home metadata uses the localized site name in every language', () => {
   const siteContent = { hero: { title: 'Observer' }, sections: {}, footer: {} };
 
-  assert.equal(buildHomeMetadata(siteContent, 'zh').title, '神椿观测站-KAMITSUBAKI Fan Wiki');
-  assert.equal(buildHomeMetadata(siteContent, 'ja').title, '神椿観測所-KAMITSUBAKI Fan Wiki');
-  assert.equal(buildHomeMetadata(siteContent, 'en').title, 'KAMITSUBAKI Observatory-KAMITSUBAKI Fan Wiki');
+  assert.equal(buildHomeMetadata(siteContent, 'zh').title, '神椿观测站 Wiki');
+  assert.equal(buildHomeMetadata(siteContent, 'ja').title, '神椿観測所 Wiki');
+  assert.equal(buildHomeMetadata(siteContent, 'en').title, 'Kamitsubaki Observatory Wiki');
 });
 
 test('base layout renders configurable metadata tags', async () => {

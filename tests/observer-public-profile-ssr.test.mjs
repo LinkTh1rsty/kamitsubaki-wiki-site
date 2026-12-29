@@ -4,7 +4,7 @@ import test from 'node:test';
 import { renderObserverProfilePage } from '../functions/_shared/observerProfilePage.mjs';
 
 const SHELL_HTML = `<!doctype html><html lang="zh"><head>
-<title>观测者主页 · Kamitsubaki Wiki</title>
+<title>观测者主页 · 神椿观测站 Wiki</title>
 <meta name="description" content="default">
 <meta name="robots" content="noindex, follow">
 <link rel="canonical" href="https://kamitsubaki.wiki/zh/u/">

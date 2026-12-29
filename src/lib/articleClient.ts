@@ -32,7 +32,8 @@ export function initArticleBrowser(root:HTMLElement){
    root.setAttribute('aria-busy','true');
    const hasSsrBody=body.dataset.articleSsr==='true'&&Boolean(body.textContent?.trim());
    return call('/items/'+encodeURIComponent(id)+'?locale='+contentLocale).then(async({article,fallback,permissions})=>{
-   const displayTitle=await localizeArticleText(article.title,locale);title.textContent=displayTitle;document.title=displayTitle+' · Kamitsubaki Wiki';
+   const siteBrand=locale==='en'?'Kamitsubaki Observatory Wiki':locale==='ja'?'神椿観測所 Wiki':locale==='zh-tw'||locale==='zh-hk'?'神椿觀測站 Wiki':'神椿观测站 Wiki';
+   const displayTitle=await localizeArticleText(article.title,locale);title.textContent=displayTitle;document.title=displayTitle+' · '+siteBrand;
    root.querySelector('[data-article-meta]')!.innerHTML=articleMetaHTML(article,locale,{fallback});enhanceArticleAvatars(root);
    if(!hasSsrBody||forceBody){const {articleHTML}=await import('./articleMarkdown');body.innerHTML=articleHTML(article.body,locale);delete body.dataset.articleSsr;}
    await localizeArticleBody(body,locale);root.querySelector('[data-article-summary]')!.textContent=await localizeArticleText(article.summary,locale);

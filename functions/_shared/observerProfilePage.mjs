@@ -57,10 +57,19 @@ const errorCopy = (locale, status) => {
   };
 };
 
+const siteTitleFor = (loc) =>
+  loc === 'en'
+    ? 'Kamitsubaki Observatory Wiki'
+    : loc === 'ja'
+      ? '神椿観測所 Wiki'
+      : loc === 'zh-tw' || loc === 'zh-hk'
+        ? '神椿觀測站 Wiki'
+        : '神椿观测站 Wiki';
+
 const renderErrorPage = (locale, status) => {
   const safeLocale = locales.has(locale) ? locale : 'zh';
   const c = errorCopy(safeLocale, status);
-  const html = `<!doctype html><html lang="${safeLocale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escape(c.title)} · Kamitsubaki Wiki</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0a0a0c;color:#eceef2;font:15px/1.7 system-ui,-apple-system,sans-serif}main{max-width:460px;padding:28px;border:1px solid rgb(255 255 255/.14);border-radius:12px;background:#121318}h1{margin:0 0 10px;font-size:20px}p{margin:0 0 20px;color:#a9b0bd}a{display:inline-flex;align-items:center;padding:10px 16px;border-radius:8px;background:#eceef2;color:#0a0a0c;text-decoration:none;font-weight:600;font-size:14px}@media(prefers-color-scheme:light){body{background:#f7f7f8;color:#14161a}main{background:#fff;border-color:rgb(0 0 0/.12)}p{color:#555d6b}a{background:#14161a;color:#fff}}</style></head><body><main><h1>${escape(c.title)}</h1><p>${escape(c.body)}</p><a href="/${safeLocale}/u/">${escape(c.back)}</a></main></body></html>`;
+  const html = `<!doctype html><html lang="${safeLocale}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${escape(c.title)} · ${escape(siteTitleFor(safeLocale))}</title><style>body{margin:0;min-height:100svh;display:grid;place-items:center;padding:24px;background:#0a0a0c;color:#eceef2;font:15px/1.7 system-ui,-apple-system,sans-serif}main{max-width:460px;padding:28px;border:1px solid rgb(255 255 255/.14);border-radius:12px;background:#121318}h1{margin:0 0 10px;font-size:20px}p{margin:0 0 20px;color:#a9b0bd}a{display:inline-flex;align-items:center;padding:10px 16px;border-radius:8px;background:#eceef2;color:#0a0a0c;text-decoration:none;font-weight:600;font-size:14px}@media(prefers-color-scheme:light){body{background:#f7f7f8;color:#14161a}main{background:#fff;border-color:rgb(0 0 0/.12)}p{color:#555d6b}a{background:#14161a;color:#fff}}</style></head><body><main><h1>${escape(c.title)}</h1><p>${escape(c.body)}</p><a href="/${safeLocale}/u/">${escape(c.back)}</a></main></body></html>`;
   return new Response(html, {
     status,
     headers: { ...noStore, 'Content-Type': 'text/html; charset=utf-8' },
@@ -148,12 +157,15 @@ export async function renderObserverProfilePage(context) {
 
   // Private profile: never leak PII, always noindex
   if (apiData?.private) {
+    const brand = siteTitleFor(locale);
     const privateTitle =
       locale === 'en'
-        ? 'Private Observer Profile · Kamitsubaki Wiki'
+        ? `Private Observer Profile · ${brand}`
         : locale === 'ja'
-          ? '非公開プロフィール · Kamitsubaki Wiki'
-          : '私密观测者主页 · Kamitsubaki Wiki';
+          ? `非公開プロフィール · ${brand}`
+          : locale === 'zh-tw' || locale === 'zh-hk'
+            ? `私密觀測者主頁 · ${brand}`
+            : `私密观测者主页 · ${brand}`;
     replace(/<title>[^<]*<\/title>/, `<title>${escape(privateTitle)}</title>`);
     replace(
       /<script type="application\/json" data-ssr-profile-payload><\/script>/,
@@ -168,16 +180,19 @@ export async function renderObserverProfilePage(context) {
   const profile = apiData?.profile;
   if (!profile) return renderErrorPage(locale, 404);
 
-  const idLabel = locale === 'en' ? 'Observer ID' : locale === 'ja' ? '観測者番号' : '观测号';
+  const brand = siteTitleFor(locale);
+  const idLabel = locale === 'en' ? 'Observer ID' : locale === 'ja' ? '観測者番号' : locale === 'zh-tw' || locale === 'zh-hk' ? '觀測號' : '观测号';
   const handleSuffix = profile.handle ? ` (@${profile.handle})` : '';
-  const displayTitle = `${profile.displayName}${handleSuffix} · ${idLabel} ${profile.observerUid} · Kamitsubaki Wiki`;
+  const displayTitle = `${profile.displayName}${handleSuffix} · ${idLabel} ${profile.observerUid} · ${brand}`;
   const summary =
     profile.bio ||
     (locale === 'en'
-      ? `${profile.displayName}'s KAMITSUBAKI Wiki Observer profile & showcase.`
+      ? `${profile.displayName}'s ${brand} Observer profile & showcase.`
       : locale === 'ja'
-        ? `${profile.displayName} の神椿 Wiki 観測者プロフィール・ショーケース。`
-        : `${profile.displayName} 的神椿百科观测者主页与个人展示架（${idLabel} ${profile.observerUid}）。`);
+        ? `${profile.displayName} の ${brand} 観測者プロフィール・ショーケース。`
+        : locale === 'zh-tw' || locale === 'zh-hk'
+          ? `${profile.displayName} 的${brand}觀測者主頁與個人展示架（${idLabel} ${profile.observerUid}）。`
+          : `${profile.displayName} 的${brand}观测者主页与个人展示架（${idLabel} ${profile.observerUid}）。`);
 
   const canonicalUrl = `${origin}/${locale}/u/${encodeURIComponent(profile.canonicalIdentifier || profile.observerUid)}/`;
   const ogImage =

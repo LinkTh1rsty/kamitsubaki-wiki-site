@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "神椿维基 · KAMITSUBAKI Wiki",
-  "short_name": "神椿维基",
-  "description": "KAMITSUBAKI STUDIO 非官方粉丝百科、音乐档案与观测者社区。",
+  "name": "神椿观测站 Wiki",
+  "short_name": "神椿观测站 Wiki",
+  "description": "由粉丝社团「神椿观测站」维护的 KAMITSUBAKI STUDIO 非官方百科、音乐档案与观测者社区。",
   "lang": "zh-CN",
   "dir": "ltr",
   "start_url": "/zh/?source=pwa",

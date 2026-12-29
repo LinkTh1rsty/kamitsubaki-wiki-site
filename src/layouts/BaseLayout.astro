@@ -57,7 +57,7 @@ type PageMetadata = {
 };
 
 const {
-  title = 'Kamitsubaki Studio Fan Wiki',
+  title = '神椿观测站 Wiki',
   lang = 'zh',
   alternates = [],
   metadata = {},
@@ -77,20 +77,22 @@ const localizedSiteName = getLocalizedSiteName(lang);
 const languageTag = getLanguageTag(lang);
 const manifestHref = manifestHrefForLocale(lang);
 const appShortName = resolveLocaleCopy({
-  zh: '神椿维基',
-  ja: '神椿ウィキ',
-  en: 'Kamitsubaki Wiki',
+  zh: '神椿观测站 Wiki',
+  ja: '神椿観測所 Wiki',
+  en: 'Observatory Wiki',
 }, lang);
 const siteOrigin = (import.meta.env.PUBLIC_SITE_URL || Astro.site?.origin || 'https://kamitsubaki.wiki').replace(/\/$/, '');
 const requestedPageTitle = metadata.title || title;
 const isLocalizedHome = new RegExp(`^/${lang}/?$`).test(Astro.url.pathname);
 const pageTitle = isLocalizedHome
   ? localizedSiteName
-  : requestedPageTitle.replace(/Kamitsubaki Studio Fan Wiki$/i, localizedSiteName);
+  : requestedPageTitle
+      .replace(/(?:\s*[-·|]\s*)?(?:Kamitsubaki Studio Fan Wiki|KAMITSUBAKI Wiki|Kamitsubaki Wiki)$/i, ` · ${localizedSiteName}`)
+      .replace(/^\s*·\s*/, '');
 const pageDescription = metadata.description || resolveLocaleCopy({
-  zh: 'KAMITSUBAKI STUDIO 非官方粉丝百科。',
-  ja: 'KAMITSUBAKI STUDIO 非公式ファン百科。',
-  en: 'An unofficial KAMITSUBAKI STUDIO fan encyclopedia.',
+  zh: '由粉丝社团「神椿观测站」维护的 KAMITSUBAKI STUDIO 非官方百科。',
+  ja: 'ファンサークル「神椿観測所」が運営する KAMITSUBAKI STUDIO 非公式百科。',
+  en: 'An unofficial KAMITSUBAKI STUDIO fan encyclopedia maintained by Kamitsubaki Observatory.',
 }, lang);
 const pageType = metadata.type || 'website';
 const canonicalPath = metadata.canonicalPath || Astro.url.pathname;

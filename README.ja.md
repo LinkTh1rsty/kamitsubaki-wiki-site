@@ -6,14 +6,14 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./public/brand/kamitsubakiwiki-long-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./public/brand/kamitsubakiwiki-long-light.svg" />
-    <img alt="KAMITSUBAKI Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
+    <img alt="神椿観測所 Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
   </picture>
 </a>
 
-<h3>神椿観測所 · KAMITSUBAKI STUDIO 非公式多言語ファン百科</h3>
+<h3>神椿観測所 Wiki · KAMITSUBAKI STUDIO 非公式多言語ファン百科</h3>
 
 <p>
-  バーチャルシンガー・クリエイター・楽曲・ライブ公演・世界観アーカイブを構造化して収録。分割全文検索、AI 観測スタジオ、観測者プロフィール、サイト内共同編集ワークフローを備えています。
+  ファンサークル<strong>「神椿観測所」</strong>が運営する非公式百科サイト。バーチャルシンガー・クリエイター・楽曲・ライブ公演・世界観アーカイブを構造化して収録し、分割全文検索、AI 観測スタジオ、観測者プロフィール、サイト内共同編集ワークフローを備えています。
 </p>
 
 <p>
@@ -78,4 +78,4 @@ pnpm dev
 
 ## ライセンスと免責事項
 
-本サイトはファン有志による非公式百科プロジェクトであり、**KAMITSUBAKI STUDIO** および関係各社とは一切関係ありません。掲載作品・人物・楽曲・ビジュアル素材等の権利はすべて各権利者に帰属します。本サイトが許諾権限を有するオリジナル本文は **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)** のもとで公開されています。詳細は [著作権とオープンソース一覧](https://kamitsubaki.wiki/ja/license/) をご確認ください。
+本サイト（**神椿観測所 Wiki**）はファンサークル**「神椿観測所」**による非公式百科プロジェクトであり、**KAMITSUBAKI STUDIO** および関係各社とは一切関係ありません。掲載作品・人物・楽曲・ビジュアル素材等の権利はすべて各権利者に帰属します。本サイトが許諾権限を有するオリジナル本文は **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.ja)** のもとで公開されています。詳細は [著作権とオープンソース一覧](https://kamitsubaki.wiki/ja/license/) をご確認ください。

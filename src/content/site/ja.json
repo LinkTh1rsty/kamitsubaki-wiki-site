@@ -49,18 +49,17 @@
   ],
   "hero": {
     "brandLines": [
-      "Kamitsubaki",
-      "Studio",
-      "Fan Wiki"
+      "神椿観測所",
+      "WIKI"
     ],
     "systemVersion": "SYS.VER_3.6.2",
     "coordinates": "COORD: 35.6620° N, 139.7038° E",
     "status": "STATUS: OBSERVING",
     "leftVertical": "音楽と物語で、世界を少しだけ変える。",
-    "rightVertical": "神椿非公式観測所",
+    "rightVertical": "神椿観測所",
     "eyebrow": "UNOFFICIAL OBSERVATION DATABASE",
     "title": "Observer",
-    "marquee": "KAMITSUBAKI STUDIO FAN WIKI KAMITSUBAKI STUDIO FAN WIKI"
+    "marquee": "KAMITSUBAKI OBSERVATORY WIKI KAMITSUBAKI OBSERVATORY WIKI"
   },
   "sections": {
     "about": {
@@ -120,7 +119,7 @@
       }
     ],
     "disclaimer": [
-      "これは非公式のファン観測データベースです。",
+      "ファンサークル「神椿観測所」が運営する非公式百科データベースです。",
       "KAMITSUBAKI STUDIOおよびTHINKRとは無関係です。",
       "すべての公式権利は各権利者に帰属します。"
     ],
@@ -132,7 +131,7 @@
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
     },
-    "copyright": "© 2026 LinkTh1rsty · Some rights reserved"
+    "copyright": "© 2026 神椿観測所 · Some rights reserved"
   },
   "socialContact": {
     "enabled": true,
@@ -256,7 +255,7 @@
       "公開ウェブを確認しています",
       "情報の確度を見ています"
     ],
-    "greeting": "こんばんは、観測者。神椿 Wiki の案内役として使ってください。今見ているページの要約、知らない名前の説明、企画・アーティスト・世界観のつながりを自然に整理できます。",
+    "greeting": "こんばんは、観測者。神椿観測所 Wiki の案内役として使ってください。今見ているページの要約、知らない名前の説明、企画・アーティスト・世界観のつながりを自然に整理できます。",
     "fallbackOffline": "観測回線が一時的に不安定です。少し後でもう一度試してください。",
     "emptyResponse": "観測は完了しましたが、表示できる回答がありません。",
     "challengeFallback": "観測頻度が高すぎます。少し後でもう一度試してください。",

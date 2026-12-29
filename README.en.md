@@ -6,14 +6,14 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./public/brand/kamitsubakiwiki-long-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./public/brand/kamitsubakiwiki-long-light.svg" />
-    <img alt="KAMITSUBAKI Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
+    <img alt="Kamitsubaki Observatory Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
   </picture>
 </a>
 
-<h3>KAMITSUBAKI Observatory · Unofficial Multilingual Fan Encyclopedia</h3>
+<h3>Kamitsubaki Observatory Wiki · Unofficial Multilingual Fan Encyclopedia</h3>
 
 <p>
-  Structured archive of virtual singers, creators, discography, live concerts, and worldbuilding lore—featuring sharded search, Observer AI Studio, public observer profiles, and an integrated collaborative editing workflow.
+  An unofficial fan encyclopedia maintained by <strong>Kamitsubaki Observatory</strong>—documenting virtual singers, creators, discography, live concerts, and worldbuilding lore with sharded search, Observer Studio, public profiles, and collaborative editing.
 </p>
 
 <p>
@@ -78,4 +78,4 @@ Common commands: `pnpm test`, `pnpm check`, `pnpm docs:check`, `pnpm validate:co
 
 ## License & Disclaimer
 
-This is an unofficial, fan-maintained encyclopedia and is not affiliated with **KAMITSUBAKI STUDIO**. All trademarks, artworks, music, and character rights belong to their respective owners. Original wiki prose licensed by this project is made available under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** — see the full [License & Open Source Inventory](https://kamitsubaki.wiki/en/license/).
+This is an unofficial encyclopedia (**Kamitsubaki Observatory Wiki**) maintained by the fan circle **Kamitsubaki Observatory**, and is not affiliated with **KAMITSUBAKI STUDIO**. All trademarks, artworks, music, and character rights belong to their respective owners. Original wiki prose licensed by this project is made available under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** — see the full [License & Open Source Inventory](https://kamitsubaki.wiki/en/license/).

@@ -6,14 +6,14 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./public/brand/kamitsubakiwiki-long-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./public/brand/kamitsubakiwiki-long-light.svg" />
-    <img alt="KAMITSUBAKI Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
+    <img alt="神椿观测站 Wiki" src="./public/brand/kamitsubakiwiki-long-light.svg" width="440" />
   </picture>
 </a>
 
-<h3>神椿观测站 · KAMITSUBAKI STUDIO 非官方多语言粉丝百科</h3>
+<h3>神椿观测站 Wiki · KAMITSUBAKI STUDIO 非官方多语言粉丝百科</h3>
 
 <p>
-  收录虚拟歌手、创作者、音乐作品、现场公演与世界观档案，集成了全站分片检索、AI 观测台、观测者公开主页与站内协同编辑工作流。
+  由粉丝社团<strong>「神椿观测站」</strong>维护的非官方百科站点，收录虚拟歌手、创作者、音乐作品、现场公演与世界观档案，集成全站分片检索、AI 观测台、观测者公开主页与站内协同编辑工作流。
 </p>
 
 <p>
@@ -191,5 +191,5 @@ PUBLIC_WORKSPACE_COMPANION_ORIGIN=http://127.0.0.1:4322
 
 ## 授权与免责声明
 
-- **非官方声明**：本项目为粉丝自发维护的非官方百科站点，与 **KAMITSUBAKI STUDIO** 及相关权利方无官方隶属关系。条目中涉及的角色、艺人、音乐、商标与视觉素材版权均归原权利方所有。
+- **非官方声明**：本项目为粉丝社团**「神椿观测站」**自发维护的非官方百科站点（**神椿观测站 Wiki**），与 **KAMITSUBAKI STUDIO** 及相关权利方无官方隶属关系。条目中涉及的角色、艺人、音乐、商标与视觉素材版权均归原权利方所有。
 - **内容许可**：除条目或段落另有注明外，本站有权许可的原创文字内容采用 **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)**（署名—非商业性使用—相同方式共享 4.0 国际）协议。完整第三方开源组件与授权声明请参阅 [著作权与开源软件清单](https://kamitsubaki.wiki/zh/license/)。

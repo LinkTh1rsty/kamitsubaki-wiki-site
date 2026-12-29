@@ -1,4 +1,4 @@
-// Minimal Web Push & PWA Service Worker for KAMITSUBAKI Wiki Site.
+// Minimal Web Push & PWA Service Worker for Kamitsubaki Observatory Wiki.
 // Intentionally does NOT intercept fetch requests to avoid any caching side effects.
 
 self.addEventListener('install', () => {
@@ -11,7 +11,7 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: '神椿观测站',
+    title: '神椿观测站 Wiki',
     body: '你有一条新的站内通知，点击查看详情。',
     url: '/zh/account/#notifications',
     tag: 'kamitsubaki-site-notification',
@@ -29,7 +29,7 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(
-    self.registration.showNotification(payload.title || '神椿观测站', {
+    self.registration.showNotification(payload.title || '神椿观测站 Wiki', {
       body: payload.body || '',
       tag: payload.tag || 'kamitsubaki-site-notification',
       icon: payload.icon || '/pwa/app-192.png',

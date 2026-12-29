@@ -26,7 +26,7 @@ export function buildPageStructuredData({ title, description, url, image, imageA
         '@id': websiteId,
         url: `${origin}/`,
         name: getLocalizedSiteName(locale),
-        alternateName: ['KAMITSUBAKI Fan Wiki', '神椿观测站', '神椿觀測站', '神椿観測所'],
+        alternateName: ['Kamitsubaki Observatory Wiki', '神椿观测站 Wiki', '神椿观测站', '神椿觀測站', '神椿観測所', 'Kamitsubaki Observatory'],
       }] : []),
       {
         '@type': 'WebPage',

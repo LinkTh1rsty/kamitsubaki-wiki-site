@@ -50,17 +50,17 @@
   "hero": {
     "brandLines": [
       "Kamitsubaki",
-      "Studio",
-      "Fan Wiki"
+      "Observatory",
+      "Wiki"
     ],
     "systemVersion": "SYS.VER_3.6.2",
     "coordinates": "COORD: 35.6620° N, 139.7038° E",
     "status": "STATUS: OBSERVING",
     "leftVertical": "Changing the world, little by little, through music and stories.",
-    "rightVertical": "KAMITSUBAKI Unofficial Observatory",
+    "rightVertical": "Kamitsubaki Observatory",
     "eyebrow": "UNOFFICIAL OBSERVATION DATABASE",
     "title": "Observer",
-    "marquee": "KAMITSUBAKI STUDIO FAN WIKI KAMITSUBAKI STUDIO FAN WIKI"
+    "marquee": "KAMITSUBAKI OBSERVATORY WIKI KAMITSUBAKI OBSERVATORY WIKI"
   },
   "sections": {
     "about": {
@@ -120,7 +120,7 @@
       }
     ],
     "disclaimer": [
-      "This is an unofficial fan observation database.",
+      "An unofficial fan encyclopedia maintained by Kamitsubaki Observatory.",
       "Not affiliated with KAMITSUBAKI STUDIO or THINKR.",
       "All official rights belong to their respective owners."
     ],
@@ -132,7 +132,7 @@
       "deedLabel": "CC BY-NC-SA 4.0",
       "deedHref": "https://creativecommons.org/licenses/by-nc-sa/4.0/"
     },
-    "copyright": "© 2026 LinkTh1rsty · Some rights reserved"
+    "copyright": "© 2026 Kamitsubaki Observatory · Some rights reserved"
   },
   "socialContact": {
     "enabled": true,
@@ -256,7 +256,7 @@
       "Checking public web sources",
       "Weighing source confidence"
     ],
-    "greeting": "Good evening, observer. Treat me as a Kamitsubaki Wiki guide: I can summarize this page, unpack unfamiliar names, and connect projects, artists, and lore without turning it into a support script.",
+    "greeting": "Good evening, observer. Treat me as a Kamitsubaki Observatory Wiki guide: I can summarize this page, unpack unfamiliar names, and connect projects, artists, and lore without turning it into a support script.",
     "fallbackOffline": "The observation line is offline. Please try again later.",
     "emptyResponse": "Observation complete, but there is no displayable answer.",
     "challengeFallback": "Observation frequency is too high. Please try again later.",

@@ -1622,7 +1622,8 @@ export function initObserverPublicProfile(root) {
       sideListsPanel.hidden = extraLists.length === 0;
     }
 
-    document.title = `${profile.displayName} (${copy.observerIdLabel} ${profile.observerUid}) · Kamitsubaki Wiki`;
+    const siteBrand = locale === 'en' ? 'Kamitsubaki Observatory Wiki' : locale === 'ja' ? '神椿観測所 Wiki' : locale === 'zh-tw' || locale === 'zh-hk' ? '神椿觀測站 Wiki' : '神椿观测站 Wiki';
+    document.title = `${profile.displayName} (${copy.observerIdLabel} ${profile.observerUid}) · ${siteBrand}`;
     setState('ready');
 
     if (editHooks) {

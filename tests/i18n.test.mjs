@@ -55,11 +55,11 @@ test('site has five url-based locales with Simplified Chinese as default', async
 
 test('site name and BCP 47 language tags cover both Traditional Chinese variants', () => {
   assert.deepEqual(localizedSiteNames, {
-    zh: '神椿观测站-KAMITSUBAKI Fan Wiki',
-    'zh-tw': '神椿觀測站-KAMITSUBAKI Fan Wiki',
-    'zh-hk': '神椿觀測站-KAMITSUBAKI Fan Wiki',
-    ja: '神椿観測所-KAMITSUBAKI Fan Wiki',
-    en: 'KAMITSUBAKI Observatory-KAMITSUBAKI Fan Wiki',
+    zh: '神椿观测站 Wiki',
+    'zh-tw': '神椿觀測站 Wiki',
+    'zh-hk': '神椿觀測站 Wiki',
+    ja: '神椿観測所 Wiki',
+    en: 'Kamitsubaki Observatory Wiki',
   });
   assert.deepEqual(supportedLocales, locales);
   assert.equal(getLanguageTag('zh'), 'zh-Hans-CN');
@@ -125,8 +125,8 @@ test('Traditional Chinese site chrome is derived at runtime without falling back
   assert.equal(tw.locale, 'zh-tw');
   assert.equal(hk.locale, 'zh-hk');
   assert.equal(tw.hero.leftVertical, '以音樂與故事，讓世界稍稍改變。');
-  assert.equal(tw.hero.rightVertical, '神椿非公式觀測所');
-  assert.equal(hk.hero.rightVertical, '神椿非公式觀測所');
+  assert.equal(tw.hero.rightVertical, '神椿觀測站');
+  assert.equal(hk.hero.rightVertical, '神椿觀測站');
   assert.equal(tw.socialContact.title, '聯絡與關注');
   assert.equal(hk.socialContact.title, '聯絡與關注');
   assert.equal(tw.socialContact.buttonLabel, '開啟社群聯絡面板');
