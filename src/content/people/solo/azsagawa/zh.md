@@ -19,7 +19,7 @@ contentStatus: published
 locale: zh
 summary: 穿梭于虚拟与现实两界的混合形态（Hybrid）实力派男歌手，以深沉磁性的中低音和 R&B/都市流行驾驭力著称，主流签约 TOY'S FACTORY。
 presentation:
-  image: /_private/entry-assets/b65f42151bf794978ba697c7034d4d4afaac70ddfa9a5516408d27dc7096d4e3
+  image: https://images.kamitsubaki.wiki/gallery/entry-assets/b65f42151bf794978ba697c7034d4d4afaac70ddfa9a5516408d27dc7096d4e3.jpg
 ---
 
 ## 概述
