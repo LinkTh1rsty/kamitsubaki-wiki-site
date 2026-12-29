@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import {
   DISCOVERY_SOURCE_OPTIONS,
   INTEREST_TAG_OPTIONS,
@@ -26,7 +27,7 @@ const obCopy = resolveLocaleCopy(
       step3Sub: '写一句简短介绍，随时可以进个人中心装修 Steam 式展示架。',
       assignedUid: '你的 6 位专属观测号',
       nicknameLabel: '自由昵称',
-      avatarLabel: '选择头像（可先用内置观测台印章，之后随时裁切上传）',
+      avatarLabel: '选择或上传头像（支持本地图片裁切上传，或先用内置观测台印章）',
       avatarKeep: '保持当前头像',
       handleLabel: '认领自定义 @用户名（选填）',
       handlePlaceholder: '例如 link_kaf（3–24 位小写字母/数字/_/-）',
@@ -59,7 +60,7 @@ const obCopy = resolveLocaleCopy(
       step3Sub: '短い自己紹介を書けば準備完了。後からショーケースも自由に飾れます。',
       assignedUid: 'あなたの6桁観測者番号',
       nicknameLabel: 'ニックネーム',
-      avatarLabel: 'アイコンを選択',
+      avatarLabel: 'アイコンを選択またはアップロード',
       avatarKeep: '現在のまま',
       handleLabel: 'カスタム @ユーザー名（任意）',
       handlePlaceholder: '例: link_kaf',
@@ -92,7 +93,7 @@ const obCopy = resolveLocaleCopy(
       step3Sub: 'Add a short bio — you can customize Steam-style showcases anytime in Account Studio.',
       assignedUid: 'Your permanent 6-digit Observer ID',
       nicknameLabel: 'Display name',
-      avatarLabel: 'Avatar',
+      avatarLabel: 'Avatar (upload a photo or choose an observatory seal)',
       avatarKeep: 'Keep current',
       handleLabel: 'Custom @username (optional)',
       handlePlaceholder: 'e.g. link_kaf',
@@ -142,14 +143,20 @@ const bundle = {
 >
   <div class="obs-onboard-shell">
     <header class="obs-onboard-head">
-      <div>
+      <div class="obs-onboard-head__main">
         <span class="account-kicker">{obCopy.kicker}</span>
         <h2 data-ob-title>{obCopy.step1Title}</h2>
-        <div class="obs-onboard-steps" aria-hidden="true">
-          <span class="obs-onboard-step-dot" data-ob-dot="1" data-active="true"></span>
-          <span class="obs-onboard-step-dot" data-ob-dot="2" data-active="false"></span>
-          <span class="obs-onboard-step-dot" data-ob-dot="3" data-active="false"></span>
-        </div>
+        <nav class="obs-onboard-steps" aria-label="Onboarding steps">
+          <button type="button" class="obs-onboard-step-pill" data-ob-dot="1" data-active="true">
+            <i>1</i><span>{locale === 'en' ? 'Identity' : locale === 'ja' ? '基本情報' : '身份名片'}</span>
+          </button>
+          <button type="button" class="obs-onboard-step-pill" data-ob-dot="2" data-active="false">
+            <i>2</i><span>{locale === 'en' ? 'Dossier' : locale === 'ja' ? '推し記録' : '观测档案'}</span>
+          </button>
+          <button type="button" class="obs-onboard-step-pill" data-ob-dot="3" data-active="false">
+            <i>3</i><span>{locale === 'en' ? 'Launch' : locale === 'ja' ? '公開設定' : '开启主页'}</span>
+          </button>
+        </nav>
       </div>
       <button type="button" class="pps-btn pps-btn--sm" data-ob-skip>{obCopy.skip}</button>
     </header>
@@ -185,12 +192,20 @@ const bundle = {
           <label>{obCopy.avatarLabel}</label>
           <div class="obs-onboard-avatar-presets" data-ob-avatars>
             <button type="button" class="pps-btn pps-btn--sm" data-ob-avatar="keep" aria-pressed="true">{obCopy.avatarKeep}</button>
+            <label class="pps-btn pps-btn--sm obs-ob-upload-btn" data-ob-avatar-upload-label>
+              <span>{locale === 'en' ? 'Upload & crop' : locale === 'ja' ? 'アップロード・調整' : '+ 上传新头像'}</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp" data-ob-avatar-file hidden />
+            </label>
+            <button type="button" class="pps-btn pps-btn--sm" data-ob-avatar-recrop hidden>
+              {locale === 'en' ? 'Adjust crop' : locale === 'ja' ? '切り抜きを調整' : '重新裁切'}
+            </button>
             {['preset-1', 'preset-2', 'preset-3', 'preset-4', 'preset-5'].map((preset) => (
               <button type="button" class="obs-onboard-preset-btn" data-ob-avatar={preset} aria-pressed="false" title={preset}>
                 <img src={`/account-avatars/${preset}.svg`} alt={preset} />
               </button>
             ))}
           </div>
+          <small class="obs-ob-field-tip" data-ob-avatar-tip hidden></small>
         </div>
         <div class="pps-field">
           <label for="ob-handle">{obCopy.handleLabel}</label>
@@ -204,11 +219,23 @@ const bundle = {
 
       <!-- Step 2 -->
       <div data-ob-step="2" class="pps-studio" hidden>
-        <div class="pps-field">
-          <label>{obCopy.oshiLabel}</label>
+        <div class="pps-field obs-ob-picker-block">
+          <div class="obs-ob-field-head">
+            <label>{obCopy.oshiLabel}</label>
+            <small class="obs-ob-field-tip" data-ob-oshi-count>0 / 5 · 点击已选可设为主推</small>
+          </div>
           <div class="pps-chips" data-ob-oshi-selected></div>
-          <input type="search" placeholder="搜索艺人（如 花譜、理芽、春猿火、ヰ世界情緒、幸祜）…" data-ob-oshi-search />
-          <div class="pps-picker-results" data-ob-oshi-results></div>
+          <div class="obs-ob-search-bar">
+            <input
+              type="search"
+              placeholder={locale === 'en' ? 'Search artists by name, Japanese or romaji (e.g. KAF, Rim, V.W.P)…' : locale === 'ja' ? 'アーティスト名・ローマ字で検索（花譜 / 理芽 / V.W.P 等）…' : '搜中文、日文或罗马音（如 花谱、情绪、kaf、rim、可不）…'}
+              data-ob-oshi-search
+            />
+            <button type="button" class="obs-ob-search-clear" data-ob-oshi-clear hidden aria-label="Clear">×</button>
+          </div>
+          <div class="obs-ob-filter-tabs" data-ob-oshi-cats></div>
+          <div class="obs-ob-artist-grid" data-ob-oshi-results></div>
+          <div class="obs-ob-scroll-foot" data-ob-oshi-foot hidden></div>
         </div>
         <div class="pps-two-col">
           <div class="pps-field">
@@ -228,19 +255,45 @@ const bundle = {
             </select>
           </div>
         </div>
-        <div class="pps-field">
-          <label>{obCopy.songsLabel}</label>
+        <div class="pps-field obs-ob-picker-block">
+          <div class="obs-ob-field-head">
+            <label>{obCopy.songsLabel}</label>
+            <small class="obs-ob-field-tip" data-ob-songs-count>0 / 3 · 支持繁简日汉字与歌手模糊搜</small>
+          </div>
           <div class="pps-chips" data-ob-songs-selected></div>
-          <input type="search" placeholder="输入歌名搜索…" data-ob-songs-search />
-          <div class="pps-picker-results" data-ob-songs-results></div>
+          <div class="obs-ob-search-bar">
+            <input
+              type="search"
+              placeholder={locale === 'en' ? 'Fuzzy search by track, artist, Japanese or romaji…' : locale === 'ja' ? '曲名・歌手名・ローマ字であいまい検索…' : '模糊搜歌名、歌手、繁简日汉字或罗马音（如“花谱 不可解”“食虫植物”）…'}
+              data-ob-songs-search
+            />
+            <button type="button" class="obs-ob-search-clear" data-ob-songs-clear hidden aria-label="Clear">×</button>
+          </div>
+          <div class="obs-ob-song-hint" data-ob-songs-hint hidden></div>
+          <div class="obs-ob-song-grid" data-ob-songs-results></div>
+          <div class="obs-ob-scroll-foot" data-ob-songs-foot hidden></div>
         </div>
         <div class="pps-field">
           <label>{obCopy.interestsLabel}</label>
           <div class="pps-toggle-chips" data-ob-interests></div>
         </div>
         <div class="pps-field">
-          <label for="ob-region">{obCopy.regionLabel}</label>
-          <input id="ob-region" type="text" maxlength="32" data-ob-region />
+          <div class="obs-ob-field-head">
+            <label>{obCopy.regionLabel}</label>
+            <small class="obs-ob-field-tip" data-ob-region-preview></small>
+          </div>
+          <div class="obs-ob-location-grid" data-ob-location-picker>
+            <select aria-label="国家或地区" data-ob-loc-country>
+              <option value="">{locale === 'en' ? 'Country / Region' : locale === 'ja' ? '国・地域を選択' : '选择国家 / 地区'}</option>
+            </select>
+            <select aria-label="省或州" data-ob-loc-area disabled>
+              <option value="">{locale === 'en' ? 'State / Province' : locale === 'ja' ? '都道府県・州' : '选择省 / 州'}</option>
+            </select>
+            <select aria-label="城市" data-ob-loc-city disabled>
+              <option value="">{locale === 'en' ? 'City' : locale === 'ja' ? '都市' : '选择城市'}</option>
+            </select>
+          </div>
+          <input type="hidden" data-ob-region />
         </div>
       </div>
 
@@ -250,6 +303,42 @@ const bundle = {
           <label for="ob-bio">{obCopy.bioLabel}</label>
           <textarea id="ob-bio" maxlength="160" placeholder={obCopy.bioPlaceholder} data-ob-bio></textarea>
         </div>
+        <div class="pps-field">
+          <div class="obs-ob-field-head">
+            <label>{locale === 'en' ? 'Social & personal links (optional)' : locale === 'ja' ? 'SNS・個人リンク（任意・スキップ可）' : '社交与个人外链（选填，可跳过）'}</label>
+            <small class="obs-ob-field-tip">{locale === 'en' ? 'IDs / UIDs or HTTPS links' : locale === 'ja' ? 'ID / UID または HTTPS URL' : 'QQ/抖音号支持主页点击一键复制，其他填 UID/用户名或链接'}</small>
+          </div>
+          <div class="obs-ob-links-grid">
+            <label class="obs-ob-link-field">
+              <span>Bilibili</span>
+              <input type="text" maxlength="120" placeholder="B站 UID 或 space.bilibili.com/..." data-ob-link="bilibili" />
+            </label>
+            <label class="obs-ob-link-field">
+              <span>QQ</span>
+              <input type="text" maxlength="20" placeholder="QQ 号（主页展示为点击一键复制）" data-ob-link="qq" />
+            </label>
+            <label class="obs-ob-link-field">
+              <span>{locale === 'en' ? 'Douyin' : locale === 'ja' ? 'Douyin (抖音)' : '抖音'}</span>
+              <input type="text" maxlength="160" placeholder="抖音号或 douyin.com 链接" data-ob-link="douyin" />
+            </label>
+            <label class="obs-ob-link-field">
+              <span>Pixiv</span>
+              <input type="text" maxlength="120" placeholder="Pixiv UID 或 pixiv.net/users/..." data-ob-link="pixiv" />
+            </label>
+            <label class="obs-ob-link-field">
+              <span>X (Twitter)</span>
+              <input type="text" maxlength="120" placeholder="@handle 或 https://x.com/..." data-ob-link="x" />
+            </label>
+            <label class="obs-ob-link-field">
+              <span>GitHub</span>
+              <input type="text" maxlength="120" placeholder="username 或 https://github.com/..." data-ob-link="github" />
+            </label>
+            <label class="obs-ob-link-field obs-ob-link-field--wide">
+              <span>{locale === 'en' ? 'Website (optional)' : locale === 'ja' ? '個人サイト（任意）' : '个人网站（选填）'}</span>
+              <input type="text" maxlength="200" placeholder="https://...（没有可留空）" data-ob-link="website" />
+            </label>
+          </div>
+        </div>
         <label class="pps-switch-row">
           <div><strong>{obCopy.publicLabel}</strong></div>
           <input type="checkbox" checked data-ob-public />
@@ -257,17 +346,43 @@ const bundle = {
       </div>
 
       <!-- Done -->
-      <div data-ob-step="done" class="pps-studio" hidden>
-        <p class="account-note" style="margin: 0">
-          {locale === 'en'
-            ? 'Your Observer card is now live. Open your public profile or jump straight into live WYSIWYG showcase studio.'
-            : locale === 'ja'
-              ? '公開プロフィールが作成されました。ページを確認するか、ショーケース装飾モードで自由にカスタマイズできます。'
-              : '你的专属观测名片与主页已生成，现在可以直接浏览公开主页，或立即开启所见即所得展台装修。'}
-        </p>
-        <div class="pps-top-actions">
+      <div data-ob-step="done" class="obs-ob-done-stage" hidden>
+        <div class="obs-ob-done-emblem" aria-hidden="true">
+          <span class="obs-ob-done-glow"></span>
+          <span class="obs-ob-done-spark obs-ob-done-spark--1"></span>
+          <span class="obs-ob-done-spark obs-ob-done-spark--2"></span>
+          <span class="obs-ob-done-spark obs-ob-done-spark--3"></span>
+          <span class="obs-ob-done-spark obs-ob-done-spark--4"></span>
+          <svg class="obs-ob-done-svg" viewBox="0 0 64 64" fill="none">
+            <circle class="obs-ob-done-ring" cx="32" cy="32" r="27" stroke="currentColor" stroke-width="2.5" />
+            <path class="obs-ob-done-check" d="M20.5 33.2L28.4 41.2L44.2 24.4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="obs-ob-done-copy">
+          <h3>{obCopy.doneTitle}</h3>
+          <p class="account-note">
+            {locale === 'en'
+              ? 'Your Observer card and showcase are ready to share with fellow observers.'
+              : locale === 'ja'
+                ? '観測者カードと公開プロフィールの準備が整いました。'
+                : '专属观测名片与个人展示架已准备就绪，随时可向同好分享你的观测号。'}
+          </p>
+        </div>
+        <button
+          type="button"
+          class="obs-ob-done-route obs-ob-done-route-btn"
+          data-ob-copy-route
+          title={locale === 'en' ? 'Click to copy profile URL' : locale === 'ja' ? 'クリックしてURLをコピー' : '点击复制主页网址去分享'}
+        >
+          <span class="obs-ob-done-route-text" data-ob-done-route></span>
+          <span class="obs-ob-done-copy-pill" data-ob-copy-pill>
+            <Icon name="copy" size={12} />
+            <span data-ob-copy-label>{locale === 'en' ? 'Copy URL' : locale === 'ja' ? 'URLコピー' : '复制网址'}</span>
+          </span>
+        </button>
+        <div class="obs-ob-done-actions">
           <a class="pps-btn pps-btn--primary" data-ob-view-link href={`/${locale}/u/`}>{obCopy.viewMyProfile}</a>
-          <a class="pps-btn" href={`/${locale}/account/#showcase`}>{obCopy.customizeShowcases}</a>
+          <a class="pps-btn" data-ob-studio-link href={`/${locale}/u/`}>{obCopy.customizeShowcases}</a>
         </div>
       </div>
     </div>

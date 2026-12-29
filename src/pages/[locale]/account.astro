@@ -52,7 +52,7 @@ const shortcutCopy = resolveLocaleCopy({
   zh: {
     heading: '快捷入口',
     reviews: '我的审核记录与讨论',
-    profile: '个人资料与头像',
+    profile: '公开主页与个人资料',
     security: '登录方式与设备安全',
     appearance: '主题与配色偏好',
     passport: '观测者护照',
@@ -64,7 +64,7 @@ const shortcutCopy = resolveLocaleCopy({
   en: {
     heading: 'Quick access',
     reviews: 'My reviews & feedback',
-    profile: 'Profile & avatar',
+    profile: 'Public profile & info',
     security: 'Sign-in & device security',
     appearance: 'Theme & interface color',
     passport: 'Observer passport',
@@ -76,7 +76,7 @@ const shortcutCopy = resolveLocaleCopy({
   ja: {
     heading: 'クイックアクセス',
     reviews: '審査記録と議論を見る',
-    profile: 'プロフィール・アイコン',
+    profile: '公開ページ・プロフィール',
     security: 'ログイン方法と端末の安全',
     appearance: 'テーマ・配色設定',
     passport: '観測者パスポート',
@@ -200,7 +200,7 @@ const cloudmailUi = locale === 'ja'
             </div>
             <div class="account-home-header-actions">
               <a class="account-overview-primary" data-account-overview-public href={`/${locale}/u/`} hidden><span>{locale === 'en' ? 'My public profile' : locale === 'ja' ? '公開プロフィールを見る' : '查看我的公开主页'}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
-              <a class="account-overview-secondary" href="#showcase"><span>{locale === 'en' ? 'Customize showcase' : locale === 'ja' ? 'ショーケース編集' : '装修展示架'}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
+              <a class="account-overview-secondary" data-account-overview-live-edit href="#showcase"><span>{locale === 'en' ? 'Customize showcase' : locale === 'ja' ? 'ショーケース編集' : '装修展示架'}</span><span aria-hidden="true"><Icon name="arrow-right" size={15} /></span></a>
               <a class="account-overview-secondary" href={`/${locale}/contribute/`}><span>{ui.newSubmission}</span><span aria-hidden="true"><Icon name="arrow-up-right" size={15} /></span></a>
             </div>
           </header>
@@ -252,10 +252,6 @@ const cloudmailUi = locale === 'ja'
               <a href={`/${locale}/labs/passport/`}><Icon name="sparkles" size={16} /><span>{shortcutCopy.passport}</span><Icon name="arrow-up-right" size={14} class="shortcut-arrow" /></a>
             </div>
           </section>
-        </section>
-
-        <section data-account-panel="showcase" class="account-section" data-account-member hidden>
-          <PublicProfileStudioPanel locale={locale} />
         </section>
 
         <section data-account-panel="notifications" class="account-section account-surface" data-account-member data-locale={locale} hidden>
@@ -391,7 +387,7 @@ const cloudmailUi = locale === 'ja'
           <div class="account-profile-subtabs" role="tablist" aria-label={c.profile} data-profile-subtabs>
             <button type="button" role="tab" aria-selected="true" class="account-profile-subtab" data-profile-tab="basic">
               <Icon name="user-round" size={14} />
-              <span>{locale === 'en' ? 'Profile & identity' : locale === 'ja' ? '基本プロフィール' : '基本资料与名片'}</span>
+              <span>{locale === 'en' ? 'Public profile & info' : locale === 'ja' ? '公開ページ・基本情報' : '公开主页与基本资料'}</span>
             </button>
             <button type="button" role="tab" aria-selected="false" class="account-profile-subtab" data-profile-tab="benefits">
               <Icon name="sparkles" size={14} />
@@ -404,8 +400,10 @@ const cloudmailUi = locale === 'ja'
           </div>
 
           <section class="account-section account-profile-panel" data-profile-tab-panel="basic">
-            <div data-profile-component></div>
-            <p class="account-inline-status" data-profile-status role="status"></p>
+            <PublicProfileStudioPanel locale={locale}>
+              <div data-profile-component></div>
+              <p class="account-inline-status" data-profile-status role="status"></p>
+            </PublicProfileStudioPanel>
           </section>
 
           <section class="account-section account-surface" data-profile-tab-panel="benefits" hidden>

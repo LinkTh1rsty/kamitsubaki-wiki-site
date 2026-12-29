@@ -229,19 +229,21 @@ export function initPublicProfileStudio() {
     }
   });
 
+  const isProfilePanelHash = () => ['#profile', '#showcase'].includes(location.hash);
+
   window.addEventListener('kamitsubaki-account-panel-change', (ev) => {
-    if (ev.detail?.panel === 'showcase' && state.viewer && loadedForUser !== state.viewer.userId) {
+    if ((ev.detail?.panel === 'profile' || ev.detail?.panel === 'showcase') && state.viewer && loadedForUser !== state.viewer.userId) {
       void loadStudio();
     }
   });
   window.addEventListener('kamitsubaki-account-state', () => {
-    if (location.hash === '#showcase' && state.viewer && loadedForUser !== state.viewer.userId) {
+    if (isProfilePanelHash() && state.viewer && loadedForUser !== state.viewer.userId) {
       void loadStudio();
     }
   });
   window.addEventListener('kamitsubaki-onboarding-completed', () => {
     loadedForUser = null;
-    if (location.hash === '#showcase' && state.viewer) void loadStudio();
+    if (isProfilePanelHash() && state.viewer) void loadStudio();
   });
-  if (location.hash === '#showcase' && state.viewer) void loadStudio();
+  if (isProfilePanelHash() && state.viewer) void loadStudio();
 }

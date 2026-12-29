@@ -87,20 +87,402 @@ export async function startLiveProfileStudio({
       .catch(() => ({ items: [] })),
   ]);
 
-  const backgrounds = [...(rawCatalog.backgrounds || [])];
-  const seenSrc = new Set(backgrounds.map((b) => b.src));
-  for (const item of galleryExtra.items || []) {
-    const src = item.src || item.thumb || '';
-    if (src && !seenSrc.has(src)) {
-      seenSrc.add(src);
-      backgrounds.unshift({
-        id: item.id,
-        src,
-        title: item.title || item.character || '图库作品',
-        credit: item.sourceTitle || item.author || '',
-      });
+  const normalizedApiBase = apiBase.replace(/\/$/, '');
+  const ARTIST_ALIAS_MAP = new Map([
+    ['kaf', '花譜 花谱 kaf かふ'],
+    ['rim', '理芽 rim りめ'],
+    ['harusaruhi', '春猿火 harusaruhi はるさるひ'],
+    ['isekaijoucho', 'ヰ世界情緒 ヰ世界情绪 情绪 isekaijoucho いせかいじょうちょ'],
+    ['koko', '幸祜 koko ここ'],
+    ['vwp', 'v.w.p vwp 魔女 现象'],
+    ['kafu', '可不 kafu かふ 同位体'],
+    ['sekai', '星界 sekai せかい 同位体'],
+    ['rime', '裏命 rime 同位体'],
+    ['coko', '狐子 coko 同位体'],
+    ['haru', '羽累 haru 同位体'],
+    ['asu', '明透 asu'],
+    ['aru', '存流 aru'],
+    ['ciel', 'ciel 存流'],
+  ]);
+
+  const toFullVisualSrc = (raw) => {
+    const val = String(raw || '').trim();
+    if (!val) return '';
+    return val.startsWith('/api/gallery/assets/') ? `${normalizedApiBase}${val}` : val;
+  };
+
+  const buildSearchBlob = (item) => {
+    const parts = [
+      item.title || '',
+      item.credit || '',
+      item.sourceTitle || '',
+      item.character || '',
+      ...(Array.isArray(item.tags) ? item.tags : []),
+    ];
+    for (const eid of item.entityIds || []) {
+      const a = catalogMaps.artists.get(eid);
+      if (a) parts.push(a.name || '', a.romanized || '');
+      if (ARTIST_ALIAS_MAP.has(eid)) parts.push(ARTIST_ALIAS_MAP.get(eid));
+      parts.push(eid);
     }
+    return parts.join(' ').toLowerCase();
+  };
+
+  const localVisuals = [];
+  const seenLocalSrc = new Set();
+  const pushLocalVisual = (raw) => {
+    const src = toFullVisualSrc(raw.src);
+    if (!src || seenLocalSrc.has(src)) return;
+    seenLocalSrc.add(src);
+    const entry = {
+      id: raw.id || '',
+      src,
+      title: raw.title || '官方视觉',
+      credit: raw.credit || raw.sourceTitle || '',
+      sourceTitle: raw.sourceTitle || raw.title || '',
+      category: raw.category || (raw.mediaType === 'portrait' ? 'portrait' : 'cover'),
+      entityIds: Array.isArray(raw.entityIds) ? raw.entityIds : [],
+      tags: Array.isArray(raw.tags) ? raw.tags : [],
+    };
+    entry.searchBlob = buildSearchBlob(entry);
+    localVisuals.push(entry);
+  };
+
+  for (const b of rawCatalog.backgrounds || []) {
+    pushLocalVisual({
+      id: b.id || '',
+      src: b.src,
+      title: b.title || '',
+      credit: b.credit || b.sourceTitle || '',
+      sourceTitle: b.sourceTitle || b.title || '',
+      category: b.mediaType === 'portrait' ? 'portrait' : 'cover',
+      entityIds: Array.isArray(b.entityIds) ? b.entityIds : [],
+    });
   }
+
+  for (const rel of catalogMaps.releaseList || [...catalogMaps.releases.values()]) {
+    if (!rel?.cover) continue;
+    const artistName = rel.primaryArtist ? catalogMaps.artists.get(rel.primaryArtist)?.name || '' : '';
+    pushLocalVisual({
+      id: `release-${rel.id}`,
+      src: rel.cover,
+      title: rel.title || rel.id,
+      credit: [artistName, rel.releaseDate ? String(rel.releaseDate).slice(0, 4) : ''].filter(Boolean).join(' · '),
+      sourceTitle: rel.title || '',
+      category: 'cover',
+      entityIds: rel.primaryArtist ? [rel.primaryArtist] : [],
+    });
+  }
+
+  // Initial remote gallery page cache
+  const initialRemoteGallery = {
+    items: (galleryExtra.items || [])
+      .map((item) => {
+        const src = toFullVisualSrc(item.src || item.thumb || '');
+        if (!src) return null;
+        const entry = {
+          id: item.id || '',
+          src,
+          title: item.title || item.setTitle || item.character || '图库作品',
+          credit: item.sourceTitle || item.setSourceTitle || item.author || '',
+          sourceTitle: item.title || item.setTitle || '',
+          category: 'gallery',
+          entityIds: Array.isArray(item.entityIds)
+            ? item.entityIds
+            : item.character
+              ? [item.character]
+              : [],
+          tags: Array.isArray(item.tags) ? item.tags : [],
+        };
+        entry.searchBlob = buildSearchBlob(entry);
+        return entry;
+      })
+      .filter(Boolean),
+    total: Number(galleryExtra.total || 0),
+    nextOffset: galleryExtra.nextOffset ?? null,
+  };
+
+  const VISUAL_FEATURED_ENTITIES = [
+    { id: '', label: '全部艺人' },
+    { id: 'kaf', label: '花譜' },
+    { id: 'rim', label: '理芽' },
+    { id: 'harusaruhi', label: '春猿火' },
+    { id: 'isekaijoucho', label: 'ヰ世界情緒' },
+    { id: 'koko', label: '幸祜' },
+    { id: 'vwp', label: 'V.W.P' },
+    { id: 'kafu', label: '可不' },
+    { id: 'sekai', label: '星界' },
+    { id: 'ciel', label: 'CIEL' },
+    { id: 'asu', label: '明透' },
+    { id: 'aru', label: '存流' },
+  ];
+
+  const VISUAL_CATEGORIES = [
+    { id: 'all', label: '全部' },
+    { id: 'gallery', label: '图库精选' },
+    { id: 'portrait', label: '人物立绘' },
+    { id: 'cover', label: '专辑与演出' },
+  ];
+
+  /**
+   * Reusable categorized, searchable, paginated visual asset picker for
+   * Hero Banner, Full-Page Background, and Gallery Showcase modules.
+   */
+  const createVisualPicker = ({ labelText, getActiveUrl, onPick }) => {
+    const wrap = el('div', 'obs-insp-field obs-vpicker');
+    if (labelText) wrap.append(el('label', '', labelText));
+
+    let activeCat = 'all';
+    let activeEntity = '';
+    let queryText = '';
+    let localPageSize = 30;
+    let remoteItems = [...initialRemoteGallery.items];
+    let remoteTotal = initialRemoteGallery.total;
+    let remoteNextOffset = initialRemoteGallery.nextOffset;
+    let remoteLoading = false;
+    let fetchToken = 0;
+    let searchDebounce = null;
+
+    // 1. Search bar with clear button
+    const searchWrap = el('div', 'obs-vpicker__search');
+    const qInput = el('input');
+    qInput.type = 'search';
+    qInput.placeholder = '搜艺人、专辑、曲名、画师或关键字…';
+    const clearBtn = el('button', 'obs-vpicker__clear', '×');
+    clearBtn.type = 'button';
+    clearBtn.hidden = true;
+    clearBtn.setAttribute('aria-label', '清空搜索');
+    searchWrap.append(qInput, clearBtn);
+
+    // 2. Category tabs
+    const catBar = el('div', 'obs-vpicker__tabs');
+    // 3. Featured artist quick-filter chips
+    const entBar = el('div', 'obs-vpicker__entities');
+    // 4. Meta count bar
+    const metaBar = el('div', 'obs-vpicker__meta');
+    // 5. Thumbnail grid + auto-load footer status (scroll-triggered infinite load, no manual button)
+    const grid = el('div', 'obs-insp-thumbs obs-vpicker__grid');
+    const footHint = el('div', 'obs-vpicker__foot');
+    let canLoadMore = false;
+
+    const mapRemoteItem = (item) => {
+      const src = toFullVisualSrc(item.src || item.thumb || '');
+      if (!src) return null;
+      const entry = {
+        id: item.id || '',
+        src,
+        title: item.title || item.setTitle || item.character || '图库作品',
+        credit: item.sourceTitle || item.setSourceTitle || item.author || '',
+        sourceTitle: item.title || item.setTitle || '',
+        category: 'gallery',
+        entityIds: Array.isArray(item.entityIds)
+          ? item.entityIds
+          : item.character
+            ? [item.character]
+            : [],
+        tags: Array.isArray(item.tags) ? item.tags : [],
+      };
+      entry.searchBlob = buildSearchBlob(entry);
+      return entry;
+    };
+
+    const fetchRemoteGallery = async (offset = 0, append = false) => {
+      const token = ++fetchToken;
+      remoteLoading = true;
+      renderGrid();
+      try {
+        const params = new URLSearchParams();
+        params.set('offset', String(offset));
+        if (queryText.trim()) params.set('q', queryText.trim());
+        if (activeEntity) params.set('entity', activeEntity);
+        const res = await fetch(`${normalizedApiBase}/api/gallery/items?${params.toString()}`);
+        if (token !== fetchToken) return;
+        if (res.ok) {
+          const data = await res.json();
+          const mapped = (data.items || []).map(mapRemoteItem).filter(Boolean);
+          if (append) {
+            const seen = new Set(remoteItems.map((x) => x.src));
+            for (const m of mapped) {
+              if (!seen.has(m.src)) {
+                seen.add(m.src);
+                remoteItems.push(m);
+              }
+            }
+          } else {
+            remoteItems = mapped;
+          }
+          remoteTotal = Number(data.total || remoteItems.length);
+          remoteNextOffset = data.nextOffset ?? null;
+        }
+      } catch {
+        /* keep local visuals usable if remote gallery fails */
+      } finally {
+        if (token === fetchToken) {
+          remoteLoading = false;
+          renderGrid();
+        }
+      }
+    };
+
+    const getFilteredLocal = () => {
+      const ql = queryText.trim().toLowerCase();
+      return localVisuals.filter((item) => {
+        if (activeCat !== 'all' && item.category !== activeCat) return false;
+        if (activeEntity && !item.entityIds.includes(activeEntity)) {
+          const alias = ARTIST_ALIAS_MAP.get(activeEntity) || activeEntity;
+          const hitAlias = alias.split(' ').some((tok) => tok && item.searchBlob.includes(tok));
+          if (!hitAlias) return false;
+        }
+        if (ql && !item.searchBlob.includes(ql)) return false;
+        return true;
+      });
+    };
+
+    const renderFilters = () => {
+      catBar.replaceChildren();
+      for (const cat of VISUAL_CATEGORIES) {
+        const b = el('button', 'obs-vpicker__tab', cat.label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(activeCat === cat.id));
+        b.addEventListener('click', () => {
+          activeCat = cat.id;
+          localPageSize = 30;
+          renderFilters();
+          renderGrid();
+        });
+        catBar.append(b);
+      }
+
+      entBar.replaceChildren();
+      for (const ent of VISUAL_FEATURED_ENTITIES) {
+        const b = el('button', 'obs-vpicker__chip', ent.label);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(activeEntity === ent.id));
+        b.addEventListener('click', () => {
+          activeEntity = ent.id;
+          localPageSize = 30;
+          renderFilters();
+          void fetchRemoteGallery(0, false);
+        });
+        entBar.append(b);
+      }
+    };
+
+    const renderGrid = () => {
+      const activeUrl = getActiveUrl?.() || '';
+      const merged = [];
+      const seen = new Set();
+      const pushUnique = (item) => {
+        if (!item?.src || seen.has(item.src)) return;
+        seen.add(item.src);
+        merged.push(item);
+      };
+
+      const filteredLocal = activeCat === 'gallery' ? [] : getFilteredLocal();
+      const filteredRemote =
+        activeCat === 'all' || activeCat === 'gallery'
+          ? remoteItems
+          : [];
+
+      // Prioritize remote gallery items first when browsing gallery/all, followed by local catalog
+      for (const item of filteredRemote) pushUnique(item);
+      for (const item of filteredLocal.slice(0, localPageSize)) pushUnique(item);
+
+      const hasMoreLocal = filteredLocal.length > localPageSize;
+      const hasMoreRemote =
+        (activeCat === 'all' || activeCat === 'gallery') && remoteNextOffset !== null;
+      const approxTotal =
+        (activeCat === 'gallery' ? remoteTotal : filteredLocal.length + (activeCat === 'all' ? remoteTotal : 0));
+
+      metaBar.textContent = remoteLoading
+        ? '正在检索站内图库视觉…'
+        : `已展示 ${merged.length} 张${approxTotal > merged.length ? ` / 共约 ${approxTotal} 张` : ''}`;
+
+      grid.replaceChildren();
+      if (!merged.length && !remoteLoading) {
+        grid.append(el('p', 'obs-vpicker__empty', '没有找到匹配的站内视觉，换个关键词或分类试试。'));
+      } else {
+        for (const bg of merged) {
+          const btn = el('button', 'obs-insp-thumb');
+          btn.type = 'button';
+          btn.dataset.active = String(Boolean(activeUrl && activeUrl === bg.src));
+          btn.title = [bg.title, bg.credit].filter(Boolean).join(' · ');
+          const im = el('img');
+          im.src = bg.src;
+          im.loading = 'lazy';
+          im.decoding = 'async';
+          btn.append(im, el('span', '', bg.title || ''));
+          btn.addEventListener('click', () => {
+            onPick(bg);
+            grid.querySelectorAll('.obs-insp-thumb').forEach((n) => {
+              n.dataset.active = String(n === btn);
+            });
+          });
+          grid.append(btn);
+        }
+      }
+
+      canLoadMore = hasMoreLocal || hasMoreRemote;
+      if (remoteLoading) {
+        footHint.textContent = '正在加载更多视觉…';
+        footHint.hidden = false;
+      } else if (canLoadMore) {
+        footHint.textContent = `下滑自动加载更多（已显示 ${merged.length}${approxTotal > merged.length ? ` / ${approxTotal}` : '+'}）`;
+        footHint.hidden = false;
+      } else if (merged.length > 0) {
+        footHint.textContent = `已加载全部 ${merged.length} 张匹配视觉`;
+        footHint.hidden = false;
+      } else {
+        footHint.hidden = true;
+      }
+    };
+
+    const triggerAutoLoad = () => {
+      if (!canLoadMore || remoteLoading) return;
+      localPageSize += 36;
+      if ((activeCat === 'all' || activeCat === 'gallery') && remoteNextOffset !== null) {
+        void fetchRemoteGallery(remoteNextOffset, true);
+      } else {
+        renderGrid();
+      }
+    };
+
+    grid.addEventListener(
+      'scroll',
+      () => {
+        if (!canLoadMore || remoteLoading) return;
+        if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 110) {
+          triggerAutoLoad();
+        }
+      },
+      { passive: true },
+    );
+
+    qInput.addEventListener('input', () => {
+      queryText = qInput.value;
+      clearBtn.hidden = !queryText;
+      localPageSize = 30;
+      renderGrid();
+      window.clearTimeout(searchDebounce);
+      searchDebounce = window.setTimeout(() => {
+        void fetchRemoteGallery(0, false);
+      }, 280);
+    });
+
+    clearBtn.addEventListener('click', () => {
+      qInput.value = '';
+      queryText = '';
+      clearBtn.hidden = true;
+      localPageSize = 30;
+      void fetchRemoteGallery(0, false);
+      qInput.focus();
+    });
+
+    renderFilters();
+    renderGrid();
+    wrap.append(searchWrap, catBar, entBar, metaBar, grid, footHint);
+    return wrap;
+  };
 
   const allArtists = [...catalogMaps.artists.values()];
   const allSongs = [...catalogMaps.songs.values()];
@@ -128,6 +510,16 @@ export async function startLiveProfileStudio({
       focusY: 50,
       dim: 42,
       ...(studioData.banner || {}),
+      pageBg: {
+        mode: 'default',
+        galleryItemId: '',
+        imageUrl: '',
+        sourceTitle: '',
+        opacity: 34,
+        blur: 6,
+        cardOpacity: 88,
+        ...(studioData.banner?.pageBg || {}),
+      },
     },
     visibility: { ...(studioData.visibility || {}) },
     observerProfile: {
@@ -152,11 +544,15 @@ export async function startLiveProfileStudio({
   if (!Array.isArray(draft.observerProfile.passportSync.featuredReleaseIds)) {
     draft.observerProfile.passportSync.featuredReleaseIds = [];
   }
+  if (!['carousel', 'bookshelf'].includes(draft.observerProfile.passportSync.shelfDisplayMode)) {
+    draft.observerProfile.passportSync.shelfDisplayMode = 'carousel';
+  }
 
   let dirty = false;
   let saving = false;
   let visitorPreview = false;
   let deviceMode = 'desktop';
+  let bannerSubTab = 'banner';
   /** @type {null | { kind: 'identity' | 'banner' | 'observer' | 'module' | 'add', moduleIndex?: number }} */
   let activeInspector = null;
   let handleTimer = null;
@@ -200,6 +596,7 @@ export async function startLiveProfileStudio({
             oshiIds: obs.oshiIds || [],
             favoriteSongIds: obs.favoriteSongIds || [],
             featuredReleaseIds: obs.passportSync?.featuredReleaseIds || [],
+            shelfDisplayMode: obs.passportSync?.shelfDisplayMode === 'bookshelf' ? 'bookshelf' : 'carousel',
             attendedLiveIds: obs.attendedLiveIds || [],
             fandomSinceYear: obs.fandomSinceYear || null,
             interestTags: obs.interestTags || [],
@@ -239,21 +636,21 @@ export async function startLiveProfileStudio({
   const bar = el('div', 'obs-studio-bar');
   bar.setAttribute('data-ui-custom', '');
 
-  const leftGroup = el('div', 'obs-studio-bar__group');
+  const leftGroup = el('div', 'obs-studio-bar__group obs-studio-bar__group--left');
   const brand = el('span', 'obs-studio-bar__brand');
-  brand.innerHTML = `<i class="obs-studio-dot" aria-hidden="true"></i><span>所见即所得装修</span>`;
+  brand.innerHTML = `<i class="obs-studio-dot" aria-hidden="true"></i><span class="obs-studio-brand-full">所见即所得装修</span><span class="obs-studio-brand-short">装修</span>`;
   const scoreBadge = el('span', 'obs-studio-bar__score', `档案 ${Number(studioData.completeness?.score || 0)}%`);
-  const dirtyBadge = el('span', 'obs-studio-dirty', '有未保存更改');
+  const dirtyBadge = el('span', 'obs-studio-dirty', '未保存');
   dirtyBadge.hidden = true;
   leftGroup.append(brand, scoreBadge, dirtyBadge);
 
-  const midGroup = el('div', 'obs-studio-bar__group');
+  const midGroup = el('div', 'obs-studio-bar__group obs-studio-bar__group--mid');
   const btnIdentity = el('button', 'obs-studio-pill');
   btnIdentity.type = 'button';
   btnIdentity.innerHTML = `${iconMarkup('user-round', { width: 13, height: 13 })}<span>身份与隐私</span>`;
   const btnBanner = el('button', 'obs-studio-pill');
   btnBanner.type = 'button';
-  btnBanner.innerHTML = `${iconMarkup('images', { width: 13, height: 13 })}<span>横幅与主题色</span>`;
+  btnBanner.innerHTML = `${iconMarkup('images', { width: 13, height: 13 })}<span>背景与横幅</span>`;
   const btnObserver = el('button', 'obs-studio-pill');
   btnObserver.type = 'button';
   btnObserver.innerHTML = `${iconMarkup('music', { width: 13, height: 13 })}<span>主推与 3D 唱片</span>`;
@@ -262,8 +659,8 @@ export async function startLiveProfileStudio({
   btnAdd.innerHTML = `${iconMarkup('plus', { width: 13, height: 13 })}<span>添加展柜</span>`;
   midGroup.append(btnIdentity, btnBanner, btnObserver, btnAdd);
 
-  const rightGroup = el('div', 'obs-studio-bar__group');
-  const deviceSeg = el('div', 'obs-studio-seg');
+  const rightGroup = el('div', 'obs-studio-bar__group obs-studio-bar__group--right');
+  const deviceSeg = el('div', 'obs-studio-seg obs-studio-device-seg');
   const btnDesktop = el('button', '', '桌面');
   btnDesktop.type = 'button';
   const btnMobile = el('button', '', '手机');
@@ -300,7 +697,7 @@ export async function startLiveProfileStudio({
 
   const inspBody = el('div', 'obs-inspector__body');
   const inspFoot = el('div', 'obs-inspector__foot');
-  inspFoot.append(el('span', '', '所有改动在左侧主页实时生效'));
+  inspFoot.append(el('span', '', '改动实时预览 · 记得保存发布'));
   const inspDoneBtn = el('button', 'obs-studio-pill', '完成收起');
   inspDoneBtn.type = 'button';
   inspFoot.append(inspDoneBtn);
@@ -309,6 +706,18 @@ export async function startLiveProfileStudio({
   document.body.append(bar, inspector);
   document.body.classList.add('obs-studio-open');
   root.classList.add('obs-live-editing');
+
+  const syncBarHeight = () => {
+    const h = Math.max(54, Math.ceil(bar.getBoundingClientRect().height || 54));
+    document.documentElement.style.setProperty('--obs-studio-bar-h', `${h}px`);
+  };
+  let barResizeObserver = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    barResizeObserver = new ResizeObserver(syncBarHeight);
+    barResizeObserver.observe(bar);
+  }
+  window.addEventListener('resize', syncBarHeight, { passive: true });
+  syncBarHeight();
 
   const syncTopBar = () => {
     dirtyBadge.hidden = !dirty;
@@ -338,6 +747,9 @@ export async function startLiveProfileStudio({
     renderInspectorContent();
     syncTopBar();
     pushPreviewToCanvas();
+    if (window.matchMedia('(max-width: 960px)').matches && (next.kind === 'banner' || next.kind === 'identity')) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
 
   // =========================================================================
@@ -429,13 +841,144 @@ export async function startLiveProfileStudio({
         privSection.append(r);
       }
       inspBody.append(privSection);
+
+      const obTriggerBtn = el('button', 'obs-studio-pill');
+      obTriggerBtn.type = 'button';
+      obTriggerBtn.innerHTML = `${iconMarkup('sparkles', { width: 13, height: 13 })}<span>重新体验 3 步新手指引</span>`;
+      obTriggerBtn.addEventListener('click', () => {
+        window.dispatchEvent(new CustomEvent('kamitsubaki-open-onboarding'));
+      });
+      inspBody.append(obTriggerBtn);
       return;
     }
 
-    // 2. Banner & Accent Color
+    // 2. Banner, Full-Page Background & Accent Color
     if (activeInspector.kind === 'banner') {
-      inspKicker.textContent = 'HERO VISUAL & THEME';
-      inspTitle.textContent = '氛围横幅与主题色';
+      inspKicker.textContent = 'VISUAL STAGE & BACKGROUND';
+      inspTitle.textContent = '背景、横幅与主题色';
+
+      // Sub-tab switcher: Banner & Theme vs Full-Page Background & Opacity
+      const subTabSeg = el('div', 'obs-studio-seg');
+      for (const [tabId, tabLbl] of [
+        ['banner', '横幅与强调色'],
+        ['pageBg', '全页背景与透明度'],
+      ]) {
+        const tb = el('button', '', tabLbl);
+        tb.type = 'button';
+        tb.setAttribute('aria-pressed', String(bannerSubTab === tabId));
+        tb.addEventListener('click', () => {
+          bannerSubTab = tabId;
+          renderInspectorContent();
+        });
+        subTabSeg.append(tb);
+      }
+      inspBody.append(subTabSeg);
+
+      if (bannerSubTab === 'pageBg') {
+        const pbg = draft.banner.pageBg;
+        const pModeField = el('div', 'obs-insp-field');
+        pModeField.append(el('label', '', '全页背景模式'));
+        const pSeg = el('div', 'obs-studio-seg obs-studio-seg--3');
+        for (const [m, txt] of [
+          ['default', '默认纯色'],
+          ['accent-glow', '主题柔光'],
+          ['gallery', '全页官图'],
+        ]) {
+          const b = el('button', '', txt);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(pbg.mode === m));
+          b.addEventListener('click', () => {
+            pbg.mode = m;
+            if (m === 'gallery' && !pbg.imageUrl && draft.banner.imageUrl) {
+              pbg.imageUrl = draft.banner.imageUrl;
+              pbg.galleryItemId = draft.banner.galleryItemId || '';
+              pbg.sourceTitle = draft.banner.sourceTitle || '';
+            }
+            markDirty();
+            renderInspectorContent();
+          });
+          pSeg.append(b);
+        }
+        pModeField.append(pSeg);
+        inspBody.append(pModeField);
+
+        if (pbg.mode !== 'default') {
+          const opField = el('div', 'obs-insp-field');
+          opField.append(el('label', '', `背景显露透明度：${pbg.opacity ?? 34}%`));
+          const opRange = el('input');
+          opRange.type = 'range';
+          opRange.min = '10';
+          opRange.max = '100';
+          opRange.value = String(pbg.opacity ?? 34);
+          opRange.addEventListener('input', () => {
+            pbg.opacity = Number(opRange.value);
+            opField.querySelector('label').textContent = `背景显露透明度：${pbg.opacity}%`;
+            markDirty();
+          });
+          opField.append(opRange);
+
+          const cardOpField = el('div', 'obs-insp-field');
+          cardOpField.append(el('label', '', `主页卡片磨砂不透明度：${pbg.cardOpacity ?? 88}%`));
+          const cardOpRange = el('input');
+          cardOpRange.type = 'range';
+          cardOpRange.min = '55';
+          cardOpRange.max = '100';
+          cardOpRange.value = String(pbg.cardOpacity ?? 88);
+          cardOpRange.addEventListener('input', () => {
+            pbg.cardOpacity = Number(cardOpRange.value);
+            cardOpField.querySelector('label').textContent = `主页卡片磨砂不透明度：${pbg.cardOpacity}%`;
+            markDirty();
+          });
+          cardOpField.append(cardOpRange, el('small', '', '调低后卡片呈半透明亚克力质感，透出下方氛围背景。'));
+          inspBody.append(opField, cardOpField);
+        }
+
+        if (pbg.mode === 'gallery') {
+          const blurField = el('div', 'obs-insp-field');
+          blurField.append(el('label', '', `背景柔焦模糊度：${pbg.blur ?? 6}px`));
+          const blurRange = el('input');
+          blurRange.type = 'range';
+          blurRange.min = '0';
+          blurRange.max = '24';
+          blurRange.value = String(pbg.blur ?? 6);
+          blurRange.addEventListener('input', () => {
+            pbg.blur = Number(blurRange.value);
+            blurField.querySelector('label').textContent = `背景柔焦模糊度：${pbg.blur}px`;
+            markDirty();
+          });
+          blurField.append(blurRange);
+          inspBody.append(blurField);
+
+          if (draft.banner.imageUrl) {
+            const syncBannerBtn = el('button', 'obs-studio-pill', '一键同步使用当前横幅视觉');
+            syncBannerBtn.type = 'button';
+            syncBannerBtn.addEventListener('click', () => {
+              pbg.mode = 'gallery';
+              pbg.imageUrl = draft.banner.imageUrl;
+              pbg.galleryItemId = draft.banner.galleryItemId || '';
+              pbg.sourceTitle = draft.banner.sourceTitle || '';
+              markDirty();
+              renderInspectorContent();
+            });
+            inspBody.append(syncBannerBtn);
+          }
+
+          inspBody.append(
+            createVisualPicker({
+              labelText: '从全站图库与官图挑选全页背景（即点即换）',
+              getActiveUrl: () => pbg.imageUrl,
+              onPick: (bg) => {
+                pbg.mode = 'gallery';
+                pbg.galleryItemId = bg.id || '';
+                pbg.imageUrl = bg.src;
+                pbg.sourceTitle = bg.title || '';
+                markDirty();
+              },
+            }),
+          );
+        }
+        return;
+      }
 
       const modeField = el('div', 'obs-insp-field');
       modeField.append(el('label', '', '横幅样式'));
@@ -525,43 +1068,23 @@ export async function startLiveProfileStudio({
         dimField.append(dRange);
         inspBody.append(focusField, dimField);
 
-        const pickField = el('div', 'obs-insp-field');
-        pickField.append(el('label', '', '点选站内官方视觉（即点即换）'));
-        const qInput = el('input');
-        qInput.type = 'search';
-        qInput.placeholder = '搜索艺人或专辑视觉…';
-        const thumbGrid = el('div', 'obs-insp-thumbs');
-        const drawBgs = (q = '') => {
-          thumbGrid.replaceChildren();
-          const ql = q.trim().toLowerCase();
-          backgrounds
-            .filter((b) => !ql || String(b.title || '').toLowerCase().includes(ql))
-            .slice(0, 24)
-            .forEach((bg) => {
-              const btn = el('button', 'obs-insp-thumb');
-              btn.type = 'button';
-              const im = el('img');
-              im.src = bg.src;
-              im.loading = 'lazy';
-              btn.append(im, el('span', '', bg.title || ''));
-              btn.addEventListener('click', () => {
-                draft.banner = {
-                  ...draft.banner,
-                  mode: 'gallery',
-                  galleryItemId: bg.id || '',
-                  imageUrl: bg.src,
-                  sourceTitle: bg.title || '',
-                  artistCredit: bg.credit || bg.sourceTitle || '',
-                };
-                markDirty();
-              });
-              thumbGrid.append(btn);
-            });
-        };
-        qInput.addEventListener('input', () => drawBgs(qInput.value));
-        drawBgs('');
-        pickField.append(qInput, thumbGrid);
-        inspBody.append(pickField);
+        inspBody.append(
+          createVisualPicker({
+            labelText: '点选站内官方视觉（分类筛选 / 搜索 / 加载更多）',
+            getActiveUrl: () => draft.banner.imageUrl,
+            onPick: (bg) => {
+              draft.banner = {
+                ...draft.banner,
+                mode: 'gallery',
+                galleryItemId: bg.id || '',
+                imageUrl: bg.src,
+                sourceTitle: bg.title || '',
+                artistCredit: bg.credit || bg.sourceTitle || '',
+              };
+              markDirty();
+            },
+          }),
+        );
       }
       return;
     }
@@ -640,8 +1163,25 @@ export async function startLiveProfileStudio({
       oshiField.append(oSearch, oRes);
       inspBody.append(oshiField);
 
-      // 3D Album Shelf Releases
+      // 3D Album Shelf Releases & Default Display Mode
       const relField = el('div', 'obs-insp-field');
+      relField.append(el('label', '', '3D 唱片展台默认陈列模式'));
+      const shelfModeSeg = el('div', 'obs-studio-seg');
+      for (const [m, txt] of [
+        ['carousel', '封面展台'],
+        ['bookshelf', '唱片书架（书脊显名）'],
+      ]) {
+        const b = el('button', '', txt);
+        b.type = 'button';
+        b.setAttribute('aria-pressed', String(obs.passportSync.shelfDisplayMode === m));
+        b.addEventListener('click', () => {
+          obs.passportSync.shelfDisplayMode = m;
+          markDirty();
+          renderInspectorContent();
+        });
+        shelfModeSeg.append(b);
+      }
+      relField.append(shelfModeSeg);
       relField.append(el('label', '', '3D 唱片展台陈列专辑（最多 12 张，实时换碟）'));
       relField.append(
         buildChipList(
@@ -896,44 +1436,24 @@ export async function startLiveProfileStudio({
         inspBody.append(curField);
 
         if (mod.config.items.length < 6) {
-          const addField = el('div', 'obs-insp-field');
-          addField.append(el('label', '', '点击添加站内作品'));
-          const qIn = el('input');
-          qIn.type = 'search';
-          qIn.placeholder = '搜索站内官图 / 专辑封面…';
-          const grid = el('div', 'obs-insp-thumbs');
-          const draw = (q = '') => {
-            grid.replaceChildren();
-            const ql = q.trim().toLowerCase();
-            backgrounds
-              .filter((b) => !ql || String(b.title || '').toLowerCase().includes(ql))
-              .slice(0, 18)
-              .forEach((bg) => {
-                const tb = el('button', 'obs-insp-thumb');
-                tb.type = 'button';
-                const im = el('img');
-                im.src = bg.src;
-                im.loading = 'lazy';
-                tb.append(im, el('span', '', bg.title || ''));
-                tb.addEventListener('click', () => {
-                  if (mod.config.items.length >= 6) return;
-                  mod.config.items.push({
-                    galleryItemId: bg.id || '',
-                    src: bg.src,
-                    title: bg.title || '',
-                    credit: bg.credit || bg.sourceTitle || '',
-                    caption: '',
-                  });
-                  markDirty();
-                  renderInspectorContent();
+          inspBody.append(
+            createVisualPicker({
+              labelText: '点选添加站内图库与官图作品',
+              getActiveUrl: () => '',
+              onPick: (bg) => {
+                if (mod.config.items.length >= 6) return;
+                mod.config.items.push({
+                  galleryItemId: bg.id || '',
+                  src: bg.src,
+                  title: bg.title || '',
+                  credit: bg.credit || bg.sourceTitle || '',
+                  caption: '',
                 });
-                grid.append(tb);
-              });
-          };
-          qIn.addEventListener('input', () => draw(qIn.value));
-          draw('');
-          addField.append(qIn, grid);
-          inspBody.append(addField);
+                markDirty();
+                renderInspectorContent();
+              },
+            }),
+          );
         }
       } else if (mod.moduleType === 'entities') {
         mod.config.items = Array.isArray(mod.config.items) ? mod.config.items : [];
@@ -1113,6 +1633,7 @@ export async function startLiveProfileStudio({
         if (activeInspector?.kind === 'module') closeInspector();
         markDirty();
       },
+      onOpenAdd: () => openInspector({ kind: 'add' }),
       onAddShowcase: (meta) => addNewShowcase(meta),
       showcaseMeta: config.showcaseMeta || [],
       showcaseCount: draft.showcases.length,
@@ -1123,12 +1644,13 @@ export async function startLiveProfileStudio({
     renderLive(buildLivePayload(), buildEditHooks());
   };
 
-  // Save all changes in one atomic click
+  // Save all changes in one atomic click and auto-exit studio back to live view
   const saveAll = async () => {
     if (saving) return;
     saving = true;
     btnSave.textContent = '正在发布…';
     syncTopBar();
+    let published = false;
     try {
       await apiFetch('/api/account/public-profile', {
         method: 'PATCH',
@@ -1151,29 +1673,40 @@ export async function startLiveProfileStudio({
         },
       });
       dirty = false;
+      published = true;
       if (updated?.completeness?.score !== undefined) {
         scoreBadge.textContent = `档案 ${updated.completeness.score}%`;
       }
       const nextCanonical = draft.handle || draft.observerUid;
       if (nextCanonical) {
-        const nextUrl = `/${locale}/u/${encodeURIComponent(nextCanonical)}/?edit=1`;
-        if (window.location.pathname !== `/${locale}/u/${encodeURIComponent(nextCanonical)}/`) {
+        const nextUrl = `/${locale}/u/${encodeURIComponent(nextCanonical)}/`;
+        if (window.location.pathname !== nextUrl) {
           window.history.replaceState(null, '', nextUrl);
           root.dataset.profileIdentifier = nextCanonical;
         }
       }
-      showToast('✓ 已发布保存，所有人现在看到的就是最新主页！');
     } catch (err) {
       const code = err?.message || '';
       showToast(HANDLE_FEEDBACK_ZH[code] || `保存失败：${code || '请检查输入'}`);
     } finally {
       saving = false;
-      btnSave.innerHTML = `${iconMarkup('check', { width: 13, height: 13 })}<span>保存发布</span>`;
-      syncTopBar();
+      if (published) {
+        teardown();
+        window.setTimeout(() => showToast('✓ 已发布保存，最新主页已生效！'), 60);
+      } else {
+        btnSave.innerHTML = `${iconMarkup('check', { width: 13, height: 13 })}<span>保存发布</span>`;
+        syncTopBar();
+      }
     }
   };
 
   const teardown = () => {
+    if (barResizeObserver) {
+      barResizeObserver.disconnect();
+      barResizeObserver = null;
+    }
+    window.removeEventListener('resize', syncBarHeight);
+    document.documentElement.style.removeProperty('--obs-studio-bar-h');
     bar.remove();
     inspector.remove();
     document.body.classList.remove('obs-studio-open');

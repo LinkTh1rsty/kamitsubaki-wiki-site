@@ -4,12 +4,14 @@ import SiteNav from '../../../components/SiteNav.astro';
 import SiteFooter from '../../../components/SiteFooter.astro';
 import LoadingStatus from '../../../components/LoadingStatus.astro';
 import Icon from '../../../components/Icon.astro';
+import ObserverOnboardingModal from '../../../components/ObserverOnboardingModal.astro';
 import { getBuildCollection as getCollection } from '../../../lib/contentAuditContext';
 import { getLocalizedSite } from '../../../lib/homeData.mjs';
 import { buildLocaleLinks, supportedLocales } from '../../../lib/i18n.mjs';
 import {
   DISCOVERY_SOURCE_OPTIONS,
   INTEREST_TAG_OPTIONS,
+  PROFILE_REACTION_PRESETS,
   SHOWCASE_TYPE_META,
   observerProfileCopy,
 } from '../../../lib/observerProfileCopy.mjs';
@@ -43,6 +45,11 @@ const clientBundle = {
     type: item.type,
     ...(locale === 'ja' ? item.ja : locale === 'en' ? item.en : item.zh),
   })),
+  reactionPresets: PROFILE_REACTION_PRESETS.map((item) => ({
+    key: item.key,
+    emoji: item.emoji,
+    label: locale === 'ja' ? item.ja : locale === 'en' ? item.en : item.zh,
+  })),
 };
 ---
 
@@ -64,6 +71,11 @@ const clientBundle = {
     data-profile-identifier=""
     data-config={JSON.stringify(clientBundle)}
   >
+    <div class="obs-page-bg" data-profile-page-bg hidden aria-hidden="true">
+      <img class="obs-page-bg__img" data-profile-page-bg-img alt="" hidden />
+      <div class="obs-page-bg__scrim"></div>
+    </div>
+
     <div class="obs-owner-banner" data-owner-preview-banner hidden>
       <span>{copy.ownerPreviewBanner}</span>
       <button type="button" class="obs-action-btn obs-action-btn--primary" data-enter-live-studio>
@@ -173,6 +185,19 @@ const clientBundle = {
                 <div class="obs-hero-actions">
                   <button
                     type="button"
+                    class="obs-action-btn obs-like-btn"
+                    data-profile-like-btn
+                    title={copy.social?.likeTooltip}
+                    hidden
+                  >
+                    <span class="obs-like-btn__icon" aria-hidden="true">
+                      <Icon name="thumbs-up" size={13} />
+                    </span>
+                    <span class="obs-like-btn__count" data-profile-like-count>0</span>
+                    <span class="obs-like-btn__burst" data-profile-like-burst aria-hidden="true"></span>
+                  </button>
+                  <button
+                    type="button"
                     class="obs-action-btn obs-action-btn--primary"
                     data-owner-edit-link
                     data-enter-live-studio
@@ -194,7 +219,37 @@ const clientBundle = {
 
               <div class="obs-badges" data-profile-badges hidden></div>
               <p class="obs-bio" data-profile-bio hidden></p>
-              <div class="obs-links" data-profile-links hidden></div>
+              <div class="obs-identity-footer" data-identity-footer>
+                <div class="obs-links" data-profile-links hidden></div>
+                <div class="obs-social-bar" data-profile-social-bar hidden>
+                  <div class="obs-reactions-row">
+                    <div class="obs-reactions-list" data-profile-reactions></div>
+                    <div class="obs-reaction-picker-wrap" data-reaction-picker-wrap>
+                      <button
+                        type="button"
+                        class="obs-reaction-add-btn"
+                        data-reaction-picker-trigger
+                        aria-expanded="false"
+                        aria-haspopup="true"
+                      >
+                        <Icon name="smile-plus" size={13} />
+                        <span>{copy.social?.reactAdd}</span>
+                      </button>
+                      <div class="obs-reaction-picker" data-reaction-picker role="dialog" hidden>
+                        <div class="obs-reaction-picker__head">
+                          <span>{copy.social?.reactPickerTitle}</span>
+                          <button type="button" class="obs-reaction-picker__close" data-reaction-picker-close aria-label={locale === 'en' ? 'Close' : locale === 'ja' ? '閉じる' : '关闭'}>
+                            <Icon name="x" size={13} />
+                          </button>
+                        </div>
+                        <div class="obs-reaction-picker__grid" data-reaction-picker-grid></div>
+                      </div>
+                    </div>
+                    <span class="obs-social-hint" data-profile-social-hint hidden></span>
+                  </div>
+                  <div class="obs-social-meta" data-profile-social-meta hidden></div>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -267,6 +322,29 @@ const clientBundle = {
             <dl class="obs-dossier-dl" data-dossier-body></dl>
           </section>
 
+          <section class="obs-side-card obs-visitors-card" data-profile-visitors hidden>
+            <header class="obs-side-head obs-side-head--split">
+              <div>
+                <span class="obs-kicker">{copy.social?.visitorsKicker}</span>
+                <h3>{copy.social?.visitorsTitle}</h3>
+              </div>
+              <span class="obs-private-chip">
+                <Icon name="lock" size={10} />
+                <span>{copy.social?.ownerOnlyBadge}</span>
+              </span>
+            </header>
+            <div class="obs-visitors-summary">
+              <div class="obs-visitors-stats" data-visitors-stats></div>
+              <button type="button" class="obs-text-btn" data-visitors-clear hidden>
+                {copy.social?.clearVisitors}
+              </button>
+            </div>
+            <ul class="obs-visitors-list" data-visitors-list></ul>
+            <p class="obs-side-note obs-visitors-empty" data-visitors-empty hidden>
+              {copy.social?.visitorsEmpty}
+            </p>
+          </section>
+
           <section class="obs-side-card" data-profile-side-lists hidden>
             <header class="obs-side-head">
               <span class="obs-kicker">PUBLIC LISTS</span>
@@ -296,14 +374,39 @@ const clientBundle = {
       </div>
     </div>
 
+    <div class="obs-social-modal" data-likers-dialog role="dialog" aria-modal="true" hidden>
+      <div class="obs-social-modal__backdrop" data-likers-close></div>
+      <div class="obs-social-modal__panel">
+        <header class="obs-social-modal__head">
+          <div>
+            <span class="obs-kicker">LIKES &amp; LIKE BACK</span>
+            <h3>{copy.social?.likersTitle}</h3>
+            <p class="obs-social-modal__sub">{copy.social?.likersSubtitle}</p>
+          </div>
+          <button type="button" class="obs-social-modal__close" data-likers-close aria-label={copy.closeLightbox}>
+            <Icon name="x" size={15} />
+          </button>
+        </header>
+        <div class="obs-social-modal__body">
+          <ul class="obs-likers-list" data-likers-list></ul>
+          <p class="obs-side-note obs-likers-empty" data-likers-empty hidden>
+            {copy.social?.likersEmpty}
+          </p>
+        </div>
+      </div>
+    </div>
+
     <div class="obs-toast" data-profile-toast role="status" hidden></div>
     <script type="application/json" data-ssr-profile-payload></script>
   </main>
+  <ObserverOnboardingModal locale={locale} />
   <SiteFooter footer={site.footer} />
 </BaseLayout>
 
 <script>
   import { initObserverPublicProfile } from '../../../scripts/observerPublicProfile.js';
+  import { initObserverOnboarding } from '../../../scripts/observerOnboarding.js';
   const root = document.querySelector<HTMLElement>('[data-observer-profile-page]');
   if (root) initObserverPublicProfile(root);
+  initObserverOnboarding();
 </script>

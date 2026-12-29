@@ -75,6 +75,9 @@ function resolveCategoryBadge(item, locale) {
   }
   const ev = String(item.event_type || '');
   const cat = String(item.category || '');
+  if (cat === 'profile_social') {
+    return { label: locale === 'en' ? 'Profile' : locale === 'ja' ? 'プロフィール' : '主页', tone: 'default' };
+  }
   if (ev === 'discussion_reply' || cat === 'comment') {
     return { label: locale === 'en' ? 'Reply' : locale === 'ja' ? '返信' : '讨论', tone: 'default' };
   }

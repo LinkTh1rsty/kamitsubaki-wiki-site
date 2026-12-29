@@ -97,3 +97,11 @@ test('public/_routes.json routes /u/* and /*/u/* to Pages Functions while keepin
     assert.ok(routes.exclude.includes(`/${loc}/u/`));
   }
 });
+
+test('mobile live studio CSS only hides device switcher, never banner/gallery .obs-studio-seg controls', async () => {
+  const css = await readFile(new URL('../src/styles/observerProfileLiveEditor.css', import.meta.url), 'utf8');
+  const mobileBlock = css.slice(css.indexOf('@media (max-width: 960px)'));
+  assert.match(mobileBlock, /\.obs-studio-device-seg/);
+  assert.doesNotMatch(mobileBlock, /\.obs-studio-seg\s*\{[^}]*display\s*:\s*none/);
+  assert.match(mobileBlock, /--obs-studio-bar-h/);
+});

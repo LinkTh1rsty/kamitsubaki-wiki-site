@@ -51,7 +51,7 @@ function initializeAccountNavigation() {
     const requested = location.hash;
     const normalizedHash = ['#identities', '#devices'].includes(requested)
       ? '#security'
-      : requested === '#benefits'
+      : ['#benefits', '#showcase'].includes(requested)
         ? '#profile'
         : requested;
     const id = links.some((link) => link.hash === normalizedHash) ? normalizedHash.slice(1) : 'overview';
@@ -121,7 +121,7 @@ function initializeAccountNavigation() {
     if (url.origin !== location.origin || url.pathname !== location.pathname) return;
     const normalizedHash = ['#identities', '#devices'].includes(url.hash)
       ? '#security'
-      : url.hash === '#benefits'
+      : ['#benefits', '#showcase'].includes(url.hash)
         ? '#profile'
         : url.hash;
     if (!links.some((item) => item.hash === normalizedHash)) return;

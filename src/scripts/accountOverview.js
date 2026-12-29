@@ -22,6 +22,7 @@ if(root){
         const handle=profile?.handle||viewer.handle||'';
         const canonical=profile?.canonicalIdentifier||viewer.canonicalIdentifier||handle||observerUid;
         const pubBtn=root.querySelector('[data-account-overview-public]');
+        const liveEditBtn=root.querySelector('[data-account-overview-live-edit]');
         if(pubBtn){
           if(canonical){
             pubBtn.href=`/${locale}/u/${encodeURIComponent(canonical)}/`;
@@ -29,6 +30,9 @@ if(root){
           }else{
             pubBtn.hidden=true;
           }
+        }
+        if(liveEditBtn){
+          liveEditBtn.href=canonical?`/${locale}/u/${encodeURIComponent(canonical)}/?edit=1`:'#showcase';
         }
         if(observerUid){
           const tag=document.createElement('span');

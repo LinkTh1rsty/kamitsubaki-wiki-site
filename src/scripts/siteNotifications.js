@@ -45,6 +45,7 @@ function copyFor(locale) {
       announcement: 'お知らせ',
       review: '審査',
       reply: '返信',
+      profileSocial: 'プロフィール',
     };
   }
   if (locale === 'en') {
@@ -61,6 +62,7 @@ function copyFor(locale) {
       announcement: 'Update',
       review: 'Review',
       reply: 'Reply',
+      profileSocial: 'Profile',
     };
   }
   return {
@@ -76,6 +78,7 @@ function copyFor(locale) {
     announcement: '公告',
     review: '审稿',
     reply: '讨论',
+    profileSocial: '主页',
   };
 }
 
@@ -83,6 +86,7 @@ function resolveItemChip(item, t) {
   if (item.priority === 'urgent') return { label: t.urgent, tone: 'urgent' };
   const ev = String(item.event_type || '');
   const cat = String(item.category || '');
+  if (cat === 'profile_social') return { label: t.profileSocial, tone: 'default' };
   if (ev === 'discussion_reply' || cat === 'comment') return { label: t.reply, tone: 'default' };
   if (cat === 'announcement' || item.source_type === 'broadcast') return { label: t.announcement, tone: 'default' };
   if (['approved', 'published', 'rejected', 'returned'].includes(ev)) return { label: t.review, tone: 'default' };

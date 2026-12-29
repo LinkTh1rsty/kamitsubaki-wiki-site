@@ -99,82 +99,72 @@ const configBundle = {
 >
   <p class="pps-status" data-pps-status role="status"></p>
 
-  <!-- Live Visual Profile Card Preview + Direct WYSIWYG Launch -->
-  <section class="pps-hero-preview">
-    <div class="pps-hero-preview__banner" data-pps-mini-banner>
+  <!-- Unified Compact Public Profile Strip (no duplicate avatar/name card) -->
+  <section class="pps-hero-strip">
+    <div class="pps-hero-strip__banner" data-pps-mini-banner>
       <img data-pps-mini-banner-img alt="" hidden />
-      <div class="pps-hero-preview__scrim"></div>
-      <span class="pps-hero-preview__vis-badge" data-pps-vis-badge>{studioCopy.publicOn}</span>
+      <div class="pps-hero-strip__scrim"></div>
+      <div class="pps-hero-strip__banner-meta">
+        <span class="pps-hero-strip__kicker">{studioCopy.kicker}</span>
+        <div class="pps-hero-strip__badges">
+          <span class="pps-hero-strip__score-pill">
+            <span>{studioCopy.completenessLabel}</span>
+            <strong data-pps-completeness-score>0%</strong>
+          </span>
+          <span class="pps-hero-preview__vis-badge" data-pps-vis-badge>{studioCopy.publicOn}</span>
+        </div>
+      </div>
+      <div class="pps-hero-strip__progress" aria-hidden="true">
+        <div class="pps-progress-bar" data-pps-completeness-bar style="width:0%"></div>
+      </div>
     </div>
 
-    <div class="pps-hero-preview__body">
-      <div class="pps-hero-preview__row">
-        <div class="pps-hero-preview__avatar" data-pps-mini-avatar>?</div>
-        <div class="pps-hero-preview__meta">
-          <span class="account-kicker">{studioCopy.kicker}</span>
-          <h2 data-pps-mini-name>{studioCopy.title}</h2>
-          <div class="pps-hero-preview__ids">
-            <span data-pps-mini-handle hidden></span>
-            <button type="button" class="pps-uid-pill" data-pps-copy-uid>
-              <span>{baseCopy.observerIdLabel}</span>
-              <code data-pps-observer-uid>------</code>
-              <Icon name="copy" size={11} />
-            </button>
+    <div class="pps-hero-strip__body">
+      <div class="pps-hero-strip__head">
+        <div class="pps-hero-strip__title-wrap">
+          <h2>{studioCopy.title}</h2>
+          <div class="pps-chips pps-chips--inline" data-pps-showcase-summary hidden>
+            <div class="pps-chips" data-pps-showcase-chips></div>
           </div>
         </div>
-      </div>
-
-      <p class="account-note">{studioCopy.intro}</p>
-
-      <div class="pps-completeness">
-        <div class="pps-completeness-meta">
-          <span>{studioCopy.completenessLabel}</span>
-          <strong data-pps-completeness-score>0%</strong>
+        <div class="pps-hero-preview__actions">
+          <a class="pps-btn pps-btn--primary" data-pps-enter-live href={`/${locale}/u/`}>
+            <Icon name="sliders-horizontal" size={14} />
+            <span>{studioCopy.enterLiveStudio}</span>
+            <Icon name="arrow-up-right" size={14} />
+          </a>
+          <a class="pps-btn" data-pps-open-public href={`/${locale}/u/`} target="_blank" rel="noopener">
+            <span>{studioCopy.viewPublicPage}</span>
+            <Icon name="arrow-up-right" size={13} />
+          </a>
+          <button type="button" class="pps-btn" data-pps-copy-url>
+            <Icon name="link" size={13} />
+            <span>{studioCopy.copyPublicUrl}</span>
+          </button>
+          <button type="button" class="pps-btn" data-pps-open-onboarding>
+            <Icon name="sparkles" size={13} />
+            <span>{studioCopy.runOnboarding}</span>
+          </button>
         </div>
-        <div class="pps-progress-track">
-          <div class="pps-progress-bar" data-pps-completeness-bar style="width:0%"></div>
+      </div>
+
+      <label class="pps-switch-row pps-switch-row--compact">
+        <div>
+          <strong>{studioCopy.publicToggleLabel}</strong>
+          <small>{studioCopy.publicToggleDesc}</small>
         </div>
-      </div>
-
-      <div class="pps-showcase-summary" data-pps-showcase-summary hidden>
-        <span class="account-kicker">{studioCopy.showcasesActiveLabel}</span>
-        <div class="pps-chips" data-pps-showcase-chips></div>
-      </div>
-
-      <div class="pps-hero-preview__actions">
-        <a class="pps-btn pps-btn--primary" data-pps-enter-live href={`/${locale}/u/`}>
-          <Icon name="sliders-horizontal" size={14} />
-          <span>{studioCopy.enterLiveStudio}</span>
-          <Icon name="arrow-up-right" size={14} />
-        </a>
-        <a class="pps-btn" data-pps-open-public href={`/${locale}/u/`} target="_blank" rel="noopener">
-          <span>{studioCopy.viewPublicPage}</span>
-          <Icon name="arrow-up-right" size={13} />
-        </a>
-        <button type="button" class="pps-btn" data-pps-copy-url>
-          <Icon name="link" size={13} />
-          <span>{studioCopy.copyPublicUrl}</span>
-        </button>
-        <button type="button" class="pps-btn" data-pps-open-onboarding>
-          <Icon name="sparkles" size={13} />
-          <span>{studioCopy.runOnboarding}</span>
-        </button>
-      </div>
+        <input type="checkbox" data-pps-public-toggle checked />
+      </label>
     </div>
   </section>
 
-  <!-- Quick Visibility & Public Library Lists -->
-  <section class="pps-card">
-    <label class="pps-switch-row">
-      <div>
-        <strong>{studioCopy.publicToggleLabel}</strong>
-        <small>{studioCopy.publicToggleDesc}</small>
-      </div>
-      <input type="checkbox" data-pps-public-toggle checked />
-    </label>
+  <!-- Unified Basic Profile & Identity Editor Slot -->
+  <div class="pps-profile-slot">
+    <slot />
+  </div>
 
-    <hr class="pps-divider" />
-
+  <!-- Public Library Lists Permissions -->
+  <section class="pps-card pps-lists-card">
     <div class="pps-field">
       <label>{studioCopy.publicListsTitle}</label>
       <small>{studioCopy.publicListsHint}</small>

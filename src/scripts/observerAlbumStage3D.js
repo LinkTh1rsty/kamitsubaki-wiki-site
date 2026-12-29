@@ -122,26 +122,124 @@ function createBackCoverTexture(release, artistName, accentHex) {
   return tex;
 }
 
-function createSpineTexture(release, accentHex) {
+function createSpineTexture(release, artistName, accentHex, idx = 0) {
   const c = document.createElement('canvas');
-  c.width = 64;
-  c.height = 512;
+  c.width = 192;
+  c.height = 1024;
   const ctx = c.getContext('2d');
   if (!ctx) return new THREE.CanvasTexture(c);
-  ctx.fillStyle = '#14151b';
-  ctx.fillRect(0, 0, 64, 512);
+
+  // Obsidian studio spine gradient with crisp light-catch bevel edges so adjacent spines stay distinct
+  const bg = ctx.createLinearGradient(0, 0, 192, 0);
+  bg.addColorStop(0, '#1e212b');
+  bg.addColorStop(0.14, '#13151c');
+  bg.addColorStop(0.86, '#101218');
+  bg.addColorStop(1, '#232734');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, 192, 1024);
+
+  // Subtle top-to-bottom accent wash
+  const wash = ctx.createLinearGradient(0, 0, 0, 1024);
+  wash.addColorStop(0, `${accentHex}38`);
+  wash.addColorStop(0.24, `${accentHex}0a`);
+  wash.addColorStop(0.82, 'rgba(0,0,0,0)');
+  wash.addColorStop(1, `${accentHex}24`);
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, 192, 1024);
+
+  // Edge highlight lines
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(0, 0, 4, 1024);
+  ctx.fillStyle = 'rgba(255,255,255,0.09)';
+  ctx.fillRect(188, 0, 4, 1024);
+
+  // Top color obi band + catalog index badge
   ctx.fillStyle = accentHex;
-  ctx.fillRect(0, 0, 64, 24);
-  ctx.fillRect(0, 488, 64, 24);
-  ctx.save();
-  ctx.translate(32, 256);
-  ctx.rotate(-Math.PI / 2);
-  ctx.fillStyle = '#e5e7eb';
-  ctx.font = '600 17px "Noto Sans SC", -apple-system, sans-serif';
+  ctx.fillRect(0, 0, 192, 54);
+  ctx.fillStyle = 'rgba(10,11,15,0.88)';
+  ctx.font = '700 26px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(String(release.title || '').slice(0, 22), 0, 0);
+  ctx.fillText(String(idx + 1).padStart(2, '0'), 96, 28);
+
+  // Subtle divider under obi band
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(28, 86, 136, 2);
+
+  // Smart title typography:
+  // Upright vertical Obi stacking for crisp CJK titles (≤ 10 chars, no long Latin tokens),
+  // high-legibility rotated sideways spine lettering for English/long titles.
+  const rawTitle = String(release.title || '').trim() || 'ALBUM';
+  const chars = Array.from(rawTitle);
+  const hasLongLatin = /[A-Za-z0-9]{4,}/.test(rawTitle);
+  const hasCjk = /[\u3040-\u30ff\u3400-\u9fff]/.test(rawTitle);
+
+  ctx.fillStyle = '#f8fafc';
+  if (hasCjk && !hasLongLatin && chars.length <= 10) {
+    const maxZone = 640;
+    const fontSize = chars.length <= 4 ? 76 : chars.length <= 6 ? 64 : chars.length <= 8 ? 54 : 46;
+    const lineStep = Math.min(fontSize * 1.18, maxZone / Math.max(1, chars.length));
+    const totalH = lineStep * chars.length;
+    const startY = 122 + (maxZone - totalH) / 2 + lineStep / 2;
+    ctx.font = `700 ${fontSize}px "Noto Serif SC", "Noto Sans SC", -apple-system, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    chars.forEach((ch, ci) => {
+      const cy = startY + ci * lineStep;
+      if (/[「」『』（）()—\-ー〜～]/.test(ch)) {
+        ctx.save();
+        ctx.translate(96, cy);
+        ctx.rotate(Math.PI / 2);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+      } else {
+        ctx.fillText(ch, 96, cy);
+      }
+    });
+  } else {
+    ctx.save();
+    ctx.translate(96, 444);
+    ctx.rotate(Math.PI / 2);
+    const display = chars.length > 26 ? `${chars.slice(0, 25).join('')}…` : rawTitle;
+    let fontSize = 52;
+    ctx.font = `700 ${fontSize}px "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif`;
+    while (fontSize > 28 && ctx.measureText(display).width > 640) {
+      fontSize -= 3;
+      ctx.font = `700 ${fontSize}px "Noto Sans SC", -apple-system, BlinkMacSystemFont, sans-serif`;
+    }
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(display, 0, 0);
+    ctx.restore();
+  }
+
+  // Bottom artist & release year stamp
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.fillRect(28, 792, 136, 2);
+
+  const artistClean = String(artistName || 'KAMITSUBAKI').trim();
+  const year = release.releaseDate ? String(release.releaseDate).slice(0, 4) : '';
+  ctx.save();
+  ctx.translate(96, 864);
+  ctx.rotate(Math.PI / 2);
+  ctx.fillStyle = 'rgba(243,245,249,0.72)';
+  ctx.font = '500 22px "Noto Sans SC", -apple-system, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(artistClean.slice(0, 12), 0, 0);
   ctx.restore();
+
+  if (year) {
+    ctx.fillStyle = accentHex;
+    ctx.font = '600 22px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(year, 96, 954);
+  }
+
+  ctx.fillStyle = accentHex;
+  ctx.fillRect(0, 992, 192, 32);
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -226,9 +324,16 @@ function createReflectionAlphaMap() {
 }
 
 /**
- * Pure Obsidian Mirror 3D Record Shelf with smooth unobstructed in-place 360° inspection.
+ * Pure Obsidian Mirror 3D Record Shelf with dual Coverflow & Bookshelf Spine modes,
+ * plus smooth unobstructed in-place 360° inspection.
  */
-export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = '#e85d75') {
+export function mount3DAlbumStage(
+  releases,
+  artistMap,
+  locale,
+  fallbackAccent = '#e85d75',
+  initialDisplayMode = 'carousel',
+) {
   if (!releases || !releases.length) return null;
 
   let testCtx = null;
@@ -243,12 +348,15 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
   const isJa = locale === 'ja';
 
   let activeIndex = releases.length >= 3 ? Math.min(Math.floor(releases.length / 2), 2) : 0;
+  let hoveredIndex = -1;
+  let displayMode = initialDisplayMode === 'bookshelf' ? 'bookshelf' : 'carousel';
   let inspectMode = false;
   let vinylOut = true;
   let disposed = false;
 
   const wrap = el('div', 'obs-shelf3d obs-shelf3d--obsidian');
   wrap.dataset.inspect = 'false';
+  wrap.dataset.displayMode = displayMode;
   wrap.style.setProperty('--shelf-accent', fallbackAccent);
 
   // Header bar — clean & minimal, matching the acclaimed obsidian showcase
@@ -259,6 +367,23 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
   headLeft.append(titleEl, hintEl);
 
   const controlsBar = el('div', 'obs-shelf3d-controls');
+
+  // View mode switcher: Coverflow Stage vs. Bookshelf Spine Rack
+  const modeSeg = el('div', 'obs-shelf3d-view-seg');
+  modeSeg.setAttribute('role', 'group');
+  modeSeg.setAttribute('aria-label', isEn ? 'Display mode' : isJa ? '表示モード' : '陈列模式');
+
+  const carouselModeBtn = el('button', 'obs-shelf3d-view-btn');
+  carouselModeBtn.type = 'button';
+  carouselModeBtn.dataset.shelfModeBtn = 'carousel';
+  carouselModeBtn.innerHTML = `${iconMarkup('disc-3', { width: 12, height: 12 })}<span>${isEn ? 'Stage' : isJa ? 'ステージ' : '展台'}</span>`;
+
+  const bookshelfModeBtn = el('button', 'obs-shelf3d-view-btn');
+  bookshelfModeBtn.type = 'button';
+  bookshelfModeBtn.dataset.shelfModeBtn = 'bookshelf';
+  bookshelfModeBtn.innerHTML = `${iconMarkup('library', { width: 12, height: 12 })}<span>${isEn ? 'Shelf' : isJa ? '書架' : '书架'}</span>`;
+
+  modeSeg.append(carouselModeBtn, bookshelfModeBtn);
 
   const inspectBtn = el('button', 'obs-shelf3d-inspect-btn');
   inspectBtn.type = 'button';
@@ -286,7 +411,7 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
   nextBtn.innerHTML = iconMarkup('chevron-right', { width: 14, height: 14 });
 
   navWrap.append(prevBtn, counterEl, nextBtn);
-  controlsBar.append(vinylBtn, resetBtn, inspectBtn, navWrap);
+  controlsBar.append(modeSeg, vinylBtn, resetBtn, inspectBtn, navWrap);
   header.append(headLeft, controlsBar);
 
   // Stage canvas container
@@ -332,23 +457,46 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     });
 
     wrap.dataset.inspect = String(inspectMode);
+    wrap.dataset.displayMode = displayMode;
     wrap.style.setProperty('--shelf-accent', accentColors[activeIndex] || fallbackAccent);
+
+    carouselModeBtn.setAttribute('aria-pressed', String(displayMode === 'carousel'));
+    bookshelfModeBtn.setAttribute('aria-pressed', String(displayMode === 'bookshelf'));
+    modeSeg.hidden = inspectMode;
 
     hintEl.textContent = inspectMode
       ? isEn
-        ? 'Drag to rotate 360° · Scroll to zoom · Press Esc to return'
+        ? 'Drag to rotate 360° · Scroll to zoom · Esc to return'
         : isJa
-          ? 'ドラッグで360°回転 · スクロールで拡大 · Escで戻る'
-          : '左键拖拽 360° 自由翻转 · 滚轮缩放 · 细看精装书脊与封底'
-      : isEn
-        ? 'Drag to browse · Click center sleeve for unobstructed 360° view'
-        : isJa
-          ? 'ドラッグで切替 · 中央クリックで360°鑑賞'
-          : '拖拽切碟 · 点击居中专辑原地展开 360° 把玩';
+          ? 'ドラッグで360°回転 · Escで戻る'
+          : '拖拽 360° 翻转 · 滚轮缩放 · Esc 返回'
+      : displayMode === 'bookshelf'
+        ? isEn
+          ? 'Click spine to pull out · Click again for 360°'
+          : isJa
+            ? '背表紙クリックで抽出 · 再クリックで360°'
+            : '点书脊抽出 · 再点 360° 把玩'
+        : isEn
+          ? 'Drag to browse · Click cover for 360°'
+          : isJa
+            ? 'ドラッグで切替 · クリックで360°'
+            : '拖拽切碟 · 点封面 360° 把玩';
 
     inspectBtn.setAttribute('aria-pressed', String(inspectMode));
     inspectBtn.innerHTML = inspectMode
-      ? `${iconMarkup('rotate-ccw', { width: 13, height: 13 })}<span>${isEn ? 'Back to Shelf' : isJa ? '陳列に戻る' : '返回陈列'}</span>`
+      ? `${iconMarkup('rotate-ccw', { width: 13, height: 13 })}<span>${
+          displayMode === 'bookshelf'
+            ? isEn
+              ? 'Return to Shelf'
+              : isJa
+                ? '書架に戻す'
+                : '插回书架'
+            : isEn
+              ? 'Back to Stage'
+              : isJa
+                ? '陳列に戻る'
+                : '返回陈列'
+        }</span>`
       : `${iconMarkup('maximize', { width: 13, height: 13 })}<span>${isEn ? '360° View' : isJa ? '360° 鑑賞' : '360° 把玩'}</span>`;
 
     vinylBtn.hidden = !inspectMode;
@@ -374,6 +522,18 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     inspectMode = Boolean(next);
     syncUi();
   };
+
+  let setDisplayMode = (nextMode) => {
+    const normalized = nextMode === 'bookshelf' ? 'bookshelf' : 'carousel';
+    if (normalized === displayMode) return;
+    displayMode = normalized;
+    hoveredIndex = -1;
+    if (inspectMode) setInspectMode(false);
+    else syncUi();
+  };
+
+  carouselModeBtn.addEventListener('click', () => setDisplayMode('carousel'));
+  bookshelfModeBtn.addEventListener('click', () => setDisplayMode('bookshelf'));
 
   const selectIndex = (nextIdx) => {
     activeIndex = ((nextIdx % releases.length) + releases.length) % releases.length;
@@ -459,9 +619,67 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
   floorMesh.position.set(0, -1.08, 0);
   scene.add(floorMesh);
 
-  const sleeveGeo = new THREE.BoxGeometry(2.08, 2.08, 0.09);
-  const reflectGeo = new THREE.PlaneGeometry(2.08, 2.08);
-  const vinylGeo = new THREE.CircleGeometry(0.95, 64);
+  // Obsidian Bookshelf Rack Rig (appears smoothly in bookshelf mode)
+  const shelfRackGroup = new THREE.Group();
+  const shelfSlotStep = releases.length <= 5 ? 0.56 : releases.length <= 8 ? 0.48 : 0.4;
+  const rackInnerWidth = Math.max(4.0, releases.length * shelfSlotStep + 1.86);
+  const shelfPlankMat = new THREE.MeshPhysicalMaterial({
+    color: 0x161922,
+    roughness: 0.34,
+    metalness: 0.56,
+    clearcoat: 0.35,
+    transparent: true,
+    opacity: 0,
+  });
+  const shelfBackMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0d13,
+    roughness: 0.6,
+    metalness: 0.28,
+    transparent: true,
+    opacity: 0,
+  });
+  const shelfStripMat = new THREE.MeshBasicMaterial({
+    color: new THREE.Color(fallbackAccent),
+    transparent: true,
+    opacity: 0,
+  });
+  const shelfBottomGeo = new THREE.BoxGeometry(rackInnerWidth + 0.52, 0.12, 2.34);
+  const shelfBottomMesh = new THREE.Mesh(shelfBottomGeo, shelfPlankMat);
+  shelfBottomMesh.position.set(0, -1.09, -0.04);
+  shelfRackGroup.add(shelfBottomMesh);
+
+  const shelfTopGeo = new THREE.BoxGeometry(rackInnerWidth + 0.52, 0.08, 2.26);
+  const shelfTopMesh = new THREE.Mesh(shelfTopGeo, shelfPlankMat);
+  shelfTopMesh.position.set(0, 1.18, -0.06);
+  shelfRackGroup.add(shelfTopMesh);
+
+  const shelfBackGeo = new THREE.BoxGeometry(rackInnerWidth + 0.52, 2.34, 0.08);
+  const shelfBackMesh = new THREE.Mesh(shelfBackGeo, shelfBackMat);
+  shelfBackMesh.position.set(0, 0.04, -1.16);
+  shelfRackGroup.add(shelfBackMesh);
+
+  const bookendGeo = new THREE.BoxGeometry(0.11, 2.22, 2.26);
+  const leftEndMesh = new THREE.Mesh(bookendGeo, shelfPlankMat);
+  leftEndMesh.position.set(-(rackInnerWidth + 0.42) / 2, 0.04, -0.05);
+  const rightEndMesh = new THREE.Mesh(bookendGeo, shelfPlankMat);
+  rightEndMesh.position.set((rackInnerWidth + 0.42) / 2, 0.04, -0.05);
+  shelfRackGroup.add(leftEndMesh, rightEndMesh);
+
+  const lightStripGeo = new THREE.BoxGeometry(rackInnerWidth + 0.24, 0.026, 0.032);
+  const lightStripMesh = new THREE.Mesh(lightStripGeo, shelfStripMat);
+  lightStripMesh.position.set(0, 1.12, 0.96);
+  shelfRackGroup.add(lightStripMesh);
+
+  const lowerStripMesh = new THREE.Mesh(lightStripGeo, shelfStripMat);
+  lowerStripMesh.position.set(0, -1.03, 1.12);
+  shelfRackGroup.add(lowerStripMesh);
+
+  shelfRackGroup.visible = false;
+  scene.add(shelfRackGroup);
+
+  const sleeveGeo = new THREE.BoxGeometry(2.04, 2.04, 0.22);
+  const reflectGeo = new THREE.PlaneGeometry(2.04, 2.04);
+  const vinylGeo = new THREE.CircleGeometry(0.94, 64);
   const darkEdgeMat = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.44, metalness: 0.35 });
   const reflectAlpha = createReflectionAlphaMap();
   const loader = new THREE.TextureLoader();
@@ -486,10 +704,14 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
       metalness: 0.08,
       clearcoat: 0.32,
     });
+    const spineTex = createSpineTexture(release, artistName, fallbackAccent, idx);
+    spineTex.anisotropy = maxAniso;
     const spineMat = new THREE.MeshPhysicalMaterial({
-      map: createSpineTexture(release, fallbackAccent),
-      roughness: 0.35,
-      metalness: 0.2,
+      map: spineTex,
+      roughness: 0.32,
+      metalness: 0.16,
+      clearcoat: 0.36,
+      clearcoatRoughness: 0.24,
     });
     const sleeveMesh = new THREE.Mesh(sleeveGeo, [darkEdgeMat, spineMat, darkEdgeMat, darkEdgeMat, frontMat, backMat]);
     sleeveMesh.userData = { index: idx };
@@ -504,7 +726,7 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
       side: THREE.DoubleSide,
     });
     const vinylMesh = new THREE.Mesh(vinylGeo, vinylMat);
-    vinylMesh.position.set(0, 0, -0.024);
+    vinylMesh.position.set(0, 0, -0.02);
     group.add(vinylMesh);
 
     // Mirrored reflection plane beneath each sleeve on the obsidian floor
@@ -517,7 +739,7 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     });
     const reflectMesh = new THREE.Mesh(reflectGeo, reflectMat);
     reflectMesh.scale.y = -1;
-    reflectMesh.position.set(0, -2.14, 0.048);
+    reflectMesh.position.set(0, -2.1, 0.112);
     group.add(reflectMesh);
 
     if (release.cover) {
@@ -542,7 +764,9 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
           backMat.map = createBackCoverTexture(release, artistName, hex);
           backMat.needsUpdate = true;
           spineMat.map?.dispose();
-          spineMat.map = createSpineTexture(release, hex);
+          const nextSpine = createSpineTexture(release, artistName, hex, idx);
+          nextSpine.anisotropy = maxAniso;
+          spineMat.map = nextSpine;
           spineMat.needsUpdate = true;
           vinylMat.map?.dispose();
           vinylMat.map = createVinylTexture(hex, release.title);
@@ -555,10 +779,28 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     return { group, sleeveMesh, vinylMesh, reflectMesh, frontMat, backMat, spineMat, vinylMat, reflectMat };
   });
 
+  const CAROUSEL_CAM_POS = new THREE.Vector3(0, 0.26, 6.4);
+  const BOOKSHELF_CAM_POS = new THREE.Vector3(0, 0.42, 6.75);
+  const INSPECT_CAM_POS = new THREE.Vector3(0.34, 0.14, 4.18);
+  const ZERO_TARGET = new THREE.Vector3(0, 0, 0);
+  const activeStageCamPos = () => (displayMode === 'bookshelf' ? BOOKSHELF_CAM_POS : CAROUSEL_CAM_POS);
+  camera.position.copy(activeStageCamPos());
+  const camGoalPos = activeStageCamPos().clone();
+  const camGoalTarget = ZERO_TARGET.clone();
+  let camAnimating = false;
+  let inspectBlend = 0;
+  let bookshelfBlend = displayMode === 'bookshelf' ? 1 : 0;
+  let rackScrollX = 0;
+
+  controls.addEventListener('start', () => {
+    // Immediately yield camera control when user starts dragging/zooming
+    if (inspectMode) camAnimating = false;
+  });
+
   const resetInspectCamera = () => {
-    camera.position.set(0.42, 0.16, 4.9);
-    controls.target.set(0, 0, 0);
-    controls.update();
+    camGoalPos.copy(INSPECT_CAM_POS);
+    camGoalTarget.copy(ZERO_TARGET);
+    camAnimating = true;
   };
 
   setInspectMode = (next) => {
@@ -566,8 +808,8 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     if (nextVal === inspectMode) return;
     inspectMode = nextVal;
     controls.enabled = inspectMode;
-    floorMesh.visible = !inspectMode;
     if (inspectMode) {
+      hoveredIndex = -1;
       resetInspectCamera();
       try {
         window.dispatchEvent(
@@ -577,11 +819,26 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
         );
       } catch {}
     } else {
-      camera.position.set(0, 0.28, 6.4);
-      controls.target.set(0, 0, 0);
-      controls.update();
+      camGoalPos.copy(activeStageCamPos());
+      camGoalTarget.copy(ZERO_TARGET);
+      camAnimating = true;
     }
     syncUi();
+  };
+
+  setDisplayMode = (nextMode) => {
+    const normalized = nextMode === 'bookshelf' ? 'bookshelf' : 'carousel';
+    if (normalized === displayMode) return;
+    displayMode = normalized;
+    hoveredIndex = -1;
+    if (inspectMode) {
+      setInspectMode(false);
+    } else {
+      camGoalPos.copy(activeStageCamPos());
+      camGoalTarget.copy(ZERO_TARGET);
+      camAnimating = true;
+      syncUi();
+    }
   };
 
   inspectBtn.addEventListener('click', () => setInspectMode(!inspectMode));
@@ -612,8 +869,32 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     downX = e.clientX;
   });
   canvasWrap.addEventListener('pointermove', (e) => {
-    if (!pointerDown || inspectMode) return;
-    if (Math.abs(e.clientX - downX) > 10) moved = true;
+    if (inspectMode) return;
+    if (pointerDown) {
+      if (Math.abs(e.clientX - downX) > 10) moved = true;
+      return;
+    }
+    if (displayMode !== 'bookshelf') {
+      if (hoveredIndex !== -1) hoveredIndex = -1;
+      canvasWrap.style.cursor = 'grab';
+      return;
+    }
+    const rect = renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    pointer.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    pointer.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hits = raycaster.intersectObjects(
+      albumMeshes.map((m) => m.sleeveMesh),
+      false,
+    );
+    const nextHover = hits.length ? hits[0].object.userData.index : -1;
+    hoveredIndex = nextHover;
+    canvasWrap.style.cursor = nextHover !== -1 ? 'pointer' : 'grab';
+  });
+  canvasWrap.addEventListener('pointerleave', () => {
+    hoveredIndex = -1;
+    canvasWrap.style.cursor = 'grab';
   });
   canvasWrap.addEventListener('pointerup', (e) => {
     if (inspectMode || !pointerDown) return;
@@ -640,7 +921,7 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
 
   const resize = () => {
     const w = canvasWrap.clientWidth || 720;
-    const h = canvasWrap.clientHeight || (inspectMode ? 500 : 352);
+    const h = canvasWrap.clientHeight || 418;
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
@@ -657,50 +938,163 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     const dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     const smooth = 1 - Math.exp(-8.5 * dt);
+    const camSmooth = 1 - Math.exp(-7.2 * dt);
+
+    inspectBlend = lerp(inspectBlend, inspectMode ? 1 : 0, smooth);
+    if (Math.abs(inspectBlend - (inspectMode ? 1 : 0)) < 0.002) {
+      inspectBlend = inspectMode ? 1 : 0;
+    }
+    bookshelfBlend = lerp(bookshelfBlend, displayMode === 'bookshelf' ? 1 : 0, smooth);
+    if (Math.abs(bookshelfBlend - (displayMode === 'bookshelf' ? 1 : 0)) < 0.002) {
+      bookshelfBlend = displayMode === 'bookshelf' ? 1 : 0;
+    }
+
+    // Smooth camera flight between shelf panorama and 360° inspect close-up
+    if (camAnimating) {
+      camera.position.lerp(camGoalPos, camSmooth);
+      controls.target.lerp(camGoalTarget, camSmooth);
+      if (
+        camera.position.distanceToSquared(camGoalPos) < 0.0004 &&
+        controls.target.distanceToSquared(camGoalTarget) < 0.0004
+      ) {
+        camera.position.copy(camGoalPos);
+        controls.target.copy(camGoalTarget);
+        camAnimating = false;
+      }
+      if (!inspectMode) camera.lookAt(controls.target);
+    }
+
+    // Fade obsidian mirror floor smoothly with inspect & bookshelf transitions
+    const floorAlpha = 0.86 * (1 - inspectBlend) * (1 - bookshelfBlend * 0.45);
+    floorMat.opacity = floorAlpha;
+    floorMesh.visible = floorAlpha > 0.015;
 
     targetAccent.set(accentColors[activeIndex] || fallbackAccent);
     accentLight.color.lerp(targetAccent, smooth * 0.45);
 
     const n = albumMeshes.length;
+    const slotGap = n <= 5 ? 0.56 : n <= 8 ? 0.48 : 0.4;
+    const centerIdx = (n - 1) / 2;
+    const activeRawSlotX = (activeIndex - centerIdx) * slotGap;
+    const maxVisibleHalfSpan = 2.25;
+    const targetRackScroll =
+      Math.abs(activeRawSlotX) > maxVisibleHalfSpan
+        ? Math.sign(activeRawSlotX) * (Math.abs(activeRawSlotX) - maxVisibleHalfSpan)
+        : 0;
+    rackScrollX = lerp(rackScrollX, targetRackScroll, smooth);
+
+    // Smoothly materialize the physical obsidian bookshelf rig
+    const rackVisibility = bookshelfBlend * (1 - inspectBlend);
+    shelfRackGroup.visible = rackVisibility > 0.015;
+    if (shelfRackGroup.visible) {
+      shelfRackGroup.position.x = -rackScrollX;
+      shelfRackGroup.position.z = lerp(-1.35, -0.18, rackVisibility);
+      shelfPlankMat.opacity = 0.94 * rackVisibility;
+      shelfBackMat.opacity = 0.88 * rackVisibility;
+      shelfStripMat.color.copy(accentLight.color);
+      shelfStripMat.opacity = 0.62 * rackVisibility;
+    }
+
     albumMeshes.forEach((item, idx) => {
+      // --- 1. Coverflow Stage Target ---
       let rel = idx - activeIndex;
       if (n > 2) {
         if (rel > n / 2) rel -= n;
         if (rel < -n / 2) rel += n;
       }
-      const isActive = rel === 0;
-      if (inspectMode) {
-        item.group.visible = isActive;
-        item.reflectMesh.visible = false;
-        if (isActive) {
-          item.group.position.x = lerp(item.group.position.x, vinylOut ? -0.36 : 0, smooth);
-          item.group.position.y = lerp(item.group.position.y, 0, smooth);
-          item.group.position.z = lerp(item.group.position.z, 0, smooth);
-          item.group.rotation.y = lerp(item.group.rotation.y, 0, smooth);
-          item.group.scale.setScalar(lerp(item.group.scale.x, 1.0, smooth));
-          const vx = lerp(item.vinylMesh.position.x, vinylOut ? 0.96 : 0, smooth);
-          item.vinylMesh.position.x = vx;
-          item.vinylMesh.visible = vx > 0.03;
-          if (item.vinylMesh.visible) item.vinylMesh.rotation.z -= dt * 0.46;
-        }
-      } else {
-        const abs = Math.abs(rel);
-        item.group.visible = abs <= 2.5;
-        item.reflectMesh.visible = abs <= 2.5;
-        const tx = isActive ? 0 : Math.sign(rel) * (1.96 + (abs - 1) * 1.12);
-        const tz = isActive ? 1.08 : -0.78 - abs * 0.56;
-        const ry = isActive ? 0 : Math.sign(rel) * -0.5;
-        const sc = isActive ? 1.02 : Math.max(0.68, 0.83 - (abs - 1) * 0.08);
+      const isActive = idx === activeIndex;
+      const abs = Math.abs(rel);
+
+      let cX = 0;
+      let cY = 0.02;
+      let cZ = 1.08;
+      let cRy = 0;
+      let cSc = 1.02;
+      let cRefAlpha = 0.42;
+      let cVisible = true;
+      if (!isActive) {
+        cVisible = abs <= 2.5;
+        cX = Math.sign(rel) * (1.96 + (abs - 1) * 1.12);
+        cY = -0.06;
+        cZ = -0.78 - abs * 0.56;
+        cRy = Math.sign(rel) * -0.5;
+        cSc = Math.max(0.68, 0.83 - (abs - 1) * 0.08);
+        cRefAlpha = 0.2;
+      }
+
+      // --- 2. Bookshelf Spine Rack Target ---
+      // Keep every single spine clearly visible upright on the shelf;
+      // the active sleeve slides forward out of its slot & tilts gently so cover art peeks out without occluding neighbors.
+      const baseSlotX = (idx - centerIdx) * slotGap - rackScrollX;
+      const neighborNudge = isActive ? 0.14 : idx < activeIndex ? -0.46 : 0.56;
+      const isHovered = !isActive && hoveredIndex === idx && displayMode === 'bookshelf' && !inspectMode;
+      const bX = baseSlotX + neighborNudge;
+      const bY = isActive ? 0.07 : isHovered ? 0.05 : 0;
+      const bZ = isActive ? 0.84 : isHovered ? 0.34 : -0.14;
+      // +PI/2 puts the -X spine squarely toward the viewer; active sleeve angles slightly (~69 deg)
+      // to display both its crisp spine and a vivid glimpse of the front artwork + vinyl edge without blocking neighbors.
+      const bRy = isActive ? Math.PI / 2 - 0.36 : isHovered ? Math.PI / 2 - 0.22 : Math.PI / 2 - 0.08;
+      const bSc = isActive ? 0.96 : 0.93;
+      const bRefAlpha = 0;
+
+      // Blend between Coverflow and Bookshelf
+      let stageX = lerp(cX, bX, bookshelfBlend);
+      let stageY = lerp(cY, bY, bookshelfBlend);
+      let stageZ = lerp(cZ, bZ, bookshelfBlend);
+      let stageRy = lerp(cRy, bRy, bookshelfBlend);
+      let stageSc = lerp(cSc, bSc, bookshelfBlend);
+      let stageRefAlpha = lerp(cRefAlpha, bRefAlpha, bookshelfBlend);
+
+      if (isActive) {
+        item.group.visible = true;
+        const tx = lerp(stageX, vinylOut ? -0.34 : 0, inspectBlend);
+        const ty = lerp(stageY, 0, inspectBlend);
+        const tz = lerp(stageZ, 0.12, inspectBlend);
+        const ry = lerp(stageRy, 0, inspectBlend);
+        const sc = lerp(stageSc, 1.15, inspectBlend);
         item.group.position.x = lerp(item.group.position.x, tx, smooth);
-        item.group.position.y = lerp(item.group.position.y, isActive ? 0.02 : -0.06, smooth);
+        item.group.position.y = lerp(item.group.position.y, ty, smooth);
         item.group.position.z = lerp(item.group.position.z, tz, smooth);
         item.group.rotation.y = lerp(item.group.rotation.y, ry, smooth);
         item.group.scale.setScalar(lerp(item.group.scale.x, sc, smooth));
-        item.reflectMat.opacity = lerp(item.reflectMat.opacity, isActive ? 0.42 : 0.2, smooth);
-        const vx = lerp(item.vinylMesh.position.x, isActive ? 0.64 : 0, smooth);
+
+        const refAlpha = stageRefAlpha * (1 - inspectBlend);
+        item.reflectMat.opacity = lerp(item.reflectMat.opacity, refAlpha, smooth);
+        item.reflectMesh.visible = item.reflectMat.opacity > 0.012;
+
+        const stageVinylX = lerp(0.64, 0.38, bookshelfBlend);
+        const targetVx = inspectMode ? (vinylOut ? 0.96 : 0) : stageVinylX;
+        const vx = lerp(item.vinylMesh.position.x, targetVx, smooth);
         item.vinylMesh.position.x = vx;
         item.vinylMesh.visible = vx > 0.03;
-        if (isActive) item.vinylMesh.rotation.z -= dt * 0.42;
+        if (item.vinylMesh.visible) item.vinylMesh.rotation.z -= dt * (inspectMode ? 0.46 : 0.42);
+      } else {
+        const showNow = (bookshelfBlend > 0.05 || cVisible) && inspectBlend < 0.96;
+        item.group.visible = showNow;
+        if (!showNow) {
+          item.reflectMesh.visible = false;
+          return;
+        }
+        const pushDir = idx < activeIndex ? -1 : 1;
+        const tx = stageX + pushDir * inspectBlend * 2.5;
+        const ty = stageY - inspectBlend * 0.35;
+        const tz = stageZ - inspectBlend * 2.9;
+        const ry = stageRy + pushDir * (-0.25 * inspectBlend);
+        const sc = stageSc * (1 - inspectBlend * 0.48);
+
+        item.group.position.x = lerp(item.group.position.x, tx, smooth);
+        item.group.position.y = lerp(item.group.position.y, ty, smooth);
+        item.group.position.z = lerp(item.group.position.z, tz, smooth);
+        item.group.rotation.y = lerp(item.group.rotation.y, ry, smooth);
+        item.group.scale.setScalar(lerp(item.group.scale.x, sc, smooth));
+
+        const refAlpha = stageRefAlpha * (1 - inspectBlend);
+        item.reflectMat.opacity = lerp(item.reflectMat.opacity, refAlpha, smooth);
+        item.reflectMesh.visible = item.reflectMat.opacity > 0.012;
+
+        const vx = lerp(item.vinylMesh.position.x, 0, smooth);
+        item.vinylMesh.position.x = vx;
+        item.vinylMesh.visible = vx > 0.03;
       }
     });
 
@@ -725,6 +1119,14 @@ export function mount3DAlbumStage(releases, artistMap, locale, fallbackAccent = 
     pmrem.dispose();
     floorGeo.dispose();
     floorMat.dispose();
+    shelfBottomGeo.dispose();
+    shelfTopGeo.dispose();
+    shelfBackGeo.dispose();
+    bookendGeo.dispose();
+    lightStripGeo.dispose();
+    shelfPlankMat.dispose();
+    shelfBackMat.dispose();
+    shelfStripMat.dispose();
     sleeveGeo.dispose();
     reflectGeo.dispose();
     vinylGeo.dispose();

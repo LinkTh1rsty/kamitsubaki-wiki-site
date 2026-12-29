@@ -170,6 +170,7 @@ if(root){
     activePanel=event.detail?.panel||'overview';
     if(activePanel==='profile'){
       if(location.hash==='#benefits')activeProfileTab='benefits';
+      else if(location.hash==='#showcase')activeProfileTab='basic';
       syncProfileSubtabs();
     }
     if(activePanel==='security')void ensureSecurity();

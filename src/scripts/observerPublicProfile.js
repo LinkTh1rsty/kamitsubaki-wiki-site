@@ -1,5 +1,6 @@
 import { iconMarkup } from '../lib/icons.mjs';
 import { readLibrary, writeLibrary } from '../lib/personalLibrary.mjs';
+import { createObserverProfileSocial } from './observerProfileSocial.js';
 
 function el(tag, className, text) {
   const node = document.createElement(tag);
@@ -27,9 +28,14 @@ function formatDate(iso, locale) {
 }
 
 let albumStage3DPromise = null;
+let albumStage3DModule = null;
 async function getAlbumStage3D() {
+  if (albumStage3DModule) return albumStage3DModule;
   if (!albumStage3DPromise) {
-    albumStage3DPromise = import('./observerAlbumStage3D.js');
+    albumStage3DPromise = import('./observerAlbumStage3D.js').then((mod) => {
+      albumStage3DModule = mod;
+      return mod;
+    });
   }
   return albumStage3DPromise;
 }
@@ -438,6 +444,9 @@ export function initObserverPublicProfile(root) {
   const interestLabelMap = new Map((config.interestTags || []).map((t) => [t.id, t.label]));
   const showcaseTitleMap = new Map((config.showcaseMeta || []).map((m) => [m.type, m.label]));
 
+  // Warm up the Three.js 3D album stage chunk immediately so it mounts directly without flashing a 2D placeholder.
+  void getAlbumStage3D().catch(() => {});
+
   const $ = (sel) => root.querySelector(sel);
   const toastEl = $('[data-profile-toast]');
   let toastTimer = null;
@@ -451,6 +460,14 @@ export function initObserverPublicProfile(root) {
       toastEl.hidden = true;
     }, 2200);
   };
+
+  const profileSocial = createObserverProfileSocial({
+    root,
+    apiBase,
+    locale,
+    config,
+    showToast,
+  });
 
   const setState = (active) => {
     root.querySelectorAll('[data-profile-state]').forEach((node) => {
@@ -992,40 +1009,46 @@ export function initObserverPublicProfile(root) {
           profile.accentColor ||
           (obs.primaryOshiId ? catalogMaps.artists.get(obs.primaryOshiId)?.accentColor : '') ||
           '#9bb2dc';
-        const sig = `${shelfReleases.map((r) => r.id).join(',')}|${locale}`;
+        const shelfMode = obs.shelfDisplayMode === 'bookshelf' ? 'bookshelf' : 'carousel';
+        const sig = `${shelfReleases.map((r) => r.id).join(',')}|${locale}|${shelfMode}`;
         if (cached3DShelf.sig === sig && cached3DShelf.node) {
           cached3DShelf.node.style.setProperty('--shelf-dynamic-accent', accentHex);
           body.append(cached3DShelf.node);
         } else {
           const shelfHost = el('div', 'obs-shelf3d-mount');
-          const fallbackShelf = build3DAlbumShelf(shelfReleases, catalogMaps.artists, locale);
-          shelfHost.append(fallbackShelf);
           cached3DShelf = { sig, node: shelfHost };
           body.append(shelfHost);
-          const mountWebglShelf = () => {
-            getAlbumStage3D()
-              .then(({ mount3DAlbumStage }) => {
-                if (cached3DShelf.sig !== sig) return;
-                const webglStage = mount3DAlbumStage(shelfReleases, catalogMaps.artists, locale, accentHex);
-                if (webglStage) shelfHost.replaceChildren(webglStage);
-              })
-              .catch(() => {
-                /* keep CSS 3D fallback */
-              });
-          };
-          if (typeof IntersectionObserver !== 'undefined') {
-            const io = new IntersectionObserver(
-              (entries) => {
-                if (entries.some((entry) => entry.isIntersecting)) {
-                  io.disconnect();
-                  mountWebglShelf();
-                }
-              },
-              { rootMargin: '280px 0px' },
+
+          const render3DOrFallback = (mod) => {
+            if (cached3DShelf.sig !== sig) return;
+            const webglStage = mod?.mount3DAlbumStage?.(
+              shelfReleases,
+              catalogMaps.artists,
+              locale,
+              accentHex,
+              shelfMode,
             );
-            io.observe(shelfHost);
+            if (webglStage) {
+              webglStage.classList.add('is-ready');
+              shelfHost.replaceChildren(webglStage);
+            } else {
+              shelfHost.replaceChildren(build3DAlbumShelf(shelfReleases, catalogMaps.artists, locale));
+            }
+          };
+
+          if (albumStage3DModule) {
+            render3DOrFallback(albumStage3DModule);
           } else {
-            mountWebglShelf();
+            // Matching dark obsidian skeleton (same height) prevents any jarring 2D -> 3D flash
+            const skel = el('div', 'obs-shelf3d obs-shelf3d--obsidian obs-shelf3d--skeleton');
+            skel.style.setProperty('--shelf-accent', accentHex);
+            skel.innerHTML = `<div class="obs-shelf3d-head"><span class="obs-shelf3d-kicker">${
+              locale === 'en' ? '3D RECORD SHELF' : locale === 'ja' ? '3D レコード棚' : '3D 唱片陈列展台'
+            }</span></div><div class="obs-shelf3d-canvas-wrap obs-shelf3d-skeleton-stage"></div>`;
+            shelfHost.append(skel);
+            getAlbumStage3D()
+              .then((mod) => render3DOrFallback(mod))
+              .catch(() => render3DOrFallback(null));
           }
         }
       }
@@ -1132,6 +1155,40 @@ export function initObserverPublicProfile(root) {
       ownerEditLink.hidden = !isOwner || Boolean(liveStudioHandle);
     }
 
+    // Full-page atmospheric background & translucent card alpha
+    const pageBgWrap = $('[data-profile-page-bg]');
+    const pageBgImg = $('[data-profile-page-bg-img]');
+    const pageBg = profile.banner?.pageBg || null;
+    const bgMode = pageBg?.mode || 'default';
+    if (pageBgWrap && pageBgImg) {
+      const activeGalleryBg = bgMode === 'gallery' && Boolean(pageBg?.imageUrl);
+      const activeGlowBg = bgMode === 'accent-glow';
+      const hasBg = activeGalleryBg || activeGlowBg;
+      pageBgWrap.hidden = !hasBg;
+      root.dataset.hasPageBg = String(hasBg);
+      root.dataset.pageBgMode = activeGalleryBg ? 'gallery' : activeGlowBg ? 'accent-glow' : 'default';
+      document.body.classList.toggle('obs-has-page-bg', hasBg);
+      if (hasBg) {
+        const bgOpacity = Math.max(10, Math.min(100, Number(pageBg?.opacity ?? 34))) / 100;
+        const bgBlur = Math.max(0, Math.min(24, Number(pageBg?.blur ?? 6)));
+        const cardAlpha = Math.max(55, Math.min(100, Number(pageBg?.cardOpacity ?? 88)));
+        root.style.setProperty('--obs-page-bg-opacity', bgOpacity.toFixed(2));
+        root.style.setProperty('--obs-page-bg-blur', `${bgBlur}px`);
+        root.style.setProperty('--obs-card-alpha', `${cardAlpha}%`);
+        if (activeGalleryBg) {
+          pageBgImg.src = pageBg.imageUrl;
+          pageBgImg.hidden = false;
+        } else {
+          pageBgImg.hidden = true;
+        }
+      } else {
+        pageBgImg.hidden = true;
+        root.style.removeProperty('--obs-page-bg-opacity');
+        root.style.removeProperty('--obs-page-bg-blur');
+        root.style.removeProperty('--obs-card-alpha');
+      }
+    }
+
     // Banner + In-Place Banner Edit Trigger when editing
     const bannerWrap = $('[data-profile-banner]');
     const bannerImg = $('[data-profile-banner-img]');
@@ -1141,7 +1198,7 @@ export function initObserverPublicProfile(root) {
       if (editHooks) {
         const bBtn = el('button', 'obs-inline-edit-trigger obs-banner-edit-trigger');
         bBtn.type = 'button';
-        bBtn.innerHTML = `${iconMarkup('images', { width: 12, height: 12 })}<span>更换横幅 & 主题色</span>`;
+        bBtn.innerHTML = `${iconMarkup('images', { width: 12, height: 12 })}<span>背景 / 横幅 / 主题色</span>`;
         bBtn.addEventListener('click', () => editHooks.onEditBanner());
         bannerWrap.append(bBtn);
       }
@@ -1282,25 +1339,45 @@ export function initObserverPublicProfile(root) {
       bioEl.hidden = !profile.bio;
     }
 
-    // External links — clean terminal row with crisp icons
+    // External links & social IDs — clean terminal row with crisp icons (click-to-copy for QQ / Douyin ID)
     const linksEl = $('[data-profile-links]');
     if (linksEl) {
       linksEl.replaceChildren();
       const defs = [
-        ['github', 'GitHub', 'git-branch'],
         ['bilibili', 'Bilibili', 'play'],
+        ['qq', 'QQ', 'message-circle'],
+        ['douyin', locale === 'en' ? 'Douyin' : locale === 'ja' ? 'Douyin' : '抖音', 'music'],
+        ['pixiv', 'Pixiv', 'images'],
         ['x', 'X', 'message-circle'],
-        ['website', 'Website', 'globe'],
+        ['github', 'GitHub', 'git-branch'],
+        ['website', locale === 'en' ? 'Website' : locale === 'ja' ? 'サイト' : '个人网站', 'globe'],
       ];
       for (const [key, label, iconName] of defs) {
-        const href = profile.links?.[key];
-        if (!href) continue;
-        const a = el('a', 'obs-link-item');
-        a.href = href;
-        a.target = '_blank';
-        a.rel = 'noopener noreferrer nofollow';
-        a.innerHTML = `${iconMarkup(iconName, { width: 13, height: 13 })}<span>${label}</span>${iconMarkup('arrow-up-right', { width: 11, height: 11 })}`;
-        linksEl.append(a);
+        const rawVal = profile.links?.[key];
+        if (!rawVal) continue;
+        const isUrl = /^https:\/\//i.test(rawVal);
+        if (isUrl) {
+          const a = el('a', 'obs-link-item');
+          a.href = rawVal;
+          a.target = '_blank';
+          a.rel = 'noopener noreferrer nofollow';
+          a.innerHTML = `${iconMarkup(iconName, { width: 13, height: 13 })}<span>${label}</span>${iconMarkup('arrow-up-right', { width: 11, height: 11 })}`;
+          linksEl.append(a);
+        } else {
+          const btn = el('button', 'obs-link-item obs-link-item--copy');
+          btn.type = 'button';
+          btn.title = locale === 'en' ? `Copy ${label}: ${rawVal}` : `点击复制 ${label}：${rawVal}`;
+          btn.innerHTML = `${iconMarkup(iconName, { width: 13, height: 13 })}<span>${label} · ${rawVal}</span>${iconMarkup('copy', { width: 11, height: 11 })}`;
+          btn.addEventListener('click', async () => {
+            try {
+              await navigator.clipboard.writeText(rawVal);
+              showToast(locale === 'en' ? `Copied ${label}: ${rawVal}` : `已复制 ${label}：${rawVal}`);
+            } catch {
+              showToast(`${label}：${rawVal}`);
+            }
+          });
+          linksEl.append(btn);
+        }
       }
       linksEl.hidden = linksEl.children.length === 0;
     }
@@ -1337,6 +1414,42 @@ export function initObserverPublicProfile(root) {
     if (showcaseHost) {
       showcaseHost.replaceChildren();
       const showcases = Array.isArray(profile.showcases) ? profile.showcases : [];
+
+      // Intuitive top-of-showcase quick dock during WYSIWYG editing (no more buried bottom-only add box)
+      if (editHooks) {
+        const dock = el('div', 'obs-showcase-dock');
+        const dockLeft = el('div', 'obs-showcase-dock__left');
+        dockLeft.append(
+          el('span', 'obs-kicker', `SHOWCASE MANAGER · ${editHooks.showcaseCount} / 6`),
+        );
+        const pills = el('div', 'obs-showcase-dock__pills');
+        showcases.forEach((mod, idx) => {
+          const chip = el('button', 'obs-showcase-dock__pill');
+          chip.type = 'button';
+          chip.dataset.active = String(editHooks.selectedModuleIndex === idx);
+          chip.dataset.hiddenMod = String(mod.enabled === false);
+          chip.textContent = `${idx + 1}. ${mod.title || showcaseTitleMap.get(mod.moduleType) || mod.moduleType}`;
+          chip.addEventListener('click', () => {
+            editHooks.onEditModule(idx);
+            const target = showcaseHost.querySelector(`[data-showcase-idx="${idx}"]`);
+            target?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          });
+          pills.append(chip);
+        });
+        if (pills.children.length) dockLeft.append(pills);
+
+        const addNowBtn = el('button', 'obs-studio-pill obs-studio-pill--primary obs-showcase-dock__add');
+        addNowBtn.type = 'button';
+        addNowBtn.disabled = editHooks.showcaseCount >= 6;
+        addNowBtn.innerHTML = `${iconMarkup('plus', { width: 13, height: 13 })}<span>${
+          editHooks.showcaseCount >= 6 ? '展柜槽位已满 (6/6)' : '添加新展柜'
+        }</span>`;
+        addNowBtn.addEventListener('click', () => editHooks.onOpenAdd?.());
+
+        dock.append(dockLeft, addNowBtn);
+        showcaseHost.append(dock);
+      }
+
       let renderedCount = 0;
       showcases.forEach((mod, idx) => {
         const node = renderShowcaseModule(mod, profile, editHooks, idx, showcases.length);
@@ -1366,25 +1479,24 @@ export function initObserverPublicProfile(root) {
           renderedCount++;
         }
       }
-      if (editHooks) {
+      if (editHooks && editHooks.showcaseCount === 0) {
         const addCanvas = el('div', 'obs-add-slot-canvas');
         const headRow = el('div', 'obs-add-slot-canvas__head');
         headRow.append(
-          el('strong', '', '+ 在主页上添加新展柜'),
-          el('span', '', `已使用 ${editHooks.showcaseCount} / 6 槽位`),
+          el('strong', '', '+ 添加你的第一个主页展柜'),
+          el('span', '', '支持 6 个自由排列展柜'),
         );
         const grid = el('div', 'obs-add-slot-grid');
         for (const meta of editHooks.showcaseMeta || []) {
           const btn = el('button', 'obs-add-slot-btn');
           btn.type = 'button';
-          btn.disabled = editHooks.showcaseCount >= 6;
           btn.append(el('strong', '', `+ ${meta.label}`), el('small', '', meta.desc || ''));
           btn.addEventListener('click', () => editHooks.onAddShowcase(meta));
           grid.append(btn);
         }
         addCanvas.append(headRow, grid);
         showcaseHost.append(addCanvas);
-      } else if (renderedCount === 0 && (!profile.contributions || profile.contributions.total === 0)) {
+      } else if (!editHooks && renderedCount === 0 && (!profile.contributions || profile.contributions.total === 0)) {
         const emptySec = el('section', 'obs-editorial-section');
         emptySec.append(
           el('span', 'obs-kicker', copy.showcasesKicker),
@@ -1512,6 +1624,18 @@ export function initObserverPublicProfile(root) {
 
     document.title = `${profile.displayName} (${copy.observerIdLabel} ${profile.observerUid}) · Kamitsubaki Wiki`;
     setState('ready');
+
+    if (editHooks) {
+      profileSocial.setEditing(true);
+    } else {
+      const socialId = profile.canonicalIdentifier || profile.observerUid;
+      if (socialId) {
+        void profileSocial.refresh(socialId, {
+          profilePublic: profile.profilePublic !== false,
+          isEditing: false,
+        });
+      }
+    }
 
     if (
       !editHooks &&
