@@ -15,8 +15,6 @@ import {
   SHOWCASE_TYPE_META,
   observerProfileCopy,
 } from '../../../lib/observerProfileCopy.mjs';
-import { passport3dFeatureTitle } from '../../../lib/observerPassport3dCopy.mjs';
-import { resolveLocaleCopy } from '../../../lib/i18n.mjs';
 import '../../../styles/observerPublicProfile.css';
 
 export function getStaticPaths() {
@@ -212,14 +210,6 @@ const clientBundle = {
                     <Icon name="link" size={13} />
                     <span>{copy.copyLink}</span>
                   </button>
-                  <a
-                    class="obs-action-btn"
-                    href={`/${locale}/passport/`}
-                    data-owner-passport-link
-                  >
-                    <Icon name="sparkles" size={13} />
-                    <span>{resolveLocaleCopy(passport3dFeatureTitle, locale)}</span>
-                  </a>
                   <button type="button" class="obs-action-btn" data-export-profile-card>
                     <Icon name="download" size={13} />
                     <span>{copy.exportCard}</span>
