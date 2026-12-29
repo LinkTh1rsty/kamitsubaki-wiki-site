@@ -85,6 +85,21 @@ export function filterGithubContributionEvents(events) {
   ));
 }
 
+const IDENTITY_CONCURRENCY = 8;
+
+async function mapWithConcurrency(items, limit, worker) {
+  const results = new Array(items.length);
+  let cursor = 0;
+  const runners = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      results[index] = await worker(items[index], index);
+    }
+  });
+  await Promise.all(runners);
+  return results;
+}
+
 async function main() {
   if (!apiBase) {
     throw new Error('Set CONTRIBUTORS_API_BASE or PUBLIC_AI_OBSERVER_API_BASE before syncing contributors.');
@@ -102,13 +117,13 @@ async function main() {
     return identityResolvers.get(repository);
   };
   let identityEnriched = 0;
-  const resolvedEvents = await Promise.all(collectedEvents.map(async (event) => {
+  const resolvedEvents = await mapWithConcurrency(collectedEvents, IDENTITY_CONCURRENCY, async (event) => {
     const { githubRepository: eventRepository, ...publicEvent } = event;
     const fallback = { contributor: event.contributor, identity: event.identity };
     const resolved = await resolverFor(eventRepository || githubRepository)(event.commitSha, fallback);
     if (resolved.contributor.id !== fallback.contributor.id) identityEnriched += 1;
     return { ...publicEvent, ...resolved };
-  }));
+  });
   const events = filterGithubContributionEvents(resolvedEvents);
   const skippedUnresolved = resolvedEvents.length - events.length;
   if (events.length === 0) {

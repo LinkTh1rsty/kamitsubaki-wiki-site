@@ -22,38 +22,55 @@ export async function syncContributionEvents({
 
   let accepted = 0;
   for (const [index, batch] of batches.entries()) {
-    const response = await fetchImpl(new URL('/api/contributors/sync', apiBase), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${syncToken}`,
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-        'User-Agent': 'kamitsubaki-wiki-contributor-sync/1.0 (+https://github.com/LinkTh1rsty/kamitsubaki-wiki-site)',
-      },
-      body: JSON.stringify({
-        source,
-        replaceSource: false,
-        events: batch,
-      }),
-    });
-
-    const rawText = typeof response.text === 'function' ? await response.text() : '';
-    let body = {};
-    if (rawText) {
-      try {
-        body = JSON.parse(rawText);
-      } catch {
-        body = {
-          raw: rawText.slice(0, 240),
-          contentType: response.headers?.get?.('content-type') || '',
-          cfRay: response.headers?.get?.('cf-ray') || '',
-        };
-      }
-    } else if (typeof response.json === 'function') {
-      body = await response.json().catch(() => ({}));
-    }
     const batchLabel = `${index + 1}/${batches.length}`;
-    if (!response.ok) {
+    const maxAttempts = 3;
+    let body = {};
+    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+      let response;
+      try {
+        response = await fetchImpl(new URL('/api/contributors/sync', apiBase), {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${syncToken}`,
+            'Content-Type': 'application/json',
+            Accept: 'application/json',
+            'User-Agent': 'kamitsubaki-wiki-contributor-sync/1.0 (+https://github.com/LinkTh1rsty/kamitsubaki-wiki-site)',
+          },
+          body: JSON.stringify({
+            source,
+            replaceSource: false,
+            events: batch,
+          }),
+        });
+      } catch (err) {
+        if (attempt < maxAttempts) {
+          await new Promise((r) => setTimeout(r, attempt * 1500));
+          continue;
+        }
+        throw err;
+      }
+
+      const rawText = typeof response.text === 'function' ? await response.text() : '';
+      body = {};
+      if (rawText) {
+        try {
+          body = JSON.parse(rawText);
+        } catch {
+          body = {
+            raw: rawText.slice(0, 240),
+            contentType: response.headers?.get?.('content-type') || '',
+            cfRay: response.headers?.get?.('cf-ray') || '',
+          };
+        }
+      } else if (typeof response.json === 'function') {
+        body = await response.json().catch(() => ({}));
+      }
+
+      if (response.ok) break;
+      if ((response.status >= 500 || response.status === 429) && attempt < maxAttempts) {
+        await new Promise((r) => setTimeout(r, attempt * 1500));
+        continue;
+      }
       throw new Error(`Contributor sync batch ${batchLabel} failed with ${response.status}: ${JSON.stringify(body)}`);
     }
     if (Number(body.accepted) !== batch.length) {

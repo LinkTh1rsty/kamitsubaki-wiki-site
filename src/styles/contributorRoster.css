@@ -224,20 +224,28 @@
   to { transform: rotate(360deg); }
 }
 
-.contributor-roster__state,
-.contributor-roster__empty {
+.contributor-roster__state {
   display: flex;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.65rem 1rem;
   align-items: center;
   justify-content: space-between;
   min-height: 3.5rem;
-  padding: 1rem 0;
+  padding: 0.9rem 0;
   font-family: var(--font-sans);
   font-size: 0.8rem;
   color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.56));
 }
 
+.contributor-roster__state > span {
+  flex: 1 1 11rem;
+  min-width: 0;
+  line-height: 1.55;
+}
+
 .contributor-roster__state button {
+  flex: 0 0 auto;
+  white-space: nowrap;
   border: 1px solid var(--obs-border-strong, rgb(var(--theme-fg-rgb) / 0.2));
   border-radius: var(--obs-radius-control, 8px);
   background: transparent;
@@ -245,6 +253,18 @@
   color: rgb(var(--theme-fg-rgb) / 0.86);
   font: 500 0.78rem var(--font-sans);
   cursor: pointer;
+}
+
+.contributor-roster__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.9rem;
+  padding: 1rem 0 0.25rem;
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  line-height: 1.65;
+  color: var(--ui-color-muted, rgb(var(--theme-fg-rgb) / 0.6));
 }
 
 .contributor-roster__content {
@@ -1523,10 +1543,12 @@ html:not([data-theme='light']) .contributor-roster__type[data-kind='docs'] { col
 
 .contributor-roster__action {
   display: inline-flex;
+  box-sizing: border-box;
   min-height: 2.5rem;
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
+  white-space: nowrap;
   border: 1px solid var(--obs-border, rgb(var(--theme-fg-rgb) / 0.15));
   border-radius: 999px;
   background: var(--obs-surface-1, transparent);
@@ -1607,11 +1629,17 @@ html:not([data-theme='light']) .contributor-roster__type[data-kind='docs'] { col
 .contributor-roster--entry .contributor-roster__actions {
   display: grid;
   grid-template-columns: 1fr;
-  padding-bottom: 1rem;
+  width: 100%;
+  padding: 0.25rem 0 1rem;
 }
 
 .contributor-roster__empty p {
-  margin: 0 0 1rem;
+  margin: 0;
+}
+
+.contributor-roster__empty .contributor-roster__actions {
+  width: 100%;
+  padding: 0 0 0.85rem;
 }
 
 @media (max-width: 1024px) {
@@ -1667,6 +1695,10 @@ html:not([data-theme='light']) .contributor-roster__type[data-kind='docs'] { col
     display: grid;
     grid-template-columns: 1fr;
     padding-right: calc(var(--floating-action-size) + var(--floating-action-gap) + 0.35rem);
+  }
+
+  .contributor-roster--entry .contributor-roster__actions {
+    padding-right: 0;
   }
 
   .contributor-roster__action {

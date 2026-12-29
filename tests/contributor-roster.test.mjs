@@ -470,3 +470,10 @@ function contributorFromFixture(displayName) {
     identity: { provider: 'git_email', providerKey: 'hashed', emailHash: 'hashed' },
   };
 }
+
+test('entry empty state stacks vertically and keeps action buttons single-line on narrow viewports', async () => {
+  const css = await readProjectFile('../src/styles/contributorRoster.css');
+  assert.match(css, /\.contributor-roster__empty\s*\{[^}]*flex-direction:\s*column/);
+  assert.match(css, /\.contributor-roster__action\s*\{[^}]*white-space:\s*nowrap/);
+  assert.match(css, /\.contributor-roster--entry\s+\.contributor-roster__actions\s*\{[^}]*padding-right:\s*0/);
+});
