@@ -21,7 +21,7 @@ id: "kanzaki-iori"
 aliases:
   - "神崎一织"
 presentation:
-  image: /_private/entry-assets/77a17dfc0017c5021226a0b305748e81594f8726bb2c28d47b429b13ca6e1eee
+  image: https://images.kamitsubaki.wiki/gallery/entry-assets/77a17dfc0017c5021226a0b305748e81594f8726bb2c28d47b429b13ca6e1eee.jpg
   theme:
     name: Kanzaki Iori Monologue
     accentColor: "#3f51b5"
