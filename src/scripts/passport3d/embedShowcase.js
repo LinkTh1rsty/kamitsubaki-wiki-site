@@ -23,6 +23,7 @@ const BRAND_URLS = [
 ];
 
 let cachedCatalogPromise = null;
+let cachedMediaMapPromise = null;
 async function loadPassportCatalog(locale) {
   if (!cachedCatalogPromise) {
     cachedCatalogPromise = fetch(`/${locale}/labs/passport-catalog.json`)
@@ -30,6 +31,14 @@ async function loadPassportCatalog(locale) {
       .catch(() => null);
   }
   return cachedCatalogPromise;
+}
+async function loadPassportMediaMap() {
+  if (!cachedMediaMapPromise) {
+    cachedMediaMapPromise = fetch('/passport-media-map.json')
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+  }
+  return cachedMediaMapPromise;
 }
 
 function el(tag, className, text) {
@@ -176,7 +185,10 @@ export function mountEmbeddedPassportShowcase({
   });
 
   const boot = async () => {
-    const catalog = await loadPassportCatalog(locale);
+    const [catalog, mediaMap] = await Promise.all([
+      loadPassportCatalog(locale),
+      loadPassportMediaMap(),
+    ]);
     if (destroyed) return;
 
     const model = composePassportModel({
@@ -184,6 +196,7 @@ export function mountEmbeddedPassportShowcase({
       localCard: null,
       designConfig: { ...designConfig, deskTheme: resolvedDesk },
       catalog: catalog || { artists: [], releases: [], lives: [], songs: [], projects: [], backgrounds: [] },
+      mediaMap,
       locale,
     });
 
@@ -194,7 +207,7 @@ export function mountEmbeddedPassportShowcase({
       ...BRAND_URLS,
       model.identity.avatarUrl,
       model.design?.pageBgImage,
-      ...model.oshiList.slice(0, 3).map((a) => a.image),
+      ...model.oshiList.slice(0, 5).map((a) => a.image),
       ...(model.signatureSongs || []).slice(0, 3).map((s) => s.cover),
       ...(model.releases || []).slice(0, 6).map((r) => r.cover),
       ...stickerImages,

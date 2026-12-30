@@ -2013,7 +2013,7 @@ export function mountPassportCustomizer(host, {
         curSongs.splice(insertAt, 0, moved);
         dragSongIdx = -1;
         onFocusPage?.(3);
-        onCardChange({ signatureSongs: curSongs }, { covers: false, stickers: false, spreads: ['tracks'] });
+        onCardChange({ signatureSongs: curSongs }, { covers: false, stickers: false, spreads: ['tracks'], reloadImages: true });
         setStatus(f.savedLocal, 'ok');
         renderBody();
       });
@@ -2037,7 +2037,7 @@ export function mountPassportCustomizer(host, {
       delBtn.addEventListener('click', () => {
         const next = card.signatureSongs.filter((_, i) => i !== idx);
         onFocusPage?.(3);
-        onCardChange({ signatureSongs: next }, { covers: false, stickers: false, spreads: ['tracks'] });
+        onCardChange({ signatureSongs: next }, { covers: false, stickers: false, spreads: ['tracks'], reloadImages: true });
         setStatus(f.savedLocal, 'ok');
         renderBody();
       });
@@ -2065,7 +2065,7 @@ export function mountPassportCustomizer(host, {
         if (dup) return;
         songQuery = '';
         onFocusPage?.(3);
-        onCardChange({ signatureSongs: [...existing, entry] }, { covers: false, stickers: false, spreads: ['tracks'] });
+        onCardChange({ signatureSongs: [...existing, entry] }, { covers: false, stickers: false, spreads: ['tracks'], reloadImages: true });
         setStatus(f.savedLocal, 'ok');
         renderBody();
       };
@@ -2171,7 +2171,7 @@ export function mountPassportCustomizer(host, {
           onFocusPage?.(4);
           onCardChange(
             { checkedReleases: [...next] },
-            { covers: false, stickers: false, spreads: ['releases'] },
+            { covers: false, stickers: false, spreads: ['releases'], reloadImages: true },
           );
           setStatus(f.savedLocal, 'ok');
           row.classList.toggle('is-checked', cb.checked);

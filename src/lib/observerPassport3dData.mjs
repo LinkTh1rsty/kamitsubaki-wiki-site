@@ -993,14 +993,134 @@ export function buildMrzLines({ handle, displayName, observerUid, sinceYear }) {
   return [line1, line2];
 }
 
-function buildPortraitLookup(catalog) {
-  const map = new Map();
-  for (const bg of catalog?.backgrounds || []) {
-    if (!bg?.src || !Array.isArray(bg.entityIds)) continue;
-    for (const id of bg.entityIds) {
-      if (!map.has(id) || bg.mediaType === 'portrait') {
-        map.set(id, bg.src);
+const MEDIA_ARTIST_TYPES = new Set(['person', 'virtual-avatar', 'unit', 'software-voice']);
+
+function isValidPassportMediaUrl(src) {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (!trimmed || trimmed.length > 512) return false;
+  if (CONTROL_CHAR_RE.test(trimmed) || /placehold\.co/i.test(trimmed) || trimmed.includes('..')) return false;
+  if (trimmed.startsWith('/images/') && !trimmed.startsWith('//')) return true;
+  if (/^https:\/\/images\.kamitsubaki\.wiki\/[^\s]+$/i.test(trimmed)) return true;
+  return false;
+}
+
+/**
+ * Builds a compact, deduplicated exact-match media lookup table for 3D Observer Passports:
+ *   - artists[id]: exact portrait belonging to that entity (never overwritten by related entities)
+ *   - releases[id]: exact album/single cover belonging to that release
+ *   - songs[id]: exact track cover belonging to that track (or its containing release only)
+ * @param {{ list: (locale: string) => Array<{ data: any }> }} registry
+ * @param {{ galleryEntities?: Array<{ id: string, image?: string | null }> }} [sources]
+ */
+export function buildPassportMediaMap(registry, { galleryEntities = [] } = {}) {
+  const images = [];
+  const imageIndex = new Map();
+  const intern = (rawSrc) => {
+    if (!isValidPassportMediaUrl(rawSrc)) return -1;
+    const src = rawSrc.trim();
+    if (imageIndex.has(src)) return imageIndex.get(src);
+    const idx = images.length;
+    images.push(src);
+    imageIndex.set(src, idx);
+    return idx;
+  };
+
+  const artists = {};
+  const releases = {};
+  const songs = {};
+  const releaseTrackFallback = new Map();
+  const trackIds = [];
+
+  for (const { data } of registry.list('zh')) {
+    const id = data?.id;
+    const entityType = data?.entityType;
+    if (!id) continue;
+    const ownImage = data?.presentation?.image;
+    if (MEDIA_ARTIST_TYPES.has(entityType)) {
+      const idx = intern(ownImage);
+      if (idx >= 0) artists[id] = idx;
+    } else if (entityType === 'work-release') {
+      const idx = intern(ownImage);
+      if (idx >= 0) {
+        releases[id] = idx;
+        for (const track of data.tracks || []) {
+          const songId = typeof track?.songId === 'string' ? track.songId.trim() : '';
+          if (songId && !releaseTrackFallback.has(songId)) {
+            releaseTrackFallback.set(songId, idx);
+          }
+        }
       }
+    } else if (entityType === 'work-track') {
+      trackIds.push(id);
+      const idx = intern(ownImage);
+      if (idx >= 0) songs[id] = idx;
+    }
+  }
+
+  // Only fill missing artist portraits by exact entity.id match from galleryEntities
+  for (const entity of galleryEntities || []) {
+    const id = entity?.id;
+    if (!id || Object.hasOwn(artists, id)) continue;
+    const idx = intern(entity.image);
+    if (idx >= 0) artists[id] = idx;
+  }
+
+  // Only fill missing track covers from the release that explicitly lists that songId
+  for (const songId of trackIds) {
+    if (Object.hasOwn(songs, songId)) continue;
+    const relIdx = releaseTrackFallback.get(songId);
+    if (typeof relIdx === 'number' && relIdx >= 0) {
+      songs[songId] = relIdx;
+    }
+  }
+
+  return { version: 1, images, artists, releases, songs };
+}
+
+export function resolvePassportMediaEntry(mediaMap, bucket, id) {
+  if (!mediaMap || !id || typeof id !== 'string') return null;
+  const table = mediaMap[bucket];
+  if (!table || !Object.hasOwn(table, id)) return null;
+  const raw = table[id];
+  if (typeof raw === 'number' && Array.isArray(mediaMap.images)) {
+    const src = mediaMap.images[raw];
+    return isValidPassportMediaUrl(src) ? src : null;
+  }
+  if (typeof raw === 'string' && isValidPassportMediaUrl(raw)) {
+    return raw.trim();
+  }
+  return null;
+}
+
+function buildPortraitLookup(catalog, mediaMap = null) {
+  const map = new Map();
+
+  // 1. Highest priority: exact entity-owned portrait from /passport-media-map.json
+  if (mediaMap?.artists && typeof mediaMap.artists === 'object') {
+    for (const id of Object.keys(mediaMap.artists)) {
+      const src = resolvePassportMediaEntry(mediaMap, 'artists', id);
+      if (src) map.set(id, src);
+    }
+  }
+
+  // 2. Fallback from catalog.backgrounds: strictly match entity's OWN portrait only.
+  //    Never allow secondary related entityIds (e.g. RIME ["rime", "rim"]) to overwrite RIM!
+  const bgs = catalog?.backgrounds || [];
+  for (const bg of bgs) {
+    if (!bg?.src || !isValidPassportMediaUrl(bg.src)) continue;
+    if (typeof bg.id === 'string' && bg.id.startsWith('entity-')) {
+      const exactId = bg.id.slice('entity-'.length);
+      if (exactId && !map.has(exactId)) {
+        map.set(exactId, bg.src);
+      }
+    }
+  }
+  for (const bg of bgs) {
+    if (!bg?.src || !isValidPassportMediaUrl(bg.src) || bg.mediaType !== 'portrait') continue;
+    const primaryId = Array.isArray(bg.entityIds) ? bg.entityIds[0] : '';
+    if (primaryId && !map.has(primaryId)) {
+      map.set(primaryId, bg.src);
     }
   }
   return map;
@@ -1081,12 +1201,14 @@ export function composePassportModel({
   localCard = null,
   designConfig = null,
   catalog = null,
+  mediaMap = null,
   locale = 'zh',
   now = new Date(),
 }) {
   const validLocal = hasLocalCardContent(localCard) ? localCard : null;
   const remoteObs = accountProfile?.observerProfile || null;
   const remoteSync = remoteObs?.passportSync || {};
+  const effectiveMediaMap = mediaMap || catalog?.mediaMap || null;
 
   let sourceMode = 'demo';
   if (accountProfile?.observerUid) sourceMode = 'account';
@@ -1104,9 +1226,14 @@ export function composePassportModel({
 
   const artistMap = new Map((catalog?.artists || []).map((a) => [a.id, a]));
   const songMap = new Map((catalog?.songs || []).map((s) => [s.id, s]));
+  const songByExactTitle = new Map();
+  for (const s of catalog?.songs || []) {
+    const key = String(s?.title || '').trim().toLowerCase();
+    if (key && !songByExactTitle.has(key)) songByExactTitle.set(key, s);
+  }
   const releaseMap = new Map((catalog?.releases || []).map((r) => [r.id, r]));
   const liveMap = new Map((catalog?.lives || []).map((l) => [l.id, l]));
-  const portraitMap = buildPortraitLookup(catalog);
+  const portraitMap = buildPortraitLookup(catalog, effectiveMediaMap);
 
   // Resolve Oshi list (local edits take priority when present, else remote, else demo)
   const rawOshiIds = validLocal?.oshiIds?.length
@@ -1134,21 +1261,7 @@ export function composePassportModel({
     '#e85d75',
   );
 
-  // Build album cover lookup by artist for rich collage fallback
-  const artistAlbumCovers = new Map();
-  for (const bg of catalog?.backgrounds || []) {
-    if (!bg?.src || bg.mediaType !== 'cover') continue;
-    for (const eid of bg.entityIds || []) {
-      const list = artistAlbumCovers.get(eid) || [];
-      list.push(bg.src);
-      artistAlbumCovers.set(eid, list);
-    }
-  }
-  const allCatalogCovers = (catalog?.backgrounds || [])
-    .filter((bg) => bg?.src && bg.mediaType === 'cover')
-    .map((bg) => bg.src);
-
-  // Resolve Signature Songs (with real cover art / artist portrait fallback)
+  // Resolve Signature Songs with exact per-track artwork only (order-independent, never mismatched).
   const signatureSongs = [];
   const seenSong = new Set();
   const srcSongs = validLocal?.signatureSongs?.length
@@ -1165,15 +1278,17 @@ export function composePassportModel({
     const title = String(item?.title || '').trim();
     if (!title || seenSong.has(title)) continue;
     seenSong.add(title);
-    const meta = item.songId ? songMap.get(item.songId) : null;
-    const leadArtistId = meta?.artistIds?.[0] || primaryOshi?.id || null;
+    const meta =
+      (item.songId ? songMap.get(item.songId) : null) ||
+      songByExactTitle.get(title.toLowerCase()) ||
+      null;
+    const resolvedSongId = meta?.id || item.songId || null;
     const cover =
-      meta?.cover ||
-      (leadArtistId ? artistAlbumCovers.get(leadArtistId)?.[signatureSongs.length % Math.max(1, (artistAlbumCovers.get(leadArtistId) || []).length)] || portraitMap.get(leadArtistId) : null) ||
-      allCatalogCovers[signatureSongs.length % Math.max(1, allCatalogCovers.length)] ||
+      (isValidPassportMediaUrl(meta?.cover) ? meta.cover.trim() : null) ||
+      resolvePassportMediaEntry(effectiveMediaMap, 'songs', resolvedSongId) ||
       null;
     signatureSongs.push({
-      songId: item.songId || null,
+      songId: resolvedSongId,
       title,
       artist: String(item.artist || '').trim(),
       url: meta?.url || null,
@@ -1181,21 +1296,18 @@ export function composePassportModel({
     });
   }
 
-  // Resolve Releases (with real album cover artwork!)
+  // Resolve Releases with exact per-release artwork only (order-independent, never mismatched).
   const rawReleases = validLocal?.checkedReleases
     ? validLocal.checkedReleases
     : Array.isArray(remoteSync?.checkedReleases)
       ? remoteSync.checkedReleases
       : demo?.checkedReleases || [];
   const checkedReleaseIds = [...new Set(rawReleases.filter(Boolean))];
-  const releases = checkedReleaseIds.map((id, idx) => {
+  const releases = checkedReleaseIds.map((id) => {
     const meta = releaseMap.get(id);
-    const artistId = meta?.primaryArtist || primaryOshi?.id || null;
-    const artistCovers = artistId ? artistAlbumCovers.get(artistId) || [] : [];
-    const fallbackCover =
-      artistCovers[idx % Math.max(1, artistCovers.length)] ||
-      (artistId ? portraitMap.get(artistId) : null) ||
-      allCatalogCovers[idx % Math.max(1, allCatalogCovers.length)] ||
+    const exactCover =
+      (isValidPassportMediaUrl(meta?.cover) ? meta.cover.trim() : null) ||
+      resolvePassportMediaEntry(effectiveMediaMap, 'releases', id) ||
       null;
     return meta
       ? {
@@ -1205,9 +1317,9 @@ export function composePassportModel({
           releaseDate: meta.releaseDate,
           primaryArtist: meta.primaryArtist,
           url: meta.url,
-          cover: meta.cover || fallbackCover,
+          cover: exactCover,
         }
-      : { id, title: id, releaseType: 'album', releaseDate: null, primaryArtist: null, url: null, cover: fallbackCover };
+      : { id, title: id, releaseType: 'album', releaseDate: null, primaryArtist: null, url: null, cover: exactCover };
   });
 
   // Resolve Lives (merged with custom user-added non-catalog concerts!)

@@ -281,6 +281,7 @@ async function initPassport3D() {
 
   const locale = root.dataset.locale || 'zh';
   const catalogUrl = root.dataset.catalog || `/${locale}/labs/passport-catalog.json`;
+  const mediaMapUrl = '/passport-media-map.json';
   const copy = JSON.parse(root.dataset.copy || '{}');
 
   const backdropUnder = root.querySelector('[data-p3d-backdrop-under]');
@@ -336,6 +337,7 @@ async function initPassport3D() {
   let selectedStickerId = null;
   let targetSurface = 'cover';
   let catalog = null;
+  let mediaMap = null;
   let accountProfile = null;
   let savedLocalCard = null;
   let editableCard = emptyPassport();
@@ -581,7 +583,7 @@ async function initPassport3D() {
       ...BRAND_URLS,
       m.identity.avatarUrl,
       m.design?.pageBgImage,
-      ...m.oshiList.slice(0, 3).map((a) => a.image),
+      ...m.oshiList.slice(0, 5).map((a) => a.image),
       ...(m.signatureSongs || []).slice(0, 3).map((s) => s.cover),
       ...(m.releases || []).slice(0, 6).map((r) => r.cover),
       ...stickerImages,
@@ -614,11 +616,14 @@ async function initPassport3D() {
       localCard: savedLocalCard,
       designConfig,
       catalog,
+      mediaMap,
       locale,
     });
 
-    if (scope.reloadImages) {
-      loadedImages = await preloadPassportImages(collectModelImageUrls(model), loadedImages);
+    const requiredImageUrls = collectModelImageUrls(model);
+    const hasMissingImages = requiredImageUrls.some((u) => !loadedImages.has(u));
+    if (scope.reloadImages || hasMissingImages) {
+      loadedImages = await preloadPassportImages(requiredImageUrls, loadedImages);
     }
 
     updateDeskChrome();
@@ -1014,6 +1019,7 @@ async function initPassport3D() {
       localCard: null,
       designConfig,
       catalog,
+      mediaMap,
       locale,
     });
     editableCard = buildEditableCardSnapshot(model, null);
@@ -1079,10 +1085,15 @@ async function initPassport3D() {
       typeof ssrData.identifier === 'string' &&
       ssrData.identifier.toLowerCase() === params.shareUser.toLowerCase();
 
-    const [loadedCatalog, remoteSelfProfile, loadedPolicy, decodedSnapshot, remotePublicProfile] = await Promise.all([
+    const [loadedCatalog, loadedMediaMap, remoteSelfProfile, loadedPolicy, decodedSnapshot, remotePublicProfile] = await Promise.all([
       catalog
         ? Promise.resolve(catalog)
         : fetch(catalogUrl)
+            .then((r) => (r.ok ? r.json() : null))
+            .catch(() => null),
+      mediaMap
+        ? Promise.resolve(mediaMap)
+        : fetch(mediaMapUrl)
             .then((r) => (r.ok ? r.json() : null))
             .catch(() => null),
       fetchAccountProfile(),
@@ -1098,6 +1109,7 @@ async function initPassport3D() {
       fontsReadyBounded,
     ]);
     catalog = loadedCatalog || { artists: [], releases: [], lives: [], songs: [], projects: [], backgrounds: [] };
+    mediaMap = loadedMediaMap || mediaMap;
     accountProfile = remoteSelfProfile;
     runtimePolicy = loadedPolicy || { ...DEFAULT_RUNTIME_POLICY };
 
@@ -1139,6 +1151,7 @@ async function initPassport3D() {
           localCard: sharedView.card,
           designConfig: sharedDesign,
           catalog,
+          mediaMap,
           locale,
         });
       } else {
@@ -1153,6 +1166,7 @@ async function initPassport3D() {
           localCard: null,
           designConfig: sharedDesign,
           catalog,
+          mediaMap,
           locale,
         });
       }
@@ -1212,6 +1226,7 @@ async function initPassport3D() {
         localCard: savedLocalCard,
         designConfig,
         catalog,
+        mediaMap,
         locale,
       });
       editableCard = buildEditableCardSnapshot(model, rawLocalCard);

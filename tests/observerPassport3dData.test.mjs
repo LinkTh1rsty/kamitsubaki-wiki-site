@@ -11,6 +11,7 @@ import {
   GUEST_MAX_TOTAL_STICKERS,
   buildDemoDraft,
   buildMrzLines,
+  buildPassportMediaMap,
   canPlaceStickerOnSurface,
   composePassportModel,
   defaultDesignConfig,
@@ -19,6 +20,7 @@ import {
   normalizeDesignConfig,
   resolveCoverPalette,
   resolveFoilPalette,
+  resolvePassportMediaEntry,
 } from '../src/lib/observerPassport3dData.mjs';
 import {
   decodePassportShareToken,
@@ -359,4 +361,160 @@ test('collage themes, custom background, cyber event stamp redemption, and custo
   assert.equal(model.lives.length, 1);
   assert.equal(model.lives[0].isCustom, true);
   assert.equal(model.liveSplit.onsite, 1);
+});
+
+test('artist portraits, track covers, and release covers map strictly 1:1 and remain stable across reordering', () => {
+  const catalog = {
+    artists: [
+      { id: 'rim', name: '理芽', romanized: 'RIM', accentColor: '#e92832' },
+      { id: 'rime', name: '裏命', romanized: 'RIME', accentColor: '#e92832' },
+      { id: 'kaf', name: '花譜', romanized: 'KAF', accentColor: '#e85d75' },
+      { id: 'koko', name: '幸祜', romanized: 'KOKO', accentColor: '#4a6fe3' },
+      { id: 'vwp', name: 'V.W.P', romanized: 'V.W.P', accentColor: '#7c3aed' },
+    ],
+    songs: [
+      { id: 'vwp-song-track-1851346374', title: '閃光だった', artistIds: ['vwp', 'kaf', 'rim', 'koko'] },
+      { id: 'koko-song-track-1711175742', title: 'ゲンフウケイ', artistIds: ['koko'] },
+      { id: 'kaf-originals-track-1688351157', title: '不可解', artistIds: ['kaf'] },
+      { id: 'unlisted-song', title: '无封面测试曲', artistIds: ['kaf'] },
+    ],
+    releases: [
+      { id: 'koko-album-prayer', title: 'prayer', releaseType: 'album', releaseDate: '2022-02-26', primaryArtist: 'koko' },
+      { id: 'missing-cover-album', title: '无封面专辑', releaseType: 'album', releaseDate: '2024-01-01', primaryArtist: 'koko' },
+    ],
+    lives: [],
+    projects: [],
+    // Deliberately include RIME portrait listing ["rime", "rim"] AFTER RIM, and V.W.P cover listing all members
+    backgrounds: [
+      { id: 'asset-rim', mediaType: 'portrait', title: '理芽', entityIds: ['rim', 'vwp', 'palow'], src: '/images/artists/rim.png' },
+      { id: 'asset-rime', mediaType: 'portrait', title: '裏命', entityIds: ['rime', 'rim'], src: '/images/artists/rime.jpg' },
+      { id: 'asset-vwp-cover', mediaType: 'cover', title: '繁殖', entityIds: ['vwp', 'koko', 'kaf', 'rim'], src: '/images/albums/vwp/proliferation.jpg' },
+    ],
+  };
+
+  // Even without mediaMap, RIM must never be overwritten by RIME's related entityIds, and covers must not mismatch!
+  const noMapModel = composePassportModel({
+    catalog,
+    localCard: {
+      oshiIds: ['rim', 'rime'],
+      signatureSongs: [
+        { songId: 'vwp-song-track-1851346374', title: '閃光だった', artist: 'V.W.P' },
+        { songId: 'koko-song-track-1711175742', title: 'ゲンフウケイ', artist: '幸祜' },
+      ],
+      checkedReleases: ['koko-album-prayer'],
+    },
+    locale: 'zh',
+  });
+  assert.equal(noMapModel.oshiList[0].image, '/images/artists/rim.png');
+  assert.equal(noMapModel.oshiList[1].image, '/images/artists/rime.jpg');
+  assert.equal(noMapModel.signatureSongs[0].cover, null);
+  assert.equal(noMapModel.releases[0].cover, null);
+
+  // Build deduplicated exact mediaMap from mock registry
+  const fakeRegistry = {
+    list: () => [
+      { data: { id: 'rim', entityType: 'virtual-avatar', presentation: { image: '/images/artists/rim.png' } } },
+      { data: { id: 'rime', entityType: 'software-voice', presentation: { image: '/images/artists/rime.jpg' } } },
+      {
+        data: {
+          id: 'koko',
+          entityType: 'virtual-avatar',
+          presentation: {
+            image: 'https://images.kamitsubaki.wiki/gallery/entry-assets/9c52a52ef3c08fc876c82af599a87d2edfa040a6686a4ce0d25f385f082a4108.jpg',
+          },
+        },
+      },
+      { data: { id: 'guiano', entityType: 'person', presentation: { image: 'https://placehold.co/1200x800' } } },
+      {
+        data: {
+          id: 'koko-album-prayer',
+          entityType: 'work-release',
+          presentation: { image: '/images/albums/koko/prayer.jpg' },
+          tracks: [{ songId: 'koko-song-track-1711175742' }],
+        },
+      },
+      {
+        data: {
+          id: 'vwp-song-track-1851346374',
+          entityType: 'work-track',
+          presentation: { image: '/images/albums/vwp/virtual-city-record.jpg' },
+        },
+      },
+      {
+        data: {
+          id: 'koko-song-track-1711175742',
+          entityType: 'work-track',
+          presentation: { image: '/images/songs/koko/single-1711175741.jpg' },
+        },
+      },
+      {
+        data: {
+          id: 'kaf-originals-track-1688351157',
+          entityType: 'work-track',
+          presentation: { image: '/images/albums/kaf/kansoku.jpg' },
+        },
+      },
+    ],
+  };
+
+  const mediaMap = buildPassportMediaMap(fakeRegistry);
+  assert.equal(resolvePassportMediaEntry(mediaMap, 'artists', 'guiano'), null);
+  assert.equal(resolvePassportMediaEntry(mediaMap, 'artists', 'rim'), '/images/artists/rim.png');
+  assert.equal(resolvePassportMediaEntry(mediaMap, 'artists', 'rime'), '/images/artists/rime.jpg');
+  assert.equal(resolvePassportMediaEntry(mediaMap, 'releases', 'koko-album-prayer'), '/images/albums/koko/prayer.jpg');
+
+  const songsOrderA = [
+    { songId: 'vwp-song-track-1851346374', title: '閃光だった', artist: 'V.W.P' },
+    { songId: 'koko-song-track-1711175742', title: 'ゲンフウケイ', artist: '幸祜' },
+    { songId: 'kaf-originals-track-1688351157', title: '不可解', artist: '花譜' },
+  ];
+  const songsOrderB = [songsOrderA[2], songsOrderA[0], songsOrderA[1]];
+
+  const modelA = composePassportModel({
+    catalog,
+    mediaMap,
+    localCard: {
+      oshiIds: ['rim', 'rime', 'koko'],
+      signatureSongs: songsOrderA,
+      checkedReleases: ['koko-album-prayer', 'missing-cover-album'],
+    },
+    locale: 'zh',
+  });
+  const modelB = composePassportModel({
+    catalog,
+    mediaMap,
+    localCard: {
+      oshiIds: ['rim', 'rime', 'koko'],
+      signatureSongs: songsOrderB,
+      checkedReleases: ['koko-album-prayer', 'missing-cover-album'],
+    },
+    locale: 'zh',
+  });
+
+  // Exact 1:1 portraits
+  assert.equal(modelA.oshiList[0].image, '/images/artists/rim.png');
+  assert.equal(modelA.oshiList[1].image, '/images/artists/rime.jpg');
+  assert.match(modelA.oshiList[2].image, /^https:\/\/images\.kamitsubaki\.wiki\//);
+
+  // Exact 1:1 release cover, and null when release genuinely has no artwork (never V.W.P fallback!)
+  assert.equal(modelA.releases[0].cover, '/images/albums/koko/prayer.jpg');
+  assert.equal(modelA.releases[1].cover, null);
+
+  // Exact 1:1 song covers, invariant under reordering
+  assert.deepEqual(
+    modelA.signatureSongs.map((s) => [s.songId, s.cover]),
+    [
+      ['vwp-song-track-1851346374', '/images/albums/vwp/virtual-city-record.jpg'],
+      ['koko-song-track-1711175742', '/images/songs/koko/single-1711175741.jpg'],
+      ['kaf-originals-track-1688351157', '/images/albums/kaf/kansoku.jpg'],
+    ],
+  );
+  assert.deepEqual(
+    modelB.signatureSongs.map((s) => [s.songId, s.cover]),
+    [
+      ['kaf-originals-track-1688351157', '/images/albums/kaf/kansoku.jpg'],
+      ['vwp-song-track-1851346374', '/images/albums/vwp/virtual-city-record.jpg'],
+      ['koko-song-track-1711175742', '/images/songs/koko/single-1711175741.jpg'],
+    ],
+  );
 });

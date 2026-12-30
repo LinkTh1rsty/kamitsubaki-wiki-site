@@ -18,6 +18,7 @@ const LOCALIZED_PREFIXES = [
   '/docs',
   '/games',
   '/labs',
+  '/passport',
 ];
 
 const SUPPORTED_LOCALE_RE = /^\/(zh|zh-tw|zh-hk|ja|en)(?:\/|$)/i;
