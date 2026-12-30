@@ -6,7 +6,7 @@ schemaVersion: 2
 id: "albemuth"
 aliases: []
 presentation:
-  image: /_private/entry-assets/25c8f60ca5c5a7429a9d55e85944e368d4a360f104bd0acf53420d6162d13783
+  image: https://images.kamitsubaki.wiki/gallery/entry-assets/25c8f60ca5c5a7429a9d55e85944e368d4a360f104bd0acf53420d6162d13783.jpg
   badge: "07"
   sortOrder: 2
 relations:
