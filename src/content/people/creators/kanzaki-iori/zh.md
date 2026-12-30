@@ -21,21 +21,21 @@ id: "kanzaki-iori"
 aliases:
   - "神崎一织"
 presentation:
-  image: "https://placehold.co/1200x800/0a0a12/a0a0b0?text=KANZAKI-IORI"
+  image: /_private/entry-assets/77a17dfc0017c5021226a0b305748e81594f8726bb2c28d47b429b13ca6e1eee
   theme:
-    name: "Kanzaki Iori Monologue"
+    name: Kanzaki Iori Monologue
     accentColor: "#3f51b5"
     mutedColor: "#1a237e"
     surfaceColor: "#0b0e1a"
     highlightColor: "#e8eaf6"
     palette:
-      - label: "神崎蓝"
+      - label: 神崎蓝
         value: "#3F51B5"
-      - label: "深邃蓝"
+      - label: 深邃蓝
         value: "#1A237E"
-      - label: "纯白"
+      - label: 纯白
         value: "#E8EAF6"
-      - label: "夜色"
+      - label: 夜色
         value: "#0B0E1A"
   badge: "16"
   sortOrder: 1
