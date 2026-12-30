@@ -332,39 +332,41 @@ function create2DFallbackStage(container, initialModel, copy, initialImages, onP
       paint();
     },
     resize: paint,
-    async captureExportPng(targetIndex, backdropState) {
+    async captureExportPng(targetIndex, backdropState, exportMeta = null) {
       const prevEdit = editMode;
       editMode = false;
+      const EXP_W = 1920;
+      const EXP_H = 1440;
       const bookBuf = document.createElement('canvas');
-      bookBuf.width = 1920;
-      bookBuf.height = 1080;
+      bookBuf.width = EXP_W;
+      bookBuf.height = EXP_H;
       const bctx = bookBuf.getContext('2d');
       const spread = currentModel.spreads[targetIndex];
       if (spread.kind === 'cover' || spread.kind === 'back') {
         const src = getComposed(spread.kind === 'cover' ? 'cover' : 'back');
-        const dh = 830;
+        const dh = 980;
         const dw = (dh * PAGE_W) / PAGE_H;
         bctx.shadowColor = 'rgba(0,0,0,0.36)';
-        bctx.shadowBlur = 32;
-        bctx.shadowOffsetY = 14;
-        bctx.drawImage(src, (1920 - dw) / 2, (1080 - dh) / 2, dw, dh);
+        bctx.shadowBlur = 36;
+        bctx.shadowOffsetY = 16;
+        bctx.drawImage(src, (EXP_W - dw) / 2, (EXP_H - dh) / 2, dw, dh);
       } else {
         const lc = getComposed(`${spread.id}:L`);
         const rc = getComposed(`${spread.id}:R`);
-        const dh = 810;
+        const dh = 960;
         const dw = (dh * PAGE_W) / PAGE_H;
         bctx.shadowColor = 'rgba(0,0,0,0.34)';
-        bctx.shadowBlur = 32;
-        bctx.shadowOffsetY = 14;
-        bctx.drawImage(lc, 960 - dw, (1080 - dh) / 2, dw, dh);
-        bctx.drawImage(rc, 960, (1080 - dh) / 2, dw, dh);
+        bctx.shadowBlur = 36;
+        bctx.shadowOffsetY = 16;
+        bctx.drawImage(lc, EXP_W / 2 - dw, (EXP_H - dh) / 2, dw, dh);
+        bctx.drawImage(rc, EXP_W / 2, (EXP_H - dh) / 2, dw, dh);
       }
       editMode = prevEdit;
       paint();
       const out = document.createElement('canvas');
-      out.width = 1920;
-      out.height = 1080;
-      compositeExportFrame(out.getContext('2d'), 1920, 1080, bookBuf, backdropState);
+      out.width = EXP_W;
+      out.height = EXP_H;
+      compositeExportFrame(out.getContext('2d'), EXP_W, EXP_H, bookBuf, backdropState, exportMeta);
       return new Promise((resolve, reject) => {
         out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error('png_encode_failed'))), 'image/png');
       });
@@ -1568,7 +1570,7 @@ export function mountPassportBookScene(
     }
   }
 
-  async function captureExportPng(targetIndex, backdropState) {
+  async function captureExportPng(targetIndex, backdropState, exportMeta = null) {
     if (spreads[targetIndex]?.kind === 'spread') {
       ensureSpreadHydrated(spreads[targetIndex]);
     }
@@ -1580,7 +1582,7 @@ export function mountPassportBookScene(
     }
 
     const EXP_W = 1920;
-    const EXP_H = 1080;
+    const EXP_H = 1440;
     const prevPage = currentPage;
     const prevPixelRatio = renderer.getPixelRatio();
     const prevRotX = bookRoot.rotation.x;
@@ -1596,7 +1598,7 @@ export function mountPassportBookScene(
     renderer.setSize(EXP_W, EXP_H, false);
     camera.clearViewOffset();
     camera.aspect = EXP_W / EXP_H;
-    camera.position.z = fitCamera(EXP_W, EXP_H, 0, 0) * 1.02;
+    camera.position.z = fitCamera(EXP_W, EXP_H, 0, 0) * 1.062;
     camera.updateProjectionMatrix();
 
     renderer.render(scene, camera);
@@ -1606,7 +1608,7 @@ export function mountPassportBookScene(
     out.height = EXP_H;
     const ctx = out.getContext('2d');
     if (ctx) {
-      compositeExportFrame(ctx, EXP_W, EXP_H, renderer.domElement, backdropState);
+      compositeExportFrame(ctx, EXP_W, EXP_H, renderer.domElement, backdropState, exportMeta);
     }
 
     viewportW = prevW;

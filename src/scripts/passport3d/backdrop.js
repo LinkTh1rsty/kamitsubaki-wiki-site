@@ -70,7 +70,12 @@ function getWoodGrainTile() {
   return tile;
 }
 
-function drawMatBase(ctx, width, height, { theme = 'mat', accentColor = '#e85d75', brandImages = null }) {
+function drawMatBase(
+  ctx,
+  width,
+  height,
+  { theme = 'mat', accentColor = '#e85d75', brandImages = null, showMatBrand = true },
+) {
   const [ar, ag, ab] = hexToRgb(accentColor);
   const mode = theme === 'obsidian' || theme === 'wood' ? theme : 'mat';
 
@@ -152,10 +157,12 @@ function drawMatBase(ctx, width, height, { theme = 'mat', accentColor = '#e85d75
   }
 
   // 2. Precision cutting-mat / archival grid & millimeter ruler
-  const cols = width >= 1500 ? 20 : width < 760 ? 11 : 18;
+  // Adapts gracefully to 4:3 archival export frames (16×10 golden spread framing) vs 16:9 widescreen viewport
+  const isArchival43 = width >= 1200 && width / Math.max(1, height) < 1.5;
+  const cols = isArchival43 ? 16 : width >= 1500 ? 20 : width < 760 ? 11 : 18;
   const rows = 10;
-  const marginX = Math.max(32, Math.round(width * 0.056));
-  const marginY = Math.max(42, Math.round(height * 0.088));
+  const marginX = Math.max(32, Math.round(width * (isArchival43 ? 0.056 : 0.055)));
+  const marginY = Math.max(42, Math.round(height * (isArchival43 ? 0.132 : 0.088)));
   const cell = Math.min((width - marginX * 2) / cols, (height - marginY * 2) / rows);
   const gridW = cell * cols;
   const gridH = cell * rows;
@@ -261,9 +268,9 @@ function drawMatBase(ctx, width, height, { theme = 'mat', accentColor = '#e85d75
   }
   ctx.stroke();
 
-  // Grid coordinates
+  // Grid coordinates (use weight 400 so Space Mono Regular renders natively instead of falling back)
   const fontSize = Math.max(9, Math.round(cell * 0.165));
-  ctx.font = `500 ${fontSize}px "Space Mono", "JetBrains Mono", ui-monospace, monospace`;
+  ctx.font = `400 ${fontSize}px "Space Mono", ui-monospace, monospace`;
   ctx.fillStyle = labelColor;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -278,24 +285,48 @@ function drawMatBase(ctx, width, height, { theme = 'mat', accentColor = '#e85d75
     ctx.fillText(String(j), originX + gridW + 18, y);
   }
 
-  // Bottom-left official Kamitsubaki Wiki horizontal wordmark
-  const brandLong = brandImages?.get('/brand/kamitsubakiwiki-long-dark.svg');
-  const markY = originY + gridH + 27;
-  if (brandLong) {
-    ctx.save();
-    ctx.globalAlpha = mode === 'obsidian' ? 0.44 : 0.68;
-    const bh = Math.max(18, Math.round(cell * 0.34));
-    const bw = Math.round((bh * 1577) / 400);
-    ctx.drawImage(brandLong, originX + 2, markY - 2, bw, bh);
-    ctx.restore();
-  } else {
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'top';
-    ctx.font = `600 ${Math.max(10, Math.round(cell * 0.17))}px "Space Mono", "JetBrains Mono", monospace`;
-    ctx.fillStyle = labelColor;
-    ctx.fillText('神椿观测站 · KAMITSUBAKI WIKI', originX + 4, markY);
+  // Bottom-left official Kamitsubaki Wiki horizontal wordmark (suppressed during export so poster branding never duplicates)
+  if (showMatBrand) {
+    const brandLong = brandImages?.get('/brand/kamitsubakiwiki-long-dark.svg');
+    const markY = originY + gridH + 27;
+    if (brandLong) {
+      ctx.save();
+      ctx.globalAlpha = mode === 'obsidian' ? 0.44 : 0.68;
+      const bh = Math.max(18, Math.round(cell * 0.34));
+      const bw = Math.round((bh * 1577) / 400);
+      ctx.drawImage(brandLong, originX + 2, markY - 2, bw, bh);
+      ctx.restore();
+    } else {
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.font = `600 ${Math.max(10, Math.round(cell * 0.17))}px "Space Mono", "JetBrains Mono", monospace`;
+      ctx.fillStyle = labelColor;
+      ctx.fillText('神椿观测站 · KAMITSUBAKI WIKI', originX + 4, markY);
+    }
   }
   ctx.restore();
+  return { originX, originY, gridW, gridH, cell };
+}
+
+function drawRoundedRectPath(ctx, x, y, w, h, r) {
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + rad, y);
+  ctx.arcTo(x + w, y, x + w, y + h, rad);
+  ctx.arcTo(x + w, y + h, x, y + h, rad);
+  ctx.arcTo(x, y + h, x, y, rad);
+  ctx.arcTo(x, y, x + w, y, rad);
+  ctx.closePath();
+}
+
+function truncateTextToWidth(ctx, text, maxWidth) {
+  const str = String(text || '');
+  if (!str || ctx.measureText(str).width <= maxWidth) return str;
+  let cut = str;
+  while (cut.length > 1 && ctx.measureText(`${cut}…`).width > maxWidth) {
+    cut = cut.slice(0, -1);
+  }
+  return `${cut}…`;
 }
 
 export function compositeExportFrame(
@@ -304,38 +335,233 @@ export function compositeExportFrame(
   height,
   bookSourceCanvas,
   { theme = 'mat', accentColor = '#e85d75', brandImages = null } = {},
+  exportMeta = null,
 ) {
-  drawMatBase(outCtx, width, height, { theme, accentColor, brandImages });
+  const matBounds = drawMatBase(outCtx, width, height, { theme, accentColor, brandImages, showMatBrand: false });
   if (bookSourceCanvas) {
     outCtx.drawImage(bookSourceCanvas, 0, 0, width, height);
   }
-  drawExportWatermark(outCtx, width, height, { theme, brandImages });
+  drawExportWatermark(outCtx, width, height, { theme, accentColor, brandImages, exportMeta, matBounds });
 }
 
-export function drawExportWatermark(ctx, width, height, { theme = 'mat', brandImages = null } = {}) {
+export function drawExportWatermark(
+  ctx,
+  width,
+  height,
+  { theme = 'mat', brandImages = null, exportMeta = null, matBounds = null } = {},
+) {
   const isObsidian = theme === 'obsidian';
-  const padX = Math.round(width * 0.038);
-  const padY = Math.round(height * 0.034);
-  const cy = height - padY - 10;
+  const isWood = theme === 'wood';
+  const showQr = exportMeta?.posterMode !== false;
+  const locale = exportMeta?.locale || 'zh';
+  const isEn = locale === 'en';
+  const isJa = locale === 'ja';
+  const displayUrl = exportMeta?.displayUrl || 'kamitsubaki.wiki/passport';
+
+  // Align cleanly with the cutting mat outer border for crisp editorial symmetry
+  const leftEdge = matBounds ? Math.round(matBounds.originX) : Math.round(width * 0.056);
+  const rightEdge = matBounds ? Math.round(matBounds.originX + matBounds.gridW) : width - Math.round(width * 0.056);
+  const topBandH = matBounds ? Math.max(128, Math.round(matBounds.originY) - 25) : 165;
+  const botBandTop = matBounds ? Math.round(matBounds.originY + matBounds.gridH) + 28 : height - 160;
+  const botCenterY = Math.round((botBandTop + height) / 2);
+
+  const brandLong = brandImages?.get('/brand/kamitsubakiwiki-long-dark.svg');
+  const logoOct = brandImages?.get('/brand/main-logo-dark.svg');
 
   ctx.save();
-  const logo = brandImages?.get('/brand/main-logo-dark.svg');
-  let textStartX = padX;
-  if (logo) {
-    ctx.globalAlpha = 0.88;
-    ctx.drawImage(logo, padX, cy - 13, 26, 26);
-    textStartX = padX + 36;
+
+  // Generous top-band visual anchors: Logo 126px & Transparent QR 120px (134px with corner ticks) centered cleanly
+  const logoH = Math.round(Math.min(126, Math.max(88, topBandH * 0.77)));
+  const qrSize = Math.round(Math.min(120, Math.max(84, topBandH * 0.73)));
+  const topCenterY = Math.round(topBandH / 2) + 2;
+
+  // 1) Top-Left: Prominent, razor-sharp official horizontal wordmark
+  if (brandLong) {
+    ctx.save();
+    ctx.globalAlpha = isObsidian ? 0.88 : 0.96;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+    ctx.shadowBlur = 12;
+    const bh = logoH;
+    const bw = Math.round((bh * 1577) / 400);
+    ctx.drawImage(brandLong, leftEdge, Math.round(topCenterY - bh / 2), bw, bh);
+    ctx.restore();
+  } else {
+    ctx.save();
+    let tx = leftEdge;
+    if (logoOct) {
+      ctx.globalAlpha = 0.94;
+      ctx.drawImage(logoOct, leftEdge, topCenterY - 36, 72, 72);
+      tx = leftEdge + 86;
+    }
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.font = '700 28px "Space Mono", "Noto Sans SC", monospace';
+    ctx.fillStyle = isObsidian ? 'rgba(240, 244, 252, 0.90)' : 'rgba(255, 255, 255, 0.95)';
+    ctx.fillText(
+      isEn ? 'KAMITSUBAKI WIKI' : isJa ? '神椿観測所' : '神椿观测站',
+      tx,
+      topCenterY,
+    );
+    ctx.restore();
   }
-  ctx.globalAlpha = 1;
-  ctx.font = '700 14px "Space Mono", "JetBrains Mono", "Noto Sans SC", monospace';
-  ctx.fillStyle = isObsidian ? 'rgba(240, 244, 252, 0.78)' : 'rgba(255, 255, 255, 0.9)';
+
+  // 2) Top-Right: Large, easily scannable transparent silk-screened QR code balanced against the top-left Logo
+  const qrCanvas = showQr ? exportMeta?.qrCanvas || null : null;
+  if (qrCanvas) {
+    const qx = rightEdge - qrSize;
+    const qy = Math.round(topCenterY - qrSize / 2);
+
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.globalAlpha = isObsidian ? 0.86 : isWood ? 0.90 : 0.92;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.22)';
+    ctx.shadowBlur = 4;
+    ctx.drawImage(qrCanvas, qx, qy, qrSize, qrSize);
+    ctx.restore();
+
+    // Subtle cutting-mat corner registration ticks framing the transparent QR code
+    const pad = 7;
+    const tick = 11;
+    ctx.save();
+    ctx.strokeStyle = isObsidian
+      ? 'rgba(224, 232, 246, 0.28)'
+      : isWood
+        ? 'rgba(250, 234, 206, 0.36)'
+        : 'rgba(238, 250, 240, 0.40)';
+    ctx.lineWidth = 1.4;
+    const x0 = qx - pad;
+    const y0 = qy - pad;
+    const x1 = qx + qrSize + pad;
+    const y1 = qy + qrSize + pad;
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + tick); ctx.lineTo(x0, y0); ctx.lineTo(x0 + tick, y0);
+    ctx.moveTo(x1 - tick, y0); ctx.lineTo(x1, y0); ctx.lineTo(x1, y0 + tick);
+    ctx.moveTo(x0, y1 - tick); ctx.lineTo(x0, y1); ctx.lineTo(x0 + tick, y1);
+    ctx.moveTo(x1 - tick, y1); ctx.lineTo(x1, y1); ctx.lineTo(x1, y1 - tick);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3) Bottom-Left: Archival silk-screened Observer Number badge · Username (unified Space Mono 700 typography)
+  const rawUid = String(exportMeta?.observerUid || '')
+    .trim()
+    .replace(/^no\.?\s*#?/i, '');
+  const rawNick = String(exportMeta?.nickname || '').trim();
+  const rawHandle = String(exportMeta?.handle || '').trim();
+  const displayName = rawNick || (rawHandle ? `@${rawHandle}` : 'OBSERVER');
+
+  const inkBright = isObsidian
+    ? 'rgba(240, 245, 255, 0.90)'
+    : isWood
+      ? 'rgba(255, 248, 236, 0.94)'
+      : 'rgba(255, 255, 255, 0.94)';
+  const inkMuted = isObsidian
+    ? 'rgba(220, 228, 244, 0.58)'
+    : isWood
+      ? 'rgba(250, 234, 206, 0.68)'
+      : 'rgba(238, 250, 240, 0.68)';
+  const frameStroke = isObsidian
+    ? 'rgba(224, 232, 246, 0.36)'
+    : isWood
+      ? 'rgba(250, 234, 206, 0.48)'
+      : 'rgba(238, 250, 240, 0.54)';
+  const frameFill = isObsidian
+    ? 'rgba(224, 232, 246, 0.05)'
+    : isWood
+      ? 'rgba(250, 234, 206, 0.07)'
+      : 'rgba(255, 255, 255, 0.06)';
+
+  // Measure Bottom-Right URL first so Bottom-Left username never collides on long names
+  ctx.save();
+  ctx.font = '700 24px "Space Mono", ui-monospace, monospace';
+  const renderedUrl = truncateTextToWidth(ctx, displayUrl, 760);
+  const urlWidth = ctx.measureText(renderedUrl).width;
+  ctx.restore();
+
+  const maxLeftBandW = Math.max(360, rightEdge - leftEdge - urlWidth - 72);
+  let cursorX = leftEdge;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.24)';
+  ctx.shadowBlur = 7;
+
+  // 3a) Silk-screened thin-line Observer Number tag: [ NO.191018 ]
+  const badgePrefix = rawUid ? 'NO.' : '';
+  const badgeValue = rawUid || 'OBSERVER';
+  const prefixFont = '700 17px "Space Mono", ui-monospace, monospace';
+  const valueFont = '700 22px "Space Mono", ui-monospace, monospace';
+
+  ctx.font = prefixFont;
+  const prefixW = badgePrefix ? ctx.measureText(badgePrefix).width : 0;
+  ctx.font = valueFont;
+  const valueW = ctx.measureText(badgeValue).width;
+
+  const padX = 13;
+  const prefixGap = badgePrefix ? 3 : 0;
+  const tagW = Math.round(padX * 2 + prefixW + prefixGap + valueW);
+  const tagH = 38;
+  const tagY = Math.round(botCenterY - tagH / 2);
+
+  // Subtle archival frame matching the top-right QR corner-tick stroke weight
+  ctx.save();
+  ctx.shadowColor = 'transparent';
+  drawRoundedRectPath(ctx, cursorX, tagY, tagW, tagH, 5);
+  ctx.fillStyle = frameFill;
+  ctx.fill();
+  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = frameStroke;
+  ctx.stroke();
+  ctx.restore();
+
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('神椿观测站 KAMITSUBAKI WIKI  ·  OBSERVER PASSPORT', textStartX, cy);
+  let innerX = cursorX + padX;
+  if (badgePrefix) {
+    ctx.font = prefixFont;
+    ctx.fillStyle = inkMuted;
+    ctx.fillText(badgePrefix, innerX, botCenterY + 1);
+    innerX += prefixW + prefixGap;
+  }
+  ctx.font = valueFont;
+  ctx.fillStyle = inkBright;
+  ctx.fillText(badgeValue, innerX, botCenterY);
 
+  cursorX += tagW;
+
+  // 3b) Precision geometric dot separator + Username in matching Space Mono 700 + bold CJK fallback
+  const remainForName = maxLeftBandW - (cursorX - leftEdge) - 36;
+  if (displayName && remainForName > 60) {
+    const dotX = cursorX + 18;
+    ctx.save();
+    ctx.shadowColor = 'transparent';
+    ctx.fillStyle = inkMuted;
+    ctx.beginPath();
+    ctx.arc(dotX, botCenterY, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    const nameX = dotX + 18;
+    ctx.font =
+      '700 23px "Space Mono", "Noto Sans SC", "Hiragino Sans GB", "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.fillStyle = inkBright;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    const fittedName = truncateTextToWidth(ctx, displayName, remainForName);
+    ctx.fillText(fittedName, nameX, botCenterY);
+  }
+  ctx.restore();
+
+  // 4) Bottom-Right: Pure AI-Studio-style crisp minimalist URL (Space Mono 700, unified with Bottom-Left)
+  ctx.save();
+  ctx.shadowColor = 'rgba(0, 0, 0, 0.26)';
+  ctx.shadowBlur = 8;
   ctx.textAlign = 'right';
-  ctx.fillStyle = isObsidian ? 'rgba(220, 228, 244, 0.56)' : 'rgba(255, 255, 255, 0.8)';
-  ctx.fillText('kamitsubaki.wiki/passport', width - padX, cy);
+  ctx.textBaseline = 'middle';
+  ctx.font = '700 24px "Space Mono", ui-monospace, monospace';
+  ctx.fillStyle = inkBright;
+  ctx.fillText(renderedUrl, rightEdge, botCenterY);
+  ctx.restore();
+
   ctx.restore();
 }
 

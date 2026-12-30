@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { generateQrMatrix } from '../src/lib/qrMatrix.mjs';
 import { emptyPassport, validatePassport } from '../src/lib/observerPassport.mjs';
 import {
   ACCOUNT_MAX_PER_SURFACE,
@@ -16,6 +17,7 @@ import {
   composePassportModel,
   defaultDesignConfig,
   getStickerQuota,
+  isSafeOfficialImageUrl,
   lookupCyberEventStampByCode,
   normalizeDesignConfig,
   resolveCoverPalette,
@@ -517,4 +519,92 @@ test('artist portraits, track covers, and release covers map strictly 1:1 and re
       ['koko-song-track-1711175742', '/images/songs/koko/single-1711175741.jpg'],
     ],
   );
+});
+
+test('security: rejects all unmoderated data:image uploads while allowing audited site & gallery visuals and account-only avatar sync', async () => {
+  const fakeDataUrl = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  const auditedGalleryUrl = 'https://images.kamitsubaki.wiki/gallery/entry-assets/9c52a52ef3c08fc876c82af599a87d2edfa040a6686a4ce0d25f385f082a4108.jpg';
+
+  assert.equal(isSafeOfficialImageUrl(fakeDataUrl), false);
+  assert.equal(isSafeOfficialImageUrl('https://evil.example/a.png'), false);
+  assert.equal(isSafeOfficialImageUrl('https://placehold.co/1200x800/a.png'), false);
+  assert.equal(isSafeOfficialImageUrl('/images/artists/rim.png'), true);
+  assert.equal(isSafeOfficialImageUrl(auditedGalleryUrl), true);
+
+  const normalized = normalizeDesignConfig({
+    customAvatarDataUrl: fakeDataUrl,
+    pageBgImage: fakeDataUrl,
+    avatarPresetSrc: '/images/artists/rim.png',
+    placedStickers: [
+      { id: 'bad1', surface: 'cover', kind: 'image', src: fakeDataUrl, x: 0.5, y: 0.5, scale: 1, rot: 0 },
+      { id: 'ok1', surface: 'cover', kind: 'image', src: auditedGalleryUrl, x: 0.4, y: 0.5, scale: 1, rot: 0 },
+    ],
+  });
+  assert.equal(normalized.customAvatarDataUrl, '');
+  assert.equal(normalized.pageBgImage, '');
+  assert.equal('avatarPresetSrc' in normalized, false);
+  assert.equal(normalized.placedStickers.length, 1);
+  assert.equal(normalized.placedStickers[0].src, auditedGalleryUrl);
+
+  const officialDesign = normalizeDesignConfig({
+    pageBgImage: auditedGalleryUrl,
+    pageBgOpacity: 24,
+    collageAccent: '#3649e0',
+  });
+  assert.equal(officialDesign.pageBgImage, auditedGalleryUrl);
+  assert.equal(officialDesign.pageBgOpacity, 24);
+
+  // Guest avatar defaults to null (default emblem); signed-in avatar strictly syncs from accountProfile
+  const guestModel = composePassportModel({
+    designConfig: officialDesign,
+    catalog: { artists: [], songs: [], releases: [], lives: [], projects: [], backgrounds: [] },
+    locale: 'zh',
+  });
+  assert.equal(guestModel.identity.avatarUrl, null);
+  assert.equal(guestModel.identity.avatarSource, 'none');
+
+  const signedModel = composePassportModel({
+    accountProfile: {
+      observerUid: '181018',
+      displayName: '星海观测者',
+      avatarUrl: 'https://images.kamitsubaki.wiki/avatars/demo.webp',
+      observerProfile: {},
+    },
+    designConfig: officialDesign,
+    catalog: { artists: [], songs: [], releases: [], lives: [], projects: [], backgrounds: [] },
+    locale: 'zh',
+  });
+  assert.equal(signedModel.identity.avatarUrl, 'https://images.kamitsubaki.wiki/avatars/demo.webp');
+  assert.equal(signedModel.identity.avatarSource, 'account');
+
+  const token = await encodePassportShareToken({ card: emptyPassport(), design: officialDesign });
+  const unpacked = await decodePassportShareToken(token);
+  assert.equal(unpacked.design.pageBgImage, auditedGalleryUrl);
+  assert.equal(unpacked.design.pageBgOpacity, 24);
+  assert.equal(unpacked.design.collageAccent, '#3649e0');
+});
+
+test('pure ESM QR matrix matches ISO/IEC 18004 qrcode reference bit-for-bit across passport share URLs', async () => {
+  const { default: QRCode } = await import('qrcode');
+  for (const url of [
+    'https://kamitsubaki.wiki/zh/passport/',
+    'https://kamitsubaki.wiki/passport/link_local',
+    'https://kamitsubaki.wiki/passport/191018',
+  ]) {
+    const ours = generateQrMatrix(url);
+    let exactMatch = false;
+    for (let m = 0; m < 8; m++) {
+      const ref = QRCode.create([{ data: url, mode: 'byte' }], { errorCorrectionLevel: 'M', maskPattern: m });
+      if (ref.modules.size !== ours.size) continue;
+      let diff = 0;
+      for (let i = 0; i < ours.modules.length; i++) {
+        if ((ref.modules.data[i] ? 1 : 0) !== ours.modules[i]) diff++;
+      }
+      if (diff === 0) {
+        exactMatch = true;
+        break;
+      }
+    }
+    assert.equal(exactMatch, true, `QR matrix must match ISO/IEC 18004 bit-for-bit for ${url}`);
+  }
 });

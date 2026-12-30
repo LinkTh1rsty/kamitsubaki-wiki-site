@@ -248,6 +248,27 @@ const pageNavItems: string[] = Array.isArray(copy.pageNav)
         </div>
         <p class="p3d-modal-desc">{copy.exportDesc}</p>
 
+        <div class="p3d-export-mode-bar" role="radiogroup" aria-label={copy.exportTitle}>
+          <button
+            type="button"
+            class="p3d-export-mode-btn is-active"
+            data-p3d-export-mode="poster"
+            aria-pressed="true"
+          >
+            <strong>{copy.exportModePoster}</strong>
+            <span>{copy.exportModePosterSub}</span>
+          </button>
+          <button
+            type="button"
+            class="p3d-export-mode-btn"
+            data-p3d-export-mode="clean"
+            aria-pressed="false"
+          >
+            <strong>{copy.exportModeClean}</strong>
+            <span>{copy.exportModeCleanSub}</span>
+          </button>
+        </div>
+
         <div class="p3d-export-options">
           <button type="button" class="p3d-export-option" data-p3d-export-current>
             <Icon name="download" size={17} />

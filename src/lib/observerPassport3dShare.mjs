@@ -138,6 +138,10 @@ export function packPassportSharePayload({ card, design }) {
     compactDesign.ss = d.selectedStamps;
   }
   if (d.discoverySource !== def.discoverySource) compactDesign.ds = d.discoverySource;
+  if (d.collageStyle !== def.collageStyle) compactDesign.cs2 = d.collageStyle;
+  if (d.pageBgImage) compactDesign.pbi = d.pageBgImage;
+  if (d.pageBgOpacity !== def.pageBgOpacity) compactDesign.pbo = d.pageBgOpacity;
+  if (d.collageAccent) compactDesign.ca = d.collageAccent;
 
   const payload = { v: 1 };
   const nick = cleanText(card?.nickname, PASSPORT_LIMITS.nickname);
@@ -232,6 +236,10 @@ export function unpackPassportSharePayload(raw) {
     ...(d.sp === 0 ? { showPeekingStickers: false } : {}),
     ...(Array.isArray(d.ss) ? { selectedStamps: d.ss } : {}),
     ...(typeof d.ds === 'string' ? { discoverySource: d.ds } : {}),
+    ...(typeof d.cs2 === 'string' ? { collageStyle: d.cs2 } : {}),
+    ...(typeof d.pbi === 'string' ? { pageBgImage: d.pbi } : {}),
+    ...(typeof d.pbo === 'number' ? { pageBgOpacity: d.pbo } : {}),
+    ...(typeof d.ca === 'string' ? { collageAccent: d.ca } : {}),
     customAvatarDataUrl: '', // Never accept external data URLs via shared links
   });
 

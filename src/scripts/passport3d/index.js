@@ -7,6 +7,7 @@
 // - Dual-track Link Sharing: /{locale}/passport/{canonicalIdentifier}/ permanent profile link + #s={token} compressed snapshot link
 // - Safe Read-Only Friend Viewer Mode + 16:9 PNG & lossless full-passport ZIP export
 
+import { renderQrToCanvas } from '../../lib/qrMatrix.mjs';
 import {
   PASSPORT_KEY,
   PASSPORT_LIMITS,
@@ -845,29 +846,56 @@ async function initPassport3D() {
 
   /**
    * Event stamp redemption hook for Spread 06 (CYBER STAMP BOOK).
-   * Ready for backend `/api/account/passport/stamps/redeem` integration:
-   * tries server-side redemption first when signed in (ignoring 404/501 until backend endpoint ships),
-   * then resolves built-in/QR event stamp codes locally.
+   * Connected to production D1-backed endpoints:
+   *   - Signed in: POST /api/account/passport/stamps/redeem (atomic serial NO.XXXX + cloud sync)
+   *   - Guest:     POST /api/public/v1/passport/stamps/redeem (succeeds if requireLogin=false, else prompts sign-in)
+   * Falls back to local built-in event stamp registry only when API is completely unreachable (offline/404/501).
    */
-  async function handleRedeemEventStamp(rawCode) {
+  async function handleRedeemEventStamp(rawCode, { source = 'code' } = {}) {
     const code = String(rawCode || '').trim();
     if (!code) return { ok: false, reason: 'empty', message: '请输入活动核销口令' };
 
     let resolvedStamp = null;
-    if (accountState.viewer?.userId) {
+    let alreadyOwnedServer = false;
+    let serverHandled = false;
+
+    if (apiBase) {
+      const endpoint = accountState.viewer?.userId
+        ? '/api/account/passport/stamps/redeem'
+        : '/api/public/v1/passport/stamps/redeem';
       try {
-        const remote = await api('/api/account/passport/stamps/redeem', {
+        const res = await fetch(`${apiBase.replace(/\/+$/, '')}${endpoint}`, {
           method: 'POST',
-          body: { code },
+          credentials: accountState.viewer?.userId ? 'include' : 'omit',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code, source }),
         });
-        if (remote?.stamp && remote.stamp.id && remote.stamp.title) {
-          resolvedStamp = remote.stamp;
+        const json = await res.json().catch(() => ({}));
+        const payload = json?.data || json;
+        if (res.ok && payload?.stamp?.id && payload?.stamp?.title) {
+          resolvedStamp = payload.stamp;
+          alreadyOwnedServer = Boolean(payload.alreadyOwned);
+          serverHandled = true;
+        } else if (![404, 405, 501].includes(res.status)) {
+          const errObj = json?.error || {};
+          return {
+            ok: false,
+            reason: errObj.code || 'rejected',
+            requireLogin: res.status === 401 || errObj.code === 'login_required' || Boolean(errObj.requireLogin),
+            message: errObj.message || '活动核销码无效或已过期',
+          };
+        } else if (res.status === 404 && json?.error?.code === 'stamp_not_found') {
+          const localFallback = lookupCyberEventStampByCode(code);
+          if (!localFallback) {
+            return {
+              ok: false,
+              reason: 'stamp_not_found',
+              message: json?.error?.message || '活动核销码无效或对应活动尚未开放',
+            };
+          }
         }
-      } catch (err) {
-        // Endpoint not yet enabled (404/405/501): fall back to client event registry cleanly
-        if (err?.status && ![404, 405, 501].includes(err.status)) {
-          return { ok: false, reason: err.message || 'rejected', message: err.data?.error?.message || '活动核销码无效或已过期' };
-        }
+      } catch {
+        // Network offline: fall back gracefully below
       }
     }
 
@@ -889,22 +917,28 @@ async function initPassport3D() {
     }
 
     const existing = designConfig.eventStamps || [];
-    if (existing.some((s) => s.id === resolvedStamp.id)) {
-      return { ok: true, alreadyOwned: true, stamp: resolvedStamp };
+    const matchedLocal = existing.find((s) => s.id === resolvedStamp.id);
+    if (matchedLocal && (!serverHandled || alreadyOwnedServer)) {
+      if (resolvedStamp.serial && matchedLocal.serial !== resolvedStamp.serial) {
+        const updatedList = existing.map((s) => (s.id === resolvedStamp.id ? { ...s, ...resolvedStamp } : s));
+        await handleDesignChange({ eventStamps: updatedList }, { covers: false, stickers: false, spreads: ['stamps'] });
+      }
+      return { ok: true, alreadyOwned: true, stamp: { ...matchedLocal, ...resolvedStamp } };
     }
     const nextStamp = {
       ...resolvedStamp,
       serial: resolvedStamp.serial || `NO.${String(existing.length + 1).padStart(4, '0')}`,
     };
+    const nextList = [...existing.filter((s) => s.id !== nextStamp.id), nextStamp];
     await handleDesignChange(
-      { eventStamps: [...existing, nextStamp] },
+      { eventStamps: nextList },
       { covers: false, stickers: false, spreads: ['stamps'] },
     );
     trackPassportEvent('passport_3d_stamp', {
       eventKey: nextStamp.id,
       eventLabel: `集章: ${nextStamp.title}`,
     });
-    return { ok: true, alreadyOwned: false, stamp: nextStamp };
+    return { ok: true, alreadyOwned: alreadyOwnedServer, stamp: nextStamp };
   }
 
   async function handlePinToShowcase() {
@@ -1184,38 +1218,38 @@ async function initPassport3D() {
       });
       activeDesk = designConfig.deskTheme;
 
-      // QR / Event Stamp Deep-Link (?stamp=TSUBAKIO2026): auto-stamp onto Spread 06!
-      let redeemedStampToast = '';
-      if (params.stampCode) {
-        const def = lookupCyberEventStampByCode(params.stampCode);
-        if (def) {
-          const curEv = designConfig.eventStamps || [];
-          if (!curEv.some((s) => s.id === def.id)) {
+      // Merge authoritative server-claimed official event stamps for signed-in users
+      if (accountState.viewer?.userId && apiBase) {
+        try {
+          const claimedRes = await api('/api/account/passport/stamps');
+          const serverStamps = Array.isArray(claimedRes?.items) ? claimedRes.items : [];
+          if (serverStamps.length) {
+            const byId = new Map((designConfig.eventStamps || []).map((s) => [s.id, s]));
+            for (const sv of serverStamps) {
+              if (sv?.id) byId.set(sv.id, sv);
+            }
             designConfig = normalizeDesignConfig({
               ...designConfig,
-              eventStamps: [
-                ...curEv,
-                {
-                  id: def.id,
-                  title: def.title,
-                  sub: def.sub,
-                  location: def.location,
-                  shape: def.shape,
-                  color: def.color,
-                  date: new Date().toISOString().slice(0, 10),
-                  serial: `NO.${String(curEv.length + 1).padStart(4, '0')}`,
-                  isCustom: false,
-                },
-              ],
+              eventStamps: [...byId.values()],
             });
-            try {
-              localStorage.setItem(PASSPORT_3D_DESIGN_KEY, JSON.stringify(designConfig));
-            } catch {}
-            scheduleAutoCloudSync();
-            redeemedStampToast = `咔哒！扫码获得活动章【${def.title}】`;
-          } else {
-            redeemedStampToast = `已收集【${def.title}】，为你翻至 06 集章页`;
           }
+        } catch {
+          /* non-blocking */
+        }
+      }
+
+      // QR / Event Stamp Deep-Link (?stamp=CODE): redeem via official backend API (with local fallback)
+      let redeemedStampToast = '';
+      if (params.stampCode) {
+        const res = await handleRedeemEventStamp(params.stampCode, { source: 'qr' });
+        if (res?.ok && res.stamp) {
+          redeemedStampToast = res.alreadyOwned
+            ? `已收集【${res.stamp.title}】${res.stamp.serial ? ` (${res.stamp.serial})` : ''}，为你翻至 06 集章页`
+            : `咔哒！扫码获得活动章【${res.stamp.title}】${res.stamp.serial ? ` · ${res.stamp.serial}` : ''}`;
+          currentPage = 6;
+          drawerOpen = true;
+        } else if (res?.message) {
+          redeemedStampToast = res.message;
           currentPage = 6;
           drawerOpen = true;
         }
@@ -1349,6 +1383,8 @@ async function initPassport3D() {
             locale,
             copy,
             catalog,
+            mediaMap,
+            apiBase,
             getState: () => ({
               card: editableCard,
               design: designConfig,
@@ -1598,7 +1634,7 @@ async function initPassport3D() {
     if (shareSnapshotInput) shareSnapshotInput.value = anonSnapDisabled ? '' : snapshotUrl;
     if (sharePreviewLink) sharePreviewLink.href = anonSnapDisabled ? '#' : snapshotUrl;
     if (shareAvatarNote) {
-      shareAvatarNote.hidden = !(!sharedView && !anonSnapDisabled && designConfig.customAvatarDataUrl);
+      shareAvatarNote.hidden = true;
     }
     if (!anonSnapDisabled) shareSnapshotCopyBtn?.focus();
   }
@@ -1650,8 +1686,105 @@ async function initPassport3D() {
   });
 
   // ---------- Export Modal Logic ----------
+  let exportPosterMode = true;
+  const exportModeBtns = [...root.querySelectorAll('[data-p3d-export-mode]')];
+  const syncExportModeButtons = () => {
+    exportModeBtns.forEach((btn) => {
+      const isActive = (btn.dataset.p3dExportMode === 'poster') === exportPosterMode;
+      btn.classList.toggle('is-active', isActive);
+      btn.setAttribute('aria-pressed', String(isActive));
+    });
+  };
+  exportModeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      exportPosterMode = btn.dataset.p3dExportMode !== 'clean';
+      syncExportModeButtons();
+    });
+  });
+
+  async function buildExportQrCanvas(targetUrl) {
+    try {
+      const qrCanvas = document.createElement('canvas');
+      renderQrToCanvas(qrCanvas, targetUrl, {
+        sizePx: 256,
+        quietZone: 0,
+        darkColor: 'rgba(255, 255, 255, 0.94)',
+        lightColor: 'transparent',
+      });
+      return qrCanvas;
+    } catch {
+      return null;
+    }
+  }
+
+  async function buildExportMeta(targetPageIndex, sharedQrCanvas = undefined) {
+    const publicOrigin = 'https://kamitsubaki.wiki';
+    const canonicalId =
+      accountProfile?.handle ||
+      accountProfile?.observerUid ||
+      (sharedView?.profile?.handle || sharedView?.profile?.observerUid) ||
+      '';
+    const hasPersonalLink = Boolean(canonicalId);
+    const fullQrUrl = hasPersonalLink
+      ? `${publicOrigin}/passport/${encodeURIComponent(canonicalId)}`
+      : `${publicOrigin}/${locale}/passport/`;
+    const shortDisplay =
+      hasPersonalLink && canonicalId.length <= 16
+        ? `kamitsubaki.wiki/passport/${canonicalId}`
+        : 'kamitsubaki.wiki/passport';
+
+    const qrCanvas = exportPosterMode
+      ? sharedQrCanvas !== undefined
+        ? sharedQrCanvas
+        : await buildExportQrCanvas(fullQrUrl)
+      : null;
+
+    const sp = model?.spreads?.[targetPageIndex];
+    const pageNavLabel = copy.pageNav?.[targetPageIndex] || sp?.id || '';
+    const pageLabel = sp?.kind === 'cover'
+      ? (locale === 'en' ? 'COVER' : locale === 'ja' ? '表紙 · COVER' : 'COVER · 精装封面')
+      : sp?.kind === 'back'
+        ? (locale === 'en' ? 'BACK COVER' : locale === 'ja' ? '裏表紙 · BACK' : 'BACK · 观测封底')
+        : `${pageNavLabel}`;
+
+    const id = model?.identity || {};
+    const primaryOshi = model?.oshiList?.[0]?.name || '';
+    const relCount = model?.releases?.length || 0;
+    const liveCount = model?.lives?.length || 0;
+    const months = Number(id.observingMonths || 0);
+    const statsParts = [
+      months > 0 ? (locale === 'en' ? `${months}M` : locale === 'ja' ? `観測 ${months}ヶ月` : `观测 ${months} 个月`) : '',
+      relCount > 0 ? (locale === 'en' ? `${relCount} RELEASES` : locale === 'ja' ? `${relCount} 音源` : `${relCount} 张音源`) : '',
+      liveCount > 0 ? (locale === 'en' ? `${liveCount} LIVES` : locale === 'ja' ? `${liveCount} 公演` : `${liveCount} 场演出`) : '',
+    ].filter(Boolean);
+
+    // Ensure Space Mono Bold (700) is loaded before painting export watermark so left/right typography match 100%
+    if (document.fonts?.load) {
+      await Promise.allSettled([
+        document.fonts.load('700 24px "Space Mono"'),
+        document.fonts.load('400 16px "Space Mono"'),
+      ]);
+    }
+
+    return {
+      posterMode: exportPosterMode,
+      locale,
+      accentColor: id.accentColor || '#e85d75',
+      nickname: id.displayName || id.nickname || '',
+      handle: accountProfile?.handle || sharedView?.profile?.handle || '',
+      observerUid: id.observerUid || '',
+      primaryOshi,
+      pageLabel,
+      statsSummary: statsParts.join(' · '),
+      displayUrl: shortDisplay,
+      isPersonalLink: hasPersonalLink,
+      qrCanvas,
+    };
+  }
+
   function openExportModal() {
     if (!exportModal) return;
+    syncExportModeButtons();
     exportModal.hidden = false;
     if (exportStatus) exportStatus.textContent = '';
     if (exportProgressWrap) exportProgressWrap.hidden = true;
@@ -1686,11 +1819,16 @@ async function initPassport3D() {
     if (exportStatus) exportStatus.textContent = copy.exportingCurrent;
     try {
       await new Promise((r) => requestAnimationFrame(r));
-      const blob = await stage.captureExportPng(currentPage, backdrop.getState());
+      const exportMeta = await buildExportMeta(currentPage);
+      const blob = await stage.captureExportPng(currentPage, backdrop.getState(), exportMeta);
       const spread = model.spreads[currentPage];
       const suffix = spread?.number ? `p${spread.number}-${spread.id}` : spread?.id || 'page';
       const uid = model.identity.observerUid || 'observer';
       triggerDownload(blob, `kamitsubaki-observer-passport-${uid}-${suffix}.png`);
+      trackPassportEvent('passport_3d_export', {
+        eventKey: exportPosterMode ? 'single_poster' : 'single_clean',
+        eventLabel: `导出单页 (${suffix})`,
+      });
       if (exportStatus) exportStatus.textContent = copy.exportDone;
     } catch {
       if (exportStatus) exportStatus.textContent = copy.exportError;
@@ -1710,6 +1848,8 @@ async function initPassport3D() {
       const entries = [];
       const backdropState = backdrop.getState();
       const uid = model.identity.observerUid || 'observer';
+      const firstMeta = await buildExportMeta(0);
+      const sharedQr = firstMeta.qrCanvas;
       for (let i = 0; i < total; i++) {
         if (exportStatus) {
           exportStatus.textContent = fmt(copy.exportingProgress, { i: i + 1, n: total });
@@ -1718,7 +1858,8 @@ async function initPassport3D() {
           exportProgressBar.style.width = `${Math.round(((i + 0.5) / total) * 90)}%`;
         }
         await new Promise((r) => requestAnimationFrame(r));
-        const blob = await stage.captureExportPng(i, backdropState);
+        const pageMeta = i === 0 ? firstMeta : await buildExportMeta(i, sharedQr);
+        const blob = await stage.captureExportPng(i, backdropState, pageMeta);
         const bytes = new Uint8Array(await blob.arrayBuffer());
         const sp = model.spreads[i];
         const idxPrefix = String(i).padStart(2, '0');
@@ -1731,6 +1872,10 @@ async function initPassport3D() {
       if (exportProgressBar) exportProgressBar.style.width = '100%';
       const zipBlob = createZipBlob(entries);
       triggerDownload(zipBlob, `kamitsubaki-observer-passport-${uid}-full.zip`);
+      trackPassportEvent('passport_3d_export', {
+        eventKey: exportPosterMode ? 'zip_poster' : 'zip_clean',
+        eventLabel: '导出整本护照 ZIP',
+      });
       if (exportStatus) exportStatus.textContent = copy.exportDone;
     } catch {
       if (exportStatus) exportStatus.textContent = copy.exportError;

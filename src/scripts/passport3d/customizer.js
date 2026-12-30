@@ -31,10 +31,12 @@ import {
   createPlacedArtSticker,
   createPlacedImageSticker,
   getStickerQuota,
+  isSafeOfficialImageUrl,
   lookupCyberEventStampByCode,
   resolveBandHex,
   resolveCoverPalette,
   resolveFoilPalette,
+  resolvePassportMediaEntry,
   resolveRibbonHex,
 } from '../../lib/observerPassport3dData.mjs';
 
@@ -47,6 +49,78 @@ function el(tag, className, text) {
   if (className) node.className = className;
   if (text !== undefined && text !== null) node.textContent = String(text);
   return node;
+}
+
+function suppressAutofill(input, fieldKey = 'note') {
+  input.setAttribute('autocomplete', 'off');
+  input.setAttribute('autocorrect', 'off');
+  input.setAttribute('autocapitalize', 'off');
+  input.setAttribute('spellcheck', 'false');
+  input.setAttribute('aria-autocomplete', 'none');
+  input.setAttribute('data-lpignore', 'true');
+  input.setAttribute('data-1p-ignore', 'true');
+  input.setAttribute('data-bwignore', 'true');
+  input.setAttribute('data-form-type', 'other');
+  input.name = `p3d_${fieldKey}_field`;
+  return input;
+}
+
+/**
+ * Single-row horizontal chip bar with mouse-wheel horizontal scrolling + left/right step buttons.
+ */
+function createHorizontalChipsRow() {
+  const wrap = el('div', 'p3d-hscroll');
+  const prevBtn = el('button', 'p3d-hscroll-btn', '‹');
+  prevBtn.type = 'button';
+  prevBtn.setAttribute('aria-label', '向左滚动');
+  const track = el('div', 'p3d-entity-chips');
+  const nextBtn = el('button', 'p3d-hscroll-btn', '›');
+  nextBtn.type = 'button';
+  nextBtn.setAttribute('aria-label', '向右滚动');
+
+  const syncArrows = () => {
+    const maxScroll = Math.max(0, track.scrollWidth - track.clientWidth);
+    const hasOverflow = maxScroll > 2;
+    prevBtn.hidden = !hasOverflow;
+    nextBtn.hidden = !hasOverflow;
+    prevBtn.disabled = track.scrollLeft <= 1;
+    nextBtn.disabled = track.scrollLeft >= maxScroll - 1;
+  };
+
+  prevBtn.addEventListener('click', () => {
+    track.scrollBy({ left: -180, behavior: 'smooth' });
+  });
+  nextBtn.addEventListener('click', () => {
+    track.scrollBy({ left: 180, behavior: 'smooth' });
+  });
+
+  // Translate desktop mouse wheel (vertical deltaY) into smooth horizontal scrolling when over the chip bar
+  track.addEventListener(
+    'wheel',
+    (e) => {
+      const maxScroll = track.scrollWidth - track.clientWidth;
+      if (maxScroll <= 1) return;
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        const atStart = track.scrollLeft <= 0 && e.deltaY < 0;
+        const atEnd = track.scrollLeft >= maxScroll - 1 && e.deltaY > 0;
+        if (atStart || atEnd) return;
+        e.preventDefault();
+        track.scrollLeft += e.deltaY * 1.15;
+        syncArrows();
+      }
+    },
+    { passive: false },
+  );
+
+  track.addEventListener('scroll', syncArrows, { passive: true });
+  wrap.append(prevBtn, track, nextBtn);
+
+  const scheduleSync = () => {
+    syncArrows();
+    window.requestAnimationFrame(syncArrows);
+  };
+
+  return { wrap, track, syncArrows: scheduleSync };
 }
 
 function debounce(fn, wait = 140) {
@@ -70,52 +144,110 @@ function pickRandomSubset(arr, count) {
   return pool.slice(0, count);
 }
 
-async function compressAvatarFile(file) {
-  const dataUrl = await new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('read_failed'));
-    reader.readAsDataURL(file);
-  });
+const FEATURED_ARTIST_ORDER = [
+  'kaf',
+  'rim',
+  'harusaruhi',
+  'isekaijoucho',
+  'koko',
+  'vwp',
+  'ciel',
+  'asu',
+  'aru',
+  'kaika',
+  'kafu',
+  'rime',
+  'haru',
+  'sekai',
+  'coko',
+  'albemuth',
+  'dustcell',
+  'valis',
+  'empty-old-city',
+  'sinseiki',
+  'tsumitobatsu',
+  'kanzaki-iori',
+  'guiano',
+  'azsagawa',
+  'palow',
+];
 
-  const img = await new Promise((resolve, reject) => {
-    const image = new Image();
-    image.onload = () => resolve(image);
-    image.onerror = () => reject(new Error('decode_failed'));
-    image.src = dataUrl;
-  });
+const FEATURED_ARTIST_RANK = new Map(FEATURED_ARTIST_ORDER.map((id, i) => [id, i]));
 
-  const targetW = 440;
-  const targetH = 480;
-  const canvas = document.createElement('canvas');
-  canvas.width = targetW;
-  canvas.height = targetH;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('canvas_failed');
+const ARTIST_ALIAS_MAP = new Map([
+  ['kaf', '花譜 花谱 kaf かふ'],
+  ['rim', '理芽 rim りめ'],
+  ['harusaruhi', '春猿火 harusaruhi はるさるひ'],
+  ['isekaijoucho', 'ヰ世界情緒 异世界情绪 isekaijoucho'],
+  ['koko', '幸祜 koko ここ'],
+  ['vwp', 'v.w.p vwp virtual witch phenomenon'],
+  ['kafu', '可不 kafu'],
+  ['rime', '裏命 里命 rime'],
+  ['haru', '羽累 haru'],
+  ['sekai', '星界 sekai'],
+  ['coko', '狐子 coko'],
+  ['ciel', 'ciel シエル'],
+  ['asu', '明透 asu'],
+  ['aru', '存流 aru'],
+  ['kaika', '廻花 kaika'],
+]);
 
-  const iw = img.naturalWidth || img.width;
-  const ih = img.naturalHeight || img.height;
-  const scale = Math.max(targetW / iw, targetH / ih);
-  const sw = targetW / scale;
-  const sh = targetH / scale;
-  const sx = (iw - sw) * 0.5;
-  const sy = Math.max(0, Math.min(ih - sh, (ih - sh) * 0.22));
-  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+const SHORT_ARTIST_LABELS = new Map([
+  ['vwp', 'V.W.P'],
+  ['kaf', '花譜'],
+  ['rim', '理芽'],
+  ['harusaruhi', '春猿火'],
+  ['isekaijoucho', 'ヰ世界情緒'],
+  ['koko', '幸祜'],
+  ['kafu', '可不'],
+  ['rime', '裏命'],
+  ['haru', '羽累'],
+  ['sekai', '星界'],
+  ['coko', '狐子'],
+  ['ciel', 'CIEL'],
+  ['asu', '明透'],
+  ['aru', '存流'],
+  ['kaika', '廻花'],
+  ['albemuth', 'Albemuth'],
+  ['dustcell', 'DUSTCELL'],
+  ['valis', 'VALIS'],
+  ['empty-old-city', 'EOC'],
+]);
 
-  let out = canvas.toDataURL('image/webp', 0.84);
-  if (!out.startsWith('data:image/webp') || out.length > 360_000) {
-    out = canvas.toDataURL('image/jpeg', 0.82);
-  }
-  if (out.length > 400_000) {
-    out = canvas.toDataURL('image/jpeg', 0.68);
-  }
-  return out;
+function getShortArtistLabel(id, fallbackName = '') {
+  if (SHORT_ARTIST_LABELS.has(id)) return SHORT_ARTIST_LABELS.get(id);
+  const clean = String(fallbackName || id)
+    .replace(/\s*[-–—]\s*[^-–—]+-\s*$/g, '')
+    .replace(/\s*[/|／].*$/, '')
+    .replace(/\s*[（(].*[)）]\s*$/, '')
+    .trim();
+  return clean || fallbackName || id;
 }
+
+const VISUAL_QUICK_ENTITIES = [
+  { id: 'kaf', label: '花譜' },
+  { id: 'rim', label: '理芽' },
+  { id: 'harusaruhi', label: '春猿火' },
+  { id: 'isekaijoucho', label: 'ヰ世界情緒' },
+  { id: 'koko', label: '幸祜' },
+  { id: 'vwp', label: 'V.W.P' },
+  { id: 'kafu', label: '可不' },
+  { id: 'rime', label: '裏命' },
+  { id: 'haru', label: '羽累' },
+  { id: 'sekai', label: '星界' },
+  { id: 'coko', label: '狐子' },
+  { id: 'ciel', label: 'CIEL' },
+  { id: 'asu', label: '明透' },
+  { id: 'aru', label: '存流' },
+  { id: 'kaika', label: '廻花' },
+];
 
 export function mountPassportCustomizer(host, {
   locale = 'zh',
   copy,
   catalog,
+  mediaMap = null,
+  apiBase = '',
   getState,
   onDesignChange,
   onCardChange,
@@ -139,17 +271,677 @@ export function mountPassportCustomizer(host, {
 }) {
   const f = copy.fields || {};
   const lk = copy.locker || {};
+  const normalizedApiBase = String(apiBase || '').replace(/\/+$/, '');
+  const isJa = locale === 'ja';
+  const isEn = locale === 'en';
   let activeTab = 'craft';
   let lockerCat = 'art';
+  let lockerEntity = '';
   let lockerQuery = '';
-  let lockerVisibleCount = 24;
+  let bgPickerCat = 'all';
+  let bgPickerEntity = '';
+  let bgPickerQuery = '';
+  let oshiPickerCat = 'all';
+  let oshiPickerQuery = '';
+  let songArtistFilter = 'oshi';
+  let songQuery = '';
+  let releaseArtistFilter = '';
   let releaseQuery = '';
   let releaseCheckedOnly = false;
+  let liveArtistFilter = '';
   let liveQuery = '';
   let liveCheckedOnly = false;
-  let songQuery = '';
   let resetArmed = false;
   let resetTimer = 0;
+
+  // ---------- Indexed Catalog & Audited Official Visual Assets ----------
+  const artistMetaMap = new Map((catalog.artists || []).map((a) => [a.id, a]));
+  const sortedArtists = [...(catalog.artists || [])].sort((a, b) => {
+    const ra = FEATURED_ARTIST_RANK.has(a.id) ? FEATURED_ARTIST_RANK.get(a.id) : 999;
+    const rb = FEATURED_ARTIST_RANK.has(b.id) ? FEATURED_ARTIST_RANK.get(b.id) : 999;
+    if (ra !== rb) return ra - rb;
+    return String(a.name || '').localeCompare(String(b.name || ''), locale);
+  });
+
+  const getArtistPortrait = (artistId) => {
+    const exact = resolvePassportMediaEntry(mediaMap, 'artists', artistId);
+    if (exact) return exact;
+    const hit = (catalog.backgrounds || []).find(
+      (b) =>
+        b?.src &&
+        isSafeOfficialImageUrl(b.src) &&
+        (b.id === `entity-${artistId}` || (b.mediaType === 'portrait' && b.entityIds?.[0] === artistId)),
+    );
+    return hit?.src || '';
+  };
+
+  const getReleaseCover = (releaseId) =>
+    resolvePassportMediaEntry(mediaMap, 'releases', releaseId) || '';
+
+  const getSongCover = (songId) =>
+    resolvePassportMediaEntry(mediaMap, 'songs', songId) || '';
+
+  const buildSearchBlob = (item) => {
+    const parts = [item.title || '', item.credit || '', ...(item.tags || [])];
+    for (const eid of item.entityIds || []) {
+      const a = artistMetaMap.get(eid);
+      if (a) parts.push(a.id, a.name, a.romanized || '');
+      const alias = ARTIST_ALIAS_MAP.get(eid);
+      if (alias) parts.push(alias);
+    }
+    return parts.join(' ').toLowerCase();
+  };
+
+  // Deduplicated local official visual catalog: all 47 exact portraits + all 154 exact album covers + posters/events
+  const localVisualAssets = [];
+  const seenVisualSrc = new Set();
+  const pushLocalVisual = (raw) => {
+    const src = String(raw?.src || '').trim();
+    if (!src || !isSafeOfficialImageUrl(src) || seenVisualSrc.has(src)) return;
+    seenVisualSrc.add(src);
+    const entry = {
+      id: raw.id || src,
+      src,
+      title: raw.title || '官方视觉',
+      credit: raw.credit || '',
+      category: raw.category || 'visual',
+      entityIds: Array.isArray(raw.entityIds) ? raw.entityIds : [],
+      tags: Array.isArray(raw.tags) ? raw.tags : [],
+    };
+    entry.searchBlob = buildSearchBlob(entry);
+    localVisualAssets.push(entry);
+  };
+
+  // 1) All exact artist portraits first (ordered by featured rank)
+  for (const a of sortedArtists) {
+    const src = getArtistPortrait(a.id);
+    if (!src) continue;
+    pushLocalVisual({
+      id: `portrait-${a.id}`,
+      src,
+      title: a.name,
+      credit: a.romanized || '',
+      category: 'portrait',
+      entityIds: [a.id],
+    });
+  }
+  // 2) All 154 exact album/release covers
+  for (const rel of catalog.releases || []) {
+    const src = getReleaseCover(rel.id);
+    if (!src) continue;
+    const artistName = rel.primaryArtist ? artistMetaMap.get(rel.primaryArtist)?.name || '' : '';
+    pushLocalVisual({
+      id: `release-${rel.id}`,
+      src,
+      title: rel.title || rel.id,
+      credit: [artistName, rel.releaseDate ? String(rel.releaseDate).slice(0, 4) : ''].filter(Boolean).join(' · '),
+      category: 'cover',
+      entityIds: rel.primaryArtist ? [rel.primaryArtist] : [],
+    });
+  }
+  // 3) All remaining promo/event/cover/portrait official assets from catalog.backgrounds
+  for (const bg of catalog.backgrounds || []) {
+    if (!bg?.src) continue;
+    const cat =
+      bg.mediaType === 'portrait'
+        ? 'portrait'
+        : bg.mediaType === 'cover'
+          ? 'cover'
+          : 'visual';
+    pushLocalVisual({
+      id: bg.id || bg.src,
+      src: bg.src,
+      title: bg.title || '',
+      credit: bg.credit || '',
+      category: cat,
+      entityIds: Array.isArray(bg.entityIds) ? bg.entityIds : [],
+    });
+  }
+
+  // Shared cache for audited remote site gallery (/api/gallery/items)
+  const remoteGalleryCache = new Map();
+  const normalizeRemoteGalleryItem = (item) => {
+    let rawSrc = String(item?.src || item?.thumb || '').trim();
+    if (/^https:\/\/kamitsubaki\.wiki\/images\//i.test(rawSrc)) {
+      rawSrc = rawSrc.replace(/^https:\/\/kamitsubaki\.wiki/i, '');
+    }
+    const src = rawSrc.startsWith('/api/gallery/assets/') && normalizedApiBase
+      ? `${normalizedApiBase}${rawSrc}`
+      : rawSrc;
+    if (!isSafeOfficialImageUrl(src)) return null;
+    const entry = {
+      id: item.id || src,
+      src,
+      title: item.title || item.setTitle || item.character || '图库精选',
+      credit: item.sourceTitle || item.setSourceTitle || item.author || '',
+      category: 'gallery',
+      entityIds: Array.isArray(item.entityIds)
+        ? item.entityIds
+        : item.character
+          ? [item.character]
+          : [],
+      tags: Array.isArray(item.tags) ? item.tags : [],
+    };
+    entry.searchBlob = buildSearchBlob(entry);
+    return entry;
+  };
+
+  async function queryAuditedGallery({ entity = '', q = '', offset = 0 } = {}) {
+    if (!normalizedApiBase) return { items: [], total: 0, nextOffset: null };
+    const key = `${entity}|${q.trim().toLowerCase()}|${offset}`;
+    if (remoteGalleryCache.has(key)) return remoteGalleryCache.get(key);
+    try {
+      const params = new URLSearchParams();
+      params.set('offset', String(offset));
+      if (q.trim()) params.set('q', q.trim());
+      if (entity) params.set('entity', entity);
+      const res = await fetch(`${normalizedApiBase}/api/gallery/items?${params.toString()}`);
+      if (!res.ok) return { items: [], total: 0, nextOffset: null };
+      const data = await res.json();
+      const mapped = (data.items || []).map(normalizeRemoteGalleryItem).filter(Boolean);
+      const out = {
+        items: mapped,
+        total: Number(data.total || mapped.length),
+        nextOffset: data.nextOffset ?? null,
+      };
+      remoteGalleryCache.set(key, out);
+      return out;
+    } catch {
+      return { items: [], total: 0, nextOffset: null };
+    }
+  }
+
+  const getQuickEntities = (cardOshiIds = []) => {
+    const out = [];
+    const seen = new Set();
+    for (const id of cardOshiIds || []) {
+      const a = artistMetaMap.get(id);
+      if (a && !seen.has(id)) {
+        seen.add(id);
+        out.push({ id, label: getShortArtistLabel(id, a.name), isOshi: true });
+      }
+    }
+    for (const q of VISUAL_QUICK_ENTITIES) {
+      if (seen.has(q.id)) continue;
+      if (artistMetaMap.has(q.id)) {
+        seen.add(q.id);
+        out.push({ id: q.id, label: getShortArtistLabel(q.id, q.label), isOshi: false });
+      }
+    }
+    return out;
+  };
+
+  const ARTIST_CATEGORY_DEFS = [
+    { id: 'all', label: isEn ? 'All' : isJa ? 'すべて' : '全部' },
+    { id: 'virtual-avatar', label: isEn ? 'Virtual' : isJa ? '仮想' : '虚拟' },
+    { id: 'software-voice', label: isEn ? 'Isotope' : isJa ? '同位体' : '同位体' },
+    { id: 'unit', label: isEn ? 'Units' : isJa ? '団体' : '团体' },
+    { id: 'person', label: isEn ? 'Staff' : isJa ? '制作' : '创作者' },
+  ];
+
+  /**
+   * Reusable categorized artist picker — single-row segmented tabs + 2-column portrait grid (no search required).
+   */
+  function createArtistCategoryPicker({
+    selectedIds = [],
+    maxCount = PASSPORT_MAX_OSHI,
+    activeCat = 'all',
+    query = '',
+    onStateChange,
+    onToggle,
+  }) {
+    const wrap = el('div', 'p3d-picker-box');
+    let curCat = activeCat;
+    let curQuery = query;
+    const basePool = sortedArtists;
+
+    const searchWrap = el('div', 'p3d-picker-search');
+    const qInput = document.createElement('input');
+    qInput.type = 'search';
+    qInput.className = 'p3d-input';
+    qInput.placeholder = isEn
+      ? 'Filter artists / units (optional)…'
+      : isJa
+        ? 'アーティスト・同位体で絞り込み（任意）…'
+        : '按名称筛选（可选，下方直接分类浏览）…';
+    qInput.value = curQuery;
+    const clearBtn = el('button', 'p3d-picker-clear', '×');
+    clearBtn.type = 'button';
+    clearBtn.hidden = !curQuery;
+    clearBtn.setAttribute('aria-label', isEn ? 'Clear' : '清空');
+    searchWrap.append(qInput, clearBtn);
+
+    const catBar = el('div', 'p3d-cat-tabs');
+    const metaBar = el('div', 'p3d-picker-meta ui-terminal');
+    const grid = el('div', 'p3d-artist-grid');
+
+    const paint = () => {
+      const pickedSet = new Set(selectedIds);
+      const ql = curQuery.trim().toLowerCase();
+
+      const visibleCats = ARTIST_CATEGORY_DEFS.filter(
+        (cat) => cat.id === 'all' || basePool.some((a) => a.entityType === cat.id),
+      );
+      catBar.style.setProperty('--p3d-tab-cols', String(visibleCats.length));
+      catBar.innerHTML = '';
+      for (const cat of visibleCats) {
+        const b = el('button', 'p3d-cat-tab', cat.label);
+        b.type = 'button';
+        b.classList.toggle('is-active', curCat === cat.id);
+        b.setAttribute('aria-pressed', String(curCat === cat.id));
+        b.addEventListener('click', () => {
+          curCat = cat.id;
+          onStateChange?.({ cat: curCat, query: curQuery });
+          paint();
+        });
+        catBar.appendChild(b);
+      }
+
+      const filtered = basePool.filter((a) => {
+        if (curCat !== 'all' && a.entityType !== curCat) return false;
+        if (!ql) return true;
+        const alias = ARTIST_ALIAS_MAP.get(a.id) || '';
+        return (
+          a.name.toLowerCase().includes(ql) ||
+          (a.romanized && a.romanized.toLowerCase().includes(ql)) ||
+          a.id.toLowerCase().includes(ql) ||
+          alias.includes(ql)
+        );
+      });
+
+      metaBar.textContent = isEn
+        ? `${filtered.length} artists · ${pickedSet.size}/${maxCount} selected`
+        : isJa
+          ? `${filtered.length} 組表示中 · ${pickedSet.size}/${maxCount} 選択`
+          : `当前分类 ${filtered.length} 位 · 已选 ${pickedSet.size}/${maxCount}`;
+
+      grid.innerHTML = '';
+      const atMax = pickedSet.size >= maxCount;
+      for (const a of filtered) {
+        const isPicked = pickedSet.has(a.id);
+        const btn = el('button', 'p3d-artist-card');
+        btn.type = 'button';
+        btn.dataset.pickArtistId = a.id;
+        btn.style.setProperty('--artist-accent', a.accentColor || '#e85d75');
+        btn.classList.toggle('is-selected', isPicked);
+        btn.disabled = !isPicked && atMax;
+
+        const ava = el('span', 'p3d-artist-ava');
+        const imgSrc = getArtistPortrait(a.id);
+        if (imgSrc) {
+          const im = document.createElement('img');
+          im.src = imgSrc;
+          im.alt = '';
+          im.loading = 'lazy';
+          im.decoding = 'async';
+          ava.appendChild(im);
+        } else {
+          ava.textContent = (a.name || a.id).slice(0, 1);
+        }
+
+        const info = el('span', 'p3d-artist-card-info');
+        info.appendChild(el('span', 'p3d-artist-card-name', getShortArtistLabel(a.id, a.name)));
+        if (a.romanized && a.romanized !== a.name) {
+          info.appendChild(el('span', 'p3d-artist-card-sub', a.romanized));
+        }
+        btn.append(ava, info);
+        if (isPicked) btn.appendChild(el('span', 'p3d-artist-card-check', '✓'));
+
+        btn.addEventListener('click', () => onToggle?.(a, imgSrc));
+        grid.appendChild(btn);
+      }
+      if (!filtered.length) {
+        grid.appendChild(el('p', 'p3d-empty-hint', isEn ? 'No matching artist.' : '没有找到匹配的艺人'));
+      }
+    };
+
+    qInput.addEventListener('input', () => {
+      curQuery = qInput.value;
+      clearBtn.hidden = !curQuery;
+      onStateChange?.({ cat: curCat, query: curQuery });
+      paint();
+    });
+    clearBtn.addEventListener('click', () => {
+      qInput.value = '';
+      curQuery = '';
+      clearBtn.hidden = true;
+      onStateChange?.({ cat: curCat, query: curQuery });
+      paint();
+      qInput.focus();
+    });
+
+    paint();
+    wrap.append(searchWrap, catBar, metaBar, grid);
+    return wrap;
+  }
+
+  /**
+   * Reusable categorized + horizontal-artist-chip + infinite-scrolling audited site visual picker
+   * (strictly mirrors Public Profile Studio's .obs-vpicker; zero unmoderated local uploads).
+   */
+  function createSiteVisualPicker({
+    includeArt = false,
+    initialCat = 'gallery',
+    initialEntity = '',
+    initialQuery = '',
+    landscape = false,
+    getActiveSrc = () => '',
+    isDisabled = () => false,
+    getCardOshiIds = () => [],
+    renderArtGrid = null,
+    onStateChange = null,
+    onPickImage = null,
+  }) {
+    const wrap = el('div', 'p3d-picker-box');
+    let curCat = initialCat;
+    let curEntity = initialEntity;
+    let curQuery = initialQuery;
+    let localLimit = 30;
+    let remoteItems = [];
+    let remoteTotal = 0;
+    let remoteNextOffset = null;
+    let remoteLoading = false;
+    let remoteLoadedOnce = false;
+    let fetchToken = 0;
+    let searchTimer = 0;
+    let canLoadMore = false;
+
+    const catDefs = includeArt
+      ? [
+          { id: 'art', label: isEn ? 'Stickers' : isJa ? 'シール' : '原创' },
+          { id: 'gallery', label: isEn ? 'Gallery' : isJa ? '図庫' : '图库' },
+          { id: 'portrait', label: isEn ? 'Art' : isJa ? '立絵' : '立绘' },
+          { id: 'cover', label: isEn ? 'Albums' : isJa ? '盤面' : '专辑' },
+          { id: 'visual', label: isEn ? 'Posters' : isJa ? '宣伝' : '海报' },
+        ]
+      : [
+          { id: 'all', label: isEn ? 'All' : isJa ? 'すべて' : '全部' },
+          { id: 'gallery', label: isEn ? 'Gallery' : isJa ? '図庫' : '图库' },
+          { id: 'portrait', label: isEn ? 'Portraits' : isJa ? '立絵' : '立绘' },
+          { id: 'cover', label: isEn ? 'Albums' : isJa ? '盤面' : '专辑' },
+        ];
+
+    const searchWrap = el('div', 'p3d-picker-search');
+    const qInput = document.createElement('input');
+    qInput.type = 'search';
+    qInput.className = 'p3d-input';
+    qInput.placeholder = isEn
+      ? 'Filter by artist, album or title (optional)…'
+      : isJa
+        ? 'キーワードで絞り込み（任意）…'
+        : '关键词筛选（可选，直接点下方分类挑选）…';
+    qInput.value = curQuery;
+    const clearBtn = el('button', 'p3d-picker-clear', '×');
+    clearBtn.type = 'button';
+    clearBtn.hidden = !curQuery;
+    clearBtn.setAttribute('aria-label', isEn ? 'Clear' : '清空');
+    searchWrap.append(qInput, clearBtn);
+
+    const catBar = el('div', 'p3d-cat-tabs');
+    catBar.style.setProperty('--p3d-tab-cols', String(catDefs.length));
+    const { wrap: entScrollWrap, track: entBar, syncArrows: syncEntArrows } = createHorizontalChipsRow();
+    const metaBar = el('div', 'p3d-picker-meta ui-terminal');
+    const contentHost = el('div', 'p3d-vpicker-host');
+    const grid = el('div', landscape ? 'p3d-vpicker-grid p3d-vpicker-grid--landscape' : 'p3d-vpicker-grid');
+    const footHint = el('div', 'p3d-vpicker-foot ui-terminal');
+
+    const loadRemote = async (offset = 0, append = false) => {
+      const token = ++fetchToken;
+      remoteLoading = true;
+      paintBody();
+      const res = await queryAuditedGallery({ entity: curEntity, q: curQuery, offset });
+      if (token !== fetchToken) return;
+      remoteLoadedOnce = true;
+      if (append) {
+        const seen = new Set(remoteItems.map((x) => x.src));
+        for (const it of res.items) {
+          if (!seen.has(it.src)) {
+            seen.add(it.src);
+            remoteItems.push(it);
+          }
+        }
+      } else {
+        remoteItems = res.items;
+      }
+      remoteTotal = res.total;
+      remoteNextOffset = res.nextOffset;
+      remoteLoading = false;
+      paintBody();
+    };
+
+    const getFilteredLocal = () => {
+      const ql = curQuery.trim().toLowerCase();
+      return localVisualAssets.filter((item) => {
+        if (curCat !== 'all' && item.category !== curCat) return false;
+        if (curEntity) {
+          const hitEntity = item.entityIds.includes(curEntity);
+          const alias = ARTIST_ALIAS_MAP.get(curEntity) || curEntity;
+          const hitAlias = alias.split(' ').some((tok) => tok && item.searchBlob.includes(tok));
+          if (!hitEntity && !hitAlias) return false;
+        }
+        if (ql && !item.searchBlob.includes(ql)) return false;
+        return true;
+      });
+    };
+
+    const usesRemote = (cat) => cat === 'gallery' || cat === 'all';
+
+    const paintFilters = () => {
+      catBar.innerHTML = '';
+      for (const c of catDefs) {
+        const b = el('button', 'p3d-cat-tab', c.label);
+        b.type = 'button';
+        b.dataset.lockerCat = c.id;
+        b.classList.toggle('is-active', curCat === c.id);
+        b.setAttribute('aria-pressed', String(curCat === c.id));
+        b.addEventListener('click', () => {
+          curCat = c.id;
+          localLimit = 30;
+          onStateChange?.({ cat: curCat, entity: curEntity, query: curQuery });
+          paintFilters();
+          if (usesRemote(curCat) && !remoteLoadedOnce) {
+            void loadRemote(0, false);
+          } else {
+            paintBody();
+          }
+        });
+        catBar.appendChild(b);
+      }
+
+      const showEntityBar = curCat !== 'art';
+      entScrollWrap.hidden = !showEntityBar;
+      if (showEntityBar) {
+        entBar.innerHTML = '';
+        const allChip = el('button', 'p3d-entity-chip', isEn ? 'All' : isJa ? 'すべて' : '全部');
+        allChip.type = 'button';
+        allChip.classList.toggle('is-active', curEntity === '');
+        allChip.addEventListener('click', () => {
+          curEntity = '';
+          localLimit = 30;
+          onStateChange?.({ cat: curCat, entity: curEntity, query: curQuery });
+          paintFilters();
+          if (usesRemote(curCat)) void loadRemote(0, false);
+          else paintBody();
+        });
+        entBar.appendChild(allChip);
+
+        for (const ent of getQuickEntities(getCardOshiIds())) {
+          const b = el('button', 'p3d-entity-chip', ent.label);
+          b.type = 'button';
+          b.classList.toggle('is-oshi', ent.isOshi);
+          b.classList.toggle('is-active', curEntity === ent.id);
+          b.addEventListener('click', () => {
+            curEntity = curEntity === ent.id ? '' : ent.id;
+            localLimit = 30;
+            onStateChange?.({ cat: curCat, entity: curEntity, query: curQuery });
+            paintFilters();
+            if (usesRemote(curCat)) void loadRemote(0, false);
+            else paintBody();
+          });
+          entBar.appendChild(b);
+        }
+        syncEntArrows();
+      }
+    };
+
+    const paintBody = () => {
+      if (curCat === 'art' && renderArtGrid) {
+        metaBar.hidden = true;
+        footHint.hidden = true;
+        contentHost.replaceChildren(renderArtGrid(curQuery));
+        return;
+      }
+
+      metaBar.hidden = false;
+      const activeSrc = getActiveSrc() || '';
+      const disabledNow = Boolean(isDisabled());
+      const merged = [];
+      const seen = new Set();
+      const pushUnique = (it) => {
+        if (!it?.src || seen.has(it.src)) return;
+        seen.add(it.src);
+        merged.push(it);
+      };
+
+      const filteredLocal = curCat === 'gallery' ? [] : getFilteredLocal();
+      if (usesRemote(curCat)) {
+        for (const it of remoteItems) pushUnique(it);
+      }
+      if (curCat !== 'gallery') {
+        for (const it of filteredLocal.slice(0, localLimit)) pushUnique(it);
+      }
+
+      const hasMoreLocal = curCat !== 'gallery' && filteredLocal.length > localLimit;
+      const hasMoreRemote = usesRemote(curCat) && remoteNextOffset !== null;
+      const approxTotal =
+        curCat === 'gallery'
+          ? remoteTotal
+          : filteredLocal.length + (curCat === 'all' ? remoteTotal : 0);
+
+      metaBar.textContent = remoteLoading
+        ? isEn
+          ? 'Loading audited site gallery…'
+          : '正在加载站内图库…'
+        : isEn
+          ? `Showing ${merged.length}${approxTotal > merged.length ? ` / ${approxTotal}` : ''} audited visuals`
+          : `站内已审核图库 · 已展示 ${merged.length}${approxTotal > merged.length ? ` / 共约 ${approxTotal} 张` : ' 张'}`;
+
+      grid.innerHTML = '';
+      if (!merged.length && !remoteLoading) {
+        grid.appendChild(el('p', 'p3d-empty-hint', isEn ? 'No matching visuals.' : '该分类下暂无匹配图片，试试切换分类或艺人'));
+      } else {
+        for (const item of merged) {
+          const btn = el('button', 'p3d-asset-card');
+          btn.type = 'button';
+          btn.dataset.addSiteAsset = item.src;
+          btn.disabled = disabledNow;
+          btn.classList.toggle('is-active', Boolean(activeSrc && activeSrc === item.src));
+          btn.title = [item.title, item.credit].filter(Boolean).join(' · ');
+          const img = document.createElement('img');
+          img.src = item.src;
+          img.alt = item.title || '';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          const cap = el('span', 'p3d-asset-cap', item.title || '');
+          btn.append(img, cap);
+          btn.addEventListener('click', () => onPickImage?.(item));
+          grid.appendChild(btn);
+        }
+      }
+
+      contentHost.replaceChildren(grid);
+      canLoadMore = hasMoreLocal || hasMoreRemote;
+      if (remoteLoading) {
+        footHint.textContent = isEn ? 'Loading more…' : '正在加载更多…';
+        footHint.hidden = false;
+      } else if (canLoadMore) {
+        footHint.textContent = isEn
+          ? `Scroll down for more (${merged.length} / ${approxTotal || '…'})`
+          : `下滑自动加载更多（已显示 ${merged.length}${approxTotal > merged.length ? ` / ${approxTotal}` : '+'}）`;
+        footHint.hidden = false;
+      } else if (merged.length > 0) {
+        footHint.textContent = isEn ? `All ${merged.length} loaded` : `已展示全部 ${merged.length} 张`;
+        footHint.hidden = false;
+      } else {
+        footHint.hidden = true;
+      }
+    };
+
+    const triggerLoadMore = () => {
+      if (!canLoadMore || remoteLoading) return;
+      localLimit += 36;
+      if (usesRemote(curCat) && remoteNextOffset !== null) {
+        void loadRemote(remoteNextOffset, true);
+      } else {
+        paintBody();
+      }
+    };
+
+    grid.addEventListener(
+      'scroll',
+      () => {
+        if (!canLoadMore || remoteLoading) return;
+        if (grid.scrollTop + grid.clientHeight >= grid.scrollHeight - 100) {
+          triggerLoadMore();
+        }
+      },
+      { passive: true },
+    );
+
+    qInput.addEventListener('input', () => {
+      curQuery = qInput.value;
+      clearBtn.hidden = !curQuery;
+      localLimit = 30;
+      onStateChange?.({ cat: curCat, entity: curEntity, query: curQuery });
+      paintBody();
+      if (usesRemote(curCat)) {
+        clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(() => void loadRemote(0, false), 260);
+      }
+    });
+
+    clearBtn.addEventListener('click', () => {
+      qInput.value = '';
+      curQuery = '';
+      clearBtn.hidden = true;
+      localLimit = 30;
+      onStateChange?.({ cat: curCat, entity: curEntity, query: curQuery });
+      if (usesRemote(curCat)) void loadRemote(0, false);
+      else paintBody();
+      qInput.focus();
+    });
+
+    paintFilters();
+    if (usesRemote(curCat) && !remoteLoadedOnce) {
+      void loadRemote(0, false);
+    } else {
+      paintBody();
+    }
+
+    wrap.append(searchWrap, catBar, entScrollWrap, metaBar, contentHost, footHint);
+    return wrap;
+  }
+
+  function buildArtistQuickFilterBar({ activeId = '', extraOptions = [], cardOshiIds = [], onSelect }) {
+    const { wrap, track, syncArrows } = createHorizontalChipsRow();
+    for (const opt of extraOptions) {
+      const b = el('button', 'p3d-entity-chip', opt.label);
+      b.type = 'button';
+      b.classList.toggle('is-active', activeId === opt.id);
+      b.addEventListener('click', () => onSelect(opt.id));
+      track.appendChild(b);
+    }
+    for (const ent of getQuickEntities(cardOshiIds).slice(0, 14)) {
+      const b = el('button', 'p3d-entity-chip', ent.label);
+      b.type = 'button';
+      b.classList.toggle('is-oshi', ent.isOshi);
+      b.classList.toggle('is-active', activeId === ent.id);
+      b.addEventListener('click', () => onSelect(activeId === ent.id ? '' : ent.id));
+      track.appendChild(b);
+    }
+    syncArrows();
+    return wrap;
+  }
 
   host.innerHTML = '';
 
@@ -944,49 +1736,23 @@ export function mountPassportCustomizer(host, {
       secLocker.appendChild(cardBox);
     }
 
-    // 3. 4-Category Asset Catalog (24 Art Stickers + 37 Artist Portraits + 57 Album Covers + 20 Promo/Live Posters!)
-    const allBgs = catalog.backgrounds || [];
-    const portraits = allBgs.filter((b) => b.mediaType === 'portrait');
-    const covers = allBgs.filter((b) => b.mediaType === 'cover');
-    const visuals = allBgs.filter((b) => b.mediaType === 'promo' || b.mediaType === 'event');
-
-    const catBar = el('div', 'p3d-locker-cats');
-    const catDefs = [
-      { id: 'art', label: `${lk.cats?.art || '原创贴纸'} (${COVER_STICKER_KEYS.length})` },
-      { id: 'portrait', label: `${lk.cats?.portrait || '角色立绘'} (${portraits.length})` },
-      { id: 'cover', label: `${lk.cats?.cover || '专辑封面'} (${covers.length})` },
-      { id: 'visual', label: `${lk.cats?.visual || '海报视觉'} (${visuals.length})` },
-    ];
-    for (const c of catDefs) {
-      const b = el('button', 'p3d-locker-cat-btn', c.label);
-      b.type = 'button';
-      b.dataset.lockerCat = c.id;
-      b.classList.toggle('is-active', lockerCat === c.id);
-      b.setAttribute('aria-pressed', String(lockerCat === c.id));
-      b.addEventListener('click', () => {
-        lockerCat = c.id;
-        lockerVisibleCount = 24;
-        renderBody();
-      });
-      catBar.appendChild(b);
-    }
-    secLocker.appendChild(catBar);
-
-    const searchInput = document.createElement('input');
-    searchInput.type = 'search';
-    searchInput.className = 'p3d-input';
-    searchInput.placeholder = lk.searchPlaceholder || '';
-    searchInput.value = lockerQuery;
-    secLocker.appendChild(searchInput);
-
-    const catalogWrap = el('div', 'p3d-locker-catalog');
-    secLocker.appendChild(catalogWrap);
-
-    const paintCatalog = () => {
-      catalogWrap.innerHTML = '';
-      const q = lockerQuery.trim().toLowerCase();
-
-      if (lockerCat === 'art') {
+    // 3. Categorized Audited Site Visual & Original Sticker Picker (No Search Required!)
+    const stickerPicker = createSiteVisualPicker({
+      includeArt: true,
+      initialCat: lockerCat,
+      initialEntity: lockerEntity,
+      initialQuery: lockerQuery,
+      getActiveSrc: () => '',
+      isDisabled: () => isAtLimit,
+      getCardOshiIds: () => getState().card?.oshiIds || [],
+      onStateChange: ({ cat, entity, query }) => {
+        lockerCat = cat;
+        lockerEntity = entity;
+        lockerQuery = query;
+      },
+      renderArtGrid: (rawQ) => {
+        const q = String(rawQ || '').trim().toLowerCase();
+        const box = el('div');
         const grid = el('div', 'p3d-stamp-grid');
         const filtered = COVER_STICKER_KEYS.filter((k) => {
           if (!q) return true;
@@ -1030,92 +1796,55 @@ export function mountPassportCustomizer(host, {
           });
           grid.appendChild(btn);
         }
-        catalogWrap.appendChild(grid);
-        if (!filtered.length) catalogWrap.appendChild(el('p', 'p3d-empty-hint', '—'));
-        return;
-      }
-
-      const pool = lockerCat === 'portrait' ? portraits : lockerCat === 'cover' ? covers : visuals;
-      const defaultFrame = lockerCat === 'portrait' ? 'badge' : lockerCat === 'cover' ? 'vinyl' : 'tape';
-      const filtered = pool.filter((item) => {
-        if (!q) return true;
-        return (
-          (item.title && item.title.toLowerCase().includes(q)) ||
-          (item.credit && item.credit.toLowerCase().includes(q)) ||
-          (item.src && item.src.toLowerCase().includes(q))
-        );
-      });
-
-      const grid = el('div', 'p3d-asset-grid');
-      const slice = filtered.slice(0, lockerVisibleCount);
-      for (const item of slice) {
-        const btn = el('button', 'p3d-asset-card');
-        btn.type = 'button';
-        btn.dataset.addSiteAsset = item.src;
-        btn.disabled = isAtLimit;
-        btn.title = item.title;
-        const img = document.createElement('img');
-        img.src = item.src;
-        img.alt = item.title || '';
-        img.loading = 'lazy';
-        img.decoding = 'async';
-        const cap = el('span', 'p3d-asset-cap', item.title || '');
-        btn.append(img, cap);
-        btn.addEventListener('click', async () => {
-          const jitterX = (Math.random() - 0.5) * 0.28;
-          const jitterY = (Math.random() - 0.5) * 0.28;
-          const stk = createPlacedImageSticker({
-            src: item.src,
-            label: item.title,
-            frame: defaultFrame,
-            surface: activeSurface,
-            x: 0.5 + jitterX,
-            y: 0.48 + jitterY,
-            scale: 1.0,
-            rot: Math.round((Math.random() - 0.5) * 18),
-          });
-          if (!stk) return;
-          const res = await onPlaceSticker?.(stk);
-          if (res?.ok) {
-            setStatus(f.savedLocal, 'ok');
-          } else {
-            const msg =
-              res?.reason === 'surface'
-                ? fmt(lk.pageLimitReached || '', { max: res.maxPerSurface })
-                : fmt(lk.limitReached || '', { max: res?.maxTotal || quota.maxTotal });
-            setStatus(msg, 'error');
-          }
+        box.appendChild(grid);
+        if (!filtered.length) box.appendChild(el('p', 'p3d-empty-hint', '—'));
+        return box;
+      },
+      onPickImage: async (item) => {
+        const defaultFrame =
+          item.category === 'portrait'
+            ? 'badge'
+            : item.category === 'cover'
+              ? 'vinyl'
+              : item.category === 'gallery'
+                ? 'polaroid'
+                : 'tape';
+        const jitterX = (Math.random() - 0.5) * 0.28;
+        const jitterY = (Math.random() - 0.5) * 0.28;
+        const stk = createPlacedImageSticker({
+          src: item.src,
+          label: item.title,
+          frame: defaultFrame,
+          surface: activeSurface,
+          x: 0.5 + jitterX,
+          y: 0.48 + jitterY,
+          scale: 1.0,
+          rot: Math.round((Math.random() - 0.5) * 18),
         });
-        grid.appendChild(btn);
-      }
-      catalogWrap.appendChild(grid);
-
-      if (filtered.length > lockerVisibleCount) {
-        const moreBtn = el(
-          'button',
-          'p3d-drawer-mini-btn p3d-more-btn',
-          fmt(lk.showMore || '加载更多 ({n})', { n: filtered.length - lockerVisibleCount }),
-        );
-        moreBtn.type = 'button';
-        moreBtn.addEventListener('click', () => {
-          lockerVisibleCount += 24;
-          paintCatalog();
-        });
-        catalogWrap.appendChild(moreBtn);
-      }
-      if (!filtered.length) catalogWrap.appendChild(el('p', 'p3d-empty-hint', '—'));
-    };
-
-    searchInput.addEventListener('input', () => {
-      lockerQuery = searchInput.value;
-      lockerVisibleCount = 24;
-      paintCatalog();
+        if (!stk) return;
+        const res = await onPlaceSticker?.(stk);
+        if (res?.ok) {
+          setStatus(f.savedLocal, 'ok');
+        } else {
+          const msg =
+            res?.reason === 'surface'
+              ? fmt(lk.pageLimitReached || '', { max: res.maxPerSurface })
+              : fmt(lk.limitReached || '', { max: res?.maxTotal || quota.maxTotal });
+          setStatus(msg, 'error');
+        }
+      },
     });
-    paintCatalog();
+    secLocker.appendChild(stickerPicker);
 
-    // Placed items chip strip on current surface (quick-select even if overlapping!)
+    // Placed items chip box on current surface (distinct dashed sub-container + compact tags)
     const pageStickers = placed.filter((s) => s.surface === activeSurface);
     if (pageStickers.length) {
+      const placedBox = el('div', 'p3d-placed-box');
+      const placedHead = el('div', 'p3d-placed-box-head ui-terminal');
+      placedHead.append(
+        el('span', '', isEn ? `On this page (${pageStickers.length})` : isJa ? `この面に配置中 (${pageStickers.length})` : `本页已贴 (${pageStickers.length})`),
+        el('span', '', isEn ? 'Click to select' : isJa ? 'クリックで選択' : '点选定位编辑'),
+      );
       const layerStrip = el('div', 'p3d-placed-strip');
       for (const s of pageStickers) {
         const lbl =
@@ -1124,11 +1853,13 @@ export function mountPassportCustomizer(host, {
             : copy.coverStickers?.[s.key]?.label || s.key;
         const chip = el('button', 'p3d-placed-pill', lbl);
         chip.type = 'button';
+        chip.title = lbl;
         chip.classList.toggle('is-active', s.id === selectedStickerId);
         chip.addEventListener('click', () => onSelectSticker?.(s.id));
         layerStrip.appendChild(chip);
       }
-      secLocker.appendChild(layerStrip);
+      placedBox.append(placedHead, layerStrip);
+      secLocker.appendChild(placedBox);
     }
 
     secLocker.appendChild(el('p', 'p3d-field-hint', lk.dragHint || ''));
@@ -1165,50 +1896,79 @@ export function mountPassportCustomizer(host, {
     );
     body.appendChild(secCollage);
 
-    // Custom Collage Page Background Image (Site Gallery Picker + Local Upload + Opacity + Accent)
+    // Audited Site Gallery Page Background Image + Collage Accent (always-open .obs-vpicker style; ZERO layout shift)
     const secPageBg = el('section', 'p3d-field-group');
     const bgHead = el('div', 'p3d-field-head-row');
-    bgHead.appendChild(el('label', 'p3d-field-label', '内页自定义拼贴底图与撞色'));
-    if (design.pageBgImage) {
-      const clearBgBtn = el('button', 'p3d-drawer-mini-btn p3d-drawer-mini-btn--danger', '清除底图');
-      clearBgBtn.type = 'button';
-      clearBgBtn.addEventListener('click', () => {
-        onDesignChange({ pageBgImage: '' }, { covers: false, stickers: false, spreads: 'all' });
-        setStatus(f.savedLocal, 'ok');
-        renderBody();
-      });
-      bgHead.appendChild(clearBgBtn);
+    bgHead.appendChild(el('label', 'p3d-field-label', '内页底图（站内图库）'));
+    const clearBgBtn = el('button', 'p3d-tiny-btn p3d-tiny-btn--danger', '清除底图');
+    clearBgBtn.type = 'button';
+    if (!design.pageBgImage) {
+      clearBgBtn.classList.add('is-ghost-hidden');
+      clearBgBtn.tabIndex = -1;
+      clearBgBtn.setAttribute('aria-hidden', 'true');
     }
+    clearBgBtn.addEventListener('click', () => {
+      if (!getState().design.pageBgImage) return;
+      onDesignChange({ pageBgImage: '' }, { covers: false, stickers: false, spreads: 'all' });
+      setStatus(f.savedLocal, 'ok');
+      renderBody();
+    });
+    bgHead.appendChild(clearBgBtn);
     secPageBg.appendChild(bgHead);
 
-    const bgActions = el('div', 'p3d-bg-actions');
-    const bgFileInput = document.createElement('input');
-    bgFileInput.type = 'file';
-    bgFileInput.accept = 'image/png,image/jpeg,image/webp';
-    bgFileInput.hidden = true;
-    bgFileInput.addEventListener('change', async () => {
-      const file = bgFileInput.files?.[0];
-      bgFileInput.value = '';
-      if (!file) return;
-      try {
-        const dataUrl = await compressAvatarFile(file);
-        onFocusPage?.(Math.max(1, getState().currentPage || 4));
-        onDesignChange(
-          { pageBgImage: dataUrl },
-          { covers: false, stickers: false, spreads: 'all', reloadImages: true },
-        );
-        setStatus('已应用自定义拼贴底图', 'ok');
-        renderBody();
-      } catch {
-        setStatus('图片读取失败，请换一张 PNG/JPG/WebP', 'error');
-      }
-    });
-    const bgUploadBtn = el('button', 'p3d-drawer-mini-btn');
-    bgUploadBtn.type = 'button';
-    bgUploadBtn.append(createIcon('images', { width: 12, height: 12 }), el('span', '', '上传本地底图'));
-    bgUploadBtn.addEventListener('click', () => bgFileInput.click());
+    secPageBg.appendChild(
+      createSiteVisualPicker({
+        includeArt: false,
+        initialCat: bgPickerCat,
+        initialEntity: bgPickerEntity,
+        initialQuery: bgPickerQuery,
+        landscape: true,
+        getActiveSrc: () => getState().design.pageBgImage || '',
+        getCardOshiIds: () => getState().card?.oshiIds || [],
+        onStateChange: ({ cat, entity, query }) => {
+          bgPickerCat = cat;
+          bgPickerEntity = entity;
+          bgPickerQuery = query;
+        },
+        onPickImage: (bg) => {
+          const nextSrc = getState().design.pageBgImage === bg.src ? '' : bg.src;
+          onFocusPage?.(Math.max(1, getState().currentPage || 4));
+          onDesignChange(
+            { pageBgImage: nextSrc },
+            { covers: false, stickers: false, spreads: 'all', reloadImages: true },
+          );
+          setStatus(nextSrc ? `已切换站内底图：${bg.title}` : '已还原纯纸底纹', 'ok');
+          renderBody();
+        },
+      }),
+    );
+
+    if (design.pageBgImage) {
+      const opRow = el('div', 'p3d-slider-row');
+      opRow.appendChild(el('span', 'p3d-slider-label', '浓度'));
+      const opRange = document.createElement('input');
+      opRange.type = 'range';
+      opRange.className = 'p3d-range';
+      opRange.min = '5';
+      opRange.max = '45';
+      opRange.step = '1';
+      opRange.value = String(design.pageBgOpacity ?? 18);
+      const opVal = el('span', 'p3d-field-counter ui-terminal', `${opRange.value}%`);
+      const commitBgOp = debounce((val) => {
+        onDesignChange({ pageBgOpacity: val }, { covers: false, stickers: false, spreads: 'all' });
+        setStatus(f.savedLocal, 'ok');
+      }, 90);
+      opRange.addEventListener('input', () => {
+        opVal.textContent = `${opRange.value}%`;
+        commitBgOp(Number(opRange.value));
+      });
+      opRow.append(opRange, opVal);
+      secPageBg.appendChild(opRow);
+    }
 
     // Custom Collage Accent Swatches (Follow Oshi or Pick Custom)
+    const accentBar = el('div', 'p3d-accent-bar');
+    accentBar.appendChild(el('span', 'p3d-accent-bar-label', '拼贴撞色'));
     const accentRow = el('div', 'p3d-accent-dots');
     const accentPresets = [
       { key: '', label: '随主推色', bg: 'conic-gradient(#e85d75, #38bdf8, #facc15, #a855f7, #e85d75)' },
@@ -1231,70 +1991,28 @@ export function mountPassportCustomizer(host, {
       });
       accentRow.appendChild(dotBtn);
     }
+    const curAccent = String(design.collageAccent || '').toLowerCase();
+    const isCustomColor = Boolean(curAccent) && !accentPresets.some((p) => p.key.toLowerCase() === curAccent);
+    const colorWrap = el('label', `p3d-color-picker-btn${isCustomColor ? ' is-active' : ''}`);
+    colorWrap.title = isEn ? 'Pick custom hex color' : isJa ? 'カスタムカラーを選択' : '自定义任意拼贴强调色';
+    const colorDot = el('span', 'p3d-color-picker-swatch');
+    colorDot.style.background = isCustomColor
+      ? curAccent
+      : 'conic-gradient(#ff6b81, #ffd166, #06d6a0, #4ea8de, #b5179e, #ff6b81)';
     const colorPicker = document.createElement('input');
     colorPicker.type = 'color';
-    colorPicker.className = 'p3d-color-input';
-    colorPicker.title = '自定义任意拼贴强调色';
-    colorPicker.value = design.collageAccent || model.identity.accentColor || '#e85d75';
+    colorPicker.className = 'p3d-color-picker-native';
+    colorPicker.setAttribute('aria-label', colorWrap.title);
+    colorPicker.value = curAccent || model.identity.accentColor || '#e85d75';
     colorPicker.addEventListener('change', () => {
       onDesignChange({ collageAccent: colorPicker.value }, { covers: true, stickers: false, spreads: 'all' });
       setStatus(f.savedLocal, 'ok');
       renderBody();
     });
-    accentRow.appendChild(colorPicker);
-    bgActions.append(bgUploadBtn, bgFileInput, accentRow);
-    secPageBg.appendChild(bgActions);
-
-    // Quick Site Gallery Backgrounds Grid (pick any cover/promo/portrait as subtle zine page backdrop!)
-    const siteBgs = (catalog.backgrounds || []).slice(0, 12);
-    if (siteBgs.length) {
-      const bgStrip = el('div', 'p3d-bg-thumb-grid');
-      for (const bg of siteBgs) {
-        const tile = el('button', 'p3d-bg-thumb');
-        tile.type = 'button';
-        tile.title = bg.title || '公式图库底图';
-        tile.classList.toggle('is-active', design.pageBgImage === bg.src);
-        const im = document.createElement('img');
-        im.src = bg.src;
-        im.alt = bg.title || '';
-        im.loading = 'lazy';
-        tile.appendChild(im);
-        tile.addEventListener('click', () => {
-          const nextSrc = getState().design.pageBgImage === bg.src ? '' : bg.src;
-          onFocusPage?.(Math.max(1, getState().currentPage || 4));
-          onDesignChange(
-            { pageBgImage: nextSrc },
-            { covers: false, stickers: false, spreads: 'all', reloadImages: true },
-          );
-          setStatus(nextSrc ? `已换底图：${bg.title}` : '已还原纯纸底纹', 'ok');
-          renderBody();
-        });
-        bgStrip.appendChild(tile);
-      }
-      secPageBg.appendChild(bgStrip);
-    }
-
-    if (design.pageBgImage) {
-      const opRow = el('div', 'p3d-slider-row');
-      opRow.appendChild(el('span', 'p3d-slider-lbl', '浓度'));
-      const opRange = document.createElement('input');
-      opRange.type = 'range';
-      opRange.min = '5';
-      opRange.max = '45';
-      opRange.step = '1';
-      opRange.value = String(design.pageBgOpacity ?? 18);
-      const opVal = el('span', 'p3d-slider-val ui-terminal', `${opRange.value}%`);
-      const commitBgOp = debounce((val) => {
-        onDesignChange({ pageBgOpacity: val }, { covers: false, stickers: false, spreads: 'all' });
-        setStatus(f.savedLocal, 'ok');
-      }, 90);
-      opRange.addEventListener('input', () => {
-        opVal.textContent = `${opRange.value}%`;
-        commitBgOp(Number(opRange.value));
-      });
-      opRow.append(opRange, opVal);
-      secPageBg.appendChild(opRow);
-    }
+    colorWrap.append(colorDot, el('span', '', isEn ? 'Custom' : isJa ? '自由色' : '自选'), colorPicker);
+    accentRow.appendChild(colorWrap);
+    accentBar.appendChild(accentRow);
+    secPageBg.appendChild(accentBar);
     body.appendChild(secPageBg);
 
     // 4. Inner Paper Texture (4 journal paper options)
@@ -1437,15 +2155,13 @@ export function mountPassportCustomizer(host, {
   function renderIdentityTab(st) {
     const { card, design, model, isSignedIn } = st;
 
-    // 1. Portrait Sync (Account Avatar Auto-Sync + Local Photo Override)
+    // 1. Passport Avatar (Strictly synced with Site Account Avatar for unified moderation; ZERO unmoderated upload)
     const secAvatar = el('section', 'p3d-field-group');
     const avHead = el('div', 'p3d-field-head-row');
     avHead.appendChild(el('label', 'p3d-field-label', f.avatarLabel));
     if (model.identity.avatarSource === 'account') {
-      const syncPill = el('span', 'p3d-share-badge p3d-share-badge--ok ui-terminal', f.avatarSyncedBadge || '已同步账号头像');
+      const syncPill = el('span', 'p3d-share-badge p3d-share-badge--ok ui-terminal', f.avatarSyncedBadge || '已同步站内头像');
       avHead.appendChild(syncPill);
-    } else if (model.identity.avatarSource === 'local' && isSignedIn) {
-      avHead.appendChild(el('span', 'p3d-share-badge ui-terminal', f.avatarLocalOverrideBadge || '本地覆盖中'));
     }
     secAvatar.appendChild(avHead);
 
@@ -1462,65 +2178,7 @@ export function mountPassportCustomizer(host, {
     avatarRow.appendChild(thumb);
 
     const avatarBtns = el('div', 'p3d-avatar-actions');
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/png,image/jpeg,image/webp';
-    fileInput.hidden = true;
-    fileInput.addEventListener('change', async () => {
-      const file = fileInput.files?.[0];
-      fileInput.value = '';
-      if (!file) return;
-      try {
-        const dataUrl = await compressAvatarFile(file);
-        onFocusPage?.(1);
-        await onDesignChange(
-          { customAvatarDataUrl: dataUrl },
-          { covers: false, stickers: false, spreads: ['identity'], reloadImages: true },
-        );
-        setStatus(f.savedLocal, 'ok');
-        renderBody();
-      } catch {
-        setStatus(f.importFail, 'error');
-      }
-    });
-
     if (isSignedIn) {
-      if (design.customAvatarDataUrl && model.identity.accountAvatarUrl) {
-        const useAccBtn = el('button', 'p3d-drawer-mini-btn p3d-drawer-mini-btn--accent', f.avatarUseAccount || '恢复账号头像');
-        useAccBtn.type = 'button';
-        useAccBtn.addEventListener('click', async () => {
-          onFocusPage?.(1);
-          await onDesignChange(
-            { customAvatarDataUrl: '' },
-            { covers: false, stickers: false, spreads: ['identity'], reloadImages: true },
-          );
-          setStatus(f.savedLocal, 'ok');
-          renderBody();
-        });
-        avatarBtns.appendChild(useAccBtn);
-      }
-
-      const uploadBtn = el(
-        'button',
-        'p3d-drawer-mini-btn',
-        model.identity.accountAvatarUrl ? f.avatarUploadOverride || f.avatarUpload : f.avatarUpload,
-      );
-      uploadBtn.type = 'button';
-      uploadBtn.addEventListener('click', () => fileInput.click());
-      avatarBtns.appendChild(uploadBtn);
-
-      if (design.customAvatarDataUrl && !model.identity.accountAvatarUrl) {
-        const clearBtn = el('button', 'p3d-drawer-mini-btn', f.avatarClear);
-        clearBtn.type = 'button';
-        clearBtn.addEventListener('click', () => {
-          onFocusPage?.(1);
-          onDesignChange({ customAvatarDataUrl: '' }, { covers: false, stickers: false, spreads: ['identity'] });
-          setStatus(f.savedLocal, 'ok');
-          renderBody();
-        });
-        avatarBtns.appendChild(clearBtn);
-      }
-
       const manageLink = el('a', 'p3d-drawer-mini-btn p3d-drawer-mini-link');
       manageLink.href = `/${locale}/account/`;
       manageLink.target = '_blank';
@@ -1536,37 +2194,17 @@ export function mountPassportCustomizer(host, {
       signInSyncBtn.dataset.p3dAvatarSignin = '1';
       signInSyncBtn.append(
         createIcon('user-round', { width: 12, height: 12 }),
-        el('span', '', f.avatarSignInSync || '登录同步账号头像'),
+        el('span', '', f.avatarSignInSync || '登录同步站内头像'),
       );
       signInSyncBtn.addEventListener('click', () => onTriggerSignIn?.());
       avatarBtns.appendChild(signInSyncBtn);
-
-      const uploadBtn = el('button', 'p3d-drawer-mini-btn', f.avatarUpload);
-      uploadBtn.type = 'button';
-      uploadBtn.addEventListener('click', () => fileInput.click());
-      avatarBtns.appendChild(uploadBtn);
-
-      if (design.customAvatarDataUrl) {
-        const clearBtn = el('button', 'p3d-drawer-mini-btn', f.avatarClear);
-        clearBtn.type = 'button';
-        clearBtn.addEventListener('click', () => {
-          onFocusPage?.(1);
-          onDesignChange({ customAvatarDataUrl: '' }, { covers: false, stickers: false, spreads: ['identity'] });
-          setStatus(f.savedLocal, 'ok');
-          renderBody();
-        });
-        avatarBtns.appendChild(clearBtn);
-      }
     }
-    avatarBtns.appendChild(fileInput);
     avatarRow.appendChild(avatarBtns);
 
     const avHintText = isSignedIn
-      ? model.identity.accountAvatarUrl && !design.customAvatarDataUrl
+      ? model.identity.accountAvatarUrl
         ? f.avatarAccountHint
-        : !model.identity.accountAvatarUrl
-          ? f.avatarNoAccountPhotoHint
-          : f.avatarHint
+        : f.avatarNoAccountPhotoHint
       : f.avatarHint;
     secAvatar.append(avatarRow, el('p', 'p3d-field-hint', avHintText));
     body.appendChild(secAvatar);
@@ -1789,14 +2427,15 @@ export function mountPassportCustomizer(host, {
 
         if (!res?.ok) {
           setStatus(res?.message || '活动核销码无效或活动未开启', 'error');
+          if (res?.requireLogin) onTriggerSignIn?.();
           return;
         }
         codeInput.value = '';
         onFocusPage?.(6);
         setStatus(
           res.alreadyOwned
-            ? `已拥有「${res.stamp?.title || '该活动章'}」，已为你翻至 06 集章页`
-            : `已盖下【${res.stamp?.title || '活动印章'}】`,
+            ? `已拥有「${res.stamp?.title || '该活动章'}」(${res.stamp?.serial || ''})，已为你翻至 06 集章页`
+            : `已盖下【${res.stamp?.title || '活动印章'}】${res.stamp?.serial ? ` · ${res.stamp.serial}` : ''}`,
           'ok',
         );
         renderBody();
@@ -1929,33 +2568,34 @@ export function mountPassportCustomizer(host, {
     });
     secOshi.appendChild(oshiList);
 
-    const oshiSelect = document.createElement('select');
-    oshiSelect.className = 'p3d-select';
-    oshiSelect.disabled = (card.oshiIds || []).length >= PASSPORT_MAX_OSHI;
-    const defOpt = document.createElement('option');
-    defOpt.value = '';
-    defOpt.textContent = f.oshiChoose || '添加主推…';
-    oshiSelect.appendChild(defOpt);
-    const pickedOshi = new Set(card.oshiIds || []);
-    for (const artist of catalog.artists || []) {
-      if (pickedOshi.has(artist.id)) continue;
-      const opt = document.createElement('option');
-      opt.value = artist.id;
-      opt.textContent = artist.romanized && artist.romanized !== artist.name
-        ? `${artist.name} (${artist.romanized})`
-        : artist.name;
-      oshiSelect.appendChild(opt);
-    }
-    oshiSelect.addEventListener('change', () => {
-      const id = oshiSelect.value;
-      if (!id) return;
-      const next = [...(card.oshiIds || []), id].slice(0, PASSPORT_MAX_OSHI);
-      onFocusPage?.(2);
-      onCardChange({ oshiIds: next }, { covers: true, stickers: true, spreads: 'all', reloadImages: true });
-      setStatus(f.savedLocal, 'ok');
-      renderBody();
-    });
-    secOshi.append(oshiSelect, el('p', 'p3d-field-hint', f.oshiHint));
+    secOshi.appendChild(
+      createArtistCategoryPicker({
+        selectedIds: card.oshiIds || [],
+        maxCount: PASSPORT_MAX_OSHI,
+        activeCat: oshiPickerCat,
+        query: oshiPickerQuery,
+        onStateChange: ({ cat, query }) => {
+          oshiPickerCat = cat;
+          oshiPickerQuery = query;
+        },
+        onToggle: (artist) => {
+          const cur = getState().card.oshiIds || [];
+          const exists = cur.includes(artist.id);
+          const next = exists
+            ? cur.filter((x) => x !== artist.id)
+            : [...cur, artist.id].slice(0, PASSPORT_MAX_OSHI);
+          if (!cur.length && next.length) songArtistFilter = 'oshi';
+          else if (songArtistFilter && songArtistFilter !== 'oshi' && !next.includes(songArtistFilter) && exists && songArtistFilter === artist.id) {
+            songArtistFilter = next.length ? 'oshi' : '';
+          }
+          onFocusPage?.(2);
+          onCardChange({ oshiIds: next }, { covers: true, stickers: true, spreads: 'all', reloadImages: true });
+          setStatus(f.savedLocal, 'ok');
+          renderBody();
+        },
+      }),
+    );
+    secOshi.appendChild(el('p', 'p3d-field-hint', f.oshiHint));
     body.appendChild(secOshi);
 
     // 2. Polaroid Handwritten Note
@@ -2047,57 +2687,130 @@ export function mountPassportCustomizer(host, {
     secSongs.appendChild(songList);
 
     if ((card.signatureSongs || []).length < PASSPORT_MAX_SONGS) {
+      const songPickerBox = el('div', 'p3d-picker-box');
       const addRow = el('div', 'p3d-inline-add-row');
       const songInput = document.createElement('input');
-      songInput.type = 'text';
+      songInput.type = 'search';
       songInput.className = 'p3d-input';
-      songInput.placeholder = f.songSearchPlaceholder || '';
+      songInput.placeholder = f.songSearchPlaceholder || '可选搜索全库曲目或直接从下方点选…';
       songInput.value = songQuery;
 
       const addBtn = el('button', 'p3d-drawer-mini-btn', f.addCustomSong);
       addBtn.type = 'button';
-      const suggestBox = el('div', 'p3d-suggest-list');
+
+      const songArtistBarHost = el('div');
+      const songPickList = el('div', 'p3d-song-pick-list');
 
       const addSongEntry = (entry) => {
         const existing = getState().card.signatureSongs || [];
         if (existing.length >= PASSPORT_MAX_SONGS) return;
         const dup = existing.some((s) => (entry.songId && s.songId === entry.songId) || s.title === entry.title);
         if (dup) return;
-        songQuery = '';
         onFocusPage?.(3);
         onCardChange({ signatureSongs: [...existing, entry] }, { covers: false, stickers: false, spreads: ['tracks'], reloadImages: true });
         setStatus(f.savedLocal, 'ok');
         renderBody();
       };
 
-      const renderSuggestions = () => {
-        suggestBox.innerHTML = '';
+      const paintSongBrowser = () => {
+        const activeOshiIds = getState().card.oshiIds || [];
+        if (songArtistFilter === 'oshi' && !activeOshiIds.length) {
+          songArtistFilter = '';
+        }
+        songArtistBarHost.replaceChildren(
+          buildArtistQuickFilterBar({
+            activeId: songArtistFilter,
+            extraOptions: [
+              ...(activeOshiIds.length ? [{ id: 'oshi', label: '主推相关' }] : []),
+              { id: '', label: '全部曲目' },
+            ],
+            cardOshiIds: activeOshiIds,
+            onSelect: (nextId) => {
+              songArtistFilter = nextId;
+              paintSongBrowser();
+            },
+          }),
+        );
+
+        const existingSongs = getState().card.signatureSongs || [];
+        const pickedSongIds = new Set(existingSongs.map((s) => s.songId).filter(Boolean));
+        const pickedTitles = new Set(existingSongs.map((s) => s.title));
         const q = songQuery.trim().toLowerCase();
-        if (!q) {
-          suggestBox.hidden = true;
-          return;
-        }
-        const matches = (catalog.songs || [])
-          .filter((s) => s.title.toLowerCase().includes(q) || (s.romanized && s.romanized.toLowerCase().includes(q)))
-          .slice(0, 6);
-        if (!matches.length) {
-          suggestBox.hidden = true;
-          return;
-        }
-        suggestBox.hidden = false;
-        for (const s of matches) {
+
+        const rawMatches = (catalog.songs || []).filter((s) => {
+          if (songArtistFilter === 'oshi' && activeOshiIds.length) {
+            if (!(s.artistIds || []).some((aid) => activeOshiIds.includes(aid))) return false;
+          } else if (songArtistFilter) {
+            if (!(s.artistIds || []).includes(songArtistFilter)) return false;
+          }
+          if (!q) return true;
+          const artistText = (s.artistIds || []).map((aid) => artistMap.get(aid)?.name || aid).join(' ').toLowerCase();
+          return (
+            s.title.toLowerCase().includes(q) ||
+            (s.romanized && s.romanized.toLowerCase().includes(q)) ||
+            artistText.includes(q)
+          );
+        });
+
+        // Sort "主推相关" dynamically by current primary-to-secondary oshi order so reordering/switching oshi immediately updates top tracks!
+        const matches =
+          songArtistFilter === 'oshi' && activeOshiIds.length
+            ? [...rawMatches].sort((a, b) => {
+                const rankOf = (song) => {
+                  let best = 999;
+                  for (const aid of song.artistIds || []) {
+                    const idx = activeOshiIds.indexOf(aid);
+                    if (idx >= 0 && idx < best) best = idx;
+                  }
+                  return best;
+                };
+                const ra = rankOf(a);
+                const rb = rankOf(b);
+                if (ra !== rb) return ra - rb;
+                return String(b.releaseDate || '').localeCompare(String(a.releaseDate || ''));
+              })
+            : rawMatches;
+
+        songPickList.innerHTML = '';
+        for (const s of matches.slice(0, 60)) {
+          const isAdded = pickedSongIds.has(s.id) || pickedTitles.has(s.title);
           const artistName = s.artistIds?.[0] ? artistMap.get(s.artistIds[0])?.name || '' : '';
-          const item = el('button', 'p3d-suggest-item');
+          const item = el('button', 'p3d-song-pick-row');
           item.type = 'button';
-          item.append(el('strong', '', s.title), el('span', '', artistName || s.releaseDate || ''));
+          item.classList.toggle('is-added', isAdded);
+          item.disabled = isAdded;
+
+          const cov = el('span', 'p3d-row-cover');
+          const covUrl = getSongCover(s.id);
+          if (covUrl) {
+            const im = document.createElement('img');
+            im.src = covUrl;
+            im.alt = '';
+            im.loading = 'lazy';
+            im.decoding = 'async';
+            cov.appendChild(im);
+          } else {
+            cov.appendChild(createIcon('music', { width: 14, height: 14 }));
+          }
+
+          const info = el('span', 'p3d-song-pick-info');
+          info.append(
+            el('strong', '', s.title),
+            el('small', '', [artistName, s.releaseDate ? String(s.releaseDate).slice(0, 4) : ''].filter(Boolean).join(' · ')),
+          );
+          const badge = el('span', 'p3d-song-pick-badge ui-terminal', isAdded ? '已选' : '+ 添加');
+          item.append(cov, info, badge);
           item.addEventListener('click', () => addSongEntry({ songId: s.id, title: s.title, artist: artistName }));
-          suggestBox.appendChild(item);
+          songPickList.appendChild(item);
+        }
+        if (!matches.length) {
+          songPickList.appendChild(el('p', 'p3d-empty-hint', '没有找到匹配的曲目，可点右上角「手动添加」'));
         }
       };
 
       songInput.addEventListener('input', () => {
         songQuery = songInput.value;
-        renderSuggestions();
+        paintSongBrowser();
       });
       songInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter' && songInput.value.trim()) {
@@ -2111,15 +2824,17 @@ export function mountPassportCustomizer(host, {
       });
 
       addRow.append(songInput, addBtn);
-      secSongs.append(addRow, suggestBox);
-      renderSuggestions();
+      songPickerBox.append(addRow, songArtistBarHost, songPickList);
+      secSongs.appendChild(songPickerBox);
+      paintSongBrowser();
     }
     body.appendChild(secSongs);
 
-    // 4. Releases Check-ins
+    // 4. Releases Check-ins (with drag-and-drop ordering + artist quick filter + exact 1:1 album cover thumbnails)
     const secRel = el('section', 'p3d-field-group');
     const relHead = el('div', 'p3d-field-head-row');
     relHead.appendChild(el('label', 'p3d-field-label', f.releasesHeading));
+    const releaseMap = new Map((catalog.releases || []).map((r) => [r.id, r]));
     const checkedSet = new Set(card.checkedReleases || []);
     const relCounter = el(
       'span',
@@ -2129,8 +2844,139 @@ export function mountPassportCustomizer(host, {
     relHead.appendChild(relCounter);
     secRel.appendChild(relHead);
 
+    // Drag-and-drop sortable list of checked releases (matches Oshi & Signature Tracks UX)
+    const checkedRelListHost = el('div', 'p3d-chip-list p3d-chip-list--releases');
+    const checkedRelHint = el(
+      'p',
+      'p3d-field-hint',
+      isEn
+        ? 'Drag to reorder checked releases — the top 2 feature as vinyl & Polaroid on Spread 04.'
+        : isJa
+          ? 'ドラッグで並び替え可能。先頭 2 作品が 04 音源ページのメインビジュアルになります。'
+          : '可拖拽左侧把手调整顺序，前 2 张将作为 04 音源页主黑胶与拍立得展示。',
+    );
+
+    const paintCheckedReleaseOrder = () => {
+      checkedRelListHost.innerHTML = '';
+      const orderedIds = getState().card.checkedReleases || [];
+      checkedRelListHost.hidden = orderedIds.length === 0;
+      checkedRelHint.hidden = orderedIds.length === 0;
+      if (!orderedIds.length) return;
+
+      let dragRelIdx = -1;
+      orderedIds.forEach((relId, idx) => {
+        const meta = releaseMap.get(relId);
+        const row = el('div', 'p3d-selected-item p3d-selected-item--draggable');
+        row.draggable = true;
+        row.dataset.releaseId = relId;
+
+        row.addEventListener('dragstart', (e) => {
+          dragRelIdx = idx;
+          row.classList.add('is-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', relId);
+          }
+        });
+        row.addEventListener('dragover', (e) => {
+          if (dragRelIdx < 0 || dragRelIdx === idx) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const rect = row.getBoundingClientRect();
+          const before = e.clientY < rect.top + rect.height * 0.5;
+          row.classList.toggle('is-drop-before', before);
+          row.classList.toggle('is-drop-after', !before);
+        });
+        row.addEventListener('dragleave', () => {
+          row.classList.remove('is-drop-before', 'is-drop-after');
+        });
+        row.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const wasBefore = row.classList.contains('is-drop-before');
+          row.classList.remove('is-drop-before', 'is-drop-after');
+          if (dragRelIdx < 0 || dragRelIdx === idx) return;
+          const curList = [...(getState().card.checkedReleases || [])];
+          const [moved] = curList.splice(dragRelIdx, 1);
+          let insertAt = idx > dragRelIdx ? idx - 1 : idx;
+          if (!wasBefore) insertAt += 1;
+          curList.splice(insertAt, 0, moved);
+          dragRelIdx = -1;
+          onFocusPage?.(4);
+          onCardChange(
+            { checkedReleases: curList },
+            { covers: false, stickers: false, spreads: ['releases'], reloadImages: true },
+          );
+          setStatus(f.savedLocal, 'ok');
+          paintCheckedReleaseOrder();
+        });
+        row.addEventListener('dragend', () => {
+          dragRelIdx = -1;
+          checkedRelListHost.querySelectorAll('.p3d-selected-item').forEach((n) => {
+            n.classList.remove('is-dragging', 'is-drop-before', 'is-drop-after');
+          });
+        });
+
+        const left = el('div', 'p3d-selected-item-main');
+        const grip = el('span', 'p3d-drag-handle');
+        grip.setAttribute('aria-hidden', 'true');
+        grip.appendChild(createIcon('grip-vertical', { width: 13, height: 13 }));
+        const cov = el('span', 'p3d-selected-cover');
+        const covUrl = getReleaseCover(relId);
+        if (covUrl) {
+          const im = document.createElement('img');
+          im.src = covUrl;
+          im.alt = '';
+          im.loading = 'lazy';
+          im.decoding = 'async';
+          cov.appendChild(im);
+        } else {
+          cov.appendChild(createIcon('disc-3', { width: 12, height: 12 }));
+        }
+        left.append(grip, cov, el('span', 'p3d-selected-name', meta?.title || relId));
+        if (idx === 0) left.appendChild(el('span', 'p3d-primary-badge', '★'));
+
+        const acts = el('div', 'p3d-selected-acts');
+        if (idx > 0) {
+          const topBtn = el('button', 'p3d-tiny-btn', f.makePrimary || '设为首位');
+          topBtn.type = 'button';
+          topBtn.addEventListener('click', () => {
+            const curList = getState().card.checkedReleases || [];
+            const next = [relId, ...curList.filter((x) => x !== relId)];
+            onFocusPage?.(4);
+            onCardChange(
+              { checkedReleases: next },
+              { covers: false, stickers: false, spreads: ['releases'], reloadImages: true },
+            );
+            setStatus(f.savedLocal, 'ok');
+            paintCheckedReleaseOrder();
+          });
+          acts.appendChild(topBtn);
+        }
+        const delBtn = el('button', 'p3d-tiny-btn p3d-tiny-btn--icon');
+        delBtn.type = 'button';
+        delBtn.setAttribute('aria-label', f.remove);
+        delBtn.appendChild(createIcon('x', { width: 13, height: 13 }));
+        delBtn.addEventListener('click', () => {
+          const next = (getState().card.checkedReleases || []).filter((x) => x !== relId);
+          onFocusPage?.(4);
+          onCardChange(
+            { checkedReleases: next },
+            { covers: false, stickers: false, spreads: ['releases'], reloadImages: true },
+          );
+          setStatus(f.savedLocal, 'ok');
+          paintCheckedReleaseOrder();
+          paintReleaseList();
+        });
+        acts.appendChild(delBtn);
+        row.append(left, acts);
+        checkedRelListHost.appendChild(row);
+      });
+    };
+
+    secRel.append(checkedRelListHost, checkedRelHint);
+
     const relTools = el('div', 'p3d-filter-row');
-    const relSearch = document.createElement('input');
+    const relSearch = suppressAutofill(document.createElement('input'), 'rel_search');
     relSearch.type = 'search';
     relSearch.className = 'p3d-input';
     relSearch.placeholder = f.releaseSearchPlaceholder || '';
@@ -2143,19 +2989,34 @@ export function mountPassportCustomizer(host, {
     relTools.append(relSearch, relFilterBtn);
     secRel.appendChild(relTools);
 
+    const relArtistBarHost = el('div');
+    secRel.appendChild(relArtistBarHost);
+
     const relList = el('div', 'p3d-scroll-list');
     const paintReleaseList = () => {
+      relArtistBarHost.replaceChildren(
+        buildArtistQuickFilterBar({
+          activeId: releaseArtistFilter,
+          extraOptions: [{ id: '', label: '全部艺人' }],
+          cardOshiIds: getState().card.oshiIds || [],
+          onSelect: (nextId) => {
+            releaseArtistFilter = nextId;
+            paintReleaseList();
+          },
+        }),
+      );
       relList.innerHTML = '';
       const activeChecked = new Set(getState().card.checkedReleases || []);
       relCounter.textContent = fmt(f.releaseStats, { checked: activeChecked.size, total: (catalog.releases || []).length });
       const q = releaseQuery.trim().toLowerCase();
       const filtered = (catalog.releases || []).filter((r) => {
         if (releaseCheckedOnly && !activeChecked.has(r.id)) return false;
+        if (releaseArtistFilter && r.primaryArtist !== releaseArtistFilter) return false;
         if (!q) return true;
         const artistName = r.primaryArtist ? artistMap.get(r.primaryArtist)?.name || '' : '';
         return r.title.toLowerCase().includes(q) || artistName.toLowerCase().includes(q) || (r.releaseDate && r.releaseDate.includes(q));
       });
-      const slice = filtered.slice(0, 60);
+      const slice = filtered.slice(0, 80);
       for (const rel of slice) {
         const isChecked = activeChecked.has(rel.id);
         const row = el('label', 'p3d-check-row');
@@ -2165,21 +3026,41 @@ export function mountPassportCustomizer(host, {
         cb.className = 'p3d-checkbox';
         cb.checked = isChecked;
         cb.addEventListener('change', () => {
-          const next = new Set(getState().card.checkedReleases || []);
-          if (cb.checked) next.add(rel.id);
-          else next.delete(rel.id);
+          const curArr = getState().card.checkedReleases || [];
+          const nextArr = cb.checked
+            ? curArr.includes(rel.id)
+              ? curArr
+              : [...curArr, rel.id]
+            : curArr.filter((x) => x !== rel.id);
           onFocusPage?.(4);
           onCardChange(
-            { checkedReleases: [...next] },
+            { checkedReleases: nextArr },
             { covers: false, stickers: false, spreads: ['releases'], reloadImages: true },
           );
           setStatus(f.savedLocal, 'ok');
           row.classList.toggle('is-checked', cb.checked);
-          relCounter.textContent = fmt(f.releaseStats, { checked: next.size, total: (catalog.releases || []).length });
+          relCounter.textContent = fmt(f.releaseStats, { checked: nextArr.length, total: (catalog.releases || []).length });
+          paintCheckedReleaseOrder();
         });
+        const cov = el('span', 'p3d-row-cover');
+        const covUrl = getReleaseCover(rel.id);
+        if (covUrl) {
+          const im = document.createElement('img');
+          im.src = covUrl;
+          im.alt = '';
+          im.loading = 'lazy';
+          im.decoding = 'async';
+          cov.appendChild(im);
+        } else {
+          cov.appendChild(createIcon('disc-3', { width: 14, height: 14 }));
+        }
+        const artistName = rel.primaryArtist ? artistMap.get(rel.primaryArtist)?.name || '' : '';
         const info = el('span', 'p3d-check-info');
-        info.append(el('strong', '', rel.title), el('small', '', [rel.releaseDate, rel.releaseType].filter(Boolean).join(' · ')));
-        row.append(cb, info);
+        info.append(
+          el('strong', '', rel.title),
+          el('small', '', [artistName, rel.releaseDate, rel.releaseType].filter(Boolean).join(' · ')),
+        );
+        row.append(cb, cov, info);
         relList.appendChild(row);
       }
       if (!slice.length) relList.appendChild(el('p', 'p3d-empty-hint', '—'));
@@ -2195,11 +3076,12 @@ export function mountPassportCustomizer(host, {
       relFilterBtn.setAttribute('aria-pressed', String(releaseCheckedOnly));
       paintReleaseList();
     });
+    paintCheckedReleaseOrder();
     paintReleaseList();
     secRel.appendChild(relList);
     body.appendChild(secRel);
 
-    // 5. Live Attendance Visas
+    // 5. Live Attendance Visas (with artist quick filter)
     const secLive = el('section', 'p3d-field-group');
     const liveHead = el('div', 'p3d-field-head-row');
     liveHead.appendChild(el('label', 'p3d-field-label', f.livesHeading));
@@ -2221,8 +3103,22 @@ export function mountPassportCustomizer(host, {
     liveTools.append(liveSearch, liveFilterBtn);
     secLive.appendChild(liveTools);
 
+    const liveArtistBarHost = el('div');
+    secLive.appendChild(liveArtistBarHost);
+
     const liveList = el('div', 'p3d-scroll-list p3d-scroll-list--lives');
     const paintLiveList = () => {
+      liveArtistBarHost.replaceChildren(
+        buildArtistQuickFilterBar({
+          activeId: liveArtistFilter,
+          extraOptions: [{ id: '', label: '全部演出' }],
+          cardOshiIds: getState().card.oshiIds || [],
+          onSelect: (nextId) => {
+            liveArtistFilter = nextId;
+            paintLiveList();
+          },
+        }),
+      );
       liveList.innerHTML = '';
       const activeLives = getState().card.attendedLives || {};
       const customLivesList = getState().design.customLives || [];
@@ -2233,6 +3129,15 @@ export function mountPassportCustomizer(host, {
       const q = liveQuery.trim().toLowerCase();
       const filtered = (catalog.lives || []).filter((l) => {
         if (liveCheckedOnly && !Object.hasOwn(activeLives, l.id)) return false;
+        if (liveArtistFilter) {
+          const heads = Array.isArray(l.headliners) ? l.headliners : [];
+          const artistObj = artistMap.get(liveArtistFilter);
+          const titleL = String(l.title || '').toLowerCase();
+          const hit =
+            heads.includes(liveArtistFilter) ||
+            (artistObj && titleL.includes(artistObj.name.toLowerCase()));
+          if (!hit) return false;
+        }
         if (!q) return true;
         return l.title.toLowerCase().includes(q) || (l.date && l.date.includes(q)) || (l.venue?.name && l.venue.name.toLowerCase().includes(q));
       });
@@ -2398,10 +3303,9 @@ export function mountPassportCustomizer(host, {
     secLive.append(liveList, customLiveCard);
     body.appendChild(secLive);
 
-    // 6. Discovery Source + Favorite Project + Origin Story
-    const rowExtras = el('div', 'p3d-field-row');
-    const colDisc = el('section', 'p3d-field-group');
-    colDisc.appendChild(el('label', 'p3d-field-label', f.discoverySource));
+    // 6. Discovery Source + Favorite Project (Zero Chrome password-manager trigger: type="search" + quick project chips) + Origin Story
+    const secDisc = el('section', 'p3d-field-group');
+    secDisc.appendChild(el('label', 'p3d-field-label', f.discoverySource));
     const discSelect = document.createElement('select');
     discSelect.className = 'p3d-select';
     const dEmpty = document.createElement('option');
@@ -2420,34 +3324,53 @@ export function mountPassportCustomizer(host, {
       onDesignChange({ discoverySource: discSelect.value }, { covers: false, stickers: false, spreads: ['manifesto'] });
       setStatus(f.savedLocal, 'ok');
     });
-    colDisc.appendChild(discSelect);
+    secDisc.appendChild(discSelect);
+    body.appendChild(secDisc);
 
-    const colProj = el('section', 'p3d-field-group');
-    colProj.appendChild(el('label', 'p3d-field-label', f.favoriteProject));
-    const projInput = document.createElement('input');
-    projInput.type = 'text';
+    const secProj = el('section', 'p3d-field-group');
+    secProj.appendChild(el('label', 'p3d-field-label', f.favoriteProject));
+    const projInput = suppressAutofill(document.createElement('input'), 'fav_project');
+    projInput.type = 'search';
     projInput.className = 'p3d-input';
     projInput.maxLength = PASSPORT_LIMITS.favoriteProject;
     projInput.placeholder = f.favoriteProjectChoose || '';
     projInput.value = card.favoriteProject || '';
-    const dlId = 'p3d-projects-datalist';
-    projInput.setAttribute('list', dlId);
-    const dl = document.createElement('datalist');
-    dl.id = dlId;
-    for (const p of catalog.projects || []) {
-      const opt = document.createElement('option');
-      opt.value = p.title;
-      dl.appendChild(opt);
-    }
+
+    const projChipsRow = createHorizontalChipsRow();
+    const paintProjChips = () => {
+      projChipsRow.track.innerHTML = '';
+      const curVal = projInput.value.trim();
+      for (const p of catalog.projects || []) {
+        if (!p?.title) continue;
+        const b = el('button', 'p3d-entity-chip', p.title);
+        b.type = 'button';
+        b.classList.toggle('is-active', curVal === p.title);
+        b.addEventListener('click', () => {
+          const nextVal = projInput.value.trim() === p.title ? '' : p.title;
+          projInput.value = nextVal;
+          onFocusPage?.(7);
+          onCardChange({ favoriteProject: nextVal }, { covers: false, stickers: false, spreads: ['identity', 'manifesto'] });
+          setStatus(f.savedLocal, 'ok');
+          paintProjChips();
+        });
+        projChipsRow.track.appendChild(b);
+      }
+      projChipsRow.syncArrows();
+    };
+
     const commitProj = debounce((val) => {
       onFocusPage?.(7);
       onCardChange({ favoriteProject: val }, { covers: false, stickers: false, spreads: ['identity', 'manifesto'] });
       setStatus(f.savedLocal, 'ok');
+      paintProjChips();
     }, 160);
     projInput.addEventListener('input', () => commitProj(projInput.value));
-    colProj.append(projInput, dl);
-    rowExtras.append(colDisc, colProj);
-    body.appendChild(rowExtras);
+    secProj.appendChild(projInput);
+    if ((catalog.projects || []).length) {
+      paintProjChips();
+      secProj.appendChild(projChipsRow.wrap);
+    }
+    body.appendChild(secProj);
 
     const secStory = el('section', 'p3d-field-group');
     secStory.appendChild(el('label', 'p3d-field-label', f.originStory));
@@ -2470,14 +3393,22 @@ export function mountPassportCustomizer(host, {
     body.appendChild(secStory);
   }
 
+  let lastRenderedTab = activeTab;
   function renderBody() {
     const st = getState();
+    const keepScroll = lastRenderedTab === activeTab;
+    const prevScrollTop = keepScroll ? body.scrollTop : 0;
+    lastRenderedTab = activeTab;
     syncFooterVisibility();
     body.innerHTML = '';
     if (activeTab === 'craft') renderCraftTab(st);
     else if (activeTab === 'decor') renderDecorTab(st);
     else if (activeTab === 'identity') renderIdentityTab(st);
     else renderArchiveTab(st);
+    body.querySelectorAll('input[type="text"], input[type="search"]').forEach((inp, idx) => {
+      suppressAutofill(inp, `${activeTab}_${idx}`);
+    });
+    body.scrollTop = keepScroll ? prevScrollTop : 0;
   }
 
   syncTabButtons();

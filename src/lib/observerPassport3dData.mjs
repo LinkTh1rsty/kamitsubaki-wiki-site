@@ -427,19 +427,34 @@ export const DEFAULT_STICKER_SLOTS = Object.freeze({
 
 const SAFE_RASTER_EXT_RE = /\.(?:png|jpe?g|webp|gif|avif)$/i;
 const CONTROL_CHAR_RE = /[\u0000-\u001f\u007f-\u009f]/u;
+const SAFE_GALLERY_IMAGE_RE = /^https:\/\/images\.kamitsubaki\.wiki\/gallery\/[^\s\\?#]+$/i;
 
-export function isSafeStickerImageSrc(src) {
-  if (typeof src !== 'string' || src.length < 10 || src.length > 320) return false;
-  if (!src.startsWith('/images/') || src.startsWith('//')) return false;
-  if (CONTROL_CHAR_RE.test(src) || /[\\?#]/.test(src)) return false;
+/**
+ * Strictly validates that an image URL comes from audited official site assets (/images/*)
+ * or audited site gallery storage (https://images.kamitsubaki.wiki/gallery/*).
+ * Rejects all data: URLs, external domains, SVGs, placeholders, and path traversal.
+ */
+export function isSafeOfficialImageUrl(src) {
+  if (typeof src !== 'string') return false;
+  const trimmed = src.trim();
+  if (trimmed.length < 10 || trimmed.length > 512) return false;
+  if (CONTROL_CHAR_RE.test(trimmed) || /[\\?#]/.test(trimmed) || /placehold\.co/i.test(trimmed)) return false;
+  const isLocal = trimmed.startsWith('/images/') && !trimmed.startsWith('//');
+  const isAuditedGallery = SAFE_GALLERY_IMAGE_RE.test(trimmed);
+  if (!isLocal && !isAuditedGallery) return false;
   try {
-    const decoded = decodeURIComponent(src);
+    const decoded = decodeURIComponent(trimmed);
     if (CONTROL_CHAR_RE.test(decoded) || /[\\?#]/.test(decoded)) return false;
-    if (decoded.split('/').some((seg) => seg === '.' || seg === '..')) return false;
-    return SAFE_RASTER_EXT_RE.test(decoded);
+    const pathname = isLocal ? decoded : new URL(decoded).pathname;
+    if (pathname.split('/').some((seg) => seg === '.' || seg === '..')) return false;
+    return SAFE_RASTER_EXT_RE.test(pathname);
   } catch {
     return false;
   }
+}
+
+export function isSafeStickerImageSrc(src) {
+  return isSafeOfficialImageUrl(src);
 }
 
 export function createPlacedArtSticker(key, surface = 'cover', overrides = {}) {
@@ -863,22 +878,7 @@ function normalizeCustomLives(rawList) {
 function normalizePageBgImage(raw) {
   if (typeof raw !== 'string') return '';
   const trimmed = raw.trim();
-  if (!trimmed) return '';
-  if (
-    trimmed.startsWith('/images/') &&
-    trimmed.length <= 320 &&
-    !/[\\?#]/.test(trimmed) &&
-    !trimmed.includes('..')
-  ) {
-    return trimmed;
-  }
-  if (
-    /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(trimmed) &&
-    trimmed.length <= 420_000
-  ) {
-    return trimmed;
-  }
-  return '';
+  return isSafeOfficialImageUrl(trimmed) ? trimmed : '';
 }
 
 function cleanStr(val, maxLen) {
@@ -906,20 +906,23 @@ export function normalizeDesignConfig(raw) {
   const selectedStamps = Array.isArray(raw.selectedStamps)
     ? [...new Set(raw.selectedStamps.filter((k) => STAMP_KEYS.includes(k)))].slice(0, 12)
     : base.selectedStamps;
-  const customAvatarDataUrl =
-    typeof raw.customAvatarDataUrl === 'string' &&
-    /^data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(raw.customAvatarDataUrl) &&
-    raw.customAvatarDataUrl.length <= 420_000
-      ? raw.customAvatarDataUrl
-      : '';
+  // Unaudited local base64 image uploads are permanently disabled; portraits sync exclusively from account avatar.
+  const customAvatarDataUrl = '';
   const collageStyle = COLLAGE_STYLE_KEYS.includes(raw.collageStyle) ? raw.collageStyle : base.collageStyle;
   const pageBgImage = normalizePageBgImage(raw.pageBgImage);
   const rawOp = Number(raw.pageBgOpacity);
-  const pageBgOpacity = Number.isFinite(rawOp) ? Math.max(0, Math.min(45, Math.round(rawOp))) : base.pageBgOpacity;
+  const normalizedOp = Number.isFinite(rawOp)
+    ? rawOp > 0 && rawOp <= 1
+      ? Math.round(rawOp * 100)
+      : Math.round(rawOp)
+    : base.pageBgOpacity;
+  const pageBgOpacity = Math.max(0, Math.min(45, normalizedOp));
   const collageAccent =
     typeof raw.collageAccent === 'string' && HEX_COLOR_RE.test(raw.collageAccent.trim())
       ? normalizeAccentHex(raw.collageAccent)
-      : '';
+      : typeof raw.pageAccentColor === 'string' && HEX_COLOR_RE.test(raw.pageAccentColor.trim())
+        ? normalizeAccentHex(raw.pageAccentColor)
+        : '';
   const eventStamps = normalizeEventStamps(raw.eventStamps, base.eventStamps);
   const customLives = normalizeCustomLives(raw.customLives);
 
@@ -1400,15 +1403,8 @@ export function composePassportModel({
     '';
 
   const accountAvatarUrl = accountProfile?.avatarUrl || null;
-  const avatarUrl =
-    design.customAvatarDataUrl ||
-    accountAvatarUrl ||
-    null;
-  const avatarSource = design.customAvatarDataUrl
-    ? 'local'
-    : accountAvatarUrl
-      ? 'account'
-      : 'none';
+  const avatarUrl = accountAvatarUrl || null;
+  const avatarSource = accountAvatarUrl ? 'account' : 'none';
 
   const mrz = buildMrzLines({
     handle,
