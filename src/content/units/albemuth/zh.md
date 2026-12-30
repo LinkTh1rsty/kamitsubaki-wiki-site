@@ -6,15 +6,20 @@ schemaVersion: 2
 id: "albemuth"
 aliases: []
 presentation:
-  image: "https://placehold.co/1200x800/0a0a12/a0a0b0?text=ALBEMUTH"
+  image: /_private/entry-assets/25c8f60ca5c5a7429a9d55e85944e368d4a360f104bd0acf53420d6162d13783
   badge: "07"
   sortOrder: 2
-relations: []
+relations:
+  - type: member-of
+    target: aru
+  - type: member-of
+    target: asu
 entityType: "unit"
 roles:
   - "virtual-group"
 lifecycle:
-  activity: "active"
+  activity: ended
+  startedAt: "2022-11-19"
 sources: []
 ---
 ## 概述
