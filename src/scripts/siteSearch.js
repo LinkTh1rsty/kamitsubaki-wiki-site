@@ -662,6 +662,24 @@ function initializeSearch(root) {
     searchTimer = window.setTimeout(render, 70);
   });
 
+  resultsRoot.addEventListener('click', (event) => {
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!(link instanceof HTMLAnchorElement)) return;
+    const links = resultLinks();
+    const rank = Math.max(1, links.indexOf(link) + 1);
+    const query = input.value.trim();
+    const targetPath = searchResultPath(link.getAttribute('href') || '');
+    const title = (link.querySelector('strong, .site-search__title')?.textContent || link.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80);
+    window.dispatchEvent(
+      new CustomEvent('wiki:analytics-event', {
+        detail: { name: 'search_select', query, rank, targetPath, title },
+      }),
+    );
+  });
+
   root.querySelectorAll('[data-search-kind]').forEach((button) => {
     button.addEventListener('click', () => {
       activeKind = button.dataset.searchKind === 'all' ? '' : button.dataset.searchKind || '';

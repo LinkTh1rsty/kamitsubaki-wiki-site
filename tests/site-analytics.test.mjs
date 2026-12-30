@@ -4,25 +4,32 @@ import test from 'node:test';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
 
-test('site analytics beacon is cookie-free, respects DNT/GPC, captures RUM/search/errors/funnels, and wires into BaseLayout', () => {
+test('unified site analytics SDK wires cross-subdomain identity, 3-metric heartbeat dwell, RUM/errors, and 4 domain event groups into BaseLayout', () => {
   const layout = read('src/layouts/BaseLayout.astro');
   const script = read('src/scripts/siteAnalytics.js');
   const searchScript = read('src/scripts/siteSearch.js');
 
   assert.match(layout, /import\s+['"]\.\.\/scripts\/siteAnalytics\.js['"]/);
-  assert.doesNotMatch(script, /document\.cookie/, 'beacon must remain completely cookie-free');
-  assert.doesNotMatch(script, /randomUUID/, 'must never persist per-user UUIDs on client');
-  assert.match(script, /doNotTrack/);
-  assert.match(script, /globalPrivacyControl/);
+  assert.match(script, /kfw_aid/, 'persists first-party anonymous_id cookie');
+  assert.match(script, /kfw_sid/, 'persists rolling session_id cookie');
+  assert.match(script, /Domain=\.kamitsubaki\.wiki/, 'shares identity across subdomains');
+  assert.match(script, /credentials:\s*'include'/, 'attaches signed-in session for automatic identity stitching');
   assert.match(script, /\/support\/profile/);
   assert.match(script, /\/auth/);
   assert.match(script, /\/admin/);
   assert.match(script, /text\/plain;charset=UTF-8/, 'uses simple CORS content type to avoid OPTIONS preflight');
-  assert.match(script, /\/api\/analytics\/collect/);
+  assert.match(script, /\/api\/obs\/pulse/);
   assert.match(script, /astro:page-load/);
+  assert.match(script, /astro:before-swap/);
+  assert.match(script, /heartbeat/);
+  assert.match(script, /activeMs/);
   assert.match(script, /largest-contentful-paint/);
   assert.match(script, /layout-shift/);
   assert.match(script, /unhandledrejection/);
+  assert.match(script, /search_pogo_stick/);
+  assert.match(script, /lyric_copy/);
+  assert.match(script, /locale_switch/);
   assert.match(script, /wiki:analytics-event/);
   assert.match(searchScript, /wiki:analytics-event/);
+  assert.match(searchScript, /search_select/);
 });
