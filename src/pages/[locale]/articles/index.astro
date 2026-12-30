@@ -19,7 +19,7 @@ const locale=Astro.params.locale!;const copy=articleCopy(locale);const api=impor
  <WorkspaceFilters collapsible role="search" hidden>
   <label><span>{copy.searchLabel}</span><WorkspaceControl name="q" type="search" placeholder={copy.searchLabel}/></label>
   <label><span>{copy.category}</span><WorkspaceControl as="select" name="category"><option value="">{copy.all}</option>{Object.entries(copy.categories).map(([value,label])=><option value={value}>{label}</option>)}</WorkspaceControl></label>
-  <label><span>{locale==='en'?'Order':locale==='ja'?'順序':'排序'}</span><WorkspaceControl as="select" name="sort"><option value="newest">{locale==='en'?'Newest first':locale==='ja'?'新しい順':'最新更新'}</option><option value="oldest">{locale==='en'?'Oldest first':locale==='ja'?'古い順':'最早更新'}</option></WorkspaceControl></label>
+  <label><span>{locale==='en'?'Order':locale==='ja'?'順序':'排序'}</span><WorkspaceControl as="select" name="sort"><option value="newest">{locale==='en'?'Newest first':locale==='ja'?'新しい順':'最新更新'}</option><option value="popular">{copy.sortPopular}</option><option value="oldest">{locale==='en'?'Oldest first':locale==='ja'?'古い順':'最早更新'}</option></WorkspaceControl></label>
   <details class="workspace-filter-more"><summary>{copy.origin}</summary><div><label><span>{copy.origin}</span><WorkspaceControl as="select" name="origin"><option value="">{copy.allOrigins}</option>{Object.entries(copy.origins).map(([value,label])=><option value={value}>{label}</option>)}</WorkspaceControl></label></div></details>
   <div class="workspace-filter-actions"><WorkspaceButton type="submit">{copy.search}</WorkspaceButton><WorkspaceButton type="reset" tone="quiet">{copy.clear}</WorkspaceButton></div>
  </WorkspaceFilters>

@@ -96,3 +96,24 @@ test('a refresh failure preserves the server-rendered article and offers retry',
   retry.click();await b.settled(b.copy.unavailable);assert.equal(b.requests.length,2);
  }finally{b.w.close();}
 });
+
+test('a 404 response clears stale server-rendered article content and hides retry',async()=>{
+ const b=reader({id:'deleted-after-ssr',fetchImpl:async()=>Response.json({error:{message:'文章不存在或未公开'}},{status:404})});
+ try{
+  b.root.querySelector('[data-article-title]').textContent='Cached SSR title';
+  b.root.querySelector('[data-article-summary]').textContent='Cached SSR summary';
+  b.root.querySelector('[data-article-meta]').innerHTML='<p class="article-origin">用户投稿</p>';
+  const body=b.root.querySelector('[data-article-body]');
+  body.dataset.articleSsr='true';
+  body.innerHTML='<p>Stale SSR article body</p>';
+  const retry=b.w.document.createElement('button');retry.dataset.articleRetry='';retry.hidden=true;b.root.append(retry);
+  b.init();await b.settled('文章不存在或未公开');
+  assert.equal(b.title(),b.copy.title);
+  assert.equal(b.root.querySelector('[data-article-summary]').textContent,'');
+  assert.equal(b.root.querySelector('[data-article-meta]').textContent,'');
+  assert.equal(body.textContent,'');
+  assert.equal(body.dataset.articleSsr,undefined);
+  assert.equal(retry.hidden,true,'404 must not show a misleading retry button');
+  assert.equal(b.root.dataset.articleUnavailable,'true');
+ }finally{b.w.close();}
+});

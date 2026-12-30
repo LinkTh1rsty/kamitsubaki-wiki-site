@@ -1,5 +1,6 @@
 import {articleCopy} from './articleCopy.mjs';
 import {iconMarkup} from './icons.mjs';
+import {formatViewLabel,formatViewNumber,normalizeViewNumber,viewCountTitleLabel} from './viewCountPresentation.mjs';
 
 export const escapeArticleText=value=>String(value??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 export function articleAvatarURL(value){
@@ -25,7 +26,10 @@ export function articleAuthorHTML(article,locale,{compact=false}={}){
 export function articleMetaHTML(article,locale,{fallback=false}={}){
  const e=escapeArticleText,copy=articleCopy(locale),category=copy.categories[article.category]||article.category;
  const updated=articleDate(article.updatedAt,locale),published=articleDate(article.publishedAt,locale);
- return `${category?`<a class="article-category" href="/${locale}/articles/?category=${encodeURIComponent(article.category)}">${e(category)}</a>`:''}${articleAuthorHTML(article,locale)}<p class="article-origin"><span>${e(copy.origin)}</span><span>${e(copy.origins[article.origin]||'')}</span></p>${updated&&published&&updated.day!==published.day?`<p class="article-updated">${e(copy.updated)} <time datetime="${updated.day}">${e(updated.label)}</time></p>`:''}${fallback?`<p class="article-language-note">${e(copy.fallback)}</p>`:''}`;
+ const hasViews=typeof article.views==='number'&&Number.isFinite(article.views);
+ const viewCount=hasViews?normalizeViewNumber(article.views):0;
+ const viewsMarkup=hasViews?`<p class="article-views" data-article-views aria-label="${e(formatViewLabel(viewCount,locale))}"><span class="article-views__label">${e(viewCountTitleLabel(locale))}</span><span class="article-views__value">${iconMarkup('eye')}<span data-article-views-number>${e(formatViewNumber(viewCount,locale))}</span></span></p>`:'';
+ return `${category?`<a class="article-category" href="/${locale}/articles/?category=${encodeURIComponent(article.category)}">${e(category)}</a>`:''}${articleAuthorHTML(article,locale)}<p class="article-origin"><span>${e(copy.origin)}</span><span>${e(copy.origins[article.origin]||'')}</span></p>${viewsMarkup}${updated&&published&&updated.day!==published.day?`<p class="article-updated">${e(copy.updated)} <time datetime="${updated.day}">${e(updated.label)}</time></p>`:''}${fallback?`<p class="article-language-note">${e(copy.fallback)}</p>`:''}`;
 }
 // An unavailable avatar keeps the same-size library icon; no broken-image glyph or guessed identity.
 export function enhanceArticleAvatars(root){

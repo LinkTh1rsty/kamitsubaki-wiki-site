@@ -1,6 +1,7 @@
 import {activityDetailMarkup,safeActivityUrl,scheduleText} from '../lib/activityPresentation.mjs';
 import {formatCommunityLocation} from '../lib/communityLocationFormat.mjs';
 import {communityRequest,communityCard,renderCommunityMarkdown,contentText,communityApi,enhanceCommunityImages} from '../lib/communityClient.js';
+import {hydrateContentViews} from './contentViewsRuntime.js';
 export function initCommunityDocument(root){
  if(!root||root.dataset.communityUnavailable==='true')return;const c=JSON.parse(root.dataset.copy),locale=root.dataset.locale,api=root.dataset.api,kind=root.dataset.communityDocument;
  const create=(tag,value,className)=>{const n=document.createElement(tag);if(value!==undefined)n.textContent=value;if(className)n.className=className;return n;};
@@ -22,6 +23,6 @@ export function initCommunityDocument(root){
   for(const ref of doc.media||[]){const p=create('p',ref.author+' · '+ref.sourceTitle,'community-image-credit');target.append(p);}
   if(kind==='series'){const current=data.activities.filter(a=>!['ended','cancelled'].includes(a.status));if(current.length){target.append(create('h2',c.currentEditions));const cards=create('div',undefined,'community-card-grid');for(const a of current)cards.append(communityCard(a,{locale,copy:c,api}));target.append(cards);}target.append(create('h2',c.editions));const editions=create('div',undefined,'community-card-grid');for(const a of data.activities)editions.append(communityCard(a,{locale,copy:c,api}));target.append(editions);}
   if(kind==='activity'){target.innerHTML=activityDetailMarkup(doc,{locale,copy:c,api,bodyHtml:body.innerHTML,factsHtml:facts.outerHTML,creditHtml:[...target.querySelectorAll('.community-image-credit')].map(n=>n.outerHTML).join(''),text:value=>contentText(value,doc,locale)});}
-  if(kind==='activity'&&exported)exported.hidden=!(data.points||[]).length||doc.schedule?.kind==='undated'&&doc.eventStatus!=='postponed';enhanceCommunityImages(target,{api});localTime();
+  if(kind==='activity'&&exported)exported.hidden=!(data.points||[]).length||doc.schedule?.kind==='undated'&&doc.eventStatus!=='postponed';enhanceCommunityImages(target,{api});localTime();void hydrateContentViews(target);
  }catch(error){const target=root.querySelector('[data-community-content]');target.replaceChildren(create('p',error.status===404?c.notAvailable:c.error));}})();
 }

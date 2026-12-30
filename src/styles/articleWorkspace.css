@@ -37,8 +37,11 @@
 .article-list-card h2 { font: 500 20px/1.5 var(--font-serif); margin: 12px 0 8px; letter-spacing: .015em; text-wrap: pretty; color: var(--theme-fg); }
 .article-list-card .article-list-summary { font: 400 13.5px/1.8 var(--font-sans); color: var(--workspace-muted); margin: 0 0 20px; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .article-list-summary:empty { display: none; }
-.article-list-byline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: auto; padding-top: 4px; }
+.article-list-byline { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: auto; padding-top: 4px; }
+.article-list-meta-tail { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; color: var(--workspace-muted); font: 400 12px/1.6 var(--font-sans); }
 .article-list-origin { font: 400 12px/1.6 var(--font-sans); color: var(--workspace-muted); }
+.article-list-views { display: inline-flex; align-items: center; gap: 4px; color: var(--workspace-muted); font: 400 12px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.article-list-views > .site-icon { width: 13px; height: 13px; opacity: .78; flex: none; }
 
 .article-author { display: flex; align-items: center; gap: 12px; min-width: 0; color: var(--reader-text, var(--theme-fg)); font: 400 14px/1.65 var(--font-sans); }
 .article-avatar { position: relative; display: grid; place-items: center; flex: 0 0 48px; width: 48px; height: 48px; border-radius: 50%; overflow: hidden; background: var(--obs-surface-2); color: var(--reader-muted, var(--workspace-muted)); }
@@ -75,8 +78,11 @@
 .article-reader-header [data-article-summary] { font: 400 15px/1.9 var(--font-sans); color: var(--reader-muted); margin: 0; white-space: pre-line; }
 .article-reader-header [data-article-summary]:empty,
 .article-reader-header [data-article-status]:empty { display: none; }
-.article-reader-header [data-article-status] { font-size: 14px; line-height: 1.7; margin: 16px 0 0; }
-.article-reader-retry { min-height: 44px; margin-top: 12px; padding: 8px 16px; border: 1px solid var(--obs-border-strong, var(--reader-line)); border-radius: var(--obs-radius-control, 8px); background: var(--obs-surface-1); color: inherit; font: inherit; }
+.article-reader-header [data-article-status] { font-size: 14px; line-height: 1.7; margin: 16px 0 0; color: var(--reader-muted); }
+.article-reader[data-article-unavailable='true'] .article-reader-info { display: none; }
+.article-reader[data-article-unavailable='true'] .article-reader-header { border-bottom-color: transparent; padding-bottom: 12px; }
+.article-reader-retry { min-height: 40px; margin-top: 12px; padding: 7px 14px; border: 1px solid var(--obs-border-strong, var(--reader-line)); border-radius: var(--obs-radius-control, 8px); background: var(--obs-surface-1); color: inherit; font: 500 13px/1 var(--font-sans); transition: background-color 150ms ease, border-color 150ms ease; }
+.article-reader-retry:hover { background: var(--obs-surface-hover, rgb(var(--theme-fg-rgb) / .08)); }
 
 .article-reader-info {
   grid-column: 1;
@@ -100,7 +106,11 @@
 .article-reader-info .article-author { margin-bottom: 24px; }
 .article-origin { display: flex; flex-direction: column; gap: 4px; padding-top: 20px; margin: 0; border-top: 1px solid var(--reader-line); color: var(--reader-text); }
 .article-origin > span:first-child,
+.article-views__label,
 .article-updated { color: var(--reader-muted); font-size: 12px; }
+.article-views { display: flex; flex-direction: column; gap: 4px; margin: 14px 0 0; color: var(--reader-text); }
+.article-views__value { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.5 var(--font-mono); font-variant-numeric: tabular-nums; color: var(--reader-text); }
+.article-views__value > .site-icon { width: 14px; height: 14px; opacity: .72; flex: none; }
 .article-updated,
 .article-language-note { margin: 12px 0 0; font-size: 12px; line-height: 1.7; }
 .article-related,
@@ -164,6 +174,9 @@
   .article-reader-info .article-author { margin: 0; }
   .article-origin { border: 0; padding: 0; font-size: 12px; gap: 0; }
   .article-origin > span:first-child { display: none; }
+  .article-views { margin: 0; flex-direction: row; align-items: center; gap: 4px; }
+  .article-views__label { display: none; }
+  .article-views__value { font-size: 12px; color: var(--reader-muted); font-weight: 400; }
   .article-updated,
   .article-language-note { margin: 0; font-size: 12px; }
   .article-related,

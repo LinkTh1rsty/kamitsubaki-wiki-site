@@ -11,7 +11,8 @@ const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&
 const apiBase=env=>String(env.COMMUNITY_API_URL||env.PUBLIC_COMMUNITY_API_URL||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 const canonical=(locale,kind,id)=>`https://kamitsubaki.wiki/${locale}/community/${kind==='series'?'series':'activities'}/${encodeURIComponent(id)}/`;
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
-const publicHtmlCache={'Cache-Control':'public, max-age=60, s-maxage=300, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff'};
+const publicHtmlCache={'Cache-Control':'public, max-age=0, s-maxage=30, must-revalidate','X-Content-Type-Options':'nosniff'};
+const edgeHtmlCache={'Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'};
 const edgeCache=()=>typeof caches!=='undefined'&&caches?.default?caches.default:null;
 async function unavailablePage({request,env},locale,kind,status){
  const c=communityCopy(locale),title=status===404?c.notAvailable:c.serviceUnavailable,back=`/${locale}/community/activities/`;
@@ -32,7 +33,7 @@ export async function renderCommunityPage(context,kind='activity'){
  let data,asset;
  try{
   const [response,assetResponse]=await Promise.all([
-   fetch(apiBase(env)+'/api/community-activities/'+(kind==='series'?'series/':'items/')+encodeURIComponent(id),{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}}),
+   fetch(apiBase(env)+'/api/community-activities/'+(kind==='series'?'series/':'items/')+encodeURIComponent(id),{signal:AbortSignal.timeout(10000),cache:'no-store',headers:{Accept:'application/json'}}),
    env.ASSETS.fetch(new Request(new URL(templatePath,request.url))),
   ]);
   if(response.status===404)return unavailablePage(context,locale,kind,404);
@@ -77,7 +78,8 @@ export async function renderCommunityPage(context,kind='activity'){
  html=html.replace(/<script type="application\/ld\+json">[\s\S]*?<\/script>/,()=>`<script type="application/ld+json">${JSON.stringify(structured).replace(/</g,'\\u003c')}</script>`);
  const out=new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8',...publicHtmlCache}});
  if(cache&&cacheKey){
-  const put=cache.put(cacheKey,out.clone()).catch(()=>{});
+  const cacheable=new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8',...edgeHtmlCache}});
+  const put=cache.put(cacheKey,cacheable).catch(()=>{});
   if(typeof waitUntil==='function')waitUntil(put);
  }
  return out;

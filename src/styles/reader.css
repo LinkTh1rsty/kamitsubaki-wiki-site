@@ -76,6 +76,20 @@ html[data-theme='light'] :is(body.wiki-reading-page, .reader-surface) {
 
 .wiki-article-header { min-width: 0; max-width: 100%; border-bottom: 1px solid var(--reader-line); padding-bottom: .95rem; }
 .wiki-article-context { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .55rem; min-width: 0; }
+.wiki-article-context-tools { display: inline-flex; align-items: center; gap: .75rem; flex: none; min-width: 0; }
+.wiki-view-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--reader-muted, var(--workspace-muted, var(--ui-color-muted)));
+  font: 400 12px/1.4 var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  letter-spacing: .01em;
+}
+.wiki-view-count[hidden] { display: none !important; }
+.wiki-view-count > .site-icon { width: 13px; height: 13px; opacity: .78; flex: none; }
+.activity-meta-views:not([hidden]) { margin-left: 8px; padding-left: 10px; border-left: 1px solid var(--obs-border, var(--reader-line)); }
 .wiki-article-breadcrumb { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; min-width: 0; color: var(--reader-muted); font-size: .75rem; }
 .wiki-article-breadcrumb .music-subnav { border: 0; border-radius: 0; background: none; }
 .wiki-article-breadcrumb .music-subnav > div { gap: .5rem; padding: 0; }

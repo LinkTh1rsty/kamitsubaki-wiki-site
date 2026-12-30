@@ -58,13 +58,15 @@ test('dynamic sitemap includes only public API rows and Chinese locale variants'
  finally{globalThis.fetch=original;}
 });
 
-test('server first paint includes the same category and avatar metadata as the client',async()=>{
+test('server first paint includes the same category, avatar, and view metadata as the client without 24h stale cache',async()=>{
  const {articleMetaHTML}=await import('../src/lib/articleReaderPresentation.mjs');
  const original=globalThis.fetch;
- const article={id:'safe-id',title:'对谈',summary:'简介',body:'正文',author:'署名',authorAvatarUrl:'https://wiki.example/avatar.png',category:'profile',origin:'user-submission',publishedAt:'2026-11-03',updatedAt:'2026-11-04',version:1};
+ const article={id:'safe-id',title:'对谈',summary:'简介',body:'正文',author:'署名',authorAvatarUrl:'https://wiki.example/avatar.png',category:'profile',origin:'user-submission',publishedAt:'2026-11-03',updatedAt:'2026-11-04',version:1,views:128};
  globalThis.fetch=async()=>Response.json({article});
  try{
   const response=await renderArticlePage({request:new Request('https://kamitsubaki.wiki/zh/articles/read/safe-id/'),env:{ASSETS:{fetch:async()=>new Response(shell.replace('<p data-article-meta></p>','<div data-article-meta></div>'))}},params:{locale:'zh',id:'safe-id'}});
-  const html=await response.text();assert.ok(html.includes(articleMetaHTML(article,'zh')));assert.match(html,/data-article-avatar/);assert.match(html,/人物专访/);
+  const cacheControl=response.headers.get('Cache-Control')||'';
+  assert.doesNotMatch(cacheControl,/stale-while-revalidate=86400/);
+  const html=await response.text();assert.ok(html.includes(articleMetaHTML(article,'zh')));assert.match(html,/data-article-avatar/);assert.match(html,/人物专访/);assert.match(html,/data-article-views/);assert.match(html,/128/);
  }finally{globalThis.fetch=original;}
 });

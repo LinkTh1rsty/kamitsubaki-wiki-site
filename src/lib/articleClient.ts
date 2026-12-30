@@ -1,9 +1,10 @@
 import {setLoadingStatus} from './loadingStatus.mjs';
-import {setIconLabel} from './icons.mjs';
+import {iconMarkup,setIconLabel} from './icons.mjs';
 import {articleEntities} from './articleEntities.mjs';
 import {localizeArticleText,localizeArticleBody} from './articlePresentation.mjs';
 import {articleCopy} from './articleCopy.mjs';
 import {articleMetaHTML,articleAuthorHTML,enhanceArticleAvatars} from './articleReaderPresentation.mjs';
+import {formatViewLabel,formatViewNumber,normalizeViewNumber} from './viewCountPresentation.mjs';
 export function initArticleBrowser(root:HTMLElement){
  const api=root.dataset.articleApi||'',locale=root.dataset.locale||'zh';
  const copy=articleCopy(locale),contentLocale=locale.startsWith('zh')?'zh':locale;
@@ -14,7 +15,7 @@ export function initArticleBrowser(root:HTMLElement){
   catch(error){if(signal?.aborted)throw error;throw Error(copy.unavailable);}
   let data:any={};
   try{data=await response.json();}catch{}
-  if(!response.ok)throw Error(data.error?.message||copy.unavailable);
+  if(!response.ok){const err=Error(data.error?.message||copy.unavailable) as Error&{status?:number};err.status=response.status;throw err;}
   return data;
  };
  const formatError=(error:unknown)=>{const message=error instanceof Error?error.message:'';if(!message||/failed to fetch|networkerror|load failed|timed out|aborted/i.test(message))return copy.unavailable;return message;};
@@ -32,9 +33,11 @@ export function initArticleBrowser(root:HTMLElement){
    root.setAttribute('aria-busy','true');
    const hasSsrBody=body.dataset.articleSsr==='true'&&Boolean(body.textContent?.trim());
    return call('/items/'+encodeURIComponent(id)+'?locale='+contentLocale).then(async({article,fallback,permissions})=>{
+   delete root.dataset.articleUnavailable;
    const siteBrand=locale==='en'?'Kamitsubaki Observatory Wiki':locale==='ja'?'神椿観測所 Wiki':locale==='zh-tw'||locale==='zh-hk'?'神椿觀測站 Wiki':'神椿观测站 Wiki';
    const displayTitle=await localizeArticleText(article.title,locale);title.textContent=displayTitle;document.title=displayTitle+' · '+siteBrand;
-   root.querySelector('[data-article-meta]')!.innerHTML=articleMetaHTML(article,locale,{fallback});enhanceArticleAvatars(root);
+   const displayArticle=typeof article.views==='number'?{...article,views:Math.max(1,normalizeViewNumber(article.views))}:article;
+   root.querySelector('[data-article-meta]')!.innerHTML=articleMetaHTML(displayArticle,locale,{fallback});enhanceArticleAvatars(root);
    if(!hasSsrBody||forceBody){const {articleHTML}=await import('./articleMarkdown');body.innerHTML=articleHTML(article.body,locale);delete body.dataset.articleSsr;}
    await localizeArticleBody(body,locale);root.querySelector('[data-article-summary]')!.textContent=await localizeArticleText(article.summary,locale);
    let linksFailed=false;try{const {linkArticleBody}=await import('./articleWikiLinks');await linkArticleBody(body,locale);}catch{linksFailed=true;}const [{enhanceReader},{enhanceImageLinks}]=await Promise.all([import('./readerEnhancements.mjs'),import('./imageViewer.mjs')]);enhanceReader(body,locale);enhanceImageLinks(body);body.onclick=async event=>{const target=event.target instanceof Element?event.target.closest('[data-load-media]'):null;if(target){const {loadPreviewMedia}=await import('./editorPreview.mjs');loadPreviewMedia(target);}};safeLinks(body);
@@ -46,7 +49,32 @@ export function initArticleBrowser(root:HTMLElement){
    const relatedPanel=root.querySelector<HTMLElement>('[data-article-related-panel]')!;const links=root.querySelector('[data-article-related]')!;links.replaceChildren();relatedPanel.hidden=true;if(article.relatedEntities?.length)articleEntities(locale).then((entities:any[])=>{for(const id of article.relatedEntities){const entity=entities.find((e:{id:string})=>e.id===id);if(!entity)continue;const a=text('a',entity.name||entity.title||id) as HTMLAnchorElement;a.href=entity.path;links.append(a);}relatedPanel.hidden=!links.children.length;}).catch(()=>{relatedPanel.hidden=false;links.append(text('p',copy.relatedError));});
    const end=root.querySelector<HTMLElement>('[data-article-end]');if(end)end.hidden=false;
    status.textContent=linksFailed?copy.relatedError:'';
-  }).catch(e=>{if(!body.textContent?.trim())title.textContent=copy.title;status.textContent=formatError(e);if(retry)retry.hidden=false;})
+  }).catch(e=>{
+   const statusCode=typeof (e as {status?:number})?.status==='number'?(e as {status?:number}).status:0;
+   if(statusCode===404){
+    root.dataset.articleUnavailable='true';
+    title.textContent=copy.title;
+    const summaryEl=root.querySelector<HTMLElement>('[data-article-summary]');
+    if(summaryEl)summaryEl.textContent='';
+    const metaEl=root.querySelector<HTMLElement>('[data-article-meta]');
+    if(metaEl)metaEl.replaceChildren();
+    body.replaceChildren();
+    delete body.dataset.articleSsr;
+    root.querySelector('[data-article-toc]')?.replaceChildren();
+    root.querySelector('[data-article-related]')?.replaceChildren();
+    for(const selector of ['[data-article-edit]','[data-share-popover]','[data-article-related-panel]','[data-article-toc-panel]','[data-article-end]']){
+     const node=root.querySelector<HTMLElement>(selector);
+     if(node)node.hidden=true;
+    }
+    status.textContent=formatError(e);
+    if(retry)retry.hidden=true;
+    return;
+   }
+   delete root.dataset.articleUnavailable;
+   if(!body.textContent?.trim())title.textContent=copy.title;
+   status.textContent=formatError(e);
+   if(retry)retry.hidden=false;
+  })
    .finally(()=>root.removeAttribute('aria-busy'));
   };
   if(retry)retry.onclick=()=>{void load(true);};
@@ -75,7 +103,16 @@ export function initArticleBrowser(root:HTMLElement){
     const category=text('span',copy.categories[article.category as keyof typeof copy.categories]||article.category||'');category.className='article-list-category';
     const summary=text('p',article.summary);summary.className='article-list-summary';
     const byline=document.createElement('div');byline.className='article-list-byline';byline.innerHTML=articleAuthorHTML(article,locale,{compact:true});
-    const origin=text('span',copy.origins[article.origin as keyof typeof copy.origins]||'');origin.className='article-list-origin';byline.append(origin);
+    const metaTail=document.createElement('div');metaTail.className='article-list-meta-tail';
+    const origin=text('span',copy.origins[article.origin as keyof typeof copy.origins]||'');origin.className='article-list-origin';metaTail.append(origin);
+    if(typeof article.views==='number'&&Number.isFinite(article.views)){
+     const views=document.createElement('span');views.className='article-list-views';
+     const count=normalizeViewNumber(article.views);
+     views.title=formatViewLabel(count,locale);views.setAttribute('aria-label',formatViewLabel(count,locale));
+     views.innerHTML=`${iconMarkup('eye')}<span>${formatViewNumber(count,locale,{compact:true})}</span>`;
+     metaTail.append(views);
+    }
+    byline.append(metaTail);
     card.append(category,text('h2',article.title),summary,byline);grid.append(card);
    }
    enhanceArticleAvatars(grid);

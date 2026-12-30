@@ -26,7 +26,7 @@ const path=`/docs/${book?book+'/':''}${chapter?chapter+'/':''}`;
   </aside>
   <div class="docs-main">
    {book && <nav class="docs-breadcrumb" aria-label={copy.breadcrumb}><a href={`/${locale}/docs/`}>{copy.title}</a><span aria-hidden="true">/</span><a href={`/${locale}/docs/${book}/`}>{copy.books[book]}</a>{chapter&&<><span aria-hidden="true">/</span><span aria-current="page">{title}</span></>}</nav>}
-   <header class="docs-header"><p class="docs-eyebrow">KAMITSUBAKI WIKI</p><h1>{title}</h1><p>{summary}</p></header>
+   <header class="docs-header"><div class="docs-header-meta"><p class="docs-eyebrow">KAMITSUBAKI WIKI</p>{book && chapter && <span class="wiki-view-count" data-view-count-target={`doc:${book}/${chapter}`} data-view-count-current="true" hidden></span>}</div><h1>{title}</h1><p>{summary}</p></header>
    <slot/>
   </div>
  </WorkspaceShell>

@@ -2,6 +2,7 @@
 import Icon from './Icon.astro';
 import Bookmark from './labs/Bookmark.astro';
 import SharePopover from './SharePopover.astro';
+import { resolveViewTargetKeyFromPath } from '../lib/viewCountPresentation.mjs';
 type LocaleLink = {
   code: string;
   label: string;
@@ -51,6 +52,7 @@ const observerActionLabel =
         ? '觀測助手'
         : '观测助手';
 const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?');
+const viewTargetKey = resolveViewTargetKeyFromPath(sharePath || Astro.url.pathname);
 ---
 
 <header class="wiki-article-header">
@@ -60,14 +62,24 @@ const editorHref = sourceHref.replace('/contribute/edit?', '/contribute/editor/?
       {sectionLabel && <><span aria-hidden="true">/</span><slot name="section"><span>{sectionLabel}</span></slot></>}
       {data.categoryTitle && <><span aria-hidden="true">/</span><span>{data.categoryTitle}</span></>}
     </nav>
-    <details class="wiki-article-language-menu">
-      <summary aria-label={labels.languages}>{currentLocale?.shortLabel}<span aria-hidden="true"><Icon name="chevron-down" /></span></summary>
-      <nav class="wiki-article-locales" aria-label={labels.languages}>
-        {localeLinks.map((item) => (
-          <a href={item.href} hreflang={item.code} lang={item.code} data-locale-choice={item.code} aria-current={item.current ? 'page' : undefined} class="wiki-chip">{item.label}</a>
-        ))}
-      </nav>
-    </details>
+    <div class="wiki-article-context-tools">
+      {viewTargetKey && (
+        <span
+          class="wiki-view-count"
+          data-view-count-target={viewTargetKey}
+          data-view-count-current="true"
+          hidden
+        ></span>
+      )}
+      <details class="wiki-article-language-menu">
+        <summary aria-label={labels.languages}>{currentLocale?.shortLabel}<span aria-hidden="true"><Icon name="chevron-down" /></span></summary>
+        <nav class="wiki-article-locales" aria-label={labels.languages}>
+          {localeLinks.map((item) => (
+            <a href={item.href} hreflang={item.code} lang={item.code} data-locale-choice={item.code} aria-current={item.current ? 'page' : undefined} class="wiki-chip">{item.label}</a>
+          ))}
+        </nav>
+      </details>
+    </div>
   </div>
 
   <div class="wiki-article-title-row">

@@ -98,6 +98,7 @@ export function activityDetailMarkup(item,{locale='zh',copy:c={},bodyHtml='',fac
   const s=d.schedule||{},attr=s.kind==='timed'&&s.startAt?`data-deadline-at="${escape(s.startAt)}"`:s.kind==='allDay'&&s.startDate?`data-deadline-date="${escape(s.startDate)}" data-deadline-zone="${escape(s.timeZone||'UTC')}"`:'';
   return fact(text(d.label)||c[d.type]||c.supportDeadline,`<span class="activity-deadline-value">${escape(scheduleText({schedule:d.schedule},locale,c))}</span><span class="activity-deadline-countdown" data-deadline-countdown></span>`+(d.schedule?.kind==='timed'?`<small class="activity-local" data-community-local-time="${escape(d.schedule.startAt)}"></small>`:''),'activity-deadline-row',attr);
  }).join('');
+ const viewTarget=item.id&&/^[a-z0-9][a-z0-9._-]{0,119}$/i.test(String(item.id))?`activity:${String(item.id).toLowerCase()}`:'';
  const metaParts=[
   modeLabel?`<span>${escape(modeLabel)}</span>`:'',
   status?`<span class="activity-status" data-state="${escape(state)}">${escape(status)}</span>`:'',
@@ -105,6 +106,7 @@ export function activityDetailMarkup(item,{locale='zh',copy:c={},bodyHtml='',fac
   item.edition?`<span>${v(item.edition)}</span>`:'',
   item.organizer?`<span>${escape(c.organizer)} · ${v(item.organizer)}</span>`:''
  ].filter(Boolean).join('<span class="activity-meta-sep" aria-hidden="true">/</span>');
+ const metaViews=viewTarget?`<span class="wiki-view-count activity-meta-views" data-view-count-target="${escape(viewTarget)}" data-view-count-current="true" hidden></span>`:'';
  const hasFacts=/<(dt|dd)\b/i.test(factsHtml);
  // Poster-first hero: left main artwork, right title/facts/actions, full prose below.
  return `<div class="reader-frame reader-heading-frame activity-top-frame mx-auto px-4 sm:px-6">
@@ -113,7 +115,7 @@ export function activityDetailMarkup(item,{locale='zh',copy:c={},bodyHtml='',fac
  <aside class="reader-sidebar activity-poster-column"${posterHref?'':' hidden'}><section class="wiki-infobox entity-info activity-info ui-crosshair tl br" aria-label="${escape(c.activityInfo)}">${posterHref?`<figure class="activity-detail-art"><a href="${posterHref}" class="activity-poster-open" target="_blank" rel="noopener noreferrer" aria-label="${escape(c.viewPoster)}"><span class="activity-poster-media"><img class="community-detail-poster" ${galleryPreviewMarkup(poster,{api,sizes:'(max-width:767px) calc(100vw - 32px), 480px'})} alt="${v(item.title)}" fetchpriority="high"></span><span class="activity-poster-caption"><span class="activity-poster-caption__label">${escape(c.viewPoster)}</span>${iconMarkup('maximize')}</span></a></figure>`:''}</section></aside>
  <div class="activity-overview-column">
  <header class="wiki-article-header activity-article-header">
- ${metaParts?`<p class="activity-meta-line">${metaParts}</p>`:''}
+ ${metaParts||metaViews?`<p class="activity-meta-line">${metaParts}${metaViews}</p>`:''}
  <div class="wiki-article-title-row"><div class="wiki-article-heading"><h1 class="wiki-page-title">${v(item.title)}</h1></div></div>
  ${item.summary?`<p class="wiki-article-description">${v(item.summary)}</p>`:''}
  ${item.changeNote?`<p class="wiki-article-description activity-change-note" data-state="${escape(state||'scheduled')}">${v(item.changeNote)}</p>`:''}

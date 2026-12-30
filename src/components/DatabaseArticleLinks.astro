@@ -27,17 +27,21 @@ const column=locale==='en'?'Article column':locale==='ja'?'記事コラム':'文
 import {setLoadingStatus} from '../lib/loadingStatus.mjs';
 import {articleCopy} from '../lib/articleCopy.mjs';
 import {localizeArticleText} from '../lib/articlePresentation.mjs';
+import {articleDate} from '../lib/articleReaderPresentation.mjs';
+import {formatViewLabel} from '../lib/viewCountPresentation.mjs';
 document.querySelectorAll<HTMLElement>('[data-db-articles]').forEach(root=>{
  const locale=root.dataset.locale!,copy=articleCopy(locale),status=root.querySelector<HTMLElement>('[data-db-article-status]')!,state=root.querySelector<HTMLElement>('[data-db-article-state]')!,retry=root.querySelector<HTMLButtonElement>('[data-db-article-retry]')!,actions=root.querySelector<HTMLElement>('[data-db-article-actions]')!,grid=root.querySelector<HTMLElement>('.reader-record-grid')!;
  const more=root.querySelector<HTMLButtonElement>('[data-db-article-more]')!,collapse=root.querySelector<HTMLButtonElement>('[data-db-article-collapse]')!,next=root.querySelector<HTMLElement>('[data-db-article-next]')!;
- type Article={id:string;title:string;summary:string;author:string;origin:string;updatedAt:string};
+ type Article={id:string;title:string;summary:string;author:string;origin:string;publishedAt?:string;updatedAt:string;views?:number};
  let buffered:Article[]=[],offset:number|null=0,shown=0,total:number|undefined,busy=false;
  const update=()=>{const remaining=total===undefined?buffered.length-shown+Number(offset!==null):total-shown;more.hidden=remaining<=0;next.textContent=remaining>0?`＋${Math.min(12,remaining)}`:'';collapse.hidden=shown<=12;};
  const add=async()=>{const start=shown,target=Math.min(buffered.length,shown+12);for(let i=shown;i<target;i++){
   const item=buffered[i],a=document.createElement('a');a.className='reader-record';a.href=`/${locale}/articles/read/${encodeURIComponent(item.id)}/`;
   const number=document.createElement('span');number.className='reader-record-index';number.textContent=String(i+1).padStart(2,'0');
   const text=document.createElement('span');text.className='reader-record-text';const title=document.createElement('strong');title.textContent=await localizeArticleText(item.title,locale);
-  const meta=document.createElement('small');meta.textContent=[copy.origins[item.origin as keyof typeof copy.origins]||item.origin,item.author,item.updatedAt].filter(Boolean).join(' · ');
+  const dateLabel=articleDate(item.publishedAt||item.updatedAt,locale)?.label||item.updatedAt;
+  const viewsText=typeof item.views==='number'&&Number.isFinite(item.views)?formatViewLabel(item.views,locale).replace(/\s+/g,'\u00A0'):'';
+  const meta=document.createElement('small');meta.textContent=[copy.origins[item.origin as keyof typeof copy.origins]||item.origin,item.author,dateLabel,viewsText].filter(Boolean).join(' · ');
   const summary=document.createElement('small');summary.textContent=await localizeArticleText(item.summary,locale);text.append(title,meta,summary);a.append(number,text);grid.append(a);
   if(i>=12&&!matchMedia('(prefers-reduced-motion: reduce)').matches)a.animate([{opacity:0,translate:'0 8px'},{opacity:1,translate:'0 0'}],{duration:360,delay:(i-start)*22,easing:'cubic-bezier(.22,1,.36,1)'});
  }shown=target;update();};

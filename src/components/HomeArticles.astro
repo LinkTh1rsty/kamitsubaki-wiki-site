@@ -31,6 +31,8 @@ const api=import.meta.env.PUBLIC_ARTICLE_API_URL||import.meta.env.PUBLIC_GALLERY
 </section>
 <script>
 import {articleAvatarURL} from '../lib/articleReaderPresentation.mjs';
+import {iconMarkup} from '../lib/icons.mjs';
+import {formatViewLabel,formatViewNumber,normalizeViewNumber} from '../lib/viewCountPresentation.mjs';
 const formatArticleDate=(raw:string)=>{
  if(!raw)return '';
  const m=String(raw).match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
@@ -71,7 +73,17 @@ const buildAuthorNode=(item:any,unknownAuthor:string)=>{
 };
 for(const root of document.querySelectorAll<HTMLElement>('[data-home-articles]')){
  const copy=JSON.parse(root.dataset.copy!),locale=root.dataset.locale!,status=root.querySelector<HTMLElement>('[data-home-article-status]')!,list=root.querySelector('[data-home-article-items]')!;
- const skeleton=root.querySelector<HTMLElement>('[data-home-article-loading]')!,cacheKey='home-articles:v3:'+root.dataset.api+':'+locale;
+ const skeleton=root.querySelector<HTMLElement>('[data-home-article-loading]')!,cacheKey='home-articles:v4:'+root.dataset.api+':'+locale;
+ const buildViewsNode=(item:any)=>{
+  if(typeof item.views!=='number'||!Number.isFinite(item.views))return null;
+  const count=normalizeViewNumber(item.views);
+  const el=document.createElement('span');
+  el.className='home-article-views';
+  el.title=formatViewLabel(count,locale);
+  el.setAttribute('aria-label',formatViewLabel(count,locale));
+  el.innerHTML=`${iconMarkup('eye')}<span>${formatViewNumber(count,locale,{compact:true})}</span>`;
+  return el;
+ };
  const render=(items:any[])=>{
   list.replaceChildren();
   items.forEach((item,index)=>{
@@ -98,6 +110,8 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-home-articles]')
      if(rawDate)dateEl.dateTime=String(rawDate).slice(0,10);
      topMeta.append(dateEl);
     }
+    const leadViews=buildViewsNode(item);
+    if(leadViews)topMeta.append(leadViews);
 
     const title=document.createElement('h3');
     title.textContent=item.title||'';
@@ -144,6 +158,8 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-home-articles]')
     cat.textContent=catLabel;
     eyebrow.append(cat);
    }
+   const rowViews=buildViewsNode(item);
+   if(rowViews)eyebrow.append(rowViews);
    const title=document.createElement('h3');
    title.textContent=item.title||'';
    main.append(eyebrow,title);
@@ -234,6 +250,20 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-home-articles]')
  font-variant-numeric:tabular-nums;
  letter-spacing:.04em;
  color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.52));
+}
+.home-article-list :global(.home-article-views){
+ display:inline-flex;
+ align-items:center;
+ gap:4px;
+ font:400 11.5px/1.4 var(--font-mono);
+ font-variant-numeric:tabular-nums;
+ color:var(--ui-color-muted,rgb(var(--theme-fg-rgb)/.52));
+}
+.home-article-list :global(.home-article-views > .site-icon){
+ width:12.5px;
+ height:12.5px;
+ opacity:.78;
+ flex:none;
 }
 .home-article-list :global(a.home-article-lead h3){
  margin:0;

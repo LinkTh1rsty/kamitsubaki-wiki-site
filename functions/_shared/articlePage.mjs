@@ -8,7 +8,8 @@ const xml=escape;
 const apiBase=env=>String(env.ARTICLE_API_URL||env.PUBLIC_ARTICLE_API_URL||env.PUBLIC_GALLERY_API_URL||'https://api.kamitsubaki.wiki').replace(/\/$/,'');
 const canonical=(locale,id)=>`${origin}/${locale}/articles/read/${encodeURIComponent(id)}/`;
 const noStore={'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
-const publicHtmlCache={'Cache-Control':'public, max-age=60, s-maxage=300, stale-while-revalidate=86400','X-Content-Type-Options':'nosniff'};
+const publicHtmlCache={'Cache-Control':'public, max-age=0, s-maxage=30, must-revalidate','X-Content-Type-Options':'nosniff'};
+const edgeHtmlCache={'Cache-Control':'public, max-age=30','X-Content-Type-Options':'nosniff'};
 const edgeCache=()=>typeof caches!=='undefined'&&caches?.default?caches.default:null;
 const errorCopy=(locale,status)=>{
  const isJa=locale==='ja',isEn=locale==='en',isTw=locale==='zh-tw'||locale==='zh-hk';
@@ -39,7 +40,7 @@ export async function renderArticlePage({request,env,params,waitUntil}){
   const source=locale.startsWith('zh')?'zh':locale;
   const assetUrl=new URL(`/${locale}/articles/read/`,request.url);
   const [response,assetResponse]=await Promise.all([
-   fetch(`${apiBase(env)}/api/articles/items/${encodeURIComponent(id)}?locale=${source}`,{signal:AbortSignal.timeout(10000),headers:{Accept:'application/json'}}),
+   fetch(`${apiBase(env)}/api/articles/items/${encodeURIComponent(id)}?locale=${source}`,{signal:AbortSignal.timeout(10000),cache:'no-store',headers:{Accept:'application/json'}}),
    env.ASSETS.fetch(new Request(assetUrl)),
   ]);
   if(response.status===404)return renderErrorPage(locale,404);
@@ -72,7 +73,8 @@ export async function renderArticlePage({request,env,params,waitUntil}){
  html=html.replace(/(<article\b[^>]*\bdata-article-body\b[^>]*>)[\s\S]*?(<\/article>)/,(_match,open,close)=>open.replace(/>$/,' data-article-ssr="true">')+body+close);
  const response=new Response(html,{status:200,headers:{...publicHtmlCache,'Content-Type':'text/html; charset=utf-8'}});
  if(cache&&cacheKey){
-  const put=cache.put(cacheKey,response.clone()).catch(()=>{});
+  const cacheable=new Response(html,{status:200,headers:{...edgeHtmlCache,'Content-Type':'text/html; charset=utf-8'}});
+  const put=cache.put(cacheKey,cacheable).catch(()=>{});
   if(typeof waitUntil==='function')waitUntil(put);
  }
  return response;
