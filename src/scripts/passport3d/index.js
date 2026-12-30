@@ -362,7 +362,7 @@ async function initPassport3D() {
 
   async function fetchPassportRuntimePolicy() {
     try {
-      const res = await fetch(`${apiBase}/api/public/v1/site-display?locale=${encodeURIComponent(locale)}`, {
+      const res = await fetch(`${apiBase}/api/public/v1/site-config?locale=${encodeURIComponent(locale)}`, {
         headers: { Accept: 'application/json' },
         signal: AbortSignal.timeout(2500),
       });
