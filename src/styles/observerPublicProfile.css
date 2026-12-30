@@ -2657,6 +2657,226 @@ a.obs-peer-main:hover strong {
   }
 }
 
+/* ==========================================================================
+   EMBEDDED 3D OBSERVER PASSPORT SHOWCASE MODULE (/[locale]/u/{id}/)
+   ========================================================================== */
+.obs-p3d-mount {
+  width: 100%;
+}
+
+.obs-p3d-showcase {
+  position: relative;
+  border-radius: 16px;
+  border: 1px solid var(--obs-border-strong);
+  background: var(--obs-surface-1);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.obs-p3d-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  flex-wrap: wrap;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+}
+
+.obs-p3d-head-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.obs-p3d-swatch {
+  width: 14px;
+  height: 18px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+.obs-p3d-kicker {
+  font: 700 11px/1 var(--ui-font-terminal, var(--font-mono));
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--theme-fg);
+}
+
+.obs-p3d-meta {
+  font: 500 11.5px/1 var(--ui-font-terminal, var(--font-mono));
+  color: var(--ui-color-muted);
+}
+
+.obs-p3d-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.obs-p3d-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--obs-border-strong);
+  background: var(--obs-surface-2);
+  color: var(--theme-fg);
+  text-decoration: none;
+  font: 500 12px/1 var(--font-sans);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.obs-p3d-btn:hover {
+  background: var(--obs-surface-hover);
+}
+
+.obs-p3d-btn--primary {
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+  border-color: var(--theme-fg);
+}
+
+.obs-p3d-btn--primary:hover {
+  opacity: 0.9;
+}
+
+.obs-p3d-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(430px, 50vw, 560px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 68% 66% at 50% 50%, color-mix(in srgb, var(--obs-accent, #e85d75) 14%, transparent), transparent 72%),
+    var(--obs-surface-2, #11131a);
+}
+
+.obs-p3d-showcase[data-desk='mat'] .obs-p3d-viewport {
+  background: #2f5b4d;
+}
+
+.obs-p3d-showcase[data-desk='obsidian'] .obs-p3d-viewport {
+  background: #0d1018;
+}
+
+.obs-p3d-showcase[data-desk='wood'] .obs-p3d-viewport {
+  background: #2a211b;
+}
+
+.obs-p3d-layer {
+  position: absolute;
+  inset: 0;
+}
+
+.obs-p3d-layer canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.obs-p3d-layer--over {
+  pointer-events: none;
+}
+
+.obs-p3d-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 500 12.5px/1.4 var(--ui-font-terminal, var(--font-mono));
+  color: rgba(244, 246, 250, 0.8);
+  pointer-events: none;
+}
+
+.obs-p3d-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  background: rgb(14 16 22 / 0.78);
+  color: #f4f6fa;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background-color 140ms ease, transform 120ms ease;
+}
+
+.obs-p3d-arrow:hover {
+  background: rgb(14 16 22 / 0.94);
+  transform: translateY(-50%) scale(1.04);
+}
+
+.obs-p3d-arrow--prev {
+  left: 12px;
+}
+
+.obs-p3d-arrow--next {
+  right: 12px;
+}
+
+.obs-p3d-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  padding: 9px 14px;
+  border-top: 1px solid var(--obs-border);
+  background: var(--obs-surface-1);
+}
+
+.obs-p3d-hint {
+  font: 400 11.5px/1.2 var(--font-sans);
+  color: var(--ui-color-muted);
+}
+
+.obs-p3d-pager {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.obs-p3d-page-btn {
+  appearance: none;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ui-color-muted);
+  font: 500 11.5px/1 var(--ui-font-terminal, var(--font-mono));
+  cursor: pointer;
+}
+
+.obs-p3d-page-btn:hover {
+  color: var(--theme-fg);
+  background: var(--obs-surface-hover);
+}
+
+.obs-p3d-page-btn[aria-current='page'] {
+  background: var(--theme-fg);
+  color: var(--theme-bg);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .obs-p3d-viewport {
+    height: 310px;
+  }
+}
+
 /* ── Suspended Account Public Banner (Bilibili-style SOP) ── */
 .obs-suspended-banner {
   display: flex;

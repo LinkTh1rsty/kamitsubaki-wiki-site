@@ -1,0 +1,372 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Icon from '../../../components/Icon.astro';
+import { resolveLocaleCopy, supportedLocales } from '../../../lib/i18n.mjs';
+import {
+  observerPassport3dCopy,
+  passport3dFeatureSummary,
+  passport3dFeatureTitle,
+} from '../../../lib/observerPassport3dCopy.mjs';
+import '../../../styles/observerPassport3d.css';
+
+export function getStaticPaths() {
+  return supportedLocales.map((locale) => ({ params: { locale } }));
+}
+
+const { locale = 'zh' } = Astro.params;
+const copy = observerPassport3dCopy(locale);
+const pageTitle = resolveLocaleCopy(passport3dFeatureTitle, locale);
+const pageDesc = resolveLocaleCopy(passport3dFeatureSummary, locale);
+const deskModes = [
+  { key: 'mat', label: copy.deskShort?.mat || copy.deskMat, title: copy.deskMat },
+  { key: 'obsidian', label: copy.deskShort?.obsidian || copy.deskObsidian, title: copy.deskObsidian },
+  { key: 'wood', label: copy.deskShort?.wood || copy.deskWood, title: copy.deskWood },
+];
+const pageNavItems: string[] = Array.isArray(copy.pageNav)
+  ? copy.pageNav
+  : ['Cover', '01', '02', '03', '04', 'Back'];
+---
+
+<BaseLayout
+  lang={locale}
+  title={`${pageTitle} · KAMITSUBAKI Wiki`}
+  alternates={supportedLocales.map((code) => ({ locale: code, href: `/${code}/passport/` }))}
+  metadata={{
+    title: pageTitle,
+    description: pageDesc,
+    canonicalPath: `/${locale}/passport/`,
+  }}
+>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@800;900&family=Fraunces:opsz,wght@9..144,400..700&family=Permanent+Marker&family=Space+Mono:wght@400;700&display=swap"
+  />
+
+  <main
+    class="p3d-root"
+    data-passport3d-root
+    data-passport-identifier=""
+    data-locale={locale}
+    data-catalog={`/${locale}/labs/passport-catalog.json`}
+    data-copy={JSON.stringify(copy)}
+    data-desk="mat"
+  >
+    <script type="application/json" data-ssr-passport-profile></script>
+    <div class="p3d-backdrop-under" data-p3d-backdrop-under></div>
+    <div class="p3d-scene" data-p3d-scene></div>
+    <div class="p3d-backdrop-over" data-p3d-backdrop-over></div>
+
+    <div class="p3d-loading" data-p3d-loading role="status" aria-live="polite">
+      <div class="p3d-loading-mark" aria-hidden="true">
+        <img class="p3d-brand-seal" src="/brand/main-logo-dark.svg" alt="" width="34" height="34" decoding="sync" />
+      </div>
+      <p class="p3d-loading-title">{copy.loading}</p>
+      <p class="p3d-loading-sub ui-terminal">{copy.loadingSub}</p>
+    </div>
+
+    <div class="p3d-chrome">
+      <header class="p3d-studio-bar">
+        <div class="p3d-bar-group p3d-bar-left">
+          <a
+            class="p3d-bar-btn p3d-bar-btn--quiet"
+            href={`/${locale}/explore/#interactive`}
+            aria-label={copy.backLabel}
+            title={copy.backLabel}
+          >
+            <Icon name="arrow-left" size={15} />
+            <span class="p3d-bar-back-text">{copy.backLabel}</span>
+          </a>
+
+          <span class="p3d-bar-sep" aria-hidden="true"></span>
+
+          <div class="p3d-bar-identity">
+            <img
+              class="p3d-brand-seal p3d-bar-logo"
+              src="/brand/main-logo-dark.svg"
+              alt=""
+              width="18"
+              height="18"
+              decoding="sync"
+            />
+            <span class="p3d-bar-title">{pageTitle}</span>
+            <span class="p3d-status-chip ui-terminal" data-p3d-status-chip>
+              <span class="p3d-status-dot" aria-hidden="true"></span>
+              <span data-p3d-source-badge>{copy.demoBadge}</span>
+            </span>
+          </div>
+        </div>
+
+        <div class="p3d-bar-group p3d-bar-right">
+          <a
+            class="p3d-bar-btn p3d-bar-btn--quiet p3d-hide-md"
+            href={`/${locale}/labs/passport/`}
+          >
+            <span>{copy.oldCardCta}</span>
+          </a>
+
+          <button
+            type="button"
+            class="p3d-bar-btn p3d-hide-sm"
+            data-p3d-signin
+            hidden
+          >
+            <Icon name="user-round" size={14} />
+            <span>{copy.signInCta}</span>
+          </button>
+
+          <div
+            class="p3d-desk-seg"
+            role="group"
+            aria-label={copy.switchDesk}
+          >
+            {deskModes.map((item) => (
+              <button
+                type="button"
+                class="p3d-desk-seg-btn"
+                data-p3d-desk-btn={item.key}
+                aria-pressed={item.key === 'mat' ? 'true' : 'false'}
+                title={item.title}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            class="p3d-bar-btn"
+            data-p3d-share-open
+            title={copy.shareBtn}
+          >
+            <Icon name="share" size={14} />
+            <span class="p3d-hide-sm">{copy.shareBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            class="p3d-bar-btn"
+            data-p3d-export-open
+            title={copy.exportBtn}
+          >
+            <Icon name="download" size={14} />
+            <span class="p3d-hide-sm">{copy.exportBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            class="p3d-bar-btn p3d-bar-btn--primary"
+            data-p3d-customize-toggle
+            aria-expanded="false"
+            aria-controls="p3d-studio-drawer"
+          >
+            <Icon name="sliders-horizontal" size={14} />
+            <span data-p3d-customize-label>{copy.customizeBtn}</span>
+          </button>
+
+          <button
+            type="button"
+            class="p3d-bar-btn p3d-bar-btn--primary"
+            data-p3d-make-mine
+            hidden
+          >
+            <Icon name="sparkles" size={14} />
+            <span>{copy.makeMineBtn}</span>
+          </button>
+        </div>
+      </header>
+
+      <button
+        type="button"
+        class="p3d-side-arrow p3d-side-arrow--prev"
+        data-p3d-prev
+        aria-label={copy.prevPage}
+        title={copy.prevPage}
+        hidden
+      >
+        <Icon name="chevron-left" size={18} />
+      </button>
+
+      <button
+        type="button"
+        class="p3d-side-arrow p3d-side-arrow--next"
+        data-p3d-next
+        aria-label={copy.nextPage}
+        title={copy.nextPage}
+      >
+        <Icon name="chevron-right" size={18} />
+      </button>
+
+      <div class="p3d-bottom-dock">
+        <div class="p3d-fallback-notice" data-p3d-fallback-notice hidden>{copy.fallbackBanner}</div>
+        <div class="p3d-hover-tip ui-terminal" data-p3d-hover-tip hidden></div>
+        <nav class="p3d-pager" aria-label={pageTitle}>
+          {pageNavItems.map((label, idx) => (
+            <button
+              type="button"
+              class="p3d-pager-btn ui-terminal"
+              data-p3d-page-jump={idx}
+              aria-current={idx === 0 ? 'page' : 'false'}
+            >
+              {label}
+            </button>
+          ))}
+        </nav>
+      </div>
+
+      <aside
+        id="p3d-studio-drawer"
+        class="p3d-drawer"
+        data-p3d-drawer
+        aria-label={copy.studioTitle}
+        aria-hidden="true"
+        hidden
+      ></aside>
+    </div>
+
+    <!-- Export Modal -->
+    <div
+      class="p3d-modal-backdrop"
+      data-p3d-export-modal
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="p3d-export-title"
+      hidden
+    >
+      <div class="p3d-modal">
+        <div class="p3d-modal-head">
+          <h2 id="p3d-export-title">{copy.exportTitle}</h2>
+          <button
+            type="button"
+            class="p3d-modal-close"
+            data-p3d-export-close
+            aria-label={copy.close}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <p class="p3d-modal-desc">{copy.exportDesc}</p>
+
+        <div class="p3d-export-options">
+          <button type="button" class="p3d-export-option" data-p3d-export-current>
+            <Icon name="download" size={17} />
+            <span class="p3d-export-option-text">
+              <strong>{copy.exportCurrent}</strong>
+              <span>{copy.exportCurrentSub}</span>
+            </span>
+          </button>
+
+          <button type="button" class="p3d-export-option" data-p3d-export-all>
+            <Icon name="sparkles" size={17} />
+            <span class="p3d-export-option-text">
+              <strong>{copy.exportAll}</strong>
+              <span data-p3d-export-all-sub>{copy.exportAllSub}</span>
+            </span>
+          </button>
+        </div>
+
+        <div class="p3d-export-progress" data-p3d-export-progress hidden>
+          <div class="p3d-export-bar" data-p3d-export-bar></div>
+        </div>
+        <p class="p3d-export-status ui-terminal" data-p3d-export-status role="status"></p>
+      </div>
+    </div>
+
+    <!-- Share Link Modal -->
+    <div
+      class="p3d-modal-backdrop"
+      data-p3d-share-modal
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="p3d-share-title"
+      hidden
+    >
+      <div class="p3d-modal">
+        <div class="p3d-modal-head">
+          <h2 id="p3d-share-title">{copy.shareTitle}</h2>
+          <button
+            type="button"
+            class="p3d-modal-close"
+            data-p3d-share-close
+            aria-label={copy.close}
+          >
+            <Icon name="x" size={15} />
+          </button>
+        </div>
+        <p class="p3d-modal-desc">{copy.shareDesc}</p>
+
+        <div class="p3d-share-section" data-p3d-share-profile-section hidden>
+          <div class="p3d-share-section-head">
+            <strong>{copy.shareProfileHeading}</strong>
+            <span class="p3d-share-badge ui-terminal">{copy.shareProfileBadge}</span>
+          </div>
+          <div class="p3d-share-link-row">
+            <input
+              type="text"
+              class="p3d-input p3d-input--mono"
+              readonly
+              data-p3d-share-profile-input
+              aria-label={copy.shareProfileHeading}
+            />
+            <button type="button" class="p3d-bar-btn p3d-bar-btn--primary" data-p3d-share-profile-copy>
+              <Icon name="copy" size={14} />
+              <span>{copy.shareProfileCopyBtn}</span>
+            </button>
+            <a
+              class="p3d-bar-btn"
+              data-p3d-share-profile-preview
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={copy.shareOpenPreview}
+              aria-label={copy.shareOpenPreview}
+            >
+              <Icon name="arrow-up-right" size={14} />
+            </a>
+          </div>
+          <p class="p3d-share-note">{copy.shareProfileHint}</p>
+        </div>
+
+        <div class="p3d-share-section">
+          <div class="p3d-share-section-head">
+            <strong>{copy.shareSnapshotHeading}</strong>
+            <span class="p3d-share-badge ui-terminal">{copy.shareSnapshotBadge}</span>
+          </div>
+          <div class="p3d-share-link-row">
+            <input
+              type="text"
+              class="p3d-input p3d-input--mono"
+              readonly
+              data-p3d-share-snapshot-input
+              aria-label={copy.shareSnapshotHeading}
+            />
+            <button type="button" class="p3d-bar-btn p3d-bar-btn--primary" data-p3d-share-snapshot-copy>
+              <Icon name="copy" size={14} />
+              <span>{copy.shareCopyBtn}</span>
+            </button>
+            <a
+              class="p3d-bar-btn"
+              data-p3d-share-preview-link
+              href="#"
+              target="_blank"
+              rel="noopener noreferrer"
+              title={copy.shareOpenPreview}
+              aria-label={copy.shareOpenPreview}
+            >
+              <Icon name="arrow-up-right" size={14} />
+            </a>
+          </div>
+          <p class="p3d-share-note">{copy.shareSnapshotHint}</p>
+          <p class="p3d-share-note" data-p3d-share-avatar-note hidden>{copy.shareSnapshotAvatarNote}</p>
+        </div>
+
+        <p class="p3d-export-status ui-terminal" data-p3d-share-status role="status"></p>
+      </div>
+    </div>
+  </main>
+</BaseLayout>
+
+<script>
+  import '../../../scripts/passport3d/index.js';
+</script>

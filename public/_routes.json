@@ -11,13 +11,20 @@
     "/*/community/activities/*",
     "/*/community/series/*",
     "/u/*",
-    "/*/u/*"
+    "/*/u/*",
+    "/passport/*",
+    "/*/passport/*"
   ],
   "exclude": [
     "/zh/u/",
     "/zh-tw/u/",
     "/zh-hk/u/",
     "/ja/u/",
-    "/en/u/"
+    "/en/u/",
+    "/zh/passport/",
+    "/zh-tw/passport/",
+    "/zh-hk/passport/",
+    "/ja/passport/",
+    "/en/passport/"
   ]
 }

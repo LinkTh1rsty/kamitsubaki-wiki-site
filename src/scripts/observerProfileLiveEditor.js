@@ -1541,6 +1541,62 @@ export async function startLiveProfileStudio({
         jumpObs.type = 'button';
         jumpObs.addEventListener('click', () => openInspector({ kind: 'observer' }));
         inspBody.append(opts, jumpObs);
+      } else if (mod.moduleType === 'passport3d') {
+        const pageField = el('div', 'obs-insp-field');
+        pageField.append(el('label', '', '访客打开主页时的默认展示页'));
+        const pageSeg = el('div', 'obs-insp-chips');
+        const pageOpts = [
+          [0, '精装封面'],
+          [1, '01 身份印章'],
+          [2, '02 主推海报'],
+          [3, '03 本命曲黑胶'],
+          [4, '04 音源唱片墙'],
+          [5, '05 演出票根'],
+          [6, '06 赛博集章'],
+          [7, '07 手记封缄'],
+          [8, '封底彩蛋'],
+        ];
+        const curPage = Number.isInteger(Number(mod.config.initialPage)) ? Number(mod.config.initialPage) : 0;
+        for (const [val, txt] of pageOpts) {
+          const b = el('button', 'obs-insp-pick', txt);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(curPage === val));
+          b.addEventListener('click', () => {
+            mod.config.initialPage = val;
+            markDirty();
+            renderInspectorContent();
+          });
+          pageSeg.append(b);
+        }
+        pageField.append(pageSeg);
+
+        const deskField = el('div', 'obs-insp-field');
+        deskField.append(el('label', '', '展柜桌台材质'));
+        const deskSeg = el('div', 'obs-insp-chips');
+        const curDesk = mod.config.deskTheme || 'auto';
+        for (const [val, txt] of [
+          ['auto', '跟随护照设置'],
+          ['mat', '绿切割垫'],
+          ['obsidian', '黑曜石台'],
+          ['wood', '暖木档案桌'],
+        ]) {
+          const b = el('button', 'obs-insp-pick', txt);
+          b.type = 'button';
+          b.setAttribute('aria-pressed', String(curDesk === val));
+          b.addEventListener('click', () => {
+            mod.config.deskTheme = val;
+            markDirty();
+            renderInspectorContent();
+          });
+          deskSeg.append(b);
+        }
+        deskField.append(deskSeg);
+
+        const studioLink = el('a', 'obs-studio-pill obs-studio-pill--primary', '前往 3D 观测者护照工坊深度装饰 →');
+        studioLink.href = `/${locale}/passport/?edit=1`;
+        studioLink.target = '_blank';
+        studioLink.rel = 'noopener noreferrer';
+        inspBody.append(pageField, deskField, studioLink);
       } else if (mod.moduleType === 'lists') {
         mod.config.listIds = Array.isArray(mod.config.listIds) ? mod.config.listIds : [];
         const f = el('div', 'obs-insp-field');
@@ -1588,6 +1644,7 @@ export async function startLiveProfileStudio({
       gallery: { layout: 'hero-grid', items: [] },
       entities: { items: [] },
       passport: { showOshi: true, showSongs: true, showLives: true, showOriginStory: true },
+      passport3d: { initialPage: 0, deskTheme: 'auto' },
       lists: { listIds: [] },
       contributions: { items: [] },
       manifesto: { body: '欢迎来到我的神椿观测站主页！' },

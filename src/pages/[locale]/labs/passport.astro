@@ -11,6 +11,7 @@ import {
   PASSPORT_SONG_LIMIT, PASSPORT_ZOOM_RANGE, emptySideBackground,
 } from '../../../lib/observerPassport.mjs';
 import { observerPassportCopy, passportFeatureSummary, passportFeatureTitle } from '../../../lib/observerPassportCopy.mjs';
+import { passport3dFeatureTitle } from '../../../lib/observerPassport3dCopy.mjs';
 import '../../../styles/observerPassport.css';
 
 export function getStaticPaths() {
@@ -29,6 +30,13 @@ const initialBackground = emptySideBackground();
 <WorkspaceLayout locale={locale} width="wide" path="/labs/passport/"
   title={resolveLocaleCopy(passportFeatureTitle, locale)} intro={resolveLocaleCopy(passportFeatureSummary, locale)}
   eyebrow="EXPLORE / OBSERVER CARD" backHref={`/${locale}/explore/#interactive`} backLabel={locale === 'en' ? 'Explore' : '探索'}>
+  <Fragment slot="actions">
+    <WorkspaceButton tone="primary" href={`/${locale}/passport/`}>
+      <Icon name="sparkles" size={15} />
+      {resolveLocaleCopy(passport3dFeatureTitle, locale)}
+      <Icon name="arrow-right" size={14} />
+    </WorkspaceButton>
+  </Fragment>
   <noscript><p>{c.noscript}</p></noscript>
   <div class="passport" data-passport data-copy={JSON.stringify(c)} data-locale={locale}
     data-catalog={`/${locale}/labs/passport-catalog.json`} data-gallery-api={import.meta.env.PUBLIC_GALLERY_API_URL || PASSPORT_GALLERY_API}>

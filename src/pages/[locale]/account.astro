@@ -20,6 +20,7 @@ import LibraryPanel from '../../components/labs/LibraryPanel.astro';
 import {getLocalizedSite} from '../../lib/homeData.mjs';
 import {buildLocaleLinks,resolveLocaleCopy,supportedLocales} from '../../lib/i18n.mjs';
 import {passportFeatureTitle} from '../../lib/observerPassportCopy.mjs';
+import {passport3dFeatureTitle} from '../../lib/observerPassport3dCopy.mjs';
 import {editorEnabled} from '../../lib/editorConfig.mjs';
 import {accountCopy} from '../../lib/accountCopy.mjs';
 import {labsCopy} from '../../lib/labsCopy.mjs';
@@ -120,6 +121,7 @@ const cloudmailUi = locale === 'ja'
   <SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,'/account/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
   <WorkspaceShell width="wide" class="account-shell" data-account-page data-summary-error={ui.summaryError}>
     <WorkspaceHeader title={c.title} intro={ui.intro} eyebrow="MY OBSERVATORY" backHref={`/${locale}/`} backLabel={pageLabels(locale).home}>
+      <WorkspaceButton tone="primary" href={`/${locale}/passport/`}><Icon name="sparkles" size={15} /> {resolveLocaleCopy(passport3dFeatureTitle,locale)} <Icon name="arrow-right" size={15} /></WorkspaceButton>
       <WorkspaceButton tone="quiet" href={`/${locale}/labs/passport/`}>{resolveLocaleCopy(passportFeatureTitle,locale)} <Icon name="arrow-right" size={15} /></WorkspaceButton>
       <Fragment slot="status"><p data-account-action-status role="status"></p><WorkspaceButton type="submit" class="account-button" data-account-reload hidden>{c.reloadAccount}</WorkspaceButton></Fragment>
     </WorkspaceHeader>

@@ -43,6 +43,12 @@ export const SHOWCASE_TYPE_META = [
     en: { label: 'Oshi & Listening Card', desc: 'Highlight your oshi palette, signature tracks, live history, and origin story.' },
   },
   {
+    type: 'passport3d',
+    zh: { label: '3D 观测者护照展柜', desc: '将你设计的 3D 物理翻页观测者护照直接摆上个人公开主页，同好可实时翻阅封面贴纸、印章与内页。' },
+    ja: { label: '3D 観測者パスポート展示', desc: 'デザインした立体装丁の観測者パスポートをプロフィールへ展示。訪問者がそのままページをめくって閲覧できます。' },
+    en: { label: '3D Observer Passport Showcase', desc: 'Embed your interactive 3D hardcover Observer Passport directly on your profile for visitors to flip through.' },
+  },
+  {
     type: 'lists',
     zh: { label: '公开书库 / 推荐歌单', desc: '把私密书库中设为公开的 1–3 张歌单或阅读清单挂上主页，供同好一键转存。' },
     ja: { label: '公開マイリスト・プレイリスト', desc: '公開設定にしたライブラリリストを最大3件まで展示。' },

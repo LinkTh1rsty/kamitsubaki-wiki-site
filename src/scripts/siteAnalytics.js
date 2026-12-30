@@ -227,6 +227,10 @@ function detectPageEntity(path) {
   if (articleMatch) return { contentType: 'article', entityId: articleMatch[1] };
   const profileMatch = path.match(/^\/(?:zh|zh-tw|zh-hk|ja|en)\/u\/([^/]+)\/?$/i);
   if (profileMatch) return { contentType: 'profile', entityId: profileMatch[1] };
+  const passportUserMatch = path.match(/^\/(?:zh|zh-tw|zh-hk|ja|en)\/passport\/([^/]+)\/?$/i);
+  if (passportUserMatch) {
+    return { contentType: 'passport', entityId: `passport:${passportUserMatch[1]}` };
+  }
   if (/^\/(?:zh|zh-tw|zh-hk|ja|en)\/(?:passport|labs\/passport)(?:\/|$)/i.test(path)) {
     return { contentType: 'passport', entityId: 'observer-passport' };
   }
@@ -973,13 +977,15 @@ function installGlobalTelemetryListeners() {
 
       // 3D Passport export / download buttons
       if (/\/(?:passport|labs\/passport)(?:\/|$)/i.test(path)) {
-        const exportBtn = target.closest('[data-passport-export], [data-export-zip], [data-export-png]');
+        const exportBtn = target.closest(
+          '[data-passport-export], [data-export-zip], [data-export-png], [data-p3d-export-current], [data-p3d-export-all]',
+        );
         if (exportBtn) {
           sendEvent({
             type: 'event',
             path,
             eventName: 'passport_3d_export',
-            eventKey: 'observer-passport',
+            eventKey: exportBtn.hasAttribute('data-p3d-export-all') ? 'passport-zip' : 'passport-png',
             eventLabel: (exportBtn.textContent || '导出 3D 护照').trim().slice(0, 64),
           });
         }
@@ -1054,6 +1060,20 @@ export function initSiteAnalytics() {
   if (isPreviewRuntime()) return;
   if (window.__KAMITSUBAKI_ANALYTICS_INIT__) return;
   window.__KAMITSUBAKI_ANALYTICS_INIT__ = true;
+
+  window.__KAMITSUBAKI_TRACK_EVENT__ = (eventName, detail = {}) => {
+    const cleanName = String(eventName || '').trim().slice(0, 64);
+    const path = lastTrackedPath || normalizeClientPath(window.location.pathname);
+    if (!cleanName || !path) return;
+    sendEvent({
+      type: 'event',
+      path,
+      eventName: cleanName,
+      eventKey: String(detail?.eventKey || detail?.key || 'observer-passport').slice(0, 120),
+      eventLabel: String(detail?.eventLabel || detail?.label || cleanName).slice(0, 80),
+      ...(detail?.eventProps && typeof detail.eventProps === 'object' ? { eventProps: detail.eventProps } : {}),
+    });
+  };
 
   installWebVitalsObservers();
   installGlobalTelemetryListeners();

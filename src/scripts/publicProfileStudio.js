@@ -167,11 +167,20 @@ export function initPublicProfileStudio() {
     const summaryWrap = $('[data-pps-showcase-summary]');
     const chipsWrap = $('[data-pps-showcase-chips]');
     const activeShowcases = (data.showcases || []).filter((m) => m.enabled !== false);
+    const p3dStickers = Array.isArray(data.observerProfile?.passportSync?.design3d?.placedStickers)
+      ? data.observerProfile.passportSync.design3d.placedStickers.length
+      : 0;
     if (summaryWrap && chipsWrap) {
       chipsWrap.replaceChildren();
       for (const mod of activeShowcases) {
         const meta = showcaseMetaMap.get(mod.moduleType);
-        chipsWrap.append(el('span', 'pps-chip', mod.title || meta?.label || mod.moduleType));
+        const baseLabel = mod.title || meta?.label || mod.moduleType;
+        const label =
+          mod.moduleType === 'passport3d' && p3dStickers > 0
+            ? `${baseLabel} · ${p3dStickers}${locale === 'en' ? ' stickers' : locale === 'ja' ? '枚' : '贴'}`
+            : baseLabel;
+        const chip = el('span', mod.moduleType === 'passport3d' ? 'pps-chip pps-chip--highlight' : 'pps-chip', label);
+        chipsWrap.append(chip);
       }
       summaryWrap.hidden = activeShowcases.length === 0;
     }
@@ -205,6 +214,24 @@ export function initPublicProfileStudio() {
     try {
       await navigator.clipboard.writeText(url);
       setStatus(`${baseCopy.linkCopied}: ${url}`);
+    } catch {}
+  });
+
+  $('[data-pps-copy-passport-url]')?.addEventListener('click', async () => {
+    if (!studioData) return;
+    const canonical = studioData.canonicalIdentifier || studioData.observerUid;
+    const url = canonical
+      ? `${window.location.origin}/${locale}/passport/${encodeURIComponent(canonical)}/`
+      : `${window.location.origin}/${locale}/passport/`;
+    try {
+      await navigator.clipboard.writeText(url);
+      const copiedLabel =
+        locale === 'en'
+          ? 'Passport link copied'
+          : locale === 'ja'
+            ? 'パスポートURLをコピーしました'
+            : '已复制护照短链';
+      setStatus(`${copiedLabel}: ${url}`);
     } catch {}
   });
 

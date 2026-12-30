@@ -21,8 +21,10 @@ const studioCopy = resolveLocaleCopy(
       title: '公开主页与所见即所得装修',
       intro: '不用填冗长表单——点击下方按钮直接进入你的公开主页，所见即所得地更换横幅、调整主题色、挑选 3D 唱片架专辑与拼贴画廊，支持桌面与手机双端实时预览。',
       enterLiveStudio: '进入所见即所得主页装修',
+      openPassportStudio: '3D 护照工坊',
       viewPublicPage: '打开公开主页',
       copyPublicUrl: '复制主页链接',
+      copyPassportUrl: '复制护照短链',
       runOnboarding: '3 步快速引导',
       completenessLabel: '档案完善度',
       publicOn: '已对外公开',
@@ -41,8 +43,10 @@ const studioCopy = resolveLocaleCopy(
       title: '公開プロフィール＆ライブ装飾',
       intro: '長いフォーム入力は不要です。公開プロフィール上で直接バナー、テーマカラー、3Dディスク棚、ギャラリーをリアルタイム編集できます。',
       enterLiveStudio: '公開ページ上で直接編集する',
+      openPassportStudio: '3D パスポート工房',
       viewPublicPage: '公開ページを見る',
       copyPublicUrl: 'URLをコピー',
+      copyPassportUrl: 'パスポートURLをコピー',
       runOnboarding: '3ステップ案内を開く',
       completenessLabel: 'プロフィール完成度',
       publicOn: '公開中',
@@ -61,8 +65,10 @@ const studioCopy = resolveLocaleCopy(
       title: 'Public Profile & Live Visual Studio',
       intro: 'Edit directly on your live public profile—no long forms. Swap banners, tune theme colors, curate your 3D disc shelf and seamless gallery with instant desktop & mobile preview.',
       enterLiveStudio: 'Customize directly on live page',
+      openPassportStudio: '3D Passport Studio',
       viewPublicPage: 'View public profile',
       copyPublicUrl: 'Copy profile link',
+      copyPassportUrl: 'Copy passport link',
       runOnboarding: '3-step setup wizard',
       completenessLabel: 'Profile completeness',
       publicOn: 'Public',
@@ -133,6 +139,10 @@ const configBundle = {
             <span>{studioCopy.enterLiveStudio}</span>
             <Icon name="arrow-up-right" size={14} />
           </a>
+          <a class="pps-btn" data-pps-open-passport href={`/${locale}/passport/?edit=1`}>
+            <Icon name="sparkles" size={13} />
+            <span>{studioCopy.openPassportStudio}</span>
+          </a>
           <a class="pps-btn" data-pps-open-public href={`/${locale}/u/`} target="_blank" rel="noopener">
             <span>{studioCopy.viewPublicPage}</span>
             <Icon name="arrow-up-right" size={13} />
@@ -140,6 +150,10 @@ const configBundle = {
           <button type="button" class="pps-btn" data-pps-copy-url>
             <Icon name="link" size={13} />
             <span>{studioCopy.copyPublicUrl}</span>
+          </button>
+          <button type="button" class="pps-btn" data-pps-copy-passport-url>
+            <Icon name="share" size={13} />
+            <span>{studioCopy.copyPassportUrl}</span>
           </button>
           <button type="button" class="pps-btn" data-pps-open-onboarding>
             <Icon name="sparkles" size={13} />

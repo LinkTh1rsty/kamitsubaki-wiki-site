@@ -40,6 +40,19 @@ async function getAlbumStage3D() {
   return albumStage3DPromise;
 }
 
+let passport3dShowcasePromise = null;
+let passport3dShowcaseModule = null;
+async function getPassport3DShowcase() {
+  if (passport3dShowcaseModule) return passport3dShowcaseModule;
+  if (!passport3dShowcasePromise) {
+    passport3dShowcasePromise = import('./passport3d/embedShowcase.js').then((mod) => {
+      passport3dShowcaseModule = mod;
+      return mod;
+    });
+  }
+  return passport3dShowcasePromise;
+}
+
 /**
  * Partition 1..6 images into 1..2 seamless justified rows minimizing aspect distortion
  * against a target gallery row sum-ratio (~2.7–3.2 on desktop).
@@ -751,6 +764,7 @@ export function initObserverPublicProfile(root) {
   let lastServerPayload = null;
   let autoEditTriggered = false;
   let cached3DShelf = { sig: '', node: null };
+  let cachedPassport3D = { sig: '', node: null };
 
   const enterLiveStudio = async () => {
     if (liveStudioHandle || !lastServerPayload?.isOwner) return;
@@ -1092,6 +1106,49 @@ export function initObserverPublicProfile(root) {
 
       if (!hasAny) return isEditing ? emptyEditablePlaceholder('此观测名片尚未配置主推或曲目') : null;
       section.append(body);
+      return section;
+    }
+
+    if (mod.moduleType === 'passport3d') {
+      const initialPage = Number.isInteger(Number(cfg.initialPage)) ? Math.max(0, Math.min(8, Number(cfg.initialPage))) : 0;
+      const deskTheme = cfg.deskTheme || 'auto';
+      const design3dSig = JSON.stringify(profile.observerProfile?.passportSync?.design3d || {});
+      const sig = `${profile.observerUid || ''}|${initialPage}|${deskTheme}|${locale}|${design3dSig}`;
+      if (cachedPassport3D.sig === sig && cachedPassport3D.node) {
+        section.append(cachedPassport3D.node);
+        return section;
+      }
+      if (cachedPassport3D.node?.firstElementChild?.__obsP3dDisconnect) {
+        try {
+          cachedPassport3D.node.firstElementChild.__obsP3dDisconnect();
+        } catch {}
+      }
+      const host = el('div', 'obs-p3d-mount');
+      cachedPassport3D = { sig, node: host };
+      section.append(host);
+
+      const mountCard = (mod3d) => {
+        if (cachedPassport3D.sig !== sig) return;
+        const widget = mod3d?.mountEmbeddedPassportShowcase?.({
+          profile,
+          locale,
+          initialPage,
+          deskTheme,
+          isOwner: Boolean(lastServerPayload?.isOwner),
+        });
+        if (widget) host.replaceChildren(widget);
+      };
+
+      if (passport3dShowcaseModule) {
+        mountCard(passport3dShowcaseModule);
+      } else {
+        const skel = el('div', 'obs-p3d-showcase obs-p3d-showcase--skeleton');
+        skel.innerHTML = `<div class="obs-p3d-head"><span class="obs-p3d-kicker">3D OBSERVER PASSPORT</span></div><div class="obs-p3d-viewport"></div>`;
+        host.append(skel);
+        getPassport3DShowcase()
+          .then((m) => mountCard(m))
+          .catch(() => {});
+      }
       return section;
     }
 

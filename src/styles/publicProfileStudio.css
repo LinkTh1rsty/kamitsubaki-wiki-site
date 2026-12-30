@@ -399,6 +399,12 @@
   background: var(--obs-surface-2);
   font: 12px/1.4 var(--font-sans);
 }
+.pps-chip--highlight {
+  border-color: color-mix(in srgb, var(--pps-accent) 62%, var(--obs-border-strong));
+  background: color-mix(in srgb, var(--pps-accent) 14%, var(--obs-surface-2));
+  color: var(--theme-fg);
+  font-weight: 500;
+}
 .pps-chip > button:not(.obs-ob-chip-promote) {
   display: inline-grid;
   place-items: center;
