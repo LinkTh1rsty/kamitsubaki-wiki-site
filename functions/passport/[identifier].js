@@ -1,22 +1,27 @@
 // Root shortlink redirect: /passport/{identifier} -> /{preferredLocale}/passport/{identifier}/
-export function onRequestGet(context) {
-  const { params, request } = context;
+import { resolveRequestLocale } from '../../src/lib/localePreference.mjs';
+
+function redirectPassportShortlink({ params, request }) {
   const rawId = typeof params?.identifier === 'string' ? params.identifier.trim().replace(/^@+/, '') : '';
   const url = new URL(request.url);
-  if (!rawId) {
-    return Response.redirect(`${url.origin}/zh/passport/`, 302);
-  }
-  const accept = (request.headers.get('Accept-Language') || '').toLowerCase();
-  const locale = accept.startsWith('ja')
-    ? 'ja'
-    : accept.startsWith('en')
-      ? 'en'
-      : accept.includes('zh-tw') || accept.includes('zh-hant')
-        ? 'zh-tw'
-        : accept.includes('zh-hk')
-          ? 'zh-hk'
-          : 'zh';
-  const target = new URL(`/${locale}/passport/${encodeURIComponent(rawId)}/`, url.origin);
-  url.searchParams.forEach((v, k) => target.searchParams.set(k, v));
-  return Response.redirect(target.href, 302);
+  const locale = resolveRequestLocale(request);
+  const pathname = rawId ? `/${locale}/passport/${encodeURIComponent(rawId)}/` : `/${locale}/passport/`;
+  const target = new URL(pathname, url.origin);
+  target.search = url.search;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.toString(),
+      Vary: 'Accept-Language, Cookie',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+export function onRequestGet(context) {
+  return redirectPassportShortlink(context);
+}
+
+export function onRequestHead(context) {
+  return redirectPassportShortlink(context);
 }

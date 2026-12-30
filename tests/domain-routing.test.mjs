@@ -181,3 +181,91 @@ test('Pages Function functions/index.js handles / including query params with ed
   });
   assert.equal(botJp.headers.get('Location'), 'https://kamitsubaki.wiki/ja/');
 });
+
+test('shortlinks /passport/[identifier] and /u/[identifier] follow preferred language and cookie consistently', async () => {
+  const passportFn = await import('../functions/passport/[identifier].js');
+  const profileFn = await import('../functions/u/[identifier].js');
+
+  const makeReq = (url, { method = 'GET', acceptLanguage, cookie, country } = {}) => {
+    const headers = new Headers();
+    if (acceptLanguage !== undefined) headers.set('Accept-Language', acceptLanguage);
+    if (cookie !== undefined) headers.set('Cookie', cookie);
+    const req = new Request(url, { method, headers });
+    if (country !== undefined) Object.defineProperty(req, 'cf', { value: { country }, configurable: true });
+    return req;
+  };
+
+  // Mainland Simplified primary with Traditional secondary must route to /zh/, never /zh-tw/
+  const cnSimplifiedPrimary = passportFn.onRequestGet({
+    params: { identifier: '@linkth1rsty' },
+    request: makeReq('https://kamitsubaki.wiki/passport/@linkth1rsty?page=2', {
+      acceptLanguage: 'zh-CN,zh-Hans;q=0.9,zh-Hant;q=0.8,en;q=0.7',
+      country: 'CN',
+    }),
+  });
+  assert.equal(cnSimplifiedPrimary.status, 302);
+  assert.equal(cnSimplifiedPrimary.headers.get('Location'), 'https://kamitsubaki.wiki/zh/passport/linkth1rsty/?page=2');
+  assert.equal(cnSimplifiedPrimary.headers.get('Vary'), 'Accept-Language, Cookie');
+  assert.equal(cnSimplifiedPrimary.headers.get('Cache-Control'), 'private, no-store');
+
+  // Mainland user whose device primary language is Traditional Chinese must respect Traditional preference
+  const cnTraditionalPrimary = passportFn.onRequestGet({
+    params: { identifier: 'linkth1rsty' },
+    request: makeReq('https://kamitsubaki.wiki/passport/linkth1rsty', {
+      acceptLanguage: 'zh-Hant-CN,zh-Hans-CN;q=0.8',
+      country: 'CN',
+    }),
+  });
+  assert.equal(cnTraditionalPrimary.headers.get('Location'), 'https://kamitsubaki.wiki/zh-tw/passport/linkth1rsty/');
+
+  // Hong Kong Traditional primary with Taiwan secondary must route to /zh-hk/, not /zh-tw/
+  const hkPrimary = profileFn.onRequestGet({
+    params: { identifier: 'link_kaf' },
+    request: makeReq('https://kamitsubaki.wiki/u/link_kaf?tab=songs', {
+      acceptLanguage: 'zh-Hant-HK,zh-TW;q=0.9,zh;q=0.8',
+    }),
+  });
+  assert.equal(hkPrimary.status, 302);
+  assert.equal(hkPrimary.headers.get('Location'), 'https://kamitsubaki.wiki/zh-hk/u/link_kaf/?tab=songs');
+  assert.equal(hkPrimary.headers.get('Vary'), 'Accept-Language, Cookie');
+  assert.equal(hkPrimary.headers.get('Cache-Control'), 'private, no-store');
+
+  // Explicit q-weight takes precedence over order
+  const qWeighted = profileFn.onRequestGet({
+    params: { identifier: 'link_kaf' },
+    request: makeReq('https://kamitsubaki.wiki/u/link_kaf', {
+      acceptLanguage: 'zh-CN;q=0.8,zh-TW;q=0.9',
+    }),
+  });
+  assert.equal(qWeighted.headers.get('Location'), 'https://kamitsubaki.wiki/zh-tw/u/link_kaf/');
+
+  // Explicit kwiki_locale cookie overrides Accept-Language
+  const cookiePreferred = passportFn.onRequestHead({
+    params: { identifier: 'linkth1rsty' },
+    request: makeReq('https://kamitsubaki.wiki/passport/linkth1rsty', {
+      method: 'HEAD',
+      acceptLanguage: 'zh-TW,zh;q=0.9',
+      cookie: `${LOCALE_COOKIE_NAME}=zh`,
+    }),
+  });
+  assert.equal(cookiePreferred.status, 302);
+  assert.equal(cookiePreferred.headers.get('Location'), 'https://kamitsubaki.wiki/zh/passport/linkth1rsty/');
+
+  // Empty identifier still respects negotiated locale and HEAD method
+  const emptyId = profileFn.onRequestHead({
+    params: { identifier: '' },
+    request: makeReq('https://kamitsubaki.wiki/u/', {
+      method: 'HEAD',
+      acceptLanguage: 'ja-JP,ja;q=0.9',
+    }),
+  });
+  assert.equal(emptyId.status, 302);
+  assert.equal(emptyId.headers.get('Location'), 'https://kamitsubaki.wiki/ja/u/');
+
+  // Headless request without Accept-Language falls back by Cloudflare country
+  const countryFallback = passportFn.onRequestGet({
+    params: { identifier: '191018' },
+    request: makeReq('https://kamitsubaki.wiki/passport/191018', { country: 'CN' }),
+  });
+  assert.equal(countryFallback.headers.get('Location'), 'https://kamitsubaki.wiki/zh/passport/191018/');
+});

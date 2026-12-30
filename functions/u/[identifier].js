@@ -1,22 +1,27 @@
 // Root shortlink redirect: /u/{identifier} -> /{preferredLocale}/u/{identifier}/
-export function onRequestGet(context) {
-  const { params, request } = context;
+import { resolveRequestLocale } from '../../src/lib/localePreference.mjs';
+
+function redirectProfileShortlink({ params, request }) {
   const rawId = typeof params?.identifier === 'string' ? params.identifier.trim() : '';
   const url = new URL(request.url);
-  if (!rawId) {
-    return Response.redirect(`${url.origin}/zh/u/`, 302);
-  }
-  const accept = (request.headers.get('Accept-Language') || '').toLowerCase();
-  const locale = accept.startsWith('ja')
-    ? 'ja'
-    : accept.startsWith('en')
-      ? 'en'
-      : accept.includes('zh-tw') || accept.includes('zh-hant')
-        ? 'zh-tw'
-        : accept.includes('zh-hk')
-          ? 'zh-hk'
-          : 'zh';
-  const target = new URL(`/${locale}/u/${encodeURIComponent(rawId)}/`, url.origin);
-  url.searchParams.forEach((v, k) => target.searchParams.set(k, v));
-  return Response.redirect(target.href, 302);
+  const locale = resolveRequestLocale(request);
+  const pathname = rawId ? `/${locale}/u/${encodeURIComponent(rawId)}/` : `/${locale}/u/`;
+  const target = new URL(pathname, url.origin);
+  target.search = url.search;
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: target.toString(),
+      Vary: 'Accept-Language, Cookie',
+      'Cache-Control': 'private, no-store',
+    },
+  });
+}
+
+export function onRequestGet(context) {
+  return redirectProfileShortlink(context);
+}
+
+export function onRequestHead(context) {
+  return redirectProfileShortlink(context);
 }

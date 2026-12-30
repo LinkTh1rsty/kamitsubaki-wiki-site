@@ -1,8 +1,10 @@
+import { resolveRequestLocale } from '../src/lib/localePreference.mjs';
+
 /**
  * Local Vite dev middleware mirroring Cloudflare Pages Functions:
- * - `/u/{identifier}` -> 302 `/zh/u/{identifier}/`
+ * - `/u/{identifier}` -> 302 `/{preferredLocale}/u/{identifier}/`
  * - `/{locale}/u/{identifier}` -> transparently rewrites internal URL to `/{locale}/u/`
- * - `/passport/{identifier}` -> 302 `/zh/passport/{identifier}/`
+ * - `/passport/{identifier}` -> 302 `/{preferredLocale}/passport/{identifier}/`
  * - `/{locale}/passport/{identifier}` -> transparently rewrites internal URL to `/{locale}/passport/`
  *   so Astro dev serves the shell while the browser keeps the clean `/zh/passport/link_kaf/` URL.
  */
@@ -16,11 +18,16 @@ export default function localObserverProfile() {
         const url = new URL(request.url, 'http://localhost');
         const pathname = url.pathname;
 
-        // Root shortlink: /u/link_kaf -> /zh/u/link_kaf/
+        // Root shortlink: /u/link_kaf -> /{preferredLocale}/u/link_kaf/
         const rootMatch = pathname.match(/^\/u\/([^/?#]+)\/?$/i);
         if (rootMatch && rootMatch[1] && !rootMatch[1].includes('.')) {
-          const target = `/zh/u/${encodeURIComponent(decodeURIComponent(rootMatch[1]))}/${url.search}`;
-          response.writeHead(302, { Location: target });
+          const locale = resolveRequestLocale(request);
+          const target = `/${locale}/u/${encodeURIComponent(decodeURIComponent(rootMatch[1]))}/${url.search}`;
+          response.writeHead(302, {
+            Location: target,
+            Vary: 'Accept-Language, Cookie',
+            'Cache-Control': 'private, no-store',
+          });
           response.end();
           return;
         }
@@ -32,12 +39,17 @@ export default function localObserverProfile() {
           request.url = `/${locale}/u/${url.search}`;
         }
 
-        // Root passport shortlink: /passport/link_kaf -> /zh/passport/link_kaf/
+        // Root passport shortlink: /passport/link_kaf -> /{preferredLocale}/passport/link_kaf/
         const rootPassportMatch = pathname.match(/^\/passport\/([^/?#]+)\/?$/i);
         if (rootPassportMatch && rootPassportMatch[1] && !rootPassportMatch[1].includes('.')) {
+          const locale = resolveRequestLocale(request);
           const rawId = decodeURIComponent(rootPassportMatch[1]).replace(/^@+/, '');
-          const target = `/zh/passport/${encodeURIComponent(rawId)}/${url.search}`;
-          response.writeHead(302, { Location: target });
+          const target = `/${locale}/passport/${encodeURIComponent(rawId)}/${url.search}`;
+          response.writeHead(302, {
+            Location: target,
+            Vary: 'Accept-Language, Cookie',
+            'Cache-Control': 'private, no-store',
+          });
           response.end();
           return;
         }
