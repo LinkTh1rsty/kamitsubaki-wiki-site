@@ -1,6 +1,6 @@
 ---
 import { brandIcons } from '../lib/brandIcons.mjs';
-interface Props {provider:'github'|'google';}
+interface Props {provider:'github'|'google'|'discord'|'microsoft';}
 const {provider}=Astro.props;
 ---
 <svg class="account-provider-icon site-brand-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" data-brand={provider}><path fill="currentColor" d={brandIcons[provider].path}/></svg>

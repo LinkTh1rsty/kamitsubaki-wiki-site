@@ -2,7 +2,8 @@
 import {mkdir,writeFile,copyFile,readFile} from 'node:fs/promises';
 import {iconMarkup} from '../src/lib/icons.mjs';
 import {siGithub,siGoogle,siDiscord,siQq,siTelegram,siBilibili,siSinaweibo,siX,siYoutube} from 'simple-icons';
-const brands={github:siGithub,google:siGoogle,discord:siDiscord,qq:siQq,telegram:siTelegram,bilibili:siBilibili,weibo:siSinaweibo,x:siX,youtube:siYoutube};
+const microsoftIcon={path:'M0 0h11.377v11.372H0zm12.623 0H24v11.372H12.623zM0 12.623h11.377V24H0zm12.623 0H24V24H12.623',title:'Microsoft'};
+const brands={github:siGithub,google:siGoogle,discord:siDiscord,microsoft:microsoftIcon,qq:siQq,telegram:siTelegram,bilibili:siBilibili,weibo:siSinaweibo,x:siX,youtube:siYoutube};
 await writeFile(new URL('../src/lib/brandIcons.mjs',import.meta.url),'// Generated from Simple Icons (CC0). Run scripts/generate-ui-icon-assets.mjs.\nexport const brandIcons = '+JSON.stringify(Object.fromEntries(Object.entries(brands).map(([name,icon])=>[name,{path:icon.path,title:icon.title}])),'',2)+';\n');
 await mkdir(new URL('../public/icons/lucide/',import.meta.url),{recursive:true});
 for(const name of ['plus','minus','arrow-right','arrow-up-right','download','arrow-left','arrow-up','x'])await writeFile(new URL(`../public/icons/lucide/${name}.svg`,import.meta.url),iconMarkup(name));
