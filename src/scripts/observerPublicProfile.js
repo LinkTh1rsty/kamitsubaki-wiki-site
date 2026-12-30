@@ -1134,8 +1134,223 @@ export function initObserverPublicProfile(root) {
     return null;
   };
 
+  const suspendedBannerText = () => {
+    if (locale === 'en') {
+      return {
+        heading: 'This account has been suspended',
+        permanent: 'Permanent suspension',
+        until: (d) => `Expected lift: ${d}`,
+        reasonLabel: 'Reason:',
+        suspendedAt: (d) => `Suspended on ${d}`,
+        appealPrefix: 'If you believe this was a mistake, please contact ',
+        appealSuffix: ' to appeal.',
+        noticeTitle: 'Profile content unavailable',
+        noticeBody:
+          'While this account is suspended, personal bio, showcases, contributions, and interactive features are hidden.',
+        tag: 'SUSPENDED',
+      };
+    }
+    if (locale === 'ja') {
+      return {
+        heading: 'このアカウントは利用停止中です',
+        permanent: '無期限停止',
+        until: (d) => `解除予定：${d}`,
+        reasonLabel: '停止理由：',
+        suspendedAt: (d) => `停止日時：${d}`,
+        appealPrefix: '処分内容に異議がある場合は ',
+        appealSuffix: ' までご連絡ください。',
+        noticeTitle: 'プロフィール内容は非表示です',
+        noticeBody:
+          'アカウント利用停止期間中は、自己紹介・ショーケース・貢献履歴およびリアクション機能が非表示になります。',
+        tag: '利用停止中',
+      };
+    }
+    if (locale === 'zh-tw' || locale === 'zh-hk') {
+      return {
+        heading: '該帳號因違反社群規範已被封禁',
+        permanent: '永久封禁',
+        until: (d) => `預計解封：${d}`,
+        reasonLabel: '封禁原因：',
+        suspendedAt: (d) => `處置時間：${d}`,
+        appealPrefix: '如對本次處置有異議，請聯絡 ',
+        appealSuffix: ' 提出申訴。',
+        noticeTitle: '個人主頁內容已暫停展示',
+        noticeBody: '該帳號目前處於封禁狀態，個人簡介、展櫃模組、互動點讚與站內貢獻履歷已暫停公開展示。',
+        tag: '已封禁',
+      };
+    }
+    return {
+      heading: '该账号因违反社区规范已被封禁',
+      permanent: '永久封禁',
+      until: (d) => `预计解封：${d}`,
+      reasonLabel: '封禁原因：',
+      suspendedAt: (d) => `处置时间：${d}`,
+      appealPrefix: '如对本次处置有异议，请联系 ',
+      appealSuffix: ' 申诉。',
+      noticeTitle: '个人主页内容已暂停展示',
+      noticeBody: '该账号目前处于封禁状态，个人简介、展柜模块、互动点赞与站内贡献履历已暂停公开展示。',
+      tag: '已封禁',
+    };
+  };
+
+  const renderSuspendedProfile = (payload) => {
+    const profile = payload.profile || {};
+    const susp = profile.suspension || {};
+    const t = suspendedBannerText();
+
+    root.dataset.profileSuspended = 'true';
+    root.style.setProperty('--obs-profile-accent', '#dc2626');
+    const pageBgWrap = $('[data-profile-page-bg]');
+    if (pageBgWrap) pageBgWrap.hidden = true;
+    document.body.classList.remove('obs-has-page-bg');
+    const ownerBanner = $('[data-owner-preview-banner]');
+    if (ownerBanner) ownerBanner.hidden = true;
+
+    const readyWrap = $('[data-profile-state="ready"]');
+    if (readyWrap) {
+      readyWrap.querySelectorAll('.obs-suspended-banner').forEach((n) => n.remove());
+      const banner = el('section', 'obs-suspended-banner');
+      banner.setAttribute('role', 'alert');
+
+      const iconBox = el('div', 'obs-suspended-banner__icon');
+      iconBox.setAttribute('aria-hidden', 'true');
+      iconBox.innerHTML =
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>';
+
+      const body = el('div', 'obs-suspended-banner__body');
+      const head = el('div', 'obs-suspended-banner__head');
+      head.append(el('strong', 'obs-suspended-banner__title', t.heading));
+
+      const pills = el('div', 'obs-suspended-banner__pills');
+      if (susp.categoryLabel) {
+        pills.append(el('span', 'obs-suspended-pill obs-suspended-pill--cat', susp.categoryLabel));
+      }
+      const deadlineText = susp.expiresAt
+        ? t.until(formatDate(susp.expiresAt, locale) || susp.expiresAt)
+        : t.permanent;
+      pills.append(el('span', 'obs-suspended-pill', deadlineText));
+      head.append(pills);
+      body.append(head);
+
+      if (susp.reason) {
+        const reasonP = el('p', 'obs-suspended-banner__reason');
+        reasonP.append(el('span', 'obs-suspended-banner__label', t.reasonLabel), ` ${susp.reason}`);
+        body.append(reasonP);
+      }
+
+      const meta = el('p', 'obs-suspended-banner__meta');
+      const metaParts = [];
+      const atStr = formatDate(susp.suspendedAt, locale);
+      if (atStr) metaParts.push(t.suspendedAt(atStr));
+      if (metaParts.length) {
+        meta.append(document.createTextNode(`${metaParts.join(' · ')} · `));
+      }
+      meta.append(document.createTextNode(t.appealPrefix));
+      const appealEmail = susp.appealEmail || 'support@kamitsubaki.wiki';
+      const mailLink = el('a', 'obs-suspended-banner__link', appealEmail);
+      mailLink.href = `mailto:${appealEmail}`;
+      meta.append(mailLink, document.createTextNode(t.appealSuffix));
+      body.append(meta);
+
+      banner.append(iconBox, body);
+      readyWrap.prepend(banner);
+    }
+
+    const bannerImg = $('[data-profile-banner-img]');
+    if (bannerImg) bannerImg.hidden = true;
+    const bannerCredit = $('[data-profile-banner-credit]');
+    if (bannerCredit) bannerCredit.hidden = true;
+
+    const avatarWrap = $('[data-profile-avatar]');
+    if (avatarWrap) {
+      avatarWrap.replaceChildren();
+      avatarWrap.textContent = String(profile.displayName || '?').slice(0, 1).toUpperCase();
+    }
+    const nameEl = $('[data-profile-name]');
+    if (nameEl) nameEl.textContent = profile.displayName || '';
+    const sinceEl = $('[data-profile-since]');
+    if (sinceEl) {
+      sinceEl.textContent = t.tag;
+      sinceEl.hidden = false;
+    }
+    const handleEl = $('[data-profile-handle]');
+    const dot1 = $('[data-profile-dot-1]');
+    if (handleEl) {
+      if (profile.handle) {
+        handleEl.textContent = `@${profile.handle}`;
+        handleEl.hidden = false;
+        if (dot1) dot1.hidden = false;
+      } else {
+        handleEl.hidden = true;
+        if (dot1) dot1.hidden = true;
+      }
+    }
+    const uidText = $('[data-profile-uid-text]');
+    if (uidText) uidText.textContent = `${copy.observerIdLabel} ${profile.observerUid || ''}`;
+    const joinedEl = $('[data-profile-joined]');
+    const dot2 = $('[data-profile-dot-2]');
+    if (joinedEl) joinedEl.hidden = true;
+    if (dot2) dot2.hidden = true;
+
+    const badgesEl = $('[data-profile-badges]');
+    if (badgesEl) {
+      badgesEl.replaceChildren();
+      badgesEl.hidden = true;
+    }
+    const bioEl = $('[data-profile-bio]');
+    if (bioEl) {
+      bioEl.textContent = '';
+      bioEl.hidden = true;
+    }
+    const linksEl = $('[data-profile-links]');
+    if (linksEl) {
+      linksEl.replaceChildren();
+      linksEl.hidden = true;
+    }
+    const socialBar = $('[data-profile-social-bar]');
+    if (socialBar) socialBar.hidden = true;
+
+    const showcaseHost = $('[data-profile-showcases]');
+    if (showcaseHost) {
+      showcaseHost.replaceChildren();
+      const notice = el('section', 'obs-editorial-section obs-suspended-placeholder');
+      notice.append(
+        el('span', 'obs-kicker', 'ACCOUNT SUSPENDED'),
+        el('h2', '', t.noticeTitle),
+        el('p', 'obs-side-note', t.noticeBody),
+      );
+      showcaseHost.append(notice);
+    }
+
+    const contribSection = $('[data-profile-contributions]');
+    if (contribSection) contribSection.hidden = true;
+    const dossierPanel = $('[data-profile-dossier]');
+    if (dossierPanel) dossierPanel.hidden = true;
+    const visitorsPanel = $('[data-profile-visitors]');
+    if (visitorsPanel) visitorsPanel.hidden = true;
+    const sideListsPanel = $('[data-profile-side-lists]');
+    if (sideListsPanel) sideListsPanel.hidden = true;
+
+    const siteBrand =
+      locale === 'en'
+        ? 'Kamitsubaki Observatory Wiki'
+        : locale === 'ja'
+          ? '神椿観測所 Wiki'
+          : locale === 'zh-tw' || locale === 'zh-hk'
+            ? '神椿觀測站 Wiki'
+            : '神椿观测站 Wiki';
+    document.title = `${profile.displayName || ''} (${t.tag}) · ${siteBrand}`;
+    setState('ready');
+  };
+
   const renderProfile = (payload, editHooks = null) => {
     if (!editHooks) lastServerPayload = payload;
+    if (!editHooks && (payload?.suspended || payload?.profile?.status === 'suspended')) {
+      renderSuspendedProfile(payload);
+      return;
+    }
+    delete root.dataset.profileSuspended;
+    $('[data-profile-state="ready"]')?.querySelectorAll('.obs-suspended-banner').forEach((n) => n.remove());
     const profile = payload.profile;
     const isOwner = Boolean(payload.isOwner);
 

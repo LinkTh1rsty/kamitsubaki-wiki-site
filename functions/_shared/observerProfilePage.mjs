@@ -180,27 +180,45 @@ export async function renderObserverProfilePage(context) {
   const profile = apiData?.profile;
   if (!profile) return renderErrorPage(locale, 404);
 
+  const isSuspended = Boolean(apiData?.suspended || profile.status === 'suspended');
   const brand = siteTitleFor(locale);
   const idLabel = locale === 'en' ? 'Observer ID' : locale === 'ja' ? '観測者番号' : locale === 'zh-tw' || locale === 'zh-hk' ? '觀測號' : '观测号';
   const handleSuffix = profile.handle ? ` (@${profile.handle})` : '';
-  const displayTitle = `${profile.displayName}${handleSuffix} · ${idLabel} ${profile.observerUid} · ${brand}`;
-  const summary =
-    profile.bio ||
-    (locale === 'en'
-      ? `${profile.displayName}'s ${brand} Observer profile & showcase.`
+  const suspendedTag =
+    locale === 'en'
+      ? ' [Suspended]'
       : locale === 'ja'
-        ? `${profile.displayName} の ${brand} 観測者プロフィール・ショーケース。`
+        ? '（利用停止中）'
         : locale === 'zh-tw' || locale === 'zh-hk'
-          ? `${profile.displayName} 的${brand}觀測者主頁與個人展示架（${idLabel} ${profile.observerUid}）。`
-          : `${profile.displayName} 的${brand}观测者主页与个人展示架（${idLabel} ${profile.observerUid}）。`);
+          ? '（已封禁）'
+          : '（已封禁）';
+  const displayTitle = isSuspended
+    ? `${profile.displayName}${suspendedTag} · ${brand}`
+    : `${profile.displayName}${handleSuffix} · ${idLabel} ${profile.observerUid} · ${brand}`;
+  const summary = isSuspended
+    ? locale === 'en'
+      ? `This observer account is currently suspended on ${brand}.`
+      : locale === 'ja'
+        ? `この観測者アカウントは現在利用停止中です。`
+        : locale === 'zh-tw' || locale === 'zh-hk'
+          ? `該觀測者帳號目前處於封禁狀態。`
+          : `该观测者账号目前处于封禁状态。`
+    : profile.bio ||
+      (locale === 'en'
+        ? `${profile.displayName}'s ${brand} Observer profile & showcase.`
+        : locale === 'ja'
+          ? `${profile.displayName} の ${brand} 観測者プロフィール・ショーケース。`
+          : locale === 'zh-tw' || locale === 'zh-hk'
+            ? `${profile.displayName} 的${brand}觀測者主頁與個人展示架（${idLabel} ${profile.observerUid}）。`
+            : `${profile.displayName} 的${brand}观测者主页与个人展示架（${idLabel} ${profile.observerUid}）。`);
 
   const canonicalUrl = `${origin}/${locale}/u/${encodeURIComponent(profile.canonicalIdentifier || profile.observerUid)}/`;
   const ogImage =
-    profile.banner?.mode === 'gallery' && profile.banner.imageUrl
+    !isSuspended && profile.banner?.mode === 'gallery' && profile.banner.imageUrl
       ? profile.banner.imageUrl.startsWith('/')
         ? `${origin}${profile.banner.imageUrl}`
         : profile.banner.imageUrl
-      : profile.avatarUrl && /^https:\/\//.test(profile.avatarUrl)
+      : !isSuspended && profile.avatarUrl && /^https:\/\//.test(profile.avatarUrl)
         ? profile.avatarUrl
         : `${origin}/og-default.png`;
 
@@ -211,7 +229,9 @@ export async function renderObserverProfilePage(context) {
     /<meta name="robots"[^>]*>/,
     meta(
       'name="robots"',
-      profile.allowSearchIndexing ? 'index, follow, max-image-preview:large' : 'noindex, follow',
+      !isSuspended && profile.allowSearchIndexing
+        ? 'index, follow, max-image-preview:large'
+        : 'noindex, nofollow',
     ),
   );
   replace(/<link rel="canonical"[^>]*>/, `<link rel="canonical" href="${escape(canonicalUrl)}">`);
@@ -248,7 +268,7 @@ export async function renderObserverProfilePage(context) {
       alternateName: profile.handle ? `@${profile.handle}` : undefined,
       identifier: profile.observerUid,
       description: summary,
-      image: profile.avatarUrl || undefined,
+      image: !isSuspended && profile.avatarUrl ? profile.avatarUrl : undefined,
     },
   };
   replace(
@@ -267,28 +287,32 @@ export async function renderObserverProfilePage(context) {
 
   // Performance hints: preconnect API origin & preload LCP hero banner image
   const headHints = [`<link rel="preconnect" href="${escape(apiBase(env))}" crossorigin>`];
-  if (profile.banner?.mode === 'gallery' && profile.banner.imageUrl) {
+  if (!isSuspended && profile.banner?.mode === 'gallery' && profile.banner.imageUrl) {
     headHints.push(
       `<link rel="preload" as="image" href="${escape(profile.banner.imageUrl)}" fetchpriority="high">`,
     );
   }
   html = html.replace('</head>', `${headHints.join('\n')}\n</head>`);
 
+  const ssrPayload = isSuspended
+    ? { suspended: true, isOwner: false, profile }
+    : { isOwner: false, profile };
+
   replace(
     /<script type="application\/json" data-ssr-profile-payload><\/script>/,
-    `<script type="application/json" data-ssr-profile-payload>${JSON.stringify({ isOwner: false, profile }).replace(/</g, '\\u003c')}</script>`,
+    `<script type="application/json" data-ssr-profile-payload>${JSON.stringify(ssrPayload).replace(/</g, '\\u003c')}</script>`,
   );
 
   const response = new Response(html, {
     status: 200,
     headers: {
-      ...publicHtmlCache,
+      ...(isSuspended ? noStore : publicHtmlCache),
       'Content-Type': 'text/html; charset=utf-8',
-      'X-SSR-Cache': edgeCache ? 'miss' : 'bypass',
+      'X-SSR-Cache': isSuspended ? 'bypass-suspended' : edgeCache ? 'miss' : 'bypass',
     },
   });
 
-  if (edgeCache && cacheKeyReq) {
+  if (!isSuspended && edgeCache && cacheKeyReq) {
     const writeTask = edgeCache.put(cacheKeyReq, response.clone()).catch(() => {});
     if (typeof context.waitUntil === 'function') context.waitUntil(writeTask);
   }
