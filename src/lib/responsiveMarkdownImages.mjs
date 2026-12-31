@@ -42,6 +42,9 @@ export default function responsiveMarkdownImages({
               Object.assign(props, remote, { dataOriginal: source });
               props.loading ||= 'lazy';
               props.decoding = 'async';
+            } else if (/^(?:\/|https?:\/\/)/i.test(source)) {
+              props.loading ||= 'lazy';
+              props.decoding = 'async';
             }
           }
         }

@@ -209,6 +209,6 @@ test('responsiveMarkdownImages emits Cloudflare Images srcset (480/960/1440) for
   assert.match(out, /\/api\/gallery\/thumbnails\/480\/gallery\/entry-assets\/hero\.png 480w/);
   assert.match(out, /\/api\/gallery\/thumbnails\/1440\/gallery\/entry-assets\/hero\.png 1440w/);
   assert.match(out, /data-original="https:\/\/images\.kamitsubaki\.wiki\/gallery\/entry-assets\/hero\.png"/);
-  // GIF keeps original src without static thumbnail srcset
-  assert.match(out, /<img src="https:\/\/images\.kamitsubaki\.wiki\/gallery\/article-assets\/loop\.gif" alt="Loop">/);
+  // GIF keeps original src without static thumbnail srcset, while still lazy-loading
+  assert.match(out, /<img src="https:\/\/images\.kamitsubaki\.wiki\/gallery\/article-assets\/loop\.gif" alt="Loop" loading="lazy" decoding="async">/);
 });

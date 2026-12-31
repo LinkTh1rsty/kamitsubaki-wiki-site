@@ -74,8 +74,9 @@ export async function initGallery(){
     button.dataset.search=galleryCharacterAliases(row.id,characters,locale).join(' ').toLocaleLowerCase(locale);
     button.dataset.name=name;button.dataset.count=String(row.count);button.dataset.siteOrder=String(index);
     button.setAttribute('aria-label',ready?`${name} · ${row.count} ${unit}`:name);
-    const image=role?.image||galleryEntities.find(value=>value.id===row.id)?.image||row.coverUrl;
-    if(image){const img=document.createElement('img');preview(img,{src:image});img.alt='';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.replaceWith(text('span',name.slice(0,1),'gallery-role-initial')),{once:true});button.append(img);}
+    const rawImage=role?.image||galleryEntities.find(value=>value.id===row.id)?.image||row.coverUrl;
+    const image=rawImage&&!/^https?:\/\/placehold\.co(?:\/|$)/i.test(rawImage)?rawImage:'';
+    if(image){const img=document.createElement('img');preview(img,{src:image});if(!img.width)img.width=192;if(!img.height)img.height=192;img.alt='';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.replaceWith(text('span',name.slice(0,1),'gallery-role-initial')),{once:true});button.append(img);}
     else button.append(text('span',name.slice(0,1),'gallery-role-initial'));
     const inner=document.createElement('div');inner.append(text('strong',name),text('small',ready?`${row.count} ${unit}`:'…'));button.append(inner);target.append(button);
    }

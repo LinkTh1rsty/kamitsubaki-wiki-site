@@ -190,6 +190,14 @@ export function readDatabaseQuery(search = '', facets) {
     const value = text(params.get(key));
     if (!allowed || allowed[key].includes(value)) state[key] = value;
   }
+  // Support legacy/home classification links such as `/database/?section=people`.
+  if (!state.collection) {
+    const section = text(params.get('section'));
+    const validCollections = allowed ? allowed.collection : DATABASE_COLLECTIONS;
+    if (section && validCollections.includes(section)) {
+      state.collection = section;
+    }
+  }
   if (params.get('view') === 'list') state.view = 'list';
   return state;
 }

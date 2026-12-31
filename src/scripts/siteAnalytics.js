@@ -19,8 +19,15 @@ const SID_COOKIE_NAME = 'kfw_sid';
 
 const SESSION_IDLE_MS = 30 * 60 * 1000;
 const ACTIVE_WINDOW_MS = 30 * 1000;
-const HEARTBEAT_INTERVAL_MS = 15 * 1000;
+const HEARTBEAT_INTERVAL_MS = 30 * 1000;
 const MAX_ERRORS_PER_PAGE = 3;
+
+const IGNORED_RESOURCE_SRC_RE =
+  /^https?:\/\/(?:static\.cloudflareinsights\.com|challenges\.cloudflare\.com)\//i;
+const IGNORED_CLIENT_ERROR_RE =
+  /ResizeObserver loop|Skipping view transition|Transition was skipped|AbortError:\s*(?:The user aborted|signal is aborted|Transition)/i;
+
+let pageUnloading = false;
 
 let lastTrackedPath = '';
 let currentPageviewId = '';
@@ -820,24 +827,31 @@ function installGlobalTelemetryListeners() {
   window.addEventListener(
     'error',
     (event) => {
+      if (pageUnloading || document.visibilityState === 'hidden') return;
       const target = event.target;
       if (target && target !== window && target instanceof HTMLElement) {
         const tag = target.tagName.toLowerCase();
+        if (tag === 'link') {
+          const rel = (target.getAttribute('rel') || '').toLowerCase();
+          if (rel === 'prefetch' || rel === 'preload' || rel === 'modulepreload') return;
+        }
         if (tag === 'img' || tag === 'script' || tag === 'link' || tag === 'audio' || tag === 'video') {
           const src = target.getAttribute('src') || target.getAttribute('href') || '';
-          if (src && !src.startsWith('data:')) {
+          if (src && !src.startsWith('data:') && !IGNORED_RESOURCE_SRC_RE.test(src)) {
             reportClientError('resource_error', `${tag.toUpperCase()} 资源加载失败`, src);
           }
         }
         return;
       }
       const msg = event.message || (event.error instanceof Error ? event.error.message : 'Script error');
+      if (IGNORED_CLIENT_ERROR_RE.test(msg)) return;
       reportClientError('js_error', msg, event.filename || '');
     },
     true,
   );
 
   window.addEventListener('unhandledrejection', (event) => {
+    if (pageUnloading) return;
     const reason = event.reason;
     const msg =
       reason instanceof Error
@@ -845,6 +859,7 @@ function installGlobalTelemetryListeners() {
         : typeof reason === 'string'
           ? reason
           : 'Unhandled promise rejection';
+    if (IGNORED_CLIENT_ERROR_RE.test(msg)) return;
     reportClientError('unhandled_rejection', msg, '');
   });
 
@@ -1081,6 +1096,7 @@ export function initSiteAnalytics() {
   trackCurrentPage();
 
   document.addEventListener('astro:before-swap', () => {
+    pageUnloading = true;
     if (visibleSince > 0) {
       visibleAccumulatedMs += Math.max(0, Date.now() - visibleSince);
       visibleSince = 0;
@@ -1089,7 +1105,16 @@ export function initSiteAnalytics() {
   });
 
   document.addEventListener('astro:page-load', () => {
+    pageUnloading = false;
     trackCurrentPage();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    pageUnloading = true;
+  });
+
+  window.addEventListener('pageshow', () => {
+    pageUnloading = false;
   });
 
   document.addEventListener('visibilitychange', () => {
@@ -1106,6 +1131,7 @@ export function initSiteAnalytics() {
   });
 
   window.addEventListener('pagehide', () => {
+    pageUnloading = true;
     if (visibleSince > 0) {
       visibleAccumulatedMs += Math.max(0, Date.now() - visibleSince);
       visibleSince = 0;

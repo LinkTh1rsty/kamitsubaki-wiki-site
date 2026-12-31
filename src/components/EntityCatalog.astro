@@ -18,20 +18,173 @@ const {locale,articles=false,category=''}=Astro.props;const r=await getEntityReg
 const copy=resolveLocaleCopy({zh:{title:articles?'文章':'客观百科资料库',intro:articles?'记录、观点与研究，欢迎每一位观测者参与。登录后可投稿或提交修改，由站长审核后发布。':'人物、音乐、企划与世界观，在同一份档案中相互连接。',search:articles?'搜索文章、作者或关键词':'检索名称、制作人或作品',all:articles?'全部文章分类':'全部类型',artist:'按演唱者',creator:'按制作人',genre:'按曲风',allPeople:'全部人物',allGenres:'全部曲风',empty:'没有符合条件的资料。'},ja:{title:articles?'記事':'データベース',intro:articles?'誰でも投稿・修正を提案できます。ログイン後に送信し、管理者の審査を経て公開されます。':'人物、音楽、企画、世界観を横断する資料。',search:articles?'記事・著者・キーワードを検索':'名前・クリエイター・作品を検索',all:articles?'すべての記事分類':'すべての種類',artist:'歌手別',creator:'制作者別',genre:'ジャンル別',allPeople:'すべての人物',allGenres:'すべてのジャンル',empty:'該当する資料はありません。'},en:{title:articles?'Articles':'The database',intro:articles?'Everyone can submit articles and suggest edits. Sign in to submit; the site owner reviews changes before publication.':'People, music, projects and worlds, connected through shared records.',search:articles?'Search articles, authors or keywords':'Search names, creators or works',all:articles?'All article categories':'All types',artist:'By performer',creator:'By creator',genre:'By genre',allPeople:'All people',allGenres:'All genres',empty:'No matching records.'}},locale);
 const categories=navigationCategories;
 const people=r.list(locale).filter(e=>['person','virtual-avatar','unit','software-voice'].includes(e.data.entityType));const genres=(await loadTaxonomy('genres')).values.filter(g=>entries.some(e=>e.data.genres?.includes(g)));
+const recordsUrl=articles?'':`/${locale}/database-records.json`;
 ---
 <BaseLayout title={`${copy.title} · Kamitsubaki Studio Fan Wiki`} lang={locale}><SiteNav navItems={site.navItems} localeLinks={buildLocaleLinks(site,locale,articles?'/articles/':'/database/')} brandLines={site.hero.brandLines} homeHref={`/${locale}/`}/>
-<WorkspaceShell width="wide" class:list={["wiki-v3 feature-workspace",articles&&"editorial-catalog"]} data-catalog data-result-label={locale==='en'?'records':locale==='ja'?'件の記録':'份档案'}><WorkspaceHeader title={copy.title} intro={copy.intro} eyebrow={articles?'LABs / EDITORIAL':'DATABASE'} backHref={`/${locale}/${articles?'labs/explore/':'#database'}`} backLabel={articles?'LABs':locale==='en'?'Home':locale==='ja'?'ホーム':'首页'}>{articles?<WorkspaceButton href={`/${locale}/articles/submit/`} tone="primary">{locale==='en'?'Submit an article':locale==='ja'?'記事を投稿':'投稿文章'}</WorkspaceButton>:<WorkspaceButton href={`/${locale}/contribute/editor/`} tone="primary">{locale==='en'?'Create an entry':locale==='ja'?'項目を新規作成':'新建词条'}</WorkspaceButton>}</WorkspaceHeader>
+<WorkspaceShell width="wide" class:list={["wiki-v3 feature-workspace",articles&&"editorial-catalog"]} data-catalog data-catalog-remote={recordsUrl||undefined} data-result-label={locale==='en'?'records':locale==='ja'?'件の記録':'份档案'}><WorkspaceHeader title={copy.title} intro={copy.intro} eyebrow={articles?'LABs / EDITORIAL':'DATABASE'} backHref={`/${locale}/${articles?'labs/explore/':'#database'}`} backLabel={articles?'LABs':locale==='en'?'Home':locale==='ja'?'ホーム':'首页'}>{articles?<WorkspaceButton href={`/${locale}/articles/submit/`} tone="primary">{locale==='en'?'Submit an article':locale==='ja'?'記事を投稿':'投稿文章'}</WorkspaceButton>:<WorkspaceButton href={`/${locale}/contribute/editor/`} tone="primary">{locale==='en'?'Create an entry':locale==='ja'?'項目を新規作成':'新建词条'}</WorkspaceButton>}</WorkspaceHeader>
 
 {!articles&&<ClassificationDirectory locale={locale} initial={navigationCategories.find(c=>c.path===category)?.id||'people'}/>}
 <details class="catalog-search-drawer" open={articles}><summary>{locale==='en'?'Search across records':locale==='ja'?'全資料を検索':'跨分类检索 · 名称、人物与曲风'}</summary>
 <div class="catalog-layout catalog-layout--editorial">
 <section class="catalog-results"><WorkspaceFilters collapsible={articles} class="toolbar feature-filters" role="search"><label><span>{copy.search}</span><WorkspaceControl name="q" type="search" placeholder={copy.search} aria-label={copy.search}/></label><label><span>{copy.all}</span><WorkspaceControl as="select" name="type" aria-label={copy.all}><option value="">{copy.all}</option>{[...new Set(entries.map(e=>articles?e.data.articleCategory:e.data.entityType))].map(t=><option value={t}>{entityLabel(t,locale)}</option>)}</WorkspaceControl></label>{!articles&&<><fieldset class="perspective-rail"><legend>{locale==='en'?'Perspective':locale==='ja'?'視点':'浏览视角'}</legend>{[['artist',copy.artist],['creator',copy.creator],['genre',copy.genre]].map(([value,label])=><label><WorkspaceControl type="radio" name="perspective" value={value} checked={value==='artist'}/><span>{label}</span></label>)}</fieldset><label data-person-filter><span>{copy.allPeople}</span><WorkspaceControl as="select" name="person" aria-label={copy.allPeople}><option value="">{copy.allPeople}</option>{people.map(e=><option value={e.data.id}>{e.data.name}</option>)}</WorkspaceControl></label><label data-genre-filter hidden><span>{copy.allGenres}</span><WorkspaceControl as="select" name="genre" aria-label={copy.allGenres}><option value="">{copy.allGenres}</option>{genres.map(g=><option value={g}>{entityLabel(g,locale)}</option>)}</WorkspaceControl></label></>}<WorkspaceButton type="reset" class="filter-reset">{locale==='en'?'Clear filters':locale==='ja'?'条件をクリア':'清除筛选'}</WorkspaceButton></WorkspaceFilters>
-<p data-count class="feature-count" aria-live="polite">{Math.min(24,entries.length)} / {entries.length}</p><div class="entry-grid">{entries.map((e,index)=>{const d=e.data,viewKey=resolveViewTargetKeyFromPath(e.url);return <a href={e.url} class="entry-card" hidden={index>=24} data-card data-title={`${d.name||d.title} ${d.romanizedName||d.romanizedTitle||''} ${d.summary||''} ${d.author||''}`.toLowerCase()} data-type={articles?d.articleCategory:d.entityType} data-performers={(d.performers||[]).map(p=>p.entity).concat(d.primaryArtist||[]).join(' ')} data-creators={(d.credits||[]).map(p=>p.entity).filter(Boolean).join(' ')} data-genres={(d.genres||[]).join(' ')}><span class="entry-record-label"><span class="eyebrow">{entityLabel(articles?d.articleCategory:d.entityType,locale)}</span><span class="entry-record-meta">{viewKey&&<span class="wiki-view-count entry-card-views" data-view-count-target={viewKey} data-view-count-compact="true" data-view-count-mode="number" hidden></span>}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></span></span>{d.presentation?.image&&<ResponsiveImage src={d.presentation.image} alt="" widths={[192,480]} sizes="240px" class="catalog-cover"/>}<h3>{d.name||d.title}</h3><p>{d.summary||d.description||d.profileTagline||d.romanizedName||d.releaseDate}</p></a>})}</div><div class="empty catalog-empty" data-empty hidden><span>{copy.empty}</span><WorkspaceButton type="button" class="context-action" data-tone="secondary" data-empty-clear>{locale==='en'?'Clear filters':locale==='ja'?'条件をクリア':'清除筛选'}</WorkspaceButton>{!articles&&<ContextAction href={`/${locale}/contribute/editor/`}>{locale==='en'?'Create an entry':locale==='ja'?'項目を新規作成':'新建词条'}</ContextAction>}</div><WorkspaceButton type="button" class="archive-load-more" data-catalog-more hidden={entries.length<=24}>{locale==='en'?'Load 24 more':locale==='ja'?'さらに24件を表示':'继续浏览 · 再显示 24 条'} <span aria-hidden="true"><Icon name="arrow-down" /></span></WorkspaceButton></section></div>
+<p data-count class="feature-count" aria-live="polite">{Math.min(24,entries.length)} / {entries.length}</p><div class="entry-grid" data-catalog-grid>{articles&&entries.map((e,index)=>{const d=e.data,viewKey=resolveViewTargetKeyFromPath(e.url);return <a href={e.url} class="entry-card" hidden={index>=24} data-card data-title={`${d.name||d.title} ${d.romanizedName||d.romanizedTitle||''} ${d.summary||''} ${d.author||''}`.toLowerCase()} data-type={d.articleCategory} data-performers={(d.performers||[]).map(p=>p.entity).concat(d.primaryArtist||[]).join(' ')} data-creators={(d.credits||[]).map(p=>p.entity).filter(Boolean).join(' ')} data-genres={(d.genres||[]).join(' ')}><span class="entry-record-label"><span class="eyebrow">{entityLabel(d.articleCategory,locale)}</span><span class="entry-record-meta">{viewKey&&<span class="wiki-view-count entry-card-views" data-view-count-target={viewKey} data-view-count-compact="true" data-view-count-mode="number" hidden></span>}<span aria-hidden="true"><Icon name="arrow-up-right" /></span></span></span>{d.presentation?.image&&<ResponsiveImage src={d.presentation.image} alt="" widths={[192,480]} sizes="240px" class="catalog-cover"/>}<h3>{d.name||d.title}</h3><p>{d.summary||d.description||d.profileTagline||d.romanizedName||d.releaseDate}</p></a>})}</div><div class="empty catalog-empty" data-empty hidden><span>{copy.empty}</span><WorkspaceButton type="button" class="context-action" data-tone="secondary" data-empty-clear>{locale==='en'?'Clear filters':locale==='ja'?'条件をクリア':'清除筛选'}</WorkspaceButton>{!articles&&<ContextAction href={`/${locale}/contribute/editor/`}>{locale==='en'?'Create an entry':locale==='ja'?'項目を新規作成':'新建词条'}</ContextAction>}</div><WorkspaceButton type="button" class="archive-load-more" data-catalog-more hidden={entries.length<=24}>{locale==='en'?'Load 24 more':locale==='ja'?'さらに24件を表示':'继续浏览 · 再显示 24 条'} <span aria-hidden="true"><Icon name="arrow-down" /></span></WorkspaceButton></section></div>
 </details>
 </WorkspaceShell><SiteFooter footer={site.footer}/></BaseLayout>
 <script>
 import {hydrateContentViews} from '../scripts/contentViewsRuntime.js';
-const root=document.querySelector('[data-catalog]');const form=root?.querySelector('form');if(root&&form){const cards=[...root.querySelectorAll<HTMLElement>('[data-card]')];const controls=[...form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select')];let limit=24;const more=root.querySelector<HTMLButtonElement>('[data-catalog-more]')!;const apply=(push=false)=>{const v=Object.fromEntries(new FormData(form).entries());const genreMode=v.perspective==='genre';const pf=root.querySelector<HTMLElement>('[data-person-filter]');const gf=root.querySelector<HTMLElement>('[data-genre-filter]');if(pf)pf.hidden=genreMode;if(gf)gf.hidden=!genreMode;let n=0;cards.forEach(card=>{const type=!v.type||card.dataset.type===v.type;const person=v.perspective==='genre'||!v.person||(card.dataset[v.perspective==='creator'?'creators':'performers']||'').split(' ').includes(String(v.person));const genre=v.perspective!=='genre'||!v.genre||(card.dataset.genres||'').split(' ').includes(String(v.genre));const q=!v.q||(card.dataset.title||'').includes(String(v.q).toLowerCase());const match=type&&person&&genre&&q;if(match)n++;card.hidden=!match||n>limit;});root.querySelector('[data-count]')!.textContent=`${Math.min(limit,n)} / ${n} ${(root as HTMLElement).dataset.resultLabel}`;more.hidden=n<=limit;(root.querySelector('[data-empty]') as HTMLElement).hidden=n>0;void hydrateContentViews(root);if(push){const url=new URL(location.href);controls.forEach(c=>{if(c.type==='radio'&&!(c as HTMLInputElement).checked)return;c.value?url.searchParams.set(c.name,c.value):url.searchParams.delete(c.name);});history.replaceState(null,'',url);}};const restore=()=>{const p=new URLSearchParams(location.search);controls.forEach(c=>{if(c.type==='radio')(c as HTMLInputElement).checked=c.value===(p.get(c.name)||'artist');else c.value=p.get(c.name)||'';});apply();};more.addEventListener('click',()=>{limit+=24;apply();});root.querySelector<HTMLButtonElement>('[data-empty-clear]')?.addEventListener('click',()=>form.reset());form.addEventListener('reset',()=>requestAnimationFrame(()=>{limit=24;apply(true);}));form.addEventListener('input',()=>{limit=24;apply(true);});form.addEventListener('submit',e=>e.preventDefault());addEventListener('popstate',restore);restore();const drawer=root.querySelector<HTMLDetailsElement>('.catalog-search-drawer');drawer?.addEventListener('toggle',()=>{if(drawer.open)void hydrateContentViews(root);});}
+import {foldCjkSearchText} from '../lib/cjkSearch.mjs';
+import {resolveViewTargetKeyFromPath} from '../lib/viewCountPresentation.mjs';
+const SVG_NS='http://www.w3.org/2000/svg';
+const createArrowSvg=()=>{
+  const svg=document.createElementNS(SVG_NS,'svg');
+  svg.setAttribute('width','18');svg.setAttribute('height','18');svg.setAttribute('viewBox','0 0 24 24');
+  svg.setAttribute('fill','none');svg.setAttribute('stroke','currentColor');svg.setAttribute('stroke-width','2');
+  svg.setAttribute('stroke-linecap','round');svg.setAttribute('stroke-linejoin','round');
+  svg.setAttribute('aria-hidden','true');svg.setAttribute('focusable','false');
+  svg.setAttribute('class','site-icon');svg.setAttribute('data-icon','arrow-up-right');
+  const p1=document.createElementNS(SVG_NS,'path');p1.setAttribute('d','M7 7h10v10');
+  const p2=document.createElementNS(SVG_NS,'path');p2.setAttribute('d','M7 17 17 7');
+  svg.append(p1,p2);return svg;
+};
+const root=document.querySelector<HTMLElement>('[data-catalog]');const form=root?.querySelector('form');if(root&&form){
+  const remoteUrl=root.dataset.catalogRemote||'';
+  const grid=root.querySelector<HTMLElement>('[data-catalog-grid]');
+  const cards=[...root.querySelectorAll<HTMLElement>('[data-card]')];
+  const controls=[...form.querySelectorAll<HTMLInputElement|HTMLSelectElement>('input,select')];
+  const more=root.querySelector<HTMLButtonElement>('[data-catalog-more]')!;
+  const drawer=root.querySelector<HTMLDetailsElement>('.catalog-search-drawer');
+  let limit=24;
+  let remoteRecords:any[]|null=null;
+  let remoteLoading:Promise<any[]|null>|null=null;
+
+  const renderRemoteCard=(rec:any)=>{
+    const a=document.createElement('a');
+    a.href=rec.url||'#';a.className='entry-card';a.dataset.card='';
+    const labelRow=document.createElement('span');labelRow.className='entry-record-label';
+    const eyebrow=document.createElement('span');eyebrow.className='eyebrow';eyebrow.textContent=rec.typeLabel||rec.type||'';
+    const meta=document.createElement('span');meta.className='entry-record-meta';
+    const viewKey=resolveViewTargetKeyFromPath(rec.url);
+    if(viewKey){
+      const vc=document.createElement('span');vc.className='wiki-view-count entry-card-views';
+      vc.dataset.viewCountTarget=viewKey;vc.dataset.viewCountCompact='true';vc.dataset.viewCountMode='number';vc.hidden=true;
+      meta.append(vc);
+    }
+    const iconWrap=document.createElement('span');iconWrap.setAttribute('aria-hidden','true');iconWrap.append(createArrowSvg());
+    meta.append(iconWrap);labelRow.append(eyebrow,meta);a.append(labelRow);
+    const imgProps=rec.imageProps;
+    if(imgProps?.src){
+      const img=document.createElement('img');
+      img.className='catalog-cover';img.src=imgProps.src;
+      if(imgProps.srcset)img.srcset=imgProps.srcset;
+      img.sizes='240px';
+      if(imgProps.width)img.width=imgProps.width;
+      if(imgProps.height)img.height=imgProps.height;
+      if(rec.image)img.dataset.original=rec.image;
+      img.alt='';img.loading='lazy';img.decoding='async';
+      a.append(img);
+    }
+    const h3=document.createElement('h3');h3.textContent=rec.title||'';
+    const p=document.createElement('p');p.textContent=rec.summary||rec.year||'';
+    a.append(h3,p);
+    return a;
+  };
+
+  const ensureRemoteRecords=async()=>{
+    if(!remoteUrl)return null;
+    if(remoteRecords)return remoteRecords;
+    if(!remoteLoading){
+      remoteLoading=fetch(remoteUrl,{headers:{Accept:'application/json'}})
+        .then(r=>r.ok?r.json():null)
+        .then(data=>{remoteRecords=Array.isArray(data?.records)?data.records:[];return remoteRecords;})
+        .catch(()=>{remoteLoading=null;return null;});
+    }
+    return remoteLoading;
+  };
+
+  const apply=(push=false)=>{
+    const v=Object.fromEntries(new FormData(form).entries());
+    const genreMode=v.perspective==='genre';
+    const pf=root.querySelector<HTMLElement>('[data-person-filter]');
+    const gf=root.querySelector<HTMLElement>('[data-genre-filter]');
+    if(pf)pf.hidden=genreMode;if(gf)gf.hidden=!genreMode;
+
+    if(remoteUrl){
+      if(!remoteRecords){
+        if(drawer?.open){void ensureRemoteRecords().then(rows=>{if(rows)apply(false);});}
+        return;
+      }
+      const qTokens=foldCjkSearchText(String(v.q||'')).split(' ').filter(Boolean);
+      const matched=remoteRecords.filter(rec=>{
+        if(v.type&&rec.type!==v.type)return false;
+        if(v.perspective!=='genre'&&v.person&&!(rec.artistIds||[]).includes(String(v.person)))return false;
+        if(v.perspective==='genre'&&v.genre&&!(rec.genres||[]).includes(String(v.genre)))return false;
+        if(qTokens.length&&qTokens.some((tok:string)=>!(rec.searchText||'').includes(tok)))return false;
+        return true;
+      });
+      const n=matched.length;
+      if(grid){
+        const frag=document.createDocumentFragment();
+        matched.slice(0,limit).forEach(rec=>frag.append(renderRemoteCard(rec)));
+        grid.replaceChildren(frag);
+      }
+      root.querySelector('[data-count]')!.textContent=`${Math.min(limit,n)} / ${n} ${root.dataset.resultLabel}`;
+      more.hidden=n<=limit;
+      (root.querySelector('[data-empty]') as HTMLElement).hidden=n>0;
+      void hydrateContentViews(root);
+    }else{
+      let n=0;
+      cards.forEach(card=>{
+        const type=!v.type||card.dataset.type===v.type;
+        const person=v.perspective==='genre'||!v.person||(card.dataset[v.perspective==='creator'?'creators':'performers']||'').split(' ').includes(String(v.person));
+        const genre=v.perspective!=='genre'||!v.genre||(card.dataset.genres||'').split(' ').includes(String(v.genre));
+        const q=!v.q||(card.dataset.title||'').includes(String(v.q).toLowerCase());
+        const match=type&&person&&genre&&q;
+        if(match)n++;
+        card.hidden=!match||n>limit;
+      });
+      root.querySelector('[data-count]')!.textContent=`${Math.min(limit,n)} / ${n} ${root.dataset.resultLabel}`;
+      more.hidden=n<=limit;
+      (root.querySelector('[data-empty]') as HTMLElement).hidden=n>0;
+      void hydrateContentViews(root);
+    }
+    if(push){
+      const url=new URL(location.href);
+      controls.forEach(c=>{
+        if(c.type==='radio'&&!(c as HTMLInputElement).checked)return;
+        c.value?url.searchParams.set(c.name,c.value):url.searchParams.delete(c.name);
+      });
+      history.replaceState(null,'',url);
+    }
+  };
+
+  const restore=()=>{
+    const p=new URLSearchParams(location.search);
+    let hasQueryFilter=false;
+    controls.forEach(c=>{
+      if(c.type==='radio')(c as HTMLInputElement).checked=c.value===(p.get(c.name)||'artist');
+      else{
+        const val=p.get(c.name)||'';
+        c.value=val;
+        if(val)hasQueryFilter=true;
+      }
+    });
+    if(remoteUrl&&hasQueryFilter&&drawer)drawer.open=true;
+    apply();
+  };
+  more.addEventListener('click',()=>{limit+=24;apply();});
+  root.querySelector<HTMLButtonElement>('[data-empty-clear]')?.addEventListener('click',()=>form.reset());
+  form.addEventListener('reset',()=>requestAnimationFrame(()=>{limit=24;apply(true);}));
+  form.addEventListener('input',()=>{limit=24;apply(true);});
+  form.addEventListener('submit',e=>e.preventDefault());
+  addEventListener('popstate',restore);
+  restore();
+  drawer?.addEventListener('toggle',()=>{
+    if(drawer.open){
+      if(remoteUrl&&!remoteRecords){void ensureRemoteRecords().then(rows=>{if(rows)apply(false);});}
+      else void hydrateContentViews(root);
+    }
+  });
+}
 </script>
 
 <style is:global>

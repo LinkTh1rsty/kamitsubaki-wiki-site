@@ -70,7 +70,7 @@ function readableEntry(value) {
 function renderAvatar(contributor) {
   const name = contributor.displayName || contributor.githubLogin || 'Contributor';
   return contributor.avatarUrl
-    ? `<img src="${escapeHtml(contributor.avatarUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+    ? `<img src="${escapeHtml(contributor.avatarUrl)}" width="48" height="48" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
     : `<span>${escapeHtml(initials(name))}</span>`;
 }
 
@@ -498,7 +498,7 @@ function renderActivity(event, copy, locale) {
       : `<a class="contributor-roster__sha contributor-roster__sha--site" href="${escapeHtml(dest.href)}"><span>${escapeHtml(copy.viewContent || copy.commit)}</span>${iconMarkup('arrow-right', { width: 12, height: 12 })}</a>`
     : '';
   const avatarHtml = event.contributor?.avatarUrl
-    ? `<img class="contributor-roster__mini-avatar" src="${escapeHtml(event.contributor.avatarUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+    ? `<img class="contributor-roster__mini-avatar" src="${escapeHtml(event.contributor.avatarUrl)}" width="24" height="24" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
     : `<span class="contributor-roster__mini-avatar contributor-roster__mini-avatar--text" aria-hidden="true">${escapeHtml(initials(name))}</span>`;
 
   return `
@@ -814,7 +814,7 @@ function renderDayHovercardContent({ date, count, commits, loading = false, html
         ${authors.slice(0, 5).map((author) => `
           <span class="contributor-roster__hm-author">
             ${author.avatarUrl
-              ? `<img src="${escapeHtml(author.avatarUrl)}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
+              ? `<img src="${escapeHtml(author.avatarUrl)}" width="20" height="20" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" />`
               : `<em>${escapeHtml(initials(author.displayName))}</em>`}
             <span>${escapeHtml(author.displayName)}</span>
             ${authors.length > 1 || author.count > 1 ? `<b>×${author.count}</b>` : ''}

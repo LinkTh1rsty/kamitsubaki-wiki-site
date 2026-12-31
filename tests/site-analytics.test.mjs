@@ -32,4 +32,7 @@ test('unified site analytics SDK wires cross-subdomain identity, 3-metric heartb
   assert.match(script, /wiki:analytics-event/);
   assert.match(searchScript, /wiki:analytics-event/);
   assert.match(searchScript, /search_select/);
+  assert.match(script, /IGNORED_RESOURCE_SRC_RE/, 'filters blocked third-party beacons');
+  assert.match(script, /rel === 'prefetch'/, 'ignores cancelled prefetch link errors');
+  assert.match(script, /pageUnloading/, 'ignores resource abort errors during page unload');
 });

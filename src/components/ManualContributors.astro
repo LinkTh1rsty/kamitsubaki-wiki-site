@@ -7,6 +7,7 @@ import manualContributorData from '../data/manualContributors.json';
 import { resolveLocaleCopy } from '../lib/i18n.mjs';
 import { convertTraditionalChinese } from '../lib/traditionalChinese.mjs';
 import { classifyContactChannel, inferCollaboratorCategory } from '../lib/collaboratorsView.mjs';
+import { imageAttributes } from '../lib/imageAssets.mjs';
 
 type ContributorLocale = 'zh' | 'ja' | 'en';
 type LocalizedContributorText = string | Partial<Record<ContributorLocale, string>>;
@@ -34,6 +35,12 @@ const activeLocale: ContributorLocale = locale === 'ja' || locale === 'en' ? loc
 const contributors = (manualContributorData as ManualContributor[])
   .filter((contributor) => contributor.enabled !== false)
   .sort((a, b) => Number(b.pinned === true) - Number(a.pinned === true));
+const avatarThumbMap = Object.fromEntries(
+  contributors
+    .map((c) => c.avatar)
+    .filter((src): src is string => typeof src === 'string' && src.startsWith('/images/'))
+    .map((src) => [src, imageAttributes(src, { widths: [96, 192], sizes: '64px' })]),
+);
 
 const copy = resolveLocaleCopy({
   zh: {
@@ -180,6 +187,7 @@ function extractContactChannels(contacts: Array<{ label: string; href?: string }
   data-has-overflow="false"
 >
   <script is:inline type="application/json" data-collaborators-copy set:html={JSON.stringify(copy).replaceAll('<', '\\u003c')} />
+  <script is:inline type="application/json" data-collaborators-avatars set:html={JSON.stringify(avatarThumbMap).replaceAll('<', '\\u003c')} />
   <div class="manual-contributors__status" data-collaborators-status hidden role="status"><span>{copy.offline}</span><WorkspaceButton class="context-action" type="button" data-collaborators-retry>{copy.retry}</WorkspaceButton></div>
   <header class="manual-contributors__header">
     <div>

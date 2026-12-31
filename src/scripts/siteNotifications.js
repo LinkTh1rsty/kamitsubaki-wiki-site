@@ -158,6 +158,10 @@ export function initSiteNotifications() {
   let open = false;
   let activeTab = 'all';
   let pollTimer = 0;
+  let summaryInFlight = null;
+  let lastSummaryFetchedAt = 0;
+  let lastSummaryOwner = '__unset__';
+  const SUMMARY_COOLDOWN_MS = 10_000;
 
   function setBadge(count, urgentCount = 0) {
     const text = count > 99 ? '99+' : String(count);
@@ -189,19 +193,37 @@ export function initSiteNotifications() {
     syncSidebarUnread(state.viewer ? count : 0);
   }
 
-  async function refreshSummary() {
-    if (!state.viewer) {
+  async function refreshSummary({ force = false } = {}) {
+    const owner = state.viewer?.userId || null;
+    if (!owner) {
+      lastSummaryOwner = null;
       const boot = window.__KAMITSUBAKI_PUBLIC_BOOTSTRAP__;
       const urgent = Array.isArray(boot?.urgentBroadcasts) ? boot.urgentBroadcasts.length : 0;
       setBadge(urgent, urgent);
       return;
     }
-    try {
-      const data = await api(`/api/account/notifications/summary?locale=${encodeURIComponent(locale)}`);
-      setBadge(Number(data?.unread || 0), Number(data?.urgentCount || 0));
-    } catch {
-      // Keep quiet on offline / unauthenticated
+    const now = Date.now();
+    if (!force && summaryInFlight && lastSummaryOwner === owner) {
+      return summaryInFlight;
     }
+    if (!force && lastSummaryOwner === owner && now - lastSummaryFetchedAt < SUMMARY_COOLDOWN_MS) {
+      return;
+    }
+    lastSummaryOwner = owner;
+    const req = (async () => {
+      try {
+        const data = await api(`/api/account/notifications/summary?locale=${encodeURIComponent(locale)}`);
+        if ((state.viewer?.userId || null) !== owner) return;
+        lastSummaryFetchedAt = Date.now();
+        setBadge(Number(data?.unread || 0), Number(data?.urgentCount || 0));
+      } catch {
+        // Keep quiet on offline / unauthenticated
+      } finally {
+        if (summaryInFlight === req) summaryInFlight = null;
+      }
+    })();
+    summaryInFlight = req;
+    return req;
   }
 
   function renderGuestList() {
@@ -432,7 +454,13 @@ export function initSiteNotifications() {
     if (open && event.key === 'Escape') closePopover();
   });
 
-  window.addEventListener('kamitsubaki-account-state', () => void refreshSummary());
+  let lastKnownViewerId = state.viewer?.userId || null;
+  window.addEventListener('kamitsubaki-account-state', () => {
+    const nextViewerId = state.viewer?.userId || null;
+    if (nextViewerId === lastKnownViewerId) return;
+    lastKnownViewerId = nextViewerId;
+    void refreshSummary({ force: true });
+  });
   window.addEventListener('wiki-public-bootstrap-ready', () => {
     if (!state.viewer) void refreshSummary();
   });
@@ -444,14 +472,14 @@ export function initSiteNotifications() {
     if (typeof BroadcastChannel !== 'undefined') {
       const ch = new BroadcastChannel(CHANNEL_NAME);
       ch.onmessage = () => {
-        void refreshSummary();
+        void refreshSummary({ force: true });
         if (open) void loadDropdownItems();
       };
     }
   } catch {}
 
   pollTimer = window.setInterval(() => {
-    if (!document.hidden) void refreshSummary();
+    if (!document.hidden) void refreshSummary({ force: true });
   }, POLL_INTERVAL_MS);
   window.addEventListener('beforeunload', () => window.clearInterval(pollTimer), { once: true });
 

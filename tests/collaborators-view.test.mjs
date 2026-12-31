@@ -38,3 +38,18 @@ test('collaborators renderer displays highlights, wiki contribution stats, platf
  assert.match(html.details,/校订花谱年表/);
  assert.doesNotMatch(html.details,/manual-contributors__detail-intro/);
 });
+
+test('collaborators renderer applies thumbnail srcset and fixed dimensions when avatarMap is supplied',()=>{
+ const avatarMap={
+  '/images/contributors/test.png':{
+   src:'/thumbnails/abc123-192.webp',
+   srcset:'/thumbnails/abc123-192.webp 192w',
+   sizes:'64px',
+  },
+ };
+ const html=renderCollaborators({contributors:[person]},'zh',{open:'Open',quote:'Quote',contact:'Contact'},avatarMap);
+ assert.match(html.cards,/src="\/thumbnails\/abc123-192\.webp"/);
+ assert.match(html.cards,/srcset="\/thumbnails\/abc123-192\.webp 192w"/);
+ assert.match(html.cards,/width="52" height="52"/);
+ assert.match(html.details,/width="68" height="68"/);
+});

@@ -171,7 +171,7 @@ const publicApiOrigin = (
             const activation = window.navigation?.activation;
             document.documentElement.dataset.pageDirection = activation?.navigationType === 'traverse' && activation.entry?.index < activation.from?.index ? 'back' : 'forward';
           }
-          event.viewTransition.finished?.finally?.(() => {
+          event.viewTransition.finished?.catch?.(() => {})?.finally?.(() => {
             delete document.documentElement.dataset.observerTransition;
           });
           document.querySelectorAll('.reveal-up').forEach(element => {
@@ -278,12 +278,6 @@ const publicApiOrigin = (
       <link rel="alternate" hreflang={alternate.hreflang} href={alternate.href} />
     ))}
     {defaultAlternate && <link rel="alternate" hreflang="x-default" href={defaultAlternate.href} />}
-    {isLocalizedHome && (
-      <>
-        <link rel="preload" href="/brand/main-logo-dark.svg" as="image" type="image/svg+xml" />
-        <link rel="preload" href="/brand/main-logo-light.svg" as="image" type="image/svg+xml" />
-      </>
-    )}
     <meta property="og:site_name" content={localizedSiteName} />
     <meta property="og:type" content={pageType} />
     <meta property="og:title" content={pageTitle} />

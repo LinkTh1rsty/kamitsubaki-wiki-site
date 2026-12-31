@@ -195,7 +195,7 @@ channel?.addEventListener('message',()=>void refreshAuth(true));
 window.addEventListener('online',()=>void refreshAuth(true));
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)void refreshAuth();});
 window.addEventListener('kamitsubaki-auth-changed',()=>void refreshAuth(true));
-window.addEventListener('pageshow',()=>void refreshAuth(true));
+window.addEventListener('pageshow', (event) => { if (event.persisted) void refreshAuth(true); });
 void centralClient.then(client=>client?.subscribe(()=>void refreshAuth(true)));
 
 function renderIdentityFromValues(container, displayName, rawAvatarUrl) {
@@ -211,6 +211,9 @@ function renderIdentityFromValues(container, displayName, rawAvatarUrl) {
       img.className = avatar.className;
       img.src = url.href;
       img.alt = '';
+      img.width = 28;
+      img.height = 28;
+      img.decoding = 'async';
       img.referrerPolicy = 'no-referrer';
       img.addEventListener('error', () => img.replaceWith(avatar), { once: true });
       container.replaceChildren(img);
