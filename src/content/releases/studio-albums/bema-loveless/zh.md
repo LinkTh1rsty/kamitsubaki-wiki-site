@@ -46,6 +46,8 @@ tracks:
     title: "Little Bit (cover)"
 aliases: []
 relations: []
+presentation:
+  image: http://p1.music.126.net/lDZGatUdyMg64eLZQBgkVg==/109951174087597112.jpg
 ---
 
 ## 作品简介
