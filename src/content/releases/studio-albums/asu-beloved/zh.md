@@ -46,6 +46,8 @@ tracks:
     title: "Neuro Utopia(cover)"
 aliases: []
 relations: []
+presentation:
+  image: http://p1.music.126.net/duojR2XksGAskkByZ-Sr8w==/109951174087590367.jpg
 ---
 
 ## 作品简介
