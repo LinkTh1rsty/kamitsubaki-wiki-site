@@ -46,6 +46,8 @@ tracks:
     title: "outroduction -途-"
 aliases: []
 relations: []
+presentation:
+  image: https://p1.music.126.net/AJVhQCAEWiNZ1s3kVRPNug==/109951174117904870.jpg
 ---
 
 ## 作品简介
